@@ -405,12 +405,12 @@ table tbody tr td:last-child
 	background-color: yellow;
 }
 
-.Named_Item, .Named_Item:hover::after
+.Named_Equipment, .Named_Equipment:hover::after
 {
 	background-color: cyan;
 }
 
-.Augment:hover::after, .Named_Item:hover::after
+.Augment:hover::after, .Named_Equipment:hover::after
 {
 	content: attr(data-text_content);
 	position: absolute;

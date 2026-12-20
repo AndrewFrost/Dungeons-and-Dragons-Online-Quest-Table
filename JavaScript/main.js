@@ -237,17 +237,23 @@ function generate_Initial_Table()	//Converts the contents of the array into HTML
 					console.warn(table_Body_Array[i].adventure_Tier + " " + table_Body_Array[i].adventure_Name + " does not have a wiki link to the adventure pack.");
 				}
 			}
-			else if(property === "main_Chest_Properties")
+			else if(property === "chest_Properties")
 			{
 				new_Table_Data.classList.add("object_List_Table_Data");
-				new_Table_Data.innerHTML = new_Table_Data.innerHTML + "<div class = \"main_Chest_Properties\"><div>Named Item Chance: " + table_Body_Array[i].main_Chest_Properties.base_Named_Item_Chance + "</div><div>Extra Item Chance: " + table_Body_Array[i].main_Chest_Properties.base_Extra_Item_Chance + "</div><div>Rare Item Upgrade Chance: " + table_Body_Array[i].main_Chest_Properties.base_Rare_Item_Upgrade_Chance + "</div><div>Number of Chests: " + table_Body_Array[i].main_Chest_Properties.named_Item_Chest_Quantity + "</div></div>";
+				new_Table_Data.innerHTML = new_Table_Data.innerHTML + "<div class = \"chest_Properties\">";
+				for(const property in table_Body_Array[i].chest_Properties)
+				{
+					new_Table_Data.innerHTML = new_Table_Data.innerHTML + "<div>" + property + ": " + table_Body_Array[i].chest_Properties[property] + "</div>";
+				}
+				new_Table_Data.innerHTML = new_Table_Data.innerHTML + "</div>";
+//				new_Table_Data.innerHTML = new_Table_Data.innerHTML + "<div class = \"chest_Properties\"><div>Named Item Chance: " + table_Body_Array[i].chest_Properties.base_Named_Item_Chance + "</div><div>Extra Item Chance: " + table_Body_Array[i].chest_Properties.base_Extra_Item_Chance + "</div><div>Rare Item Upgrade Chance: " + table_Body_Array[i].chest_Properties.base_Rare_Item_Upgrade_Chance + "</div><div>Number of Chests: " + table_Body_Array[i].chest_Properties.named_Item_Chest_Quantity + "</div></div>";
 			}
 			else if(property === "available_Items")
 			{
 				new_Table_Data.classList.add("object_List_Table_Data");
 				for(let j = 0; j < table_Body_Array[i].available_Items.length; j++)
 				{
-					new_Table_Data.innerHTML = new_Table_Data.innerHTML + "<span class = \"item_Single_Entry " + table_Body_Array[i].available_Items[j].item_Type + "\" data-text_content = \"" + table_Body_Array[i].available_Items[j].item_Minimum_Level + " " + table_Body_Array[i].available_Items[j].item_Name + "\"><span class = \"item_Minimum_Level_Title\">" + table_Body_Array[i].available_Items[j].item_Minimum_Level + "&nbsp;" + "</span><a href = " + table_Body_Array[i].available_Items[j].item_Link + "><span class = \"item_Name_Title\">" + table_Body_Array[i].available_Items[j].item_Name + "</span></a></span>";
+					new_Table_Data.innerHTML = new_Table_Data.innerHTML + "<span class = \"item_Single_Entry " + table_Body_Array[i].available_Items[j].item_Type + "\" data-text_content = \"" + table_Body_Array[i].available_Items[j].item_Minimum_Level + " " + table_Body_Array[i].available_Items[j].item_Name + " " + table_Body_Array[i].available_Items[j].drops_From + " " + table_Body_Array[i].available_Items[j].drop_Table + " " + table_Body_Array[i].available_Items[j].drop_Table_Weight + "\"><span class = \"item_Minimum_Level_Title\">" + table_Body_Array[i].available_Items[j].item_Minimum_Level + "&nbsp;" + "</span><a href = " + table_Body_Array[i].available_Items[j].item_Link + "><span class = \"item_Name_Title\">" + table_Body_Array[i].available_Items[j].item_Name + "</span></a><span>&nbsp;" + table_Body_Array[i].available_Items[j].drops_From + " " + table_Body_Array[i].available_Items[j].drop_Table + " " + table_Body_Array[i].available_Items[j].drop_Table_Weight + "</span></span>";
 				}
 			}
 			else if(property === "saga_Contribution")
@@ -342,7 +348,7 @@ function generate_Initial_Table()	//Converts the contents of the array into HTML
 			{
 				new_Table_Data.innerText = table_Body_Array[i][property];
 			}
-			if(property === "base_Time" || property === "travel_Time" || property === "collectables" || property === "average_Sentient_Experience" || property === "average_Reaper_Fragments" || property === "custom_Weight" || property === "notes" || property === "damage_Reduction_Information")
+			if(property === "base_Time" || property === "travel_Time" || property === "collectables" || property === "custom_Weight" || property === "notes" || property === "damage_Reduction_Information")
 			{
 				new_Table_Data.setAttribute("contenteditable", "true");
 			}
@@ -761,16 +767,18 @@ function set_Optional_Objective_Parameter(adventure_Index, optional_Objective_In
 		table_Body_Array[adventure_Index].optional_Objectives[optional_Objective_Index].experience = 
 		Math.trunc
 		(
-			Math.max(0,
-				Math.fround(table_Body_Array[adventure_Index].optional_Objectives[optional_Objective_Index].value)
-				*
-				(
-					table_Body_Array[adventure_Index].base_Experience
-					+ Math.trunc(table_Body_Array[adventure_Index].base_Experience * Math.fround(table_Body_Array[adventure_Index].experience_Modifiers[experience_Modifier_Names_To_Array_Index["Over-level Penalty"]]))
-					+ Math.trunc(table_Body_Array[adventure_Index].base_Experience * Math.fround(table_Body_Array[adventure_Index].experience_Modifiers[experience_Modifier_Names_To_Array_Index["Power-leveling Penalty"]]))
-					+ Math.trunc(table_Body_Array[adventure_Index].base_Experience * Math.fround(table_Body_Array[adventure_Index].experience_Modifiers[experience_Modifier_Names_To_Array_Index["Reentry"]]))
-					+ Math.trunc(table_Body_Array[adventure_Index].base_Experience * Math.fround(table_Body_Array[adventure_Index].experience_Modifiers[experience_Modifier_Names_To_Array_Index["Late Entry"]]))
-					+ Math.trunc(table_Body_Array[adventure_Index].base_Experience * Math.fround(server_Modifier_Input_Box_Element.value))
+			Math.trunc(
+				Math.max(0,
+					Math.fround(table_Body_Array[adventure_Index].optional_Objectives[optional_Objective_Index].value)
+					*
+					(
+						table_Body_Array[adventure_Index].base_Experience
+						+ Math.trunc(table_Body_Array[adventure_Index].base_Experience * Math.fround(table_Body_Array[adventure_Index].experience_Modifiers[experience_Modifier_Names_To_Array_Index["Over-level Penalty"]]))
+						+ Math.trunc(table_Body_Array[adventure_Index].base_Experience * Math.fround(table_Body_Array[adventure_Index].experience_Modifiers[experience_Modifier_Names_To_Array_Index["Power-leveling Penalty"]]))
+						+ Math.trunc(table_Body_Array[adventure_Index].base_Experience * Math.fround(table_Body_Array[adventure_Index].experience_Modifiers[experience_Modifier_Names_To_Array_Index["Reentry"]]))
+						+ Math.trunc(table_Body_Array[adventure_Index].base_Experience * Math.fround(table_Body_Array[adventure_Index].experience_Modifiers[experience_Modifier_Names_To_Array_Index["Late Entry"]]))
+						+ Math.trunc(table_Body_Array[adventure_Index].base_Experience * Math.fround(server_Modifier_Input_Box_Element.value))
+					)
 				)
 			)
 			* Math.fround(personal_Experience_Multiplier_Input_Box_Element.value)
@@ -1158,11 +1166,14 @@ function character_Or_Group_Level_Changed()
 }
 
 let location_Retrieval_Interval_ID = "";
-function disable_Location_Retrieval(error_Message)
+function failed_Location_Retrieval(error_Message, disable_Checks)
 {
-	clearInterval(location_Retrieval_Interval_ID);
-	location_Retrieval_Interval_ID = "";
-	autocomplete_Adventures_On_Exit_Checkbox_Element.checked = false;
+	if(disable_Checks === true)
+	{
+		clearInterval(location_Retrieval_Interval_ID);
+		location_Retrieval_Interval_ID = "";
+		autocomplete_Adventures_On_Exit_Checkbox_Element.checked = false;
+	}
 	autocomplete_Adventures_Error_Message_Element.innerText = error_Message;
 	current_Character_Name_Element.textContent = "-";
 	current_Character_Level_Element.textContent = "1";
@@ -1188,7 +1199,7 @@ function toggle_Location_Retrieval()
 	}
 	else
 	{
-		disable_Location_Retrieval("");
+		failed_Location_Retrieval("", true);
 	}
 }
 
@@ -1205,7 +1216,7 @@ async function retrieve_Character_Location()
 {
 	if(character_Name_Input_Box_Element.value === "")
 	{
-		disable_Location_Retrieval("Character name must be at least one character, location retrieval aborted.");
+		failed_Location_Retrieval("Character name must be at least one character.", false);
 	}
 	else
 	{
@@ -1255,7 +1266,7 @@ async function retrieve_Character_Location()
 						//table_Data_Changed is used to update the checkbox
 						table_Data_Changed(row_Index, column_Name_To_Array_Index.completed);
 					}
-					if(table_Body_Array[row_Index].base_Time[active_Timing_Profile_Name] > last_Adventure_Time_In_Minutes)
+					if(table_Body_Array[row_Index].base_Time[active_Timing_Profile_Name] > last_Adventure_Time_In_Minutes && last_Adventure_Time_In_Minutes > 0.5/* && last_Adventure_Time_In_Minutes > (table_Body_Array[row_Index].base_Time[active_Timing_Profile_Name] * 0.25)*/)
 					{
 						table_Body_Element.children[row_Index].children[column_Name_To_Array_Index.notes].textContent = table_Body_Element.children[row_Index].children[column_Name_To_Array_Index.notes].textContent + " Time changed from " + table_Body_Element.children[row_Index].children[column_Name_To_Array_Index.base_Time].textContent + " to " + last_Adventure_Time_In_Minutes + ".";
 						table_Data_Changed(row_Index, column_Name_To_Array_Index.notes);
@@ -1658,12 +1669,16 @@ async function retrieve_Character_Location()
 			retrieve_Character_Location_Error_Counter = retrieve_Character_Location_Error_Counter + 1;
 			if(DDO_Audit_Error_Response.message === "404")
 			{
-				disable_Location_Retrieval("Unable to find the character \"" + character_Name_Input_Box_Element.value + "\" on the " + server_Dropdown_Menu_Element.value + " server. Please ensure both are correct and re-enable autocomplete.");
+				failed_Location_Retrieval("Unable to find the character \"" + character_Name_Input_Box_Element.value + "\" on the " + server_Dropdown_Menu_Element.value + " server. Please ensure both are correct.", false);
+			}
+			else if(DDO_Audit_Error_Response.message === "403")
+			{
+				failed_Location_Retrieval("Unable to find the character \"" + character_Name_Input_Box_Element.value + "\" on the " + server_Dropdown_Menu_Element.value + " server- DDO Audit does not support that name.", false);
 			}
 			else if(retrieve_Character_Location_Error_Counter >= 3)
 			{
 				retrieve_Character_Location_Error_Counter = 0;
-				disable_Location_Retrieval("An error was encountered repeatedly, location retrieval stopped. Real-time character tracking may be offline.");
+				failed_Location_Retrieval("An error was encountered repeatedly- real-time character tracking may be offline.", false);
 			}
 		}
 	}
@@ -1857,16 +1872,28 @@ function convert_Table_Body_Array_To_Custom_JSON()
 			{
 				custom_JSON_Table_String = custom_JSON_Table_String + "\"" + table_Body_Array[i][index_To_Column_Name_Array[j]] + "\"";
 			}
-			else if(column_Properties[j].name === "main_Chest_Properties")
+			else if(column_Properties[j].name === "chest_Properties")
 			{
-				custom_JSON_Table_String = custom_JSON_Table_String + "{\"base_Named_Item_Chance\": " + table_Body_Array[i][index_To_Column_Name_Array[j]].base_Named_Item_Chance + ", \"base_Extra_Item_Chance\": " + table_Body_Array[i][index_To_Column_Name_Array[j]].base_Extra_Item_Chance + ", \"base_Rare_Item_Upgrade_Chance\": " + table_Body_Array[i][index_To_Column_Name_Array[j]].base_Rare_Item_Upgrade_Chance + ", \"named_Item_Chest_Quantity\": " + table_Body_Array[i][index_To_Column_Name_Array[j]].named_Item_Chest_Quantity + "}";
+				let chest_Property_Keys = Object.keys(table_Body_Array[i].chest_Properties);
+				custom_JSON_Table_String = custom_JSON_Table_String + "{";
+				for(let k = 0; k < chest_Property_Keys.length; k++)
+				{
+					if(k !== 0)
+					{
+						custom_JSON_Table_String = custom_JSON_Table_String + ", ";
+					}
+					custom_JSON_Table_String = custom_JSON_Table_String + "\"" + chest_Property_Keys[k] + "\": " + table_Body_Array[i].chest_Properties[chest_Property_Keys[k]];
+				}
+				custom_JSON_Table_String = custom_JSON_Table_String + "}"
+				//custom_JSON_Table_String = custom_JSON_Table_String + "{\"base_Named_Item_Chance\": " + table_Body_Array[i][index_To_Column_Name_Array[j]].base_Named_Item_Chance + ", \"base_Extra_Item_Chance\": " + table_Body_Array[i][index_To_Column_Name_Array[j]].base_Extra_Item_Chance + ", \"base_Rare_Item_Upgrade_Chance\": " + table_Body_Array[i][index_To_Column_Name_Array[j]].base_Rare_Item_Upgrade_Chance + ", \"named_Item_Chest_Quantity\": " + table_Body_Array[i][index_To_Column_Name_Array[j]].named_Item_Chest_Quantity + "}";
 			}
 			else if(column_Properties[j].name === "available_Items")
 			{
 				custom_JSON_Table_String = custom_JSON_Table_String + "[";
 				for(let k = 0; k < table_Body_Array[i].available_Items.length; k++)
 				{
-					custom_JSON_Table_String = custom_JSON_Table_String + "{\"item_Name\": \"" + table_Body_Array[i][index_To_Column_Name_Array[j]][k].item_Name + "\", \"item_Type\": \"" + table_Body_Array[i][index_To_Column_Name_Array[j]][k].item_Type + "\", \"item_Minimum_Level\": " + table_Body_Array[i][index_To_Column_Name_Array[j]][k].item_Minimum_Level + ", \"item_Link\": \"" + table_Body_Array[i][index_To_Column_Name_Array[j]][k].item_Link + "\"}" + (k === table_Body_Array[i].available_Items.length - 1 ? "" : ", ");
+//					custom_JSON_Table_String = custom_JSON_Table_String + "{\"item_Name\": \"" + table_Body_Array[i][index_To_Column_Name_Array[j]][k].item_Name + "\", \"item_Type\": \"" + table_Body_Array[i][index_To_Column_Name_Array[j]][k].item_Type + "\", \"item_Minimum_Level\": " + table_Body_Array[i][index_To_Column_Name_Array[j]][k].item_Minimum_Level + ", \"item_Link\": \"" + table_Body_Array[i][index_To_Column_Name_Array[j]][k].item_Link + "\", \"drops_From\": " + JSON.stringify(table_Body_Array[i][index_To_Column_Name_Array[j]][k].drops_From) + "}" + (k === table_Body_Array[i].available_Items.length - 1 ? "" : ", ");
+					custom_JSON_Table_String = custom_JSON_Table_String + "{\"item_Name\": \"" + table_Body_Array[i][index_To_Column_Name_Array[j]][k].item_Name + "\", \"item_Link\": \"" + table_Body_Array[i][index_To_Column_Name_Array[j]][k].item_Link + "\", \"item_Minimum_Level\": " + table_Body_Array[i][index_To_Column_Name_Array[j]][k].item_Minimum_Level + ", \"item_Type\": \"" + table_Body_Array[i][index_To_Column_Name_Array[j]][k].item_Type + "\", \"drops_From\": " + JSON.stringify(table_Body_Array[i][index_To_Column_Name_Array[j]][k].drops_From) + ", \"drop_Table\": " + JSON.stringify(table_Body_Array[i][index_To_Column_Name_Array[j]][k].drop_Table) + ", \"drop_Table_Weight\": " + table_Body_Array[i][index_To_Column_Name_Array[j]][k].drop_Table_Weight + "}" + (k === table_Body_Array[i].available_Items.length - 1 ? "" : ", ");
 				}
 				custom_JSON_Table_String = custom_JSON_Table_String + "]";
 			}
@@ -2253,41 +2280,252 @@ if(window.localStorage.getItem("table_Body_Data") !== null)
 }
 generate_Initial_Table();
 
+let available_Chests = [];
+function add_Sentient_Values_To_Corresponding_Chest(adventure_Index, item_Index, chest_Name)
+{
+	if(table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table.includes("Named_Item_Drop") === true)
+	{
+		if(table_Body_Array[adventure_Index].available_Items[item_Index].item_Type === "Named_Equipment")
+		{
+			if(table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level <= 20)
+			{
+				available_Chests[chest_Name].named_Item_Drop_Table_Weighted_Sentient_Experience += (table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level) * table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table_Weight;
+			}
+			else if(table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level <= 27)
+			{
+				available_Chests[chest_Name].named_Item_Drop_Table_Weighted_Sentient_Experience += (table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level * 5) * table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table_Weight;
+			}
+			else
+			{
+				available_Chests[chest_Name].named_Item_Drop_Table_Weighted_Sentient_Experience += (table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level * 10) * table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table_Weight;
+			}
+		}
+		available_Chests[chest_Name].named_Item_Drop_Table_Weight += table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table_Weight;
+	}
+	if(table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table.includes("Rare_Item_Drop") === true)
+	{
+		if(table_Body_Array[adventure_Index].available_Items[item_Index].item_Type === "Named_Equipment")
+		{
+			if(table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level <= 20)
+			{
+				available_Chests[chest_Name].rare_Item_Drop_Table_Weighted_Sentient_Experience += (table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level) * table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table_Weight;
+			}
+			else if(table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level <= 27)
+			{
+				available_Chests[chest_Name].rare_Item_Drop_Table_Weighted_Sentient_Experience += (table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level * 5) * table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table_Weight;
+			}
+			else
+			{
+				available_Chests[chest_Name].rare_Item_Drop_Table_Weighted_Sentient_Experience += (table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level * 10) * table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table_Weight;
+			}
+		}
+		available_Chests[chest_Name].rare_Item_Drop_Table_Weight += table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table_Weight;
+	}
+	if(table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table.includes("extra_Item_Drop") === true)
+	{
+		if(table_Body_Array[adventure_Index].available_Items[item_Index].item_Type === "Named_Equipment")
+		{
+			if(table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level <= 20)
+			{
+				available_Chests[chest_Name].extra_Item_Drop_Table_Weighted_Sentient_Experience += (table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level) * table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table_Weight;
+			}
+			else if(table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level <= 27)
+			{
+				available_Chests[chest_Name].extra_Item_Drop_Table_Weighted_Sentient_Experience += (table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level * 5) * table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table_Weight;
+			}
+			else
+			{
+				available_Chests[chest_Name].extra_Item_Drop_Table_Weighted_Sentient_Experience += (table_Body_Array[adventure_Index].available_Items[item_Index].item_Minimum_Level * 10) * table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table_Weight;
+			}
+		}
+		available_Chests[chest_Name].extra_Item_Drop_Table_Weight += table_Body_Array[adventure_Index].available_Items[item_Index].drop_Table_Weight;
+	}
+}
+
+function set_Sentient_Experience(adventure_Index)
+{
+	table_Body_Array[adventure_Index].average_Sentient_Experience = 0;
+	let total_End_Reward_Count = 0;
+	let highest_End_Reward_Sentient_Experience = 0;
+	available_Chests = [];
+	let available_Chest_Names = [];
+	for(let i = 0; i < table_Body_Array[adventure_Index].available_Items.length; i++)
+	{
+		for(let j = 0; j < table_Body_Array[adventure_Index].available_Items[i].drops_From.length; j++)
+		{
+			if(available_Chest_Names.includes(table_Body_Array[adventure_Index].available_Items[i].drops_From[j]) === false && table_Body_Array[adventure_Index].available_Items[i].drops_From[j] !== "End_Reward_Selection")
+			{
+				available_Chests[table_Body_Array[adventure_Index].available_Items[i].drops_From[j]] =
+				{
+					named_Item_Drop_Table_Weighted_Sentient_Experience: 0,
+					named_Item_Drop_Table_Weight: 0,
+					average_Named_Item_Drop_Table_Sentient_Experience_Contribution: 0,
+					rare_Item_Drop_Table_Weighted_Sentient_Experience: 0,
+					rare_Item_Drop_Table_Weight: 0,
+					average_Rare_Item_Drop_Table_Sentient_Experience_Contribution: 0,
+					extra_Item_Drop_Table_Weighted_Sentient_Experience: 0,
+					extra_Item_Drop_Table_Weight: 0,
+					average_Extra_Item_Drop_Table_Sentient_Experience_Contribution: 0
+				};
+				available_Chest_Names.push(table_Body_Array[adventure_Index].available_Items[i].drops_From[j]);
+			}
+		}
+	}
+	let temporary_Extra_Item_Chance = 0;	//Temporary section
+	let temporary_Rare_Item_Upgrade_Chance = 0;
+	let chest_Properties_String = "{";
+	for(let i = 0; i < available_Chest_Names.length; i++)
+	{
+		temporary_Extra_Item_Chance = 0;
+		temporary_Rare_Item_Upgrade_Chance = 0;
+		if(table_Body_Array[adventure_Index].patron === "Keepers of Lamordia")
+		{
+			temporary_Extra_Item_Chance = 1;
+			if(available_Chest_Names[i].includes("Main_Chest"))
+			{
+				temporary_Rare_Item_Upgrade_Chance = 0.06;
+			}
+		}
+		else if(table_Body_Array[adventure_Index].adventure_Pack === "Magic of Myth Drannor")
+		{
+			temporary_Extra_Item_Chance = 0.1;
+			if(available_Chest_Names[i].includes("Main_Chest"))
+			{
+				temporary_Rare_Item_Upgrade_Chance = 0.05;
+			}
+		}
+		else if(table_Body_Array[adventure_Index].adventure_Pack === "The Isle of Dread")
+		{
+			temporary_Extra_Item_Chance = 0.1;
+		}
+		else if(table_Body_Array[adventure_Index].adventure_Pack === "Fall of the Night Brigade" || table_Body_Array[adventure_Index].adventure_Pack === "Tavern Tales" || table_Body_Array[adventure_Index].adventure_Pack === "The Dragons' Hand")
+		{
+			if(available_Chest_Names[i].includes("Main_Chest"))
+			{
+				temporary_Rare_Item_Upgrade_Chance = 0.05;
+			}
+		}
+		if(i !== 0)
+		{
+			chest_Properties_String += ",";
+		}
+		chest_Properties_String += "\"" + available_Chest_Names[i] + "_Named_Item_Chance\": 0.33, \"" + available_Chest_Names[i] + "_Extra_Item_Chance\": " + temporary_Extra_Item_Chance + ", \"" + available_Chest_Names[i] + "_Rare_Item_Upgrade_Chance\": " + temporary_Rare_Item_Upgrade_Chance;
+	}
+	chest_Properties_String += "}";
+	table_Body_Array[adventure_Index].chest_Properties = JSON.parse(chest_Properties_String);	//End of Temporary section
+	for(let i = 0; i < table_Body_Array[adventure_Index].available_Items.length; i++)
+	{
+		for(let j = 0; j < table_Body_Array[adventure_Index].available_Items[i].drops_From.length; j++)
+		{
+			if(table_Body_Array[adventure_Index].available_Items[i].drops_From[j].includes("Main_Chest") === true)
+			{
+				add_Sentient_Values_To_Corresponding_Chest(adventure_Index, i, table_Body_Array[adventure_Index].available_Items[i].drops_From[j]);
+			}
+			if(table_Body_Array[adventure_Index].available_Items[i].drops_From[j].includes("Optional") === true)
+			{
+				if(Number(table_Body_Array[adventure_Index].available_Items[i].drops_From[j].split("Optional")[1]) >= 0 && Number(table_Body_Array[adventure_Index].available_Items[i].drops_From[j].split("Optional")[1]) < table_Body_Array[adventure_Index].optional_Objectives.length)
+				{
+					if(table_Body_Array[adventure_Index].optional_Objectives[Number(table_Body_Array[adventure_Index].available_Items[i].drops_From[j].split("Optional")[1])].included === true)
+					{
+						add_Sentient_Values_To_Corresponding_Chest(adventure_Index, i, table_Body_Array[adventure_Index].available_Items[i].drops_From[j]);
+					}
+				}
+				else
+				{
+					console.warn(table_Body_Array[adventure_Index].adventure_Tier + " " + table_Body_Array[adventure_Index].adventure_Name + "'s Item " + table_Body_Array[adventure_Index].available_Items[i].item_Name + " claims to come from a non-existent Optional Objective.");
+				}
+			}
+		}
+		if(table_Body_Array[adventure_Index].available_Items[i].drops_From.includes("End_Reward_Selection") === true)
+		{
+			if(table_Body_Array[adventure_Index].available_Items[i].item_Type === "Named_Equipment")
+			{
+				if(table_Body_Array[adventure_Index].available_Items[i].item_Minimum_Level <= 20)
+				{
+					highest_End_Reward_Sentient_Experience = Math.max(highest_End_Reward_Sentient_Experience, (table_Body_Array[adventure_Index].available_Items[i].item_Minimum_Level));
+				}
+				else if(table_Body_Array[adventure_Index].available_Items[i].item_Minimum_Level <= 27)
+				{
+					highest_End_Reward_Sentient_Experience = Math.max(highest_End_Reward_Sentient_Experience, (table_Body_Array[adventure_Index].available_Items[i].item_Minimum_Level * 5));
+				}
+				else
+				{
+					highest_End_Reward_Sentient_Experience = Math.max(highest_End_Reward_Sentient_Experience, (table_Body_Array[adventure_Index].available_Items[i].item_Minimum_Level * 10));
+				}
+			}
+			total_End_Reward_Count = total_End_Reward_Count + 1;
+		}
+	}
+	for(let i = 0; i < available_Chest_Names.length; i++)
+	{
+		let named_Item_Drop_Table_Chance = Math.min(1, (table_Body_Array[adventure_Index].chest_Properties[available_Chest_Names[i] + "_Named_Item_Chance"] + Number(named_Item_Chance_Increase_Input_Box_Element.value))) * (1 - table_Body_Array[adventure_Index].chest_Properties[available_Chest_Names[i] + "_Rare_Item_Upgrade_Chance"]);
+		if(available_Chests[available_Chest_Names[i]].named_Item_Drop_Table_Weight === 0)
+		{
+			available_Chests[available_Chest_Names[i]].named_Item_Drop_Table_Chance = 0;
+			available_Chests[available_Chest_Names[i]].average_Named_Item_Drop_Table_Sentient_Experience_Contribution = 0;
+/*			if(table_Body_Array[adventure_Index].chest_Properties[available_Chest_Names[i] + "_Named_Item_Chance"] !== 0)
+			{
+				console.warn(table_Body_Array[adventure_Index].adventure_Tier + " " + table_Body_Array[adventure_Index].adventure_Name + "'s " + available_Chest_Names[i] + " claims to have regular named items, but there are no regular named items listed for the chest.");
+			}*/
+		}
+		else
+		{
+			available_Chests[available_Chest_Names[i]].average_Named_Item_Drop_Table_Sentient_Experience_Contribution = (available_Chests[available_Chest_Names[i]].named_Item_Drop_Table_Weighted_Sentient_Experience / available_Chests[available_Chest_Names[i]].named_Item_Drop_Table_Weight);
+			
+		}
+		let rare_Item_Drop_Table_Chance = Math.min(1, (table_Body_Array[adventure_Index].chest_Properties[available_Chest_Names[i] + "_Named_Item_Chance"] + Number(named_Item_Chance_Increase_Input_Box_Element.value))) * table_Body_Array[adventure_Index].chest_Properties[available_Chest_Names[i] + "_Rare_Item_Upgrade_Chance"];
+		if(available_Chests[available_Chest_Names[i]].rare_Item_Drop_Table_Weight === 0)
+		{
+			available_Chests[available_Chest_Names[i]].rare_Item_Drop_Table_Chance = 0;
+			available_Chests[available_Chest_Names[i]].average_Rare_Item_Drop_Table_Sentient_Experience_Contribution = 0;
+/*			if(table_Body_Array[adventure_Index].chest_Properties[available_Chest_Names[i] + "_Rare_Item_Upgrade_Chance"] !== 0)
+			{
+				console.warn(table_Body_Array[adventure_Index].adventure_Tier + " " + table_Body_Array[adventure_Index].adventure_Name + "'s " + available_Chest_Names[i] + " claims to have rare items, but there are no rare items listed for the chest.");
+			}*/
+		}
+		else
+		{
+			available_Chests[available_Chest_Names[i]].average_Rare_Item_Drop_Table_Sentient_Experience_Contribution = (available_Chests[available_Chest_Names[i]].rare_Item_Drop_Table_Weighted_Sentient_Experience / available_Chests[available_Chest_Names[i]].rare_Item_Drop_Table_Weight);
+		}
+		let extra_Item_Drop_Table_Chance = Math.min(1, table_Body_Array[adventure_Index].chest_Properties[available_Chest_Names[i] + "_Extra_Item_Chance"]);
+		if(available_Chests[available_Chest_Names[i]].extra_Item_Drop_Table_Weight === 0)
+		{
+			available_Chests[available_Chest_Names[i]].extra_Item_Drop_Table_Chance = 0;
+			available_Chests[available_Chest_Names[i]].average_Extra_Item_Drop_Table_Sentient_Experience_Contribution = 0;
+		}
+		else
+		{
+			available_Chests[available_Chest_Names[i]].average_Extra_Item_Drop_Table_Sentient_Experience_Contribution = (available_Chests[available_Chest_Names[i]].extra_Item_Drop_Table_Weighted_Sentient_Experience / available_Chests[available_Chest_Names[i]].extra_Item_Drop_Table_Weight);
+		}
+		table_Body_Array[adventure_Index].average_Sentient_Experience += (available_Chests[available_Chest_Names[i]].average_Named_Item_Drop_Table_Sentient_Experience_Contribution * named_Item_Drop_Table_Chance) + (available_Chests[available_Chest_Names[i]].average_Rare_Item_Drop_Table_Sentient_Experience_Contribution * rare_Item_Drop_Table_Chance) + (available_Chests[available_Chest_Names[i]].average_Extra_Item_Drop_Table_Sentient_Experience_Contribution * extra_Item_Drop_Table_Chance);
+	}
+	if(total_End_Reward_Count > 0)
+	{
+		table_Body_Array[adventure_Index].chest_Properties.end_Reward_Item_Chance = 1;	//Temporary
+		let end_Reward_Item_Chance = Math.min(1, Number(table_Body_Array[adventure_Index].chest_Properties.end_Reward_Item_Chance));
+		table_Body_Array[adventure_Index].average_Sentient_Experience = table_Body_Array[adventure_Index].average_Sentient_Experience + (highest_End_Reward_Sentient_Experience * end_Reward_Item_Chance);
+	}
+	table_Body_Array[adventure_Index].average_Sentient_Experience = Number((table_Body_Array[adventure_Index].average_Sentient_Experience).toFixed(3));
+	table_Body_Element.children[adventure_Index].children[column_Name_To_Array_Index.average_Sentient_Experience].innerText = table_Body_Array[adventure_Index].average_Sentient_Experience;
+	if(table_Body_Array[adventure_Index].chest_Properties.Main_Chest_Rare_Item_Upgrade_Chance > 0)	//Temporary
+	{
+		console.log(table_Body_Array[adventure_Index].adventure_Tier + " " + table_Body_Array[adventure_Index].adventure_Name + ":");
+		console.log(table_Body_Array[adventure_Index].adventure_Link);
+		console.log(table_Body_Array[adventure_Index].chest_Properties);
+		console.log(available_Chest_Names);
+		console.log(available_Chests);
+		console.log(table_Body_Array[adventure_Index].average_Sentient_Experience);
+	}
+}
+
 function set_Total_Sentient_Experience_For_All_Rows()
 {
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
-		let total_Sentient_Experience = 0;
-		let total_Item_Count = 0;
-		for(let j = 0; j < table_Body_Array[i].available_Items.length; j++)
-		{
-			if(table_Body_Array[i].available_Items[j].item_Type === "Named_Item")
-			{
-				table_Body_Array[i].available_Items[j].item_Type = "Named_Item";
-				if(table_Body_Array[i].available_Items[j].item_Minimum_Level <= 20)
-				{
-					total_Sentient_Experience = total_Sentient_Experience + table_Body_Array[i].available_Items[j].item_Minimum_Level;
-				}
-				else if(table_Body_Array[i].available_Items[j].item_Minimum_Level <=27)
-				{
-					total_Sentient_Experience = total_Sentient_Experience + (table_Body_Array[i].available_Items[j].item_Minimum_Level * 5);
-				}
-				else
-				{
-					total_Sentient_Experience = total_Sentient_Experience + (table_Body_Array[i].available_Items[j].item_Minimum_Level * 10);
-				}
-				total_Item_Count = total_Item_Count + 1;
-			}
-		}
-		if(total_Item_Count > 0)
-		{
-			table_Body_Array[i].average_Sentient_Experience = Number(((total_Sentient_Experience / total_Item_Count) * Math.min(1, (table_Body_Array[i].main_Chest_Properties.base_Named_Item_Chance + Number(named_Item_Chance_Increase_Input_Box_Element.value)))).toFixed(3));
-		}
-		else
-		{
-			table_Body_Array[i].average_Sentient_Experience = 0;
-		}
-		table_Body_Element.children[i].children[column_Name_To_Array_Index.average_Sentient_Experience].innerText = table_Body_Array[i].average_Sentient_Experience;
+		set_Sentient_Experience(i);
 	}
 }
+set_Total_Sentient_Experience_For_All_Rows();
+
+generate_Initial_Table();
 set_Total_Sentient_Experience_For_All_Rows();

@@ -56,7 +56,7 @@ for(let i = 0; i < table_Body_Array.length; i++)
 	}
 }
 
-let sagas_Selection_Section_Text = "";
+let sagas_Selection_Section_Text = "					<span class = \"adventure_Pack_Filter_Title\">No Saga: </span><input type = \"checkbox\" class = \"saga_Checkbox\" value = \"-\"><br>\n";
 for(let i = 0; i < saga_Titles.length; i++)
 {
 	sagas_Selection_Section_Text = sagas_Selection_Section_Text + "					<span class = \"adventure_Pack_Filter_Title\"><a href = \"" + saga_Links[i] + "\">" + saga_Titles[i] + "</a>: </span><input type = \"checkbox\" class = \"saga_Checkbox\" value = \"" + saga_Titles[i] + "\"><br>\n";
