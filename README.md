@@ -17,7 +17,7 @@ A fast, zero-backend, single-page interactive quest optimizer and tracker for **
   - **XP Curve & Budget Simulator** (with XP pots, Voice, Ship Buffs, banked Sagas, and W/T gap fillers)
   - **Session Pace & TR ETA Dashboard** (XP/hr, RXP/hr, Favor/hr, quest vs. travel/tavern ratio, ETA to L20/30/36)
 - **Live DDO Audit Integration:** Real-time character tracking, automatic quest completion & travel-time capture, cumulative Wilderness timers, multi-quest party-held return tracking, Active Party Quests bar, and **Live LFM Highlighting**.
-- **Update-Safe Local Persistence & Profiles:** Delta-only IndexedDB + `localStorage` storage so future quest/item updates never overwrite your completions, obtained items, or custom times; multi-character profiles, shareable Timing Profiles (`DDOTIME1:`), Light/Dark mode, resizable columns, and keyboard shortcuts (`/` search, `Esc` close modals, `Ctrl+Z` undo).
+- **Update-Safe Local Persistence & Profiles:** Delta-only IndexedDB + `localStorage` storage so future quest/item updates never overwrite your completions, obtained items, or custom times; multi-character profiles, shareable Timing Profiles (`DDO-TIMING-PROFILE-V1:`), Light/Dark mode, resizable columns, and keyboard shortcuts (`/` search, `Esc` close modals, `Ctrl+Z` undo).
 
 ---
 

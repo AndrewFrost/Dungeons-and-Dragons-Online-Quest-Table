@@ -323,10 +323,11 @@ function build_Monster_Kills_Cell_HTML(row_Data)
 		const base_U = u_Rec ? Number(u_Rec.base || 0) : 0;
 		const opt_U = u_Rec ? Number(u_Rec.optional || 0) : 0;
 		const total_U = base_U + opt_U;
+		const type_Word = total_U === 1 ? "type" : "types";
 		if(kills > 0 && total_U > 0)
 		{
-			const u_Title = total_U + " unique " + n + " type" + (total_U !== 1 ? "s" : "") + " faced" + (opt_U > 0 ? (" (" + base_U + " base + " + opt_U + " from checked optionals)") : "");
-			chips.push("<span class = \"mm_Chip\" title = \"" + escape_HTML_Attribute(u_Title) + "\">" + escape_HTML_Attribute(n) + ": " + kills + " <span class = \"mm_Chip_Uniq\">(" + total_U + " uniq)</span></span>");
+			const u_Title = total_U + " unique " + n + " " + type_Word + " faced" + (opt_U > 0 ? (" (" + base_U + " base + " + opt_U + " from checked optionals)") : "");
+			chips.push("<span class = \"mm_Chip\" title = \"" + escape_HTML_Attribute(u_Title) + "\">" + escape_HTML_Attribute(n) + ": " + kills + " <span class = \"mm_Chip_Uniq\">(" + total_U + " " + type_Word + ")</span></span>");
 		}
 		else if(kills > 0)
 		{
@@ -334,8 +335,8 @@ function build_Monster_Kills_Cell_HTML(row_Data)
 		}
 		else if(total_U > 0)
 		{
-			const u_Title = total_U + " unique " + n + " type" + (total_U !== 1 ? "s" : "") + " faced" + (opt_U > 0 ? (" (" + base_U + " base + " + opt_U + " from checked optionals)") : "");
-			chips.push("<span class = \"mm_Chip\" title = \"" + escape_HTML_Attribute(u_Title) + "\">" + escape_HTML_Attribute(n) + ": <span class = \"mm_Chip_Uniq\">" + total_U + " uniq</span></span>");
+			const u_Title = total_U + " unique " + n + " " + type_Word + " faced" + (opt_U > 0 ? (" (" + base_U + " base + " + opt_U + " from checked optionals)") : "");
+			chips.push("<span class = \"mm_Chip\" title = \"" + escape_HTML_Attribute(u_Title) + "\">" + escape_HTML_Attribute(n) + ": <span class = \"mm_Chip_Uniq\">" + total_U + " " + type_Word + "</span></span>");
 		}
 	}
 	const bd = get_Quest_Monster_Manual_Breakdown(row_Data);

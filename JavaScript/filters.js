@@ -895,19 +895,19 @@ function update_Filtered_Summary_Bar(vis_Count, total_Count, vis_XP, vis_RXP, vi
 		? "<span class = \"fs_Pill fs_Pill_LFM\"><strong>Open LFMs Only</strong> <button type = \"button\" class = \"fs_Pill_Clear_Btn\" onclick = \"toggle_Live_LFM_Only_Filter(false)\" title = \"Clear Live LFM filter\">✕</button></span>"
 		: "";
 	filtered_Summary_Bar_Element.innerHTML =
-		"<span class = \"fs_Pill fs_Pill_Count\">Showing <strong>" + vis_Count + "</strong> / " + total_Count + "</span>"
+		"<span class = \"fs_Pill fs_Pill_Count\">Showing <strong>" + vis_Count + "</strong> / " + total_Count + " Entries</span>"
 		+ guide_Pill
 		+ chain_Pill
 		+ set_Pill
 		+ wl_Pill
 		+ lfm_Pill
-		+ "<span class = \"fs_Pill fs_Pill_XP\">Total Experience: <strong>" + Math.round(vis_XP).toLocaleString() + "</strong></span>"
-		+ "<span class = \"fs_Pill fs_Pill_RXP\">Reaper Exp: <strong>" + Math.round(vis_RXP).toLocaleString() + "</strong></span>"
-		+ "<span class = \"fs_Pill fs_Pill_Favor\">Favor: <strong>" + Math.round(vis_Favor).toLocaleString() + "</strong></span>"
-		+ "<span class = \"fs_Pill fs_Pill_SXP\">Sentient Exp: <strong>" + Math.round(vis_SXP).toLocaleString() + "</strong></span>"
-		+ "<span class = \"fs_Pill fs_Pill_Frags\">Reaper Fragments: <strong>" + vis_Frags.toFixed(2) + "</strong></span>"
-		+ "<span class = \"fs_Pill fs_Pill_Time\">Time: <strong>" + format_Duration_Hours_Minutes(vis_Time) + "</strong></span>"
-		+ "<span class = \"fs_Pill fs_Pill_WT\">Avg W/T: <strong>" + agg_WT + "</strong></span>";
+		+ "<span class = \"fs_Pill fs_Pill_XP\">Total Exp: <strong>" + Math.round(vis_XP).toLocaleString() + "</strong></span>"
+		+ "<span class = \"fs_Pill fs_Pill_RXP\">Total Reaper Exp: <strong>" + Math.round(vis_RXP).toLocaleString() + "</strong></span>"
+		+ "<span class = \"fs_Pill fs_Pill_Favor\">Total Favor: <strong>" + Math.round(vis_Favor).toLocaleString() + "</strong></span>"
+		+ "<span class = \"fs_Pill fs_Pill_SXP\">Total Sentient Exp: <strong>" + Math.round(vis_SXP).toLocaleString() + "</strong></span>"
+		+ "<span class = \"fs_Pill fs_Pill_Frags\">Total Reaper Fragments: <strong>" + vis_Frags.toFixed(2) + "</strong></span>"
+		+ "<span class = \"fs_Pill fs_Pill_Time\">Total Time: <strong>" + format_Duration_Hours_Minutes(vis_Time) + "</strong></span>"
+		+ "<span class = \"fs_Pill fs_Pill_WT\">Average Weight / Time: <strong>" + agg_WT + "</strong></span>";
 	window._last_Filtered_Totals = { count: vis_Count, xp: vis_XP, rxp: vis_RXP, favor: vis_Favor, sxp: vis_SXP, frags: vis_Frags, weight: vis_Weight, time: vis_Time };
 }
 

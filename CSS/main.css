@@ -4181,14 +4181,14 @@ html
 	flex: 0 0 auto;
 	box-sizing: border-box;
 }
-#filtered_Summary_Bar .fs_Pill_Count { min-width: 122px; }
-#filtered_Summary_Bar .fs_Pill_XP { min-width: 192px; }
-#filtered_Summary_Bar .fs_Pill_RXP { min-width: 152px; }
-#filtered_Summary_Bar .fs_Pill_Favor { min-width: 102px; }
-#filtered_Summary_Bar .fs_Pill_SXP { min-width: 146px; }
-#filtered_Summary_Bar .fs_Pill_Frags { min-width: 168px; }
-#filtered_Summary_Bar .fs_Pill_Time { min-width: 118px; }
-#filtered_Summary_Bar .fs_Pill_WT { min-width: 106px; }
+#filtered_Summary_Bar .fs_Pill_Count { min-width: 162px; }
+#filtered_Summary_Bar .fs_Pill_XP { min-width: 148px; }
+#filtered_Summary_Bar .fs_Pill_RXP { min-width: 178px; }
+#filtered_Summary_Bar .fs_Pill_Favor { min-width: 128px; }
+#filtered_Summary_Bar .fs_Pill_SXP { min-width: 172px; }
+#filtered_Summary_Bar .fs_Pill_Frags { min-width: 192px; }
+#filtered_Summary_Bar .fs_Pill_Time { min-width: 138px; }
+#filtered_Summary_Bar .fs_Pill_WT { min-width: 180px; }
 
 #table_Header_Row th,
 #table_Body td

@@ -345,7 +345,7 @@
 						<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "export_Active_Timing_Profile_Code()">Copy Active Profile Code</button>
 						<button type = "button" class = "inline_Small_Button" onclick = "import_Timing_Profile_From_Code()">Import Profile from Code</button>
 					</div>
-					<textarea id = "timing_Profile_Share_Textarea" class = "qg_Textarea" style = "min-height: 54px; margin-top: 4px;" placeholder = "Paste a DDOTIME1: timing profile code to import, or click Copy Active Profile Code…"></textarea>
+					<textarea id = "timing_Profile_Share_Textarea" class = "qg_Textarea" style = "min-height: 54px; margin-top: 4px;" placeholder = "Paste a DDO-TIMING-PROFILE-V1: code to import, or click Copy Active Profile Code…"></textarea>
 				</div>
 			</div>
 			<div class = "options_Section_Row"><button onclick = "toggle_Collapse_Target_Element(this, 'monster_Manual_Section')" class = "collapse_Toggle_Button">Show Monster Manual</button></div>
@@ -446,7 +446,7 @@
 				</div>
 			</div>
 		</div>
-		<div id = "filtered_Summary_Bar"><span class = "fs_Pill fs_Pill_Count">Showing <strong>883</strong> / 968</span><span class = "fs_Pill fs_Pill_XP">Total Experience: <strong>…</strong></span><span class = "fs_Pill fs_Pill_RXP">Reaper Exp: <strong>…</strong></span><span class = "fs_Pill fs_Pill_Favor">Favor: <strong>…</strong></span><span class = "fs_Pill fs_Pill_SXP">Sentient Exp: <strong>…</strong></span><span class = "fs_Pill fs_Pill_Frags">Reaper Fragments: <strong>…</strong></span><span class = "fs_Pill fs_Pill_Time">Time: <strong>…</strong></span><span class = "fs_Pill fs_Pill_WT">Avg W/T: <strong>…</strong></span></div>
+		<div id = "filtered_Summary_Bar"><span class = "fs_Pill fs_Pill_Count">Showing <strong>883</strong> / 968 Entries</span><span class = "fs_Pill fs_Pill_XP">Total Exp: <strong>…</strong></span><span class = "fs_Pill fs_Pill_RXP">Total Reaper Exp: <strong>…</strong></span><span class = "fs_Pill fs_Pill_Favor">Total Favor: <strong>…</strong></span><span class = "fs_Pill fs_Pill_SXP">Total Sentient Exp: <strong>…</strong></span><span class = "fs_Pill fs_Pill_Frags">Total Reaper Fragments: <strong>…</strong></span><span class = "fs_Pill fs_Pill_Time">Total Time: <strong>…</strong></span><span class = "fs_Pill fs_Pill_WT">Average Weight / Time: <strong>…</strong></span></div>
 		<div id = "guide_Route_Drawer" style = "display: none;">
 			<div class = "gr_Header">
 				<div id = "guide_Route_Drawer_Header_Info"></div>
@@ -654,7 +654,7 @@
 					<button type = "button" class = "inline_Small_Button" onclick = "close_Help_Legend_Modal()">✕</button>
 				</div>
 				<div class = "help_Quick_Start_Strip">
-					<div class = "help_QS_Step"><span class = "help_QS_Num">1</span><div><strong>Set Your Character</strong><br>Enter your DDO Audit name &amp; server (or set a <em>Level Override</em> in Options).</div></div>
+					<div class = "help_QS_Step"><span class = "help_QS_Num">1</span><div><strong>Set Your Character</strong><br>Enter your DDO character name &amp; server (or set a <em>Level Override</em> in Options).</div></div>
 					<div class = "help_QS_Step"><span class = "help_QS_Num">2</span><div><strong>Pick a Route or Filter</strong><br>Activate a built-in <strong>Quest Guide</strong>, choose a Filter Preset, or sort by <strong>Weight / Time</strong>.</div></div>
 					<div class = "help_QS_Step"><span class = "help_QS_Num">3</span><div><strong>Track &amp; Optimize</strong><br>Click checkboxes to log runs, use <strong>Planners</strong> for Sagas/Wishlist/Pace, and click <strong>Save Changes</strong>.</div></div>
 				</div>
@@ -664,7 +664,7 @@
 						<ul>
 							<li><strong>Checkbox:</strong> 1-click mark completed at the active difficulty (or uncheck to clear).</li>
 							<li><strong>Difficulty Pill:</strong> <span class = "row_Diff_Btn is_Reaper_Diff">R1</span> Reaper, <span class = "row_Diff_Btn is_Elite_Diff">E</span> Elite, <span class = "row_Diff_Btn is_Chal_Diff">L20·6★</span> Challenge, <span class = "row_Diff_Btn is_Overridden">H</span> Override. Click to change difficulty, skulls, target stars, or log extra runs.</li>
-							<li><strong>✓R,E tags:</strong> Difficulties already completed on this life.</li>
+							<li><strong>✓R,E tags &amp; ★ milestones:</strong> Completed difficulties on this life; a <strong>★</strong> in <em>Monster Kills</em> means running that quest is estimated to unlock a Monster Manual tier (hover for details).</li>
 						</ul>
 					</div>
 					<div class = "help_Card">
@@ -703,7 +703,7 @@
 						<h4>DDO Audit, Live LFMs &amp; Shortcuts</h4>
 						<ul>
 							<li><strong>Live Tracking &amp; LFMs:</strong> Auto-completes quests on exit, tracks travel/wilderness time &amp; party-held quests, and highlights <span class = "live_LFM_Badge">LFM R1 3/6</span> groups.</li>
-							<li><strong>Profiles &amp; TR/ETR:</strong> Switch characters or Timing Profiles (shareable via <code>DDOTIME1:</code>), or run <em>Start New Life</em> while preserving times &amp; items.</li>
+							<li><strong>Profiles &amp; TR/ETR:</strong> Switch characters or Timing Profiles (shareable via <code>DDO-TIMING-PROFILE-V1:</code>), or run <em>Start New Life</em> while preserving times &amp; items.</li>
 							<li><strong>Keyboard Shortcuts:</strong> <kbd>/</kbd> Focus Search · <kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo · <kbd>Esc</kbd> Close Modal/Popover.</li>
 						</ul>
 					</div>

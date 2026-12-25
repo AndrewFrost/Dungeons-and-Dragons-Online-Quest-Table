@@ -175,7 +175,8 @@ function open_Report_Data_Issue_For_Row(row_Index)
 	window.open(build_Report_Data_Issue_URL(row), "_blank", "noopener");
 }
 
-/* ---------- Timing Profile Share / Import (DDOTIME1:) ---------- */
+/* ---------- Timing Profile Share / Import (DDO-TIMING-PROFILE-V1:) ---------- */
+const TIMING_PROFILE_SHARE_PREFIX = "DDO-TIMING-PROFILE-V1:";
 function export_Active_Timing_Profile_Code()
 {
 	const prof = active_Timing_Profile_Name || "Default";
@@ -199,7 +200,7 @@ function export_Active_Timing_Profile_Code()
 	const bytes = new TextEncoder().encode(json_Str);
 	let bin = "";
 	for(let i = 0; i < bytes.length; i++) { bin += String.fromCharCode(bytes[i]); }
-	const code = "DDOTIME1:" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+	const code = TIMING_PROFILE_SHARE_PREFIX + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 	const out_El = document.getElementById("timing_Profile_Share_Textarea");
 	if(out_El) { out_El.value = code; }
@@ -222,15 +223,24 @@ function import_Timing_Profile_From_Code()
 	const raw = inp_El ? inp_El.value.trim() : "";
 	if(!raw)
 	{
-		window.alert("Paste a DDOTIME1: timing profile code first.");
+		window.alert("Paste a " + TIMING_PROFILE_SHARE_PREFIX + " timing profile code first.");
 		return;
 	}
 	try
 	{
 		let obj = null;
-		if(raw.startsWith("DDOTIME1:"))
+		let b64_Payload = "";
+		if(raw.startsWith(TIMING_PROFILE_SHARE_PREFIX))
 		{
-			let b64 = raw.slice("DDOTIME1:".length).replace(/-/g, "+").replace(/_/g, "/");
+			b64_Payload = raw.slice(TIMING_PROFILE_SHARE_PREFIX.length);
+		}
+		else if(raw.startsWith("DDOTIME1:"))
+		{
+			b64_Payload = raw.slice("DDOTIME1:".length);
+		}
+		if(b64_Payload)
+		{
+			let b64 = b64_Payload.replace(/-/g, "+").replace(/_/g, "/");
 			while(b64.length % 4 !== 0) { b64 += "="; }
 			const bin = atob(b64);
 			const bytes = new Uint8Array(bin.length);
