@@ -1,0 +1,2685 @@
+/* Centralized XP, Reaper, Favor, Sentient Exp, Weight, Time, and Timing Profile calculations */
+const MAX_CHARACTER_LEVEL = 36;
+
+function get_Default_Experience_Modifiers(row)
+{
+	if(row.adventure_Type === "Non-Adventure" || row.adventure_Type === "Adventure Area" || row.adventure_Type === "Seasonal / Event")
+	{
+		return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+	}
+	const tome = row.adventure_Tier === "Heroic" ? 0.5 : (row.adventure_Tier === "Epic" ? 0.25 : 0);
+	if(row.adventure_Type === "Challenge")
+	{
+		return [0, 0, tome, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+	}
+	const daily = row.adventure_Tier === "Heroic" ? 0.25 : 0.4;
+	if(row.adventure_Type === "Solo Quest")
+	{
+		return [0, 0.2, tome, daily, 0.1, 0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+	}
+	const is_Non_Reaper = row.adventure_Type === "Reaper Unavailable"
+		|| row.adventure_Name === "Haverdasher"
+		|| row.adventure_Name === "Return to Delera's Tomb"
+		|| row.adventure_Name === "The Gate Chamber";
+	if(is_Non_Reaper)
+	{
+		return [1, 0.45, tome, daily, 0.1, 0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+	}
+	// Standard and Raid (Reaper eligible)
+	return [1.5, 0.45, tome, daily, 0.1, 0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+}
+
+function get_Highest_Non_Reaper_Difficulty(row)
+{
+	if(!row) { return "Elite"; }
+	if(row.adventure_Type === "Solo Quest") { return "Solo"; }
+	if(is_Challenge_Like_Row(row)) { return "Challenge"; }
+	if(row.adventure_Type === "Non-Adventure" || row.adventure_Type === "Adventure Area") { return "Non-Adventure"; }
+	if(row.adventure_Type === "Seasonal / Event") { return "Solo"; }
+	return "Elite";
+}
+
+// Non-reaper-crunchable Named_Equipment (13 Quivers + 90 Rune Arms)
+const NON_REAPER_FRAGMENT_ITEMS = new Set(["Item:Animus","Item:Archaic_Device","Item:Arcing_Sky_(level_13)","Item:Arcing_Sky_(level_25)","Item:Arm_of_the_Archons","Item:Blight_Inferno","Item:Breaking_the_Bank","Item:Candlelight","Item:Chill_of_Winter_(level_13)","Item:Chill_of_Winter_(level_25)","Item:Chimera%27s_Breath","Item:Coronach","Item:Corruption_of_Nature_(level_15)","Item:Corruption_of_Nature_(level_16)","Item:Corruption_of_Nature_(level_17)","Item:Corruption_of_Nature_(level_22)","Item:Corruption_of_Nature_(level_23)","Item:Corruption_of_Nature_(level_24)","Item:Driftwood","Item:Dynamistic_Quiver","Item:Echoes_of_Night","Item:Envenomed_Craft","Item:Epic_Arm_of_the_Archons","Item:Epic_Candlelight","Item:Epic_Coronach","Item:Epic_Dynamistic_Quiver","Item:Epic_Purifying_Quiver","Item:Epic_Quiver_of_Alacrity","Item:Epic_Resplendence","Item:Epic_Whirling_Words","Item:Flame_Warden","Item:Flicker","Item:Forge%27s_Flame","Item:Frozen_Contraption","Item:Hand_of_the_Tombs","Item:Khyber%27s_Fury","Item:Knives_Eternal","Item:Legendary_Blight_Inferno","Item:Legendary_Breaking_the_Bank","Item:Legendary_Echoes_of_Night","Item:Legendary_Envenomed_Craft","Item:Legendary_Forge%27s_Flame","Item:Legendary_Frozen_Contraption","Item:Legendary_Lucid_Dreams","Item:Legendary_Ol%27_Ironsides","Item:Legendary_Prototype_I:_Siren_Test","Item:Legendary_Prototype_II:_Cooling_Mechanism","Item:Legendary_Prototype_III:_Propulsion_Module","Item:Legendary_Prototype_IV:_Discharge_System","Item:Legendary_Prototype_V:_Byproduct_Disposal","Item:Legendary_Prototype_VI:_Impact_Redistributor","Item:Legendary_Prototype_VII:_Flash_Transferal","Item:Legendary_Quarantine","Item:Legendary_Rune_Arm_of_Nature%27s_Wrath","Item:Legendary_Rune_Arm_of_the_Great_Decay","Item:Legendary_Suppressive_Fire","Item:Legendary_Toven%27s_Hammer","Item:Legendary_Unbridled_Power","Item:Lucid_Dreams","Item:Machination_of_Madness","Item:Ol%27_Ironsides","Item:Prototype_I:_Siren_Test","Item:Prototype_II:_Cooling_Mechanism","Item:Prototype_III:_Propulsion_Module","Item:Prototype_IV:_Discharge_System","Item:Prototype_V:_Byproduct_Disposal","Item:Prototype_VI:_Impact_Redistributor","Item:Prototype_VII:_Flash_Transferal","Item:Purifying_Quiver","Item:Quarantine","Item:Quiver_of_Alacrity","Item:Quiver_of_Poison_(level_12)","Item:Quiver_of_Poison_(level_13)","Item:Quiver_of_Poison_(level_14)","Item:Quiver_of_Poison_(level_23)","Item:Quiver_of_Poison_(level_24)","Item:Quiver_of_Poison_(level_25)","Item:Quivering_Quiver","Item:Recoyle","Item:Resplendence","Item:Rune_Arm_of_Nature%27s_Wrath","Item:Rune_Arm_of_the_Great_Decay","Item:Sir_Squilliam_III,_Esq.","Item:St._Mu%27Ray%27s_Fire","Item:Suppressive_Fire","Item:The_Arc_Welder_(close_range)","Item:The_Arc_Welder_(long_range)","Item:The_Demon_Engine","Item:The_Devourer%27s_Hunger","Item:The_Disciplinator","Item:The_Dumpster_Fire","Item:The_Legendary_Arc_Welder_(close_range)","Item:The_Legendary_Arc_Welder_(long_range)","Item:The_Legendary_Dumpster_Fire","Item:The_Turmoil_Within_(level_13)","Item:The_Turmoil_Within_(level_25)","Item:The_Unspeakable_Maw","Item:Thought_Spike","Item:Titan%27s_Fist","Item:Toven%27s_Prototype","Item:Toven\u0027s_Hammer","Item:Unbridled_Power","Item:Whirling_Words"]);
+
+// Centralized level accessors (supports Level Override & Personal-vs-Group toggle)
+function get_Effective_Level()
+{
+	if(use_Level_Override_Checkbox_Element && use_Level_Override_Checkbox_Element.checked && level_Override_Input_Box_Element)
+	{
+		return Math.max(1, Number(level_Override_Input_Box_Element.value || 1));
+	}
+	return current_Character_Level;
+}
+
+function get_Effective_Group_Level()
+{
+	if(use_Level_Override_Checkbox_Element && use_Level_Override_Checkbox_Element.checked && level_Override_Input_Box_Element)
+	{
+		return Math.max(1, Number(level_Override_Input_Box_Element.value || 1));
+	}
+	if(use_Personal_Level_Only_Checkbox_Element && use_Personal_Level_Only_Checkbox_Element.checked)
+	{
+		return current_Character_Level;
+	}
+	return highest_Level_Of_Group_Members;
+}
+
+const STANDARD_DIFFICULTY_LADDER = ["Reaper", "Elite", "Hard", "Normal", "Casual"];
+const ELITE_MAX_DIFFICULTY_LADDER = ["Elite", "Hard", "Normal", "Casual"];
+
+function get_Difficulty_Rule()
+{
+	return (difficulty_Rule_Dropdown_Element && difficulty_Rule_Dropdown_Element.value)
+		? difficulty_Rule_Dropdown_Element.value
+		: "highest_incomplete_reaper";
+}
+
+function get_Subsequent_Completion_Rule()
+{
+	return (subsequent_Completion_Rule_Dropdown_Element && subsequent_Completion_Rule_Dropdown_Element.value)
+		? subsequent_Completion_Rule_Dropdown_Element.value
+		: "step_down";
+}
+
+function is_Legendary_Repeat_Reaper_Enabled()
+{
+	return legendary_Repeat_Reaper_Checkbox_Element ? legendary_Repeat_Reaper_Checkbox_Element.checked : true;
+}
+
+function get_Preferred_Reaper_Level(row)
+{
+	if(row && Number(row.reaper_Level_Override || 0) >= 1)
+	{
+		return Math.max(1, Math.min(10, Math.round(Number(row.reaper_Level_Override))));
+	}
+	if(row && (row.adventure_Tier === "Legendary" || Number(row.level || 0) >= 30))
+	{
+		return Math.max(1, Math.min(10, Math.round(Number((legendary_Reaper_Level_Input_Box_Element && legendary_Reaper_Level_Input_Box_Element.value) || 1))));
+	}
+	return Math.max(1, Math.min(10, Math.round(Number((assumed_Reaper_Level_Input_Box_Element && assumed_Reaper_Level_Input_Box_Element.value) || 1))));
+}
+
+function is_Challenge_Like_Row(row)
+{
+	if(!row) { return false; }
+	if(row.adventure_Type === "Challenge") { return true; }
+	if(row.adventure_Type === "Seasonal / Event" && row.adventure_Name !== "The Court of Strahd" && row.adventure_Name !== "The Snowpeaks")
+	{
+		return true;
+	}
+	return false;
+}
+
+function get_Challenge_Level_Bounds(row)
+{
+	if(!row) { return { min: 1, max: 35 }; }
+	let parsed_Min = null;
+	let parsed_Max = null;
+	if(row.notes)
+	{
+		const m = String(row.notes).match(/levels?\s*(\d+)\s*[-–]\s*(\d+)/i);
+		if(m)
+		{
+			parsed_Min = Number(m[1]);
+			parsed_Max = Number(m[2]);
+		}
+	}
+	if(parsed_Min !== null && parsed_Max !== null && parsed_Max >= parsed_Min)
+	{
+		// For seasonal challenges split into Heroic/Epic representative rows, default Heroic ceiling to 19
+		if(row.adventure_Type === "Seasonal / Event" && row.adventure_Tier === "Heroic" && parsed_Max > 19)
+		{
+			return { min: parsed_Min, max: 19 };
+		}
+		return { min: parsed_Min, max: parsed_Max };
+	}
+	if(row.adventure_Name === "Anniversary Party") { return { min: 1, max: row.adventure_Tier === "Heroic" ? 19 : 39 }; }
+	if(row.adventure_Name === "Crystal Cove") { return { min: 1, max: row.adventure_Tier === "Heroic" ? 19 : 41 }; }
+	if(row.adventure_Type === "Seasonal / Event") { return { min: 7, max: row.adventure_Tier === "Heroic" ? 19 : 41 }; }
+	const base_L = Math.max(1, Number(row.level || 1));
+	return { min: Math.max(1, base_L - 5), max: base_L };
+}
+
+function get_Default_Challenge_Level_Offset()
+{
+	if(!default_Challenge_Level_Input_Box_Element || default_Challenge_Level_Input_Box_Element.value === "")
+	{
+		return 5;
+	}
+	const v = Number(default_Challenge_Level_Input_Box_Element.value);
+	return Number.isFinite(v) ? Math.round(v) : 5;
+}
+
+function get_Effective_Challenge_Level(row)
+{
+	const bounds = get_Challenge_Level_Bounds(row);
+	const row_Ov = Number((row && row.challenge_Level_Override) || 0);
+	if(row_Ov >= 1)
+	{
+		return Math.max(bounds.min, Math.min(bounds.max, Math.round(row_Ov)));
+	}
+	const offset = get_Default_Challenge_Level_Offset();
+	const target = get_Effective_Level() + offset;
+	return Math.max(bounds.min, Math.min(bounds.max, Math.round(target)));
+}
+
+function is_Challenge_At_Max_Level(row)
+{
+	if(!row || !is_Challenge_Like_Row(row))
+	{
+		return true;
+	}
+	const bounds = get_Challenge_Level_Bounds(row);
+	return get_Effective_Challenge_Level(row) >= bounds.max;
+}
+
+function is_Challenge_Star_6_Objective(opt)
+{
+	if(!opt) { return false; }
+	if(opt.star_Kind === "max_level") { return true; }
+	return typeof opt.title === "string" && opt.title.startsWith("Star 6:");
+}
+
+function get_Challenge_Effective_Star_Count(row)
+{
+	if(!row || row.adventure_Type !== "Challenge")
+	{
+		return 0;
+	}
+	const opts = Array.isArray(row.optional_Objectives) ? row.optional_Objectives : [];
+	if(opts.length === 0)
+	{
+		return is_Challenge_At_Max_Level(row) ? 6 : 5;
+	}
+	const at_Max = is_Challenge_At_Max_Level(row);
+	let stars = 0;
+	for(let i = 0; i < opts.length; i++)
+	{
+		if(opts[i].included !== true) { continue; }
+		if(is_Challenge_Star_6_Objective(opts[i]) && !at_Max) { continue; }
+		stars++;
+	}
+	return Math.min(Number(row.total_Favor || 6), stars);
+}
+
+function can_Quest_Run_Reaper(row)
+{
+	if(!row) { return false; }
+	if(row.adventure_Type === "Challenge" || row.adventure_Type === "Solo Quest" || row.adventure_Type === "Reaper Unavailable" || row.adventure_Type === "Non-Adventure" || row.adventure_Type === "Adventure Area" || row.adventure_Type === "Seasonal / Event")
+	{
+		return false;
+	}
+	if(row.adventure_Name === "Haverdasher" || row.adventure_Name === "Return to Delera's Tomb" || row.adventure_Name === "The Gate Chamber")
+	{
+		return false;
+	}
+	if(get_Effective_Level() >= 30 && row.adventure_Tier !== "Legendary")
+	{
+		return false;
+	}
+	if(row.adventure_Tier === "Heroic")
+	{
+		if(get_Effective_Group_Level() - 4 > row.level) { return false; }
+	}
+	else
+	{
+		if(get_Effective_Group_Level() - 6 > row.level) { return false; }
+	}
+	return true;
+}
+
+function get_Completed_Difficulties_For_Row(row)
+{
+	if(!row) { return []; }
+	if(Array.isArray(row.completed_Difficulties))
+	{
+		return row.completed_Difficulties;
+	}
+	return [];
+}
+
+function get_Effective_Difficulty(row)
+{
+	if(!row)
+	{
+		return "Reaper";
+	}
+	if(row.adventure_Type === "Solo Quest")
+	{
+		return "Solo";
+	}
+	if(is_Challenge_Like_Row(row))
+	{
+		return "Challenge";
+	}
+	if(row.adventure_Type === "Non-Adventure" || row.adventure_Type === "Adventure Area")
+	{
+		return "Non-Adventure";
+	}
+	if(row.adventure_Type === "Seasonal / Event")
+	{
+		return "Solo";
+	}
+
+	const can_Reaper = can_Quest_Run_Reaper(row);
+	const clamp_Diff = (d) => (d === "Reaper" && !can_Reaper) ? "Elite" : d;
+
+	if(row.difficulty_Override && row.difficulty_Override !== "Global")
+	{
+		return clamp_Diff(row.difficulty_Override);
+	}
+
+	const rule = get_Difficulty_Rule();
+	if(rule === "always_reaper") { return clamp_Diff("Reaper"); }
+	if(rule === "always_elite")  { return "Elite"; }
+	if(rule === "always_hard")   { return "Hard"; }
+	if(rule === "always_normal") { return "Normal"; }
+	if(rule === "always_casual") { return "Casual"; }
+
+	const done = get_Completed_Difficulties_For_Row(row);
+	const allow_Reaper = (rule === "highest_incomplete_reaper") && can_Reaper;
+	const ladder = allow_Reaper ? STANDARD_DIFFICULTY_LADDER : ELITE_MAX_DIFFICULTY_LADDER;
+
+	if(done.length === 0)
+	{
+		return ladder[0];
+	}
+
+	if(allow_Reaper && row.adventure_Tier === "Legendary" && is_Legendary_Repeat_Reaper_Enabled())
+	{
+		return "Reaper";
+	}
+
+	const sub_Rule = get_Subsequent_Completion_Rule();
+	if(sub_Rule === "repeat_reaper") { return allow_Reaper ? "Reaper" : "Elite"; }
+	if(sub_Rule === "repeat_elite")  { return "Elite"; }
+	if(sub_Rule === "repeat_hard")   { return "Hard"; }
+	if(sub_Rule === "repeat_normal") { return "Normal"; }
+	if(sub_Rule === "repeat_casual") { return "Casual"; }
+
+	// Default "step_down": pick highest incomplete difficulty in the ladder
+	for(let i = 0; i < ladder.length; i++)
+	{
+		if(!done.includes(ladder[i]))
+		{
+			return ladder[i];
+		}
+	}
+	// All difficulties in ladder completed -> repeat highest available
+	return ladder[0];
+}
+
+function get_Effective_Difficulty_Label(row)
+{
+	const diff = get_Effective_Difficulty(row);
+	if(diff === "Reaper")
+	{
+		return "R" + get_Preferred_Reaper_Level(row);
+	}
+	if(diff === "Challenge")
+	{
+		const lvl = get_Effective_Challenge_Level(row);
+		if(row && row.adventure_Type === "Challenge")
+		{
+			return "L" + lvl + "·" + get_Challenge_Effective_Star_Count(row) + "★";
+		}
+		return "L" + lvl;
+	}
+	return diff;
+}
+
+function get_Effective_Base_Experience(row)
+{
+	if(!row)
+	{
+		return 0;
+	}
+	const elite_XP = Number(row.base_Experience || 0);
+	const diff = get_Effective_Difficulty(row);
+	if(diff === "Challenge")
+	{
+		const chal_Lvl = get_Effective_Challenge_Level(row);
+		if(row.adventure_Name === "Anniversary Party")
+		{
+			return 240 * chal_Lvl;
+		}
+		if(row.adventure_Type === "Seasonal / Event" && row.adventure_Name !== "Crystal Cove")
+		{
+			// Night Revels exact XP/level formula (Heroic rate for <20, Epic rate = 2.4x for 20+)
+			const ref_Lvl = Math.max(1, Number(row.level || 10));
+			const per_Lvl = elite_XP / ref_Lvl;
+			const row_Is_Epic = row.adventure_Tier === "Epic";
+			if(!row_Is_Epic && chal_Lvl >= 20)
+			{
+				return Math.round(per_Lvl * 2.4 * chal_Lvl);
+			}
+			if(row_Is_Epic && chal_Lvl < 20)
+			{
+				return Math.round((per_Lvl / 2.4) * chal_Lvl);
+			}
+			return Math.round(per_Lvl * chal_Lvl);
+		}
+		const base_L = Math.max(1, Number(row.level || 1));
+		return Math.round(elite_XP * (chal_Lvl / base_L));
+	}
+	if(diff === "Reaper" || diff === "Elite" || diff === "Solo" || diff === "Non-Adventure")
+	{
+		return elite_XP;
+	}
+	if(typeof DIFFICULTY_BASE_XP !== "undefined")
+	{
+		const tuple = DIFFICULTY_BASE_XP[get_Row_ID(row)];
+		if(Array.isArray(tuple) && tuple.length === 3)
+		{
+			if(diff === "Hard") { return tuple[2]; }
+			if(diff === "Normal") { return tuple[1]; }
+			if(diff === "Casual") { return tuple[0]; }
+		}
+	}
+	if(diff === "Hard") { return Math.trunc(elite_XP * 0.94); }
+	if(diff === "Normal") { return Math.trunc(elite_XP * 0.88); }
+	if(diff === "Casual") { return Math.trunc(elite_XP * 0.53); }
+	return elite_XP;
+}
+
+function scale_Named_Item_Rate_For_Difficulty(base_Rate, diff)
+{
+	const r = Number(base_Rate || 0);
+	if(r <= 0 || r >= 1 || diff === "Reaper" || diff === "Elite" || diff === "Solo" || diff === "Challenge" || diff === "Non-Adventure")
+	{
+		return r;
+	}
+	if(diff === "Hard")
+	{
+		return Math.abs(r - 0.33) < 0.001 ? 0.16 : Number((r * (0.16 / 0.33)).toFixed(4));
+	}
+	if(diff === "Normal")
+	{
+		return Math.abs(r - 0.33) < 0.001 ? 0.10 : Number((r * (0.10 / 0.33)).toFixed(4));
+	}
+	if(diff === "Casual")
+	{
+		return Math.abs(r - 0.33) < 0.001 ? 0.05 : Number((r * (0.05 / 0.33)).toFixed(4));
+	}
+	return r;
+}
+
+function get_Difficulty_Level_Bump(row)
+{
+	const diff = get_Effective_Difficulty(row);
+	if(diff === "Reaper" || diff === "Elite")
+	{
+		return 2;
+	}
+	if(diff === "Hard")
+	{
+		return 1;
+	}
+	return 0;
+}
+
+function get_Favor_For_Difficulty(total_Favor, diff)
+{
+	const fav = Number(total_Favor || 0);
+	if(typeof diff === "string" && diff.startsWith("Challenge_"))
+	{
+		const s = Number(diff.slice("Challenge_".length));
+		if(Number.isFinite(s) && s >= 0)
+		{
+			return Math.min(fav, Math.round(s));
+		}
+	}
+	if(diff === "Reaper" || diff === "Elite" || diff === "Solo" || diff === "Challenge" || diff === "Non-Adventure")
+	{
+		return fav;
+	}
+	if(diff === "Hard")
+	{
+		return Math.round((fav * 2) / 3);
+	}
+	if(diff === "Normal")
+	{
+		return Math.round(fav / 3);
+	}
+	if(diff === "Casual")
+	{
+		return Math.floor(fav / 6);
+	}
+	return fav;
+}
+
+function get_Difficulty_Favor(row)
+{
+	if(row && row.adventure_Type === "Challenge")
+	{
+		return get_Challenge_Effective_Star_Count(row);
+	}
+	return get_Favor_For_Difficulty(row.total_Favor, get_Effective_Difficulty(row));
+}
+
+function get_Default_First_Time_Difficulty_Bonus(row)
+{
+	if(!row || row.adventure_Type === "Seasonal / Event")
+	{
+		return 0;
+	}
+	const diff = get_Effective_Difficulty(row);
+	if(diff === "Challenge" || diff === "Non-Adventure")
+	{
+		return 0;
+	}
+	const done = get_Completed_Difficulties_For_Row(row);
+	if(diff === "Solo")
+	{
+		return done.includes("Solo") ? 0 : 0.2;
+	}
+	if(diff === "Reaper" || diff === "Elite")
+	{
+		return (done.includes("Reaper") || done.includes("Elite")) ? 0 : 0.45;
+	}
+	if(done.includes(diff))
+	{
+		return 0;
+	}
+	if(diff === "Hard" || diff === "Normal") { return 0.2; }
+	return 0;
+}
+
+function is_Quest_Reaper_Eligible(row)
+{
+	if(!row)
+	{
+		return false;
+	}
+	if(get_Effective_Difficulty(row) !== "Reaper")
+	{
+		return false;
+	}
+	if(!can_Quest_Run_Reaper(row))
+	{
+		return false;
+	}
+	if(row.experience_Modifiers[experience_Modifier_Names_To_Array_Index["Over-level Penalty"]] + row.experience_Modifiers[experience_Modifier_Names_To_Array_Index["Power-leveling Penalty"]] <= -1)
+	{
+		return false;
+	}
+	return true;
+}
+
+function get_Total_Named_Item_Bonus(row)
+{
+	const vip = Number((vip_Drop_Bonus_Input_Box_Element && vip_Drop_Bonus_Input_Box_Element.value) || 0) / 100;
+	const elixir = Number((elixir_Drop_Bonus_Input_Box_Element && elixir_Drop_Bonus_Input_Box_Element.value) || 0) / 100;
+	const djinn = Number((djinn_Drop_Bonus_Input_Box_Element && djinn_Drop_Bonus_Input_Box_Element.value) || 0) / 100;
+	const manual = Number((named_Item_Chance_Increase_Input_Box_Element && named_Item_Chance_Increase_Input_Box_Element.value) || 0);
+	let reaper_Bonus = 0;
+	if(auto_Reaper_Drop_Bonus_Checkbox_Element && auto_Reaper_Drop_Bonus_Checkbox_Element.checked && is_Quest_Reaper_Eligible(row))
+	{
+		reaper_Bonus = get_Preferred_Reaper_Level(row) * 0.01;
+	}
+	return vip + elixir + djinn + manual + reaper_Bonus;
+}
+
+function is_Item_Reaper_Fragment_Eligible(item)
+{
+	if(!item || item.item_Type !== "Named_Equipment")
+	{
+		return false;
+	}
+	const key = get_Item_Short_Key(item.item_Link);
+	if(NON_REAPER_FRAGMENT_ITEMS.has(key))
+	{
+		return false;
+	}
+	return true;
+}
+
+function get_Item_Effective_Custom_Value(item)
+{
+	if(!item || !item.item_Link)
+	{
+		return 0;
+	}
+	const reg = ITEMS_BY_ID.get(get_Item_Short_Key(item.item_Link));
+	if(!reg || reg.obtained === true)
+	{
+		return 0;
+	}
+	return Number(reg.custom_Value || 0);
+}
+
+function recalculate_Row(adventure_Index, skip_DOM_Update = false)
+{
+	const row = table_Body_Array[adventure_Index];
+	if(!row)
+	{
+		return;
+	}
+	if(skip_DOM_Update !== true && table_Body_Loaded === true && table_Row_Elements[adventure_Index])
+	{
+		table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.base_Experience].textContent = get_Effective_Base_Experience(row);
+	}
+	for(let j = 0; j < row.optional_Objectives.length; j++)
+	{
+		set_Optional_Objective_Parameter(adventure_Index, j, "experience");
+	}
+	if(skip_DOM_Update !== true && table_Body_Loaded === true && table_Row_Elements[adventure_Index] && row.adventure_Type === "Challenge" && typeof build_Optional_Objectives_HTML === "function")
+	{
+		table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.optional_Objectives].innerHTML = build_Optional_Objectives_HTML(row);
+	}
+	set_Total_Experience(adventure_Index);
+	set_Reaper_Experience(adventure_Index);
+	set_Available_Favor(adventure_Index);
+	set_Sentient_Experience(adventure_Index, skip_DOM_Update);
+	set_Total_Weight(adventure_Index);
+	set_Total_Time(adventure_Index);
+	set_Total_Weight_Over_Time(adventure_Index);
+}
+
+function recalculate_All_Rows()
+{
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		recalculate_Row(i, false);
+	}
+	if(table_Body_Loaded === true)
+	{
+		filter_Table_Rows();
+	}
+}
+
+function apply_Difficulty_To_Row(adventure_Index, update_First_Time_Mod = true)
+{
+	const row = table_Body_Array[adventure_Index];
+	if(!row)
+	{
+		return;
+	}
+	set_Delving_Bonus(adventure_Index);
+	if(row.adventure_Type === "Challenge")
+	{
+		set_Tome_Of_Learning_Bonus(adventure_Index);
+	}
+	if(update_First_Time_Mod)
+	{
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["First-time Difficulty"], get_Default_First_Time_Difficulty_Bonus(row));
+	}
+	set_Over_Level_Penalty(adventure_Index);
+	recalculate_Row(adventure_Index, false);
+}
+
+function on_Difficulty_Settings_Changed()
+{
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		apply_Difficulty_To_Row(i, true);
+		if(table_Body_Loaded === true && typeof refresh_Row_Action_Buttons === "function")
+		{
+			refresh_Row_Action_Buttons(i);
+		}
+	}
+	if(table_Body_Loaded === true)
+	{
+		filter_Table_Rows();
+	}
+	window.onbeforeunload = function(){return true};
+}
+
+function reset_All_Modifiers_To_Smart_Defaults()
+{
+	if(!window.confirm("Reset Experience Modifiers on all quests to smart defaults for your current level and difficulty? Your times, completions, notes, and items will be kept."))
+	{
+		return;
+	}
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const row = table_Body_Array[i];
+		const base = BASE_ROWS_BY_ID.get(get_Row_ID(row));
+		const defaults = get_Default_Experience_Modifiers(row);
+		// Preserve quest-specific Kills/Traps/Secret Doors/Breakables (indices 6-9) from base table
+		if(base && Array.isArray(base.experience_Modifiers))
+		{
+			for(let qm = 6; qm <= 9; qm++)
+			{
+				defaults[qm] = Number(base.experience_Modifiers[qm] || 0);
+			}
+		}
+		for(let m = 0; m < defaults.length; m++)
+		{
+			row.experience_Modifiers[m] = defaults[m];
+			const mod_Cell = table_Row_Elements[i] && table_Row_Elements[i].children[column_Name_To_Array_Index.experience_Modifiers];
+			if(mod_Cell && mod_Cell.children[m])
+			{
+				mod_Cell.children[m].children[1].value = defaults[m];
+			}
+		}
+		set_Delving_Bonus(i);
+		set_Tome_Of_Learning_Bonus(i);
+		set_Experience_Modifier(i, experience_Modifier_Names_To_Array_Index["First-time Difficulty"], get_Default_First_Time_Difficulty_Bonus(row));
+		set_Over_Level_Penalty(i);
+		set_Power_Leveling_Penalty(i);
+		recalculate_Row(i, false);
+	}
+	filter_Table_Rows();
+	window.onbeforeunload = function(){return true};
+}
+
+function reset_All_Optionals_To_Defaults()
+{
+	if(!window.confirm("Reset all Optional Objective checkboxes back to their default inclusions?"))
+	{
+		return;
+	}
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const row = table_Body_Array[i];
+		const base = BASE_ROWS_BY_ID.get(get_Row_ID(row));
+		for(let j = 0; j < row.optional_Objectives.length; j++)
+		{
+			let def_Inc = false;
+			if(base)
+			{
+				const idx = base.optional_Titles.indexOf(row.optional_Objectives[j].title);
+				def_Inc = idx !== -1 ? base.optional_Included[idx] : false;
+			}
+			row.optional_Objectives[j].included = def_Inc;
+			const opt_Cell = table_Row_Elements[i] && table_Row_Elements[i].children[column_Name_To_Array_Index.optional_Objectives];
+			if(opt_Cell && opt_Cell.children[j])
+			{
+				opt_Cell.children[j].children[optional_Objective_Property_Name_To_Index.included].checked = def_Inc;
+			}
+		}
+		recalculate_Row(i, false);
+	}
+	filter_Table_Rows();
+	window.onbeforeunload = function(){return true};
+}
+
+function does_Optional_Have_Named_Chest(row, opt_Index)
+{
+	const key = "Optional" + opt_Index;
+	const cp = row.chest_Properties || {};
+	if(Number(cp[key + "_Named_Item_Chance"] || 0) > 0
+		|| Number(cp[key + "_Rare_Item_Upgrade_Chance"] || 0) > 0
+		|| Number(cp[key + "_Extra_Item_Chance"] || 0) > 0
+		|| Number(cp[key + "_Filigree_Chance"] || 0) > 0
+		|| Number(cp[key + "_Creature_Companion_Chance"] || 0) > 0)
+	{
+		return true;
+	}
+	const items = row.available_Items || [];
+	for(let k = 0; k < items.length; k++)
+	{
+		if(items[k].item_Type !== "Crafting_Ingredient" && Array.isArray(items[k].drops_From) && items[k].drops_From.includes(key))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+function apply_Smart_Optional_Rule()
+{
+	const threshold_Pct = Math.max(0, Number((smart_Optional_XP_Threshold_Input_Element && smart_Optional_XP_Threshold_Input_Element.value) ?? 15));
+	const include_Named_Chests = Boolean(smart_Optional_Named_Chests_Checkbox_Element && smart_Optional_Named_Chests_Checkbox_Element.checked);
+	const include_Wilderness = Boolean(smart_Optional_Wilderness_Checkbox_Element && smart_Optional_Wilderness_Checkbox_Element.checked);
+	let enabled_Count = 0;
+	let total_Checked_Quests = 0;
+
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const row = table_Body_Array[i];
+		const opts = row.optional_Objectives || [];
+		if(opts.length === 0) { continue; }
+		const is_Wild = row.adventure_Type === "Adventure Area";
+		if(is_Wild && !include_Wilderness)
+		{
+			continue;
+		}
+		if(row.adventure_Type === "Challenge")
+		{
+			continue;
+		}
+		let changed = false;
+		for(let j = 0; j < opts.length; j++)
+		{
+			const opt = opts[j];
+			let should_Include = false;
+			if(is_Wild)
+			{
+				should_Include = include_Wilderness && (opt.flat_Experience !== undefined && opt.flat_Experience !== null && !/slayer/i.test(opt.title || ""));
+			}
+			else
+			{
+				const pct = Number(opt.value || 0) * 100;
+				if(pct >= threshold_Pct && threshold_Pct >= 0 && opt.value > 0)
+				{
+					should_Include = true;
+				}
+				if(!should_Include && include_Named_Chests && does_Optional_Have_Named_Chest(row, j))
+				{
+					should_Include = true;
+				}
+			}
+			if(should_Include) { enabled_Count++; }
+			if(opt.included !== should_Include)
+			{
+				opt.included = should_Include;
+				changed = true;
+				const opt_Cell = table_Row_Elements[i] && table_Row_Elements[i].children[column_Name_To_Array_Index.optional_Objectives];
+				if(opt_Cell && opt_Cell.children[j])
+				{
+					opt_Cell.children[j].children[optional_Objective_Property_Name_To_Index.included].checked = should_Include;
+				}
+			}
+		}
+		if(changed)
+		{
+			total_Checked_Quests++;
+			recalculate_Row(i, false);
+		}
+	}
+	filter_Table_Rows();
+	window.onbeforeunload = function(){return true};
+	if(table_Load_Status_Element)
+	{
+		table_Load_Status_Element.textContent = "Smart Optional Rule applied (" + enabled_Count + " optionals included across " + total_Checked_Quests + " updated quests)";
+	}
+}
+
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function parse_Snapshot_Timestamp_Ms(snap)
+{
+	if(!snap) { return NaN; }
+	if(typeof snap.ts_Ms === "number" && Number.isFinite(snap.ts_Ms))
+	{
+		return snap.ts_Ms;
+	}
+	if(snap.date)
+	{
+		const iso = snap.date + "T" + (snap.timestamp && snap.timestamp.length >= 4 ? snap.timestamp : "00:00") + ":00";
+		const parsed = Date.parse(iso);
+		if(Number.isFinite(parsed)) { return parsed; }
+	}
+	return NaN;
+}
+
+function get_Quest_Ransack_Info(row)
+{
+	if(!row || !Array.isArray(recent_Completions) || recent_Completions.length === 0)
+	{
+		return { count: 0, is_Ransacked: false, is_Warning: false, reset_Text: "" };
+	}
+	const now = Date.now();
+	let count = 0;
+	let oldest_Ts = Infinity;
+	for(let i = 0; i < recent_Completions.length; i++)
+	{
+		const s = recent_Completions[i];
+		if(s.tier !== row.adventure_Tier || s.name !== row.adventure_Name)
+		{
+			continue;
+		}
+		const ts = parse_Snapshot_Timestamp_Ms(s);
+		if(Number.isFinite(ts) && (now - ts) <= SEVEN_DAYS_MS && (ts - now) <= 60000)
+		{
+			count++;
+			if(ts < oldest_Ts) { oldest_Ts = ts; }
+		}
+	}
+	let reset_Text = "";
+	if(count > 0 && Number.isFinite(oldest_Ts))
+	{
+		const rem_Ms = Math.max(0, (oldest_Ts + SEVEN_DAYS_MS) - now);
+		const rem_Hrs = Math.floor(rem_Ms / 3600000);
+		const d = Math.floor(rem_Hrs / 24);
+		const h = rem_Hrs % 24;
+		reset_Text = d > 0 ? (d + "d " + h + "h") : (h + "h");
+	}
+	return {
+		count: count,
+		is_Ransacked: count >= 7,
+		is_Warning: count >= 5 && count < 7,
+		reset_Text: reset_Text
+	};
+}
+
+function get_Cumulative_XP_For_Level(target_Level, life_Type)
+{
+	const lvl = Math.max(1, Math.min(MAX_CHARACTER_LEVEL, Math.round(Number(target_Level || 1))));
+	const mult = (Number(life_Type) === 1) ? 1 : (Number(life_Type) === 2 ? 1.5 : 2);
+	if(typeof HEROIC_XP_TABLE_1ST_LIFE === "undefined" || typeof EPIC_LEGENDARY_XP_OFFSET_TABLE === "undefined")
+	{
+		return 0;
+	}
+	if(lvl <= 20)
+	{
+		return Math.round(HEROIC_XP_TABLE_1ST_LIFE[lvl - 1] * mult);
+	}
+	const cap_20 = Math.round(HEROIC_XP_TABLE_1ST_LIFE[19] * mult);
+	return cap_20 + EPIC_LEGENDARY_XP_OFFSET_TABLE[lvl - 20];
+}
+
+function compute_Favor_Summary()
+{
+	const earned_By_Quest = new Map(); // questName -> { patron, earned, max_Total }
+	const avail_Visible_By_Quest = new Map(); // questName -> { patron, avail }
+
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const row = table_Body_Array[i];
+		if(!row || !row.patron || row.patron === "-" || row.patron === "None") { continue; }
+		const tot_Fav = Number(row.total_Favor || 0);
+		if(tot_Fav <= 0) { continue; }
+		const key = row.patron + "||" + row.adventure_Name;
+
+		let earned = 0;
+		const done = get_Completed_Difficulties_For_Row(row);
+		if(done.length > 0)
+		{
+			for(let d = 0; d < done.length; d++)
+			{
+				earned = Math.max(earned, get_Favor_For_Difficulty(tot_Fav, done[d]));
+			}
+		}
+		else if(row.completed === true)
+		{
+			earned = tot_Fav;
+		}
+		const prev = earned_By_Quest.get(key);
+		if(!prev)
+		{
+			earned_By_Quest.set(key, { patron: row.patron, earned: earned, max_Total: tot_Fav });
+		}
+		else
+		{
+			prev.earned = Math.max(prev.earned, earned);
+			prev.max_Total = Math.max(prev.max_Total, tot_Fav);
+		}
+
+		const tr = table_Row_Elements[i];
+		const is_Vis = tr ? !tr.classList.contains("is_Filtered") : true;
+		if(is_Vis)
+		{
+			const av = Number(row.available_Favor || 0);
+			const prev_Av = avail_Visible_By_Quest.get(key);
+			if(!prev_Av || av > prev_Av.avail)
+			{
+				avail_Visible_By_Quest.set(key, { patron: row.patron, avail: av });
+			}
+		}
+	}
+
+	const by_Patron = new Map();
+	let total_Earned = 0;
+	let total_Max = 0;
+	let total_Visible_Avail = 0;
+
+	for(const rec of earned_By_Quest.values())
+	{
+		total_Earned += rec.earned;
+		total_Max += rec.max_Total;
+		let p = by_Patron.get(rec.patron);
+		if(!p)
+		{
+			p = { patron: rec.patron, earned: 0, max_Total: 0, visible_Avail: 0 };
+			by_Patron.set(rec.patron, p);
+		}
+		p.earned += rec.earned;
+		p.max_Total += rec.max_Total;
+	}
+	for(const rec of avail_Visible_By_Quest.values())
+	{
+		total_Visible_Avail += rec.avail;
+		let p = by_Patron.get(rec.patron);
+		if(!p)
+		{
+			p = { patron: rec.patron, earned: 0, max_Total: 0, visible_Avail: 0 };
+			by_Patron.set(rec.patron, p);
+		}
+		p.visible_Avail += rec.avail;
+	}
+	return {
+		total_Earned: total_Earned,
+		total_Max: total_Max,
+		total_Visible_Avail: total_Visible_Avail,
+		by_Patron: by_Patron
+	};
+}
+
+function is_Quest_Name_Completed_Any_Tier(quest_Name)
+{
+	const tiers = ["Heroic", "Epic", "Legendary"];
+	for(let t = 0; t < tiers.length; t++)
+	{
+		const idx = adventure_Name_To_Table_Index_Map.get(tiers[t] + " " + quest_Name);
+		if(idx !== undefined && table_Body_Array[idx])
+		{
+			const r = table_Body_Array[idx];
+			if(r.completed === true || get_Completed_Difficulties_For_Row(r).length > 0)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+function get_Chain_Rollup_Stats(chain, preferred_Tier)
+{
+	if(!chain) { return { xp: 0, time: 0, weight: 0, wt: 0, count: 0 }; }
+	const all_Names = chain.prereqs.concat(chain.targets);
+	const tier_Order = preferred_Tier === "Legendary"
+		? ["Legendary", "Epic", "Heroic"]
+		: (preferred_Tier === "Epic" ? ["Epic", "Legendary", "Heroic"] : ["Heroic", "Epic", "Legendary"]);
+	let xp = 0, time = 0, weight = 0, count = 0;
+	for(let i = 0; i < all_Names.length; i++)
+	{
+		let row = null;
+		for(let t = 0; t < tier_Order.length; t++)
+		{
+			const idx = adventure_Name_To_Table_Index_Map.get(tier_Order[t] + " " + all_Names[i]);
+			if(idx !== undefined && table_Body_Array[idx])
+			{
+				row = table_Body_Array[idx];
+				break;
+			}
+		}
+		if(row)
+		{
+			xp += Number(row.total_Experience || 0);
+			time += Number(row.total_Time || 0);
+			weight += Number(row.total_Weight || 0);
+			count++;
+		}
+	}
+	return {
+		xp: Math.round(xp),
+		time: Number(time.toFixed(1)),
+		weight: Number(weight.toFixed(2)),
+		wt: time > 0 ? Number((weight / time).toFixed(2)) : 0,
+		count: count
+	};
+}
+
+function get_Quest_Chain_Status(row)
+{
+	if(!row || typeof QUEST_CHAINS_BY_TARGET === "undefined")
+	{
+		return null;
+	}
+	const target_Chains = QUEST_CHAINS_BY_TARGET.get(row.adventure_Name);
+	if(target_Chains && target_Chains.length > 0)
+	{
+		const ch = target_Chains[0];
+		let done_Count = 0;
+		const prereq_States = [];
+		for(let i = 0; i < ch.prereqs.length; i++)
+		{
+			const is_Done = is_Quest_Name_Completed_Any_Tier(ch.prereqs[i]);
+			if(is_Done) { done_Count++; }
+			prereq_States.push({ name: ch.prereqs[i], done: is_Done });
+		}
+		return {
+			chain: ch,
+			is_Target: true,
+			done_Count: done_Count,
+			total_Count: ch.prereqs.length,
+			is_Flagged: done_Count >= ch.prereqs.length,
+			prereq_States: prereq_States
+		};
+	}
+	const member_Chains = QUEST_CHAINS_BY_MEMBER.get(row.adventure_Name);
+	if(member_Chains && member_Chains.length > 0)
+	{
+		const ch = member_Chains[0];
+		const all_Members = ch.prereqs.concat(ch.targets);
+		let done_Count = 0;
+		const prereq_States = [];
+		for(let i = 0; i < all_Members.length; i++)
+		{
+			const is_Done = is_Quest_Name_Completed_Any_Tier(all_Members[i]);
+			if(is_Done) { done_Count++; }
+			prereq_States.push({ name: all_Members[i], done: is_Done });
+		}
+		return {
+			chain: ch,
+			is_Target: false,
+			done_Count: done_Count,
+			total_Count: all_Members.length,
+			is_Flagged: done_Count >= all_Members.length,
+			prereq_States: prereq_States
+		};
+	}
+	return null;
+}
+
+function on_Level_Settings_Changed()
+{
+	character_Or_Group_Level_Changed();
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		if(is_Challenge_Like_Row(table_Body_Array[i]))
+		{
+			recalculate_Row(i, false);
+		}
+		else
+		{
+			set_Sentient_Experience(i, false);
+			set_Total_Time(i);
+			set_Total_Weight(i);
+			set_Total_Weight_Over_Time(i);
+		}
+		if(table_Body_Loaded === true && typeof refresh_Row_Action_Buttons === "function")
+		{
+			refresh_Row_Action_Buttons(i);
+		}
+	}
+	filter_Table_Rows();
+}
+let experience_Modifier_Names = ["Delving Bonus","First-time Difficulty", "Tome of Learning", "Daily Bonus", "Persistence", "Flawless Victory", "Kills", "Traps", "Secret Doors", "Breakables", "Quest Ransack", "Over-level Penalty", "Power-leveling Penalty", "Reentry", "Late Entry", "Other"];
+let experience_Modifier_Names_To_Array_Index = {};
+for(let i = 0; i < experience_Modifier_Names.length; i++)
+{
+	experience_Modifier_Names_To_Array_Index[experience_Modifier_Names[i]] = i;
+}
+
+function set_Experience_Modifier(adventure_Index, modifier_Index, new_Value)
+{
+	table_Body_Array[adventure_Index].experience_Modifiers[modifier_Index] = new_Value;
+	const mod_Cell = table_Row_Elements[adventure_Index] && table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.experience_Modifiers];
+	if(mod_Cell && mod_Cell.children[modifier_Index])
+	{
+		mod_Cell.children[modifier_Index].children[1].value = new_Value;
+	}
+	if(table_Body_Loaded !== true)
+	{
+		return;
+	}
+	if(modifier_Index === experience_Modifier_Names_To_Array_Index["Over-level Penalty"] || modifier_Index === experience_Modifier_Names_To_Array_Index["Power-leveling Penalty"] || modifier_Index === experience_Modifier_Names_To_Array_Index["Reentry"] || modifier_Index === experience_Modifier_Names_To_Array_Index["Late Entry"])	//Experience Modifiers that impact Optional Objective experience
+	{
+		for(let i = 0; i < table_Body_Array[adventure_Index].optional_Objectives.length; i++)
+		{
+			set_Optional_Objective_Parameter(adventure_Index, i, 'experience');
+		}
+	}
+	set_Total_Experience(adventure_Index);
+	set_Reaper_Experience(adventure_Index);
+	set_Total_Weight(adventure_Index);
+	set_Total_Weight_Over_Time(adventure_Index);
+}
+
+function reset_All_Daily_Bonuses()
+{
+	const daily_Idx = experience_Modifier_Names_To_Array_Index["Daily Bonus"];
+	const ransack_Idx = experience_Modifier_Names_To_Array_Index["Quest Ransack"];
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const row = table_Body_Array[i];
+		const a_Type = row.adventure_Type;
+		if(a_Type === "Challenge" || a_Type === "Non-Adventure" || a_Type === "Adventure Area" || a_Type === "Seasonal / Event")
+		{
+			if(row.experience_Modifiers[daily_Idx] !== 0)
+			{
+				set_Experience_Modifier(i, daily_Idx, 0);
+			}
+		}
+		else if(row.adventure_Tier === "Heroic")
+		{
+			set_Experience_Modifier(i, daily_Idx, .25);	//Heroic Daily Bonus is 25%
+		}
+		else
+		{
+			set_Experience_Modifier(i, daily_Idx, .4);	//Epic and Legendary Daily Bonus is 40%
+		}
+		if(row.experience_Modifiers[ransack_Idx] !== 0)
+		{
+			set_Experience_Modifier(i, ransack_Idx, 0);
+		}
+	}
+	filter_Table_Rows();
+}
+
+function set_Delving_Bonus(adventure_Index)
+{
+	const row = table_Body_Array[adventure_Index];
+	if(row.completed === true)
+	{
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Delving Bonus"], 0);
+		return;
+	}
+	const diff = get_Effective_Difficulty(row);
+	const is_Heroic = row.adventure_Tier === "Heroic";
+	const eff_Group = get_Effective_Group_Level();
+	switch(diff)
+	{
+		case "Solo":
+		case "Challenge":
+		case "Non-Adventure":
+		case "Normal":
+		case "Casual":
+			set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Delving Bonus"], 0);
+			break;
+		case "Hard":
+			if((is_Heroic && eff_Group - 2 > row.level) || (!is_Heroic && eff_Group - 4 > row.level))
+			{
+				set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Delving Bonus"], .25);
+			}
+			else
+			{
+				set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Delving Bonus"], .5);
+			}
+			break;
+		case "Elite":
+			if((is_Heroic && eff_Group - 2 > row.level) || (!is_Heroic && eff_Group - 4 > row.level))
+			{
+				set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Delving Bonus"], .5);
+			}
+			else
+			{
+				set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Delving Bonus"], 1);
+			}
+			break;
+		case "Reaper":
+			if(is_Heroic)
+			{
+				if(eff_Group - 4 > row.level)
+				{
+					set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Delving Bonus"], .5);
+				}
+				else if(eff_Group - 2 > row.level)
+				{
+					set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Delving Bonus"], .75);
+				}
+				else
+				{
+					set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Delving Bonus"], 1.5);
+				}
+			}
+			else
+			{
+				if(eff_Group - 6 > row.level)
+				{
+					set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Delving Bonus"], .5);
+				}
+				else if(eff_Group - 4 > row.level)
+				{
+					set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Delving Bonus"], .75);
+				}
+				else
+				{
+					set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Delving Bonus"], 1.5);
+				}
+			}
+			break;
+	}
+}
+
+function set_Tome_Of_Learning_Bonus(adventure_Index)
+{
+	const row = table_Body_Array[adventure_Index];
+	const a_Type = row.adventure_Type;
+	if(a_Type === "Non-Adventure" || a_Type === "Adventure Area" || a_Type === "Seasonal / Event")
+	{
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Tome of Learning"], 0);
+		return;
+	}
+	const eff_Lvl = get_Effective_Level();
+	if(a_Type === "Challenge")
+	{
+		const chal_Lvl = get_Effective_Challenge_Level(row);
+		if(eff_Lvl >= 30)
+		{
+			set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Tome of Learning"], 0);
+		}
+		else if(eff_Lvl < 20 && (row.adventure_Tier === "Heroic" || chal_Lvl < 20))
+		{
+			set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Tome of Learning"], row.completed === false ? 0.5 : 0.2);
+		}
+		else
+		{
+			set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Tome of Learning"], row.completed === false ? 0.25 : 0.1);
+		}
+		return;
+	}
+	if(eff_Lvl >= 30 || row.adventure_Tier === "Legendary")
+	{
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Tome of Learning"], 0);	//No Legendary Tomes of Learning currently available
+	}
+	else if(row.adventure_Tier === "Heroic" && eff_Lvl < 20)
+	{
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Tome of Learning"], row.completed === false ? 0.5 : 0.2);	//Greater Heroic Tome of Learning
+	}
+	else if(row.adventure_Tier === "Epic" || (eff_Lvl >= 20 && eff_Lvl < 30))
+	{
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Tome of Learning"], row.completed === false ? 0.25 : 0.1);	//Greater Epic Tome of Learning
+	}
+	else
+	{
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Tome of Learning"], 0);
+	}
+}
+
+const over_Level_Penalties = [0, 0, -.1, -.25, -.5, -.75, -.99, -1];
+function set_Over_Level_Penalty(adventure_Index)
+{
+	const row = table_Body_Array[adventure_Index];
+	if(row.adventure_Type === "Non-Adventure" || row.adventure_Type === "Adventure Area")
+	{
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Over-level Penalty"], 0);
+		return;
+	}
+	if(get_Effective_Level() >= 30 && row.adventure_Tier !== "Legendary")
+	{
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Over-level Penalty"], -1);
+		return;
+	}
+	let effective_Adventure_Level = is_Challenge_Like_Row(row)
+		? get_Effective_Challenge_Level(row)
+		: (row.level + get_Difficulty_Level_Bump(row));
+	if(row.adventure_Name === "Devil Assault" && row.adventure_Tier === "Heroic")
+	{
+		effective_Adventure_Level = 16 + get_Difficulty_Level_Bump(row);
+	}
+	if(effective_Adventure_Level >= 20)
+	{
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Over-level Penalty"], 0);
+		return;
+	}
+	else
+	{
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Over-level Penalty"], over_Level_Penalties[Math.max(0, Math.min(7, get_Effective_Group_Level() - effective_Adventure_Level))]);
+		return;
+	}
+}
+
+function set_Power_Leveling_Penalty(adventure_Index)
+{
+	if(get_Effective_Level() >= 20)
+	{
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Power-leveling Penalty"], 0);
+	}
+	else
+	{
+		let current_Multiplier = 1;
+		for(let i = 3; i < get_Effective_Group_Level() - get_Effective_Level(); i++)
+		{
+			current_Multiplier = current_Multiplier * .5;
+		}
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Power-leveling Penalty"], current_Multiplier - 1);
+	}
+}
+
+let optional_Objective_Property_Name_To_Index = {title: 0, value: 1, experience: 2, included: 3};
+function set_Optional_Objective_Parameter(adventure_Index, optional_Objective_Index, property_Name, new_Value = 0)
+{
+	if(property_Name === "title")
+	{
+		table_Body_Array[adventure_Index].optional_Objectives[optional_Objective_Index].title = new_Value;
+		if(table_Body_Loaded === true)
+		{
+			const opt_Cell = table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.optional_Objectives];
+			const target_El = opt_Cell.children[optional_Objective_Index].children[optional_Objective_Property_Name_To_Index[property_Name]];
+			target_El.textContent = new_Value;
+			target_El.title = new_Value;
+		}
+	}
+	else if(property_Name === "value")
+	{
+		table_Body_Array[adventure_Index].optional_Objectives[optional_Objective_Index].value = new_Value;
+		if(table_Body_Loaded === true)
+		{
+			const opt_Cell = table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.optional_Objectives];
+			const target_El = opt_Cell.children[optional_Objective_Index].children[optional_Objective_Property_Name_To_Index[property_Name]];
+			target_El.textContent = format_Percent_Value(Number(new_Value || 0));
+		}
+		set_Optional_Objective_Parameter(adventure_Index, optional_Objective_Index, 'experience');
+	}
+	else if(property_Name === "experience")
+	{
+		const row = table_Body_Array[adventure_Index];
+		const opt = row.optional_Objectives[optional_Objective_Index];
+		if(row.adventure_Type === "Challenge" && is_Challenge_Star_6_Objective(opt) && !is_Challenge_At_Max_Level(row))
+		{
+			opt.experience = 0;
+		}
+		else if(opt.flat_Experience !== undefined && opt.flat_Experience !== null)
+		{
+			opt.experience = Math.trunc(Number(opt.flat_Experience) * Math.fround(personal_Experience_Multiplier_Input_Box_Element.value));
+		}
+		else
+		{
+			const eff_Base_XP = get_Effective_Base_Experience(row);
+			opt.experience = 
+			Math.trunc
+			(
+				Math.trunc(
+					Math.max(0,
+						Math.fround(opt.value)
+						*
+						(
+							eff_Base_XP
+							+ Math.trunc(eff_Base_XP * Math.fround(row.experience_Modifiers[experience_Modifier_Names_To_Array_Index["Over-level Penalty"]]))
+							+ Math.trunc(eff_Base_XP * Math.fround(row.experience_Modifiers[experience_Modifier_Names_To_Array_Index["Power-leveling Penalty"]]))
+							+ Math.trunc(eff_Base_XP * Math.fround(row.experience_Modifiers[experience_Modifier_Names_To_Array_Index["Reentry"]]))
+							+ Math.trunc(eff_Base_XP * Math.fround(row.experience_Modifiers[experience_Modifier_Names_To_Array_Index["Late Entry"]]))
+							+ Math.trunc(eff_Base_XP * Math.fround(server_Modifier_Input_Box_Element.value))
+						)
+					)
+				)
+				* Math.fround(personal_Experience_Multiplier_Input_Box_Element.value)
+			);
+		}
+		if(table_Body_Loaded === true && table_Row_Elements[adventure_Index] && table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.optional_Objectives].children[optional_Objective_Index])
+		{
+			table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.optional_Objectives].children[optional_Objective_Index].children[optional_Objective_Property_Name_To_Index[property_Name]].textContent = "(" + opt.experience + " Exp)";
+		}
+	}
+	else if(property_Name === "included")
+	{
+		table_Body_Array[adventure_Index].optional_Objectives[optional_Objective_Index].included = new_Value;
+		if(table_Body_Loaded === true)
+		{
+			const opt_Cell = table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.optional_Objectives];
+			const target_El = opt_Cell.children[optional_Objective_Index].children[optional_Objective_Property_Name_To_Index[property_Name]];
+			target_El.checked = new_Value;
+		}
+	}
+	if(property_Name === "included")
+	{
+		set_Sentient_Experience(adventure_Index, !table_Body_Loaded);
+		if(table_Body_Array[adventure_Index].adventure_Type === "Challenge")
+		{
+			set_Available_Favor(adventure_Index);
+			if(table_Body_Loaded === true && typeof refresh_Row_Action_Buttons === "function")
+			{
+				refresh_Row_Action_Buttons(adventure_Index);
+			}
+		}
+	}
+	if(property_Name === "value" || property_Name === "included")
+	{
+		set_Total_Experience(adventure_Index);
+		set_Total_Weight(adventure_Index);
+		set_Total_Weight_Over_Time(adventure_Index);
+		if(property_Name === "included" && table_Body_Loaded === true && table_Row_Elements[adventure_Index] && column_Name_To_Array_Index.monster_Kills !== undefined && typeof build_Monster_Kills_Cell_HTML === "function")
+		{
+			table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.monster_Kills].innerHTML = build_Monster_Kills_Cell_HTML(table_Body_Array[adventure_Index]);
+		}
+		if(table_Body_Loaded === true)
+		{
+			filter_Table_Rows();
+		}
+	}
+}
+
+function get_Monster_Manual_Tiers(cSlay)
+{
+	const cap = Number(cSlay || 1200);
+	if(cap >= 6000) { return [50, 250, 750, 2000, cap]; }
+	if(cap >= 3000) { return [30, 150, 450, 1200, cap]; }
+	if(cap >= 1700) { return [20, 80, 250, 700, cap]; }
+	if(cap >= 1000) { return [15, 60, 180, 500, cap]; }
+	if(cap >= 500)  { return [10, 35, 100, 250, cap]; }
+	if(cap >= 200)  { return [5, 20, 50, 110, cap]; }
+	return [3, 10, 30, cap];
+}
+
+function get_Monster_Manual_Tier_Base_XP(tier_Index, cSlay)
+{
+	// Monster Manual Character Exterminator deeds award fixed flat XP per tier (not scaled by character level)
+	const cap = Number(cSlay || 1200);
+	let table;
+	if(cap >= 6000)      { table = [250, 500, 1000, 2000, 3500]; }
+	else if(cap >= 3000) { table = [250, 500, 1000, 1750, 3000]; }
+	else if(cap >= 1700) { table = [200, 450, 900, 1500, 2500]; }
+	else if(cap >= 500)  { table = [250, 500, 1000, 1750, 2750]; }
+	else if(cap >= 200)  { table = [300, 600, 1200, 2000, 3250]; }
+	else                 { table = [350, 750, 1500, 3000]; }
+	return table[Math.min(tier_Index, table.length - 1)];
+}
+
+function get_Monster_Manual_Hunter_Tiers(cHunt)
+{
+	const cap = Math.max(1, Math.round(Number(cHunt || 12)));
+	if(cap <= 3) { return cap === 1 ? [1] : (cap === 2 ? [1, 2] : [1, 2, 3]); }
+	if(cap <= 5) { return [1, 2, Math.max(3, cap - 1), cap].filter((v, i, a) => i === 0 || v > a[i - 1]); }
+	const raw = [
+		Math.max(1, Math.round(cap * 0.06)),
+		Math.max(2, Math.round(cap * 0.18)),
+		Math.max(3, Math.round(cap * 0.38)),
+		Math.max(4, Math.round(cap * 0.65)),
+		cap
+	];
+	const dedup = [];
+	for(let i = 0; i < raw.length; i++)
+	{
+		const v = Math.min(cap, raw[i]);
+		if(dedup.length === 0 || v > dedup[dedup.length - 1])
+		{
+			dedup.push(v);
+		}
+	}
+	if(dedup[dedup.length - 1] !== cap) { dedup.push(cap); }
+	return dedup;
+}
+
+function get_Monster_Manual_Hunter_Tier_Base_XP(tier_Index, cHunt)
+{
+	const cap = Number(cHunt || 12);
+	let table;
+	if(cap >= 50)      { table = [250, 500, 1000, 1800, 3000]; }
+	else if(cap >= 15) { table = [200, 450, 900, 1600, 2500]; }
+	else if(cap >= 6)  { table = [175, 400, 800, 1400, 2200]; }
+	else               { table = [200, 500, 1000, 1800]; }
+	return table[Math.min(tier_Index, table.length - 1)];
+}
+
+function get_Quest_Life_Completion_Status(row)
+{
+	const res = { done_Same_Tier: false, done_Other_Tier: false, done_Any: false };
+	if(!row) { return res; }
+	if(row.completed === true || get_Completed_Difficulties_For_Row(row).length > 0)
+	{
+		res.done_Same_Tier = true;
+		res.done_Any = true;
+	}
+	const tiers = ["Heroic", "Epic", "Legendary"];
+	for(let t = 0; t < tiers.length; t++)
+	{
+		if(tiers[t] === row.adventure_Tier) { continue; }
+		const idx = adventure_Name_To_Table_Index_Map.get(tiers[t] + " " + row.adventure_Name);
+		if(idx !== undefined && table_Body_Array[idx])
+		{
+			const peer = table_Body_Array[idx];
+			if(peer.completed === true || get_Completed_Difficulties_For_Row(peer).length > 0)
+			{
+				res.done_Other_Tier = true;
+				res.done_Any = true;
+			}
+		}
+	}
+	if(Array.isArray(recent_Completions) && recent_Completions.length > 0)
+	{
+		const start_Ms = Number(current_Life_Started_At || 0);
+		for(let i = 0; i < recent_Completions.length; i++)
+		{
+			const s = recent_Completions[i];
+			if(s.name !== row.adventure_Name)
+			{
+				continue;
+			}
+			const ts = parse_Snapshot_Timestamp_Ms(s);
+			if(start_Ms === 0 || !Number.isFinite(ts) || ts >= start_Ms)
+			{
+				res.done_Any = true;
+				if(s.tier === row.adventure_Tier) { res.done_Same_Tier = true; }
+				else { res.done_Other_Tier = true; }
+			}
+		}
+	}
+	return res;
+}
+
+function has_Quest_Been_Completed_This_Life(row)
+{
+	return get_Quest_Life_Completion_Status(row).done_Any;
+}
+
+function get_Quest_Unique_Monster_Yield(row, ignore_Completed_Check = false)
+{
+	const result = { by_Monster: {}, total_Opt_Uniques: 0, already_Done: false, done_Other_Tier: false };
+	if(!row) { return result; }
+	const id = get_Row_ID(row);
+	const base_Map = (typeof DEFAULT_QUEST_MONSTER_UNIQUES !== "undefined" && DEFAULT_QUEST_MONSTER_UNIQUES[id])
+		? DEFAULT_QUEST_MONSTER_UNIQUES[id]
+		: {};
+	const opt_Map = (typeof DEFAULT_QUEST_OPTIONAL_UNIQUES !== "undefined" && DEFAULT_QUEST_OPTIONAL_UNIQUES[id])
+		? DEFAULT_QUEST_OPTIONAL_UNIQUES[id]
+		: {};
+
+	const names = new Set(Object.keys(base_Map));
+	const opt_Counts = {};
+	const opts = row.optional_Objectives || [];
+	for(let j = 0; j < opts.length; j++)
+	{
+		if(opts[j].included === true && opt_Map[String(j)])
+		{
+			const om = opt_Map[String(j)];
+			for(const m_Name of Object.keys(om))
+			{
+				const c = Number(om[m_Name] || 0);
+				if(c > 0)
+				{
+					opt_Counts[m_Name] = (opt_Counts[m_Name] || 0) + c;
+					result.total_Opt_Uniques += c;
+					names.add(m_Name);
+				}
+			}
+		}
+	}
+
+	const life_Status = ignore_Completed_Check ? { done_Any: false, done_Same_Tier: false, done_Other_Tier: false } : get_Quest_Life_Completion_Status(row);
+	const already_Done = life_Status.done_Any;
+	result.already_Done = already_Done;
+	result.done_Other_Tier = !life_Status.done_Same_Tier && life_Status.done_Other_Tier;
+
+	for(const m_Name of names)
+	{
+		const info = MONSTER_MANUAL_BY_NAME.get(m_Name);
+		if(!info) { continue; }
+		const base_U = Number(base_Map[m_Name] || 0);
+		const opt_U = Number(opt_Counts[m_Name] || 0);
+		if(base_U <= 0 && opt_U <= 0) { continue; }
+		const curr_H = Math.min(info.cHunt, Math.max(0, Number(monster_Manual_Uniques_This_Life[m_Name] || 0)));
+		const room = Math.max(0, info.cHunt - curr_H);
+		let est_New = 0;
+		if(!already_Done && room > 0)
+		{
+			const overlap = Math.max(0.2, 1 - (curr_H / (info.cHunt * 1.1)));
+			const opt_Overlap = Math.max(0.35, 1 - (curr_H / (info.cHunt * 1.25)));
+			// Assume player kills all non-optional uniques in the quest + checked optional uniques
+			est_New = Math.min(room, (base_U * overlap) + (opt_U * opt_Overlap));
+		}
+		result.by_Monster[m_Name] = {
+			base: base_U,
+			optional: opt_U,
+			est_New: Number(est_New.toFixed(2)),
+			curr: curr_H,
+			cHunt: info.cHunt
+		};
+	}
+	return result;
+}
+
+function get_Marginal_MM_Hunter_For_Type(monster_Name, est_New_Uniques)
+{
+	const empty = { xp: 0, will_Unlock: false, unlock_Tier: 0, next_Tier: 0, curr: 0, next_Cap: 0, needed: 0 };
+	const u = Number(est_New_Uniques || 0);
+	if(u <= 0 || get_Effective_Level() >= MAX_CHARACTER_LEVEL)
+	{
+		return empty;
+	}
+	const info = MONSTER_MANUAL_BY_NAME.get(monster_Name);
+	if(!info || !owned_Monster_Manual_Volumes.has(info.vol))
+	{
+		return empty;
+	}
+	const tiers = get_Monster_Manual_Hunter_Tiers(info.cHunt);
+	const curr = Math.min(info.cHunt, Math.max(0, Number(monster_Manual_Uniques_This_Life[monster_Name] || 0)));
+	const end = Math.min(info.cHunt, curr + u);
+	if(curr >= info.cHunt)
+	{
+		return empty;
+	}
+
+	let xp = 0;
+	let prev = 0;
+	let next_Tier = 0;
+	let next_Cap = info.cHunt;
+	let needed = 0;
+	let unlock_Tier = 0;
+
+	for(let t = 0; t < tiers.length; t++)
+	{
+		const cap = tiers[t];
+		const span = cap - prev;
+		if(next_Tier === 0 && curr < cap)
+		{
+			next_Tier = t + 1;
+			next_Cap = cap;
+			needed = cap - curr;
+		}
+		if(span > 0 && end > prev && curr < cap)
+		{
+			const overlap = Math.min(end, cap) - Math.max(curr, prev);
+			if(overlap > 0)
+			{
+				xp += (overlap / span) * get_Monster_Manual_Hunter_Tier_Base_XP(t, info.cHunt);
+			}
+			if(end >= cap)
+			{
+				unlock_Tier = t + 1;
+			}
+		}
+		prev = cap;
+	}
+	const mult = Math.fround(personal_Experience_Multiplier_Input_Box_Element ? personal_Experience_Multiplier_Input_Box_Element.value : 1);
+	return {
+		xp: xp * mult,
+		will_Unlock: unlock_Tier > 0,
+		unlock_Tier: unlock_Tier,
+		next_Tier: next_Tier,
+		curr: curr,
+		next_Cap: next_Cap,
+		needed: needed
+	};
+}
+
+function get_Marginal_MM_XP_For_Type(monster_Name, kills_Count)
+{
+	const k = Number(kills_Count || 0);
+	if(k <= 0 || get_Effective_Level() >= MAX_CHARACTER_LEVEL)
+	{
+		return 0;
+	}
+	const info = MONSTER_MANUAL_BY_NAME.get(monster_Name);
+	if(!info || !owned_Monster_Manual_Volumes.has(info.vol))
+	{
+		return 0;
+	}
+	const tiers = get_Monster_Manual_Tiers(info.cSlay);
+	const curr = Math.max(0, Number(monster_Manual_Kills_This_Life[monster_Name] || 0));
+	const end = curr + k;
+	let xp = 0;
+	let prev = 0;
+	for(let t = 0; t < tiers.length; t++)
+	{
+		const cap = tiers[t];
+		const span = cap - prev;
+		if(span > 0 && end > prev && curr < cap)
+		{
+			const overlap = Math.min(end, cap) - Math.max(curr, prev);
+			if(overlap > 0)
+			{
+				xp += (overlap / span) * get_Monster_Manual_Tier_Base_XP(t, info.cSlay);
+			}
+		}
+		prev = cap;
+	}
+	return xp * Math.fround(personal_Experience_Multiplier_Input_Box_Element ? personal_Experience_Multiplier_Input_Box_Element.value : 1);
+}
+
+function get_Quest_Monster_Manual_Breakdown(row)
+{
+	if(!row || get_Effective_Level() >= MAX_CHARACTER_LEVEL || !include_Monster_Manual_XP_Checkbox_Element || !include_Monster_Manual_XP_Checkbox_Element.checked)
+	{
+		return { total_XP: 0, exterminator_XP: 0, hunter_XP: 0, unlocks_Milestone: false, total_Opt_Uniques: 0, lines: [] };
+	}
+	const mk = get_Effective_Quest_Monster_Kills(row);
+	let ext_Sum = 0;
+	let hunt_Sum = 0;
+	let unlocks_Milestone = false;
+	const ext_Lines = [];
+	const hunt_Lines = [];
+
+	for(const m_Name of Object.keys(mk))
+	{
+		const cnt = Number(mk[m_Name] || 0);
+		if(cnt <= 0) { continue; }
+		const info = MONSTER_MANUAL_BY_NAME.get(m_Name);
+		const xp = get_Marginal_MM_XP_For_Type(m_Name, cnt);
+		ext_Sum += xp;
+		if(!info) { continue; }
+		if(!owned_Monster_Manual_Volumes.has(info.vol))
+		{
+			ext_Lines.push("  - " + m_Name + " (" + cnt + " kills): +0 Exp (Vol " + info.vol + " unowned)");
+		}
+		else
+		{
+			const curr = Math.max(0, Number(monster_Manual_Kills_This_Life[m_Name] || 0));
+			const tiers = get_Monster_Manual_Tiers(info.cSlay);
+			let tier_Txt = "Maxed";
+			let star = "";
+			for(let t = 0; t < tiers.length; t++)
+			{
+				if(curr < tiers[t])
+				{
+					tier_Txt = "Tier " + (t + 1) + ": " + curr + "/" + tiers[t] + " (" + get_Monster_Manual_Tier_Base_XP(t, info.cSlay) + " base)";
+					if(curr + cnt >= tiers[t])
+					{
+						unlocks_Milestone = true;
+						star = " ★ Unlocks Tier " + (t + 1) + "!";
+					}
+					break;
+				}
+			}
+			ext_Lines.push("  - " + m_Name + " (" + cnt + " kills): +" + Math.round(xp) + " Exp [" + tier_Txt + "]" + star);
+		}
+	}
+
+	const u_Yield = get_Quest_Unique_Monster_Yield(row, false);
+	for(const m_Name of Object.keys(u_Yield.by_Monster))
+	{
+		const rec = u_Yield.by_Monster[m_Name];
+		const info = MONSTER_MANUAL_BY_NAME.get(m_Name);
+		if(!info) { continue; }
+		const src_Txt = rec.optional > 0 ? (rec.base + " base + " + rec.optional + " opt") : (rec.base + " base");
+		if(!owned_Monster_Manual_Volumes.has(info.vol))
+		{
+			hunt_Lines.push("  - " + m_Name + " (" + src_Txt + "): +0 Exp (Vol " + info.vol + " unowned)");
+			continue;
+		}
+		if(u_Yield.already_Done)
+		{
+			hunt_Lines.push("  - " + m_Name + " (" + src_Txt + "): +0 Exp (" + (u_Yield.done_Other_Tier ? "already run on another tier this life" : "already run this life") + ")");
+			continue;
+		}
+		const h_Res = get_Marginal_MM_Hunter_For_Type(m_Name, rec.est_New);
+		hunt_Sum += h_Res.xp;
+		if(h_Res.will_Unlock) { unlocks_Milestone = true; }
+		const tier_Txt = h_Res.next_Tier > 0
+			? ("Hunter T" + h_Res.next_Tier + ": " + h_Res.curr + "/" + h_Res.next_Cap)
+			: ("Maxed (" + info.cHunt + ")");
+		const star = h_Res.will_Unlock ? (" ★ Unlocks Hunter T" + h_Res.unlock_Tier + "!") : "";
+		hunt_Lines.push("  - " + m_Name + " (~" + rec.est_New + " new; " + src_Txt + "): +" + Math.round(h_Res.xp) + " Exp [" + tier_Txt + "]" + star);
+	}
+
+	const lines = [];
+	if(ext_Lines.length > 0)
+	{
+		lines.push("Exterminator (Kills): +" + Math.round(ext_Sum) + " Exp");
+		lines.push(...ext_Lines);
+	}
+	if(hunt_Lines.length > 0)
+	{
+		lines.push("Hunter (Unique Monsters): +" + Math.round(hunt_Sum) + " Exp");
+		lines.push(...hunt_Lines);
+	}
+	return {
+		total_XP: Math.trunc(ext_Sum + hunt_Sum),
+		exterminator_XP: Math.trunc(ext_Sum),
+		hunter_XP: Math.trunc(hunt_Sum),
+		unlocks_Milestone: unlocks_Milestone,
+		total_Opt_Uniques: u_Yield.total_Opt_Uniques,
+		lines: lines
+	};
+}
+
+function get_MM_Kill_Scale()
+{
+	const raw = Number((mm_Kill_Scale_Input_Box_Element && mm_Kill_Scale_Input_Box_Element.value) ?? 1);
+	return (Number.isFinite(raw) && raw >= 0) ? raw : 1;
+}
+
+function get_Effective_Quest_Monster_Kills(row)
+{
+	if(!row || !row.monster_Kills || typeof row.monster_Kills !== "object")
+	{
+		return {};
+	}
+	if(row.monster_Kills_Manual === true)
+	{
+		return row.monster_Kills;
+	}
+	const scale = get_MM_Kill_Scale();
+	if(scale === 1)
+	{
+		return row.monster_Kills;
+	}
+	const scaled = {};
+	for(const m_Name of Object.keys(row.monster_Kills))
+	{
+		const base_Cnt = Number(row.monster_Kills[m_Name] || 0);
+		if(base_Cnt > 0)
+		{
+			const adj = Math.round(base_Cnt * scale);
+			if(adj > 0) { scaled[m_Name] = adj; }
+		}
+	}
+	return scaled;
+}
+
+function get_Quest_Monster_Manual_XP(row)
+{
+	if(!row)
+	{
+		return 0;
+	}
+	const eff_Lvl = get_Effective_Level();
+	if(eff_Lvl >= MAX_CHARACTER_LEVEL || !include_Monster_Manual_XP_Checkbox_Element || !include_Monster_Manual_XP_Checkbox_Element.checked)
+	{
+		row._monster_Manual_XP = 0;
+		return 0;
+	}
+	const mk = get_Effective_Quest_Monster_Kills(row);
+	let sum = 0;
+	for(const m_Name of Object.keys(mk))
+	{
+		const cnt = Number(mk[m_Name] || 0);
+		if(cnt > 0)
+		{
+			sum += get_Marginal_MM_XP_For_Type(m_Name, cnt);
+		}
+	}
+	const u_Yield = get_Quest_Unique_Monster_Yield(row, false);
+	if(!u_Yield.already_Done)
+	{
+		for(const m_Name of Object.keys(u_Yield.by_Monster))
+		{
+			const est_New = u_Yield.by_Monster[m_Name].est_New;
+			if(est_New > 0)
+			{
+				sum += get_Marginal_MM_Hunter_For_Type(m_Name, est_New).xp;
+			}
+		}
+	}
+	const rounded = Math.trunc(sum);
+	row._monster_Manual_XP = rounded;
+	return rounded;
+}
+
+function estimate_MM_Uniques_From_Life_History(trigger_Refresh = true)
+{
+	const estimated = {};
+	const seen_Quests = new Set();
+	const start_Ms = Number(current_Life_Started_At || 0);
+
+	const apply_Row_Uniques = (row) => {
+		if(!row) { return; }
+		// Share unique monster discovery across Heroic / Epic / Legendary versions of the same quest
+		const q_Key = String(row.adventure_Name || "");
+		if(!q_Key || seen_Quests.has(q_Key)) { return; }
+		seen_Quests.add(q_Key);
+		const u_Yield = get_Quest_Unique_Monster_Yield(row, true);
+		for(const m_Name of Object.keys(u_Yield.by_Monster))
+		{
+			const info = MONSTER_MANUAL_BY_NAME.get(m_Name);
+			if(!info) { continue; }
+			const rec = u_Yield.by_Monster[m_Name];
+			const curr = Number(estimated[m_Name] || 0);
+			const overlap = Math.max(0.2, 1 - (curr / (info.cHunt * 1.1)));
+			const gain = Math.min(info.cHunt - curr, (rec.base * overlap) + (rec.optional * 0.85));
+			const next = Math.min(info.cHunt, curr + gain);
+			if(next > 0) { estimated[m_Name] = next; }
+		}
+	};
+
+	// 1. All quests currently marked completed in the table
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const r = table_Body_Array[i];
+		if(r.completed === true || get_Completed_Difficulties_For_Row(r).length > 0)
+		{
+			apply_Row_Uniques(r);
+		}
+	}
+	// 2. Any this-life snapshots from completion history
+	if(Array.isArray(recent_Completions))
+	{
+		for(let i = recent_Completions.length - 1; i >= 0; i--)
+		{
+			const s = recent_Completions[i];
+			const ts = parse_Snapshot_Timestamp_Ms(s);
+			if(start_Ms > 0 && Number.isFinite(ts) && ts < start_Ms) { continue; }
+			const idx = adventure_Name_To_Table_Index_Map.get(s.tier + " " + s.name);
+			if(idx !== undefined && table_Body_Array[idx])
+			{
+				apply_Row_Uniques(table_Body_Array[idx]);
+			}
+		}
+	}
+
+	monster_Manual_Uniques_This_Life = {};
+	for(const m_Name of Object.keys(estimated))
+	{
+		const rounded = Math.max(1, Math.round(estimated[m_Name]));
+		monster_Manual_Uniques_This_Life[m_Name] = rounded;
+	}
+	if(trigger_Refresh)
+	{
+		on_Monster_Manual_Settings_Changed();
+	}
+}
+
+function apply_Quest_MM_Kills_Delta(row, sign, update_Uniques = true)
+{
+	if(!row || !auto_Track_MM_Kills_Checkbox_Element || !auto_Track_MM_Kills_Checkbox_Element.checked)
+	{
+		return;
+	}
+	const mk = get_Effective_Quest_Monster_Kills(row);
+	const changed_Monsters = new Set();
+	for(const m_Name of Object.keys(mk))
+	{
+		const cnt = Number(mk[m_Name] || 0);
+		if(cnt > 0 && MONSTER_MANUAL_BY_NAME.has(m_Name))
+		{
+			const prev = Math.max(0, Number(monster_Manual_Kills_This_Life[m_Name] || 0));
+			const next = Math.max(0, prev + (sign * cnt));
+			if(next === 0) { delete monster_Manual_Kills_This_Life[m_Name]; }
+			else { monster_Manual_Kills_This_Life[m_Name] = next; }
+			changed_Monsters.add(m_Name);
+		}
+	}
+	if(update_Uniques)
+	{
+		const u_Yield = get_Quest_Unique_Monster_Yield(row, true);
+		for(const m_Name of Object.keys(u_Yield.by_Monster))
+		{
+			const info = MONSTER_MANUAL_BY_NAME.get(m_Name);
+			if(!info) { continue; }
+			const rec = u_Yield.by_Monster[m_Name];
+			const delta = Math.max(1, Math.round(rec.est_New));
+			const prev = Math.max(0, Number(monster_Manual_Uniques_This_Life[m_Name] || 0));
+			const next = Math.max(0, Math.min(info.cHunt, prev + (sign * delta)));
+			if(next === 0) { delete monster_Manual_Uniques_This_Life[m_Name]; }
+			else { monster_Manual_Uniques_This_Life[m_Name] = next; }
+			changed_Monsters.add(m_Name);
+		}
+	}
+	if(changed_Monsters.size === 0)
+	{
+		return;
+	}
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const r = table_Body_Array[i];
+		const id = get_Row_ID(r);
+		let affected = false;
+		if(r.monster_Kills)
+		{
+			for(const k of Object.keys(r.monster_Kills))
+			{
+				if(changed_Monsters.has(k)) { affected = true; break; }
+			}
+		}
+		if(!affected && typeof DEFAULT_QUEST_MONSTER_UNIQUES !== "undefined" && DEFAULT_QUEST_MONSTER_UNIQUES[id])
+		{
+			for(const k of Object.keys(DEFAULT_QUEST_MONSTER_UNIQUES[id]))
+			{
+				if(changed_Monsters.has(k)) { affected = true; break; }
+			}
+		}
+		if(affected)
+		{
+			set_Total_Experience(i);
+			set_Total_Weight(i);
+			set_Total_Weight_Over_Time(i);
+		}
+	}
+	if(typeof render_Monster_Manual_Tracker === "function")
+	{
+		render_Monster_Manual_Tracker();
+	}
+}
+
+function on_Monster_Manual_Settings_Changed()
+{
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		set_Total_Experience(i);
+		set_Total_Weight(i);
+		set_Total_Weight_Over_Time(i);
+		if(table_Body_Loaded === true && table_Row_Elements[i] && column_Name_To_Array_Index.monster_Kills !== undefined && typeof build_Monster_Kills_Cell_HTML === "function")
+		{
+			table_Row_Elements[i].children[column_Name_To_Array_Index.monster_Kills].innerHTML = build_Monster_Kills_Cell_HTML(table_Body_Array[i]);
+		}
+	}
+	if(typeof render_Monster_Manual_Tracker === "function")
+	{
+		render_Monster_Manual_Tracker();
+	}
+	if(table_Body_Loaded === true)
+	{
+		filter_Table_Rows();
+	}
+	window.onbeforeunload = function(){return true};
+}
+
+function format_Total_Experience_Cell_HTML(row)
+{
+	const static_XP = Math.trunc(Number(row._static_Experience ?? row.total_Experience ?? 0));
+	const mm_XP = Math.trunc(Number(row._monster_Manual_XP || 0));
+	const track_MM = Boolean(include_Monster_Manual_XP_Checkbox_Element && include_Monster_Manual_XP_Checkbox_Element.checked);
+	if(track_MM && mm_XP > 0)
+	{
+		return static_XP + "<span class = \"xp_MM_Addition\" title = \"Estimated Monster Manual Exterminator Exp reward\"> + ~" + mm_XP + "</span>";
+	}
+	return String(static_XP);
+}
+
+function set_Total_Experience(adventure_Index)
+{
+	const row = table_Body_Array[adventure_Index];
+	if(get_Effective_Level() >= MAX_CHARACTER_LEVEL)
+	{
+		row._static_Experience = 0;
+		row._monster_Manual_XP = 0;
+		row.total_Experience = 0;	//Maximum level- no regular experience can be awarded
+		if(table_Body_Loaded === true)
+		{
+			table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.total_Experience].innerHTML = "0";
+			if(typeof refresh_Monster_Kills_Cell_XP === "function") { refresh_Monster_Kills_Cell_XP(adventure_Index); }
+		}
+		return;
+	}
+	const mm_XP = get_Quest_Monster_Manual_XP(row);
+	if(row.experience_Modifiers[experience_Modifier_Names_To_Array_Index["Over-level Penalty"]] + row.experience_Modifiers[experience_Modifier_Names_To_Array_Index["Power-leveling Penalty"]] <= -1)
+	{
+		row._static_Experience = 0;
+		row._monster_Manual_XP = mm_XP;
+		row.total_Experience = mm_XP;
+		if(table_Body_Loaded === true)
+		{
+			table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.total_Experience].innerHTML = format_Total_Experience_Cell_HTML(row);
+			if(typeof refresh_Monster_Kills_Cell_XP === "function") { refresh_Monster_Kills_Cell_XP(adventure_Index); }
+		}
+		return;
+	}
+	const eff_Base_XP = get_Effective_Base_Experience(row);
+	let total_Experience = eff_Base_XP;
+	for(let i = 0; i < row.experience_Modifiers.length; i++)
+	{
+		total_Experience = total_Experience + Math.trunc(row.experience_Modifiers[i] * eff_Base_XP);
+	}
+	total_Experience = total_Experience + Math.trunc(Number(server_Modifier_Input_Box_Element.value) * eff_Base_XP);
+	if(include_Saga_Experience_In_Total_Experience_Checkbox_Element.checked === true)
+	{
+		total_Experience = total_Experience + row.saga_Experience;
+	}
+	total_Experience = Math.trunc(total_Experience * Math.fround(personal_Experience_Multiplier_Input_Box_Element.value));
+	for(let i = 0; i < row.optional_Objectives.length; i++)
+	{
+		const opt = row.optional_Objectives[i];
+		if(opt.included === true)
+		{
+			if(row.adventure_Type === "Challenge" && is_Challenge_Star_6_Objective(opt) && !is_Challenge_At_Max_Level(row))
+			{
+				continue;
+			}
+			total_Experience = total_Experience + opt.experience;
+		}
+	}
+	row._static_Experience = total_Experience;
+	row._monster_Manual_XP = mm_XP;
+	row.total_Experience = total_Experience + mm_XP;
+	if(table_Body_Loaded === true)
+	{
+		table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.total_Experience].innerHTML = format_Total_Experience_Cell_HTML(row);
+		if(typeof refresh_Monster_Kills_Cell_XP === "function") { refresh_Monster_Kills_Cell_XP(adventure_Index); }
+	}
+}
+
+function set_Reaper_Experience(adventure_Index)
+{
+	if(!is_Quest_Reaper_Eligible(table_Body_Array[adventure_Index]))
+	{
+		table_Body_Array[adventure_Index].reaper_Experience = 0;
+		if(table_Body_Loaded === true)
+		{
+			table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.reaper_Experience].textContent = table_Body_Array[adventure_Index].reaper_Experience;
+		}
+		return;
+	}
+	let adventure_Length_Multplier = 1;
+	switch(table_Body_Array[adventure_Index].adventure_Length)
+	{
+		case "Short":
+			adventure_Length_Multplier = 0.8;
+			break;
+		case "Medium":
+			adventure_Length_Multplier = 1;
+			break;
+		case "Long":
+			adventure_Length_Multplier = 1.2;
+			break;
+		case "Very Long":
+			adventure_Length_Multplier = 1.4;
+			break;
+		default:
+			console.warn(table_Body_Array[adventure_Index].adventure_Tier + " " + table_Body_Array[adventure_Index].adventure_Name + " has an unrecognized adventure_Length.");
+			break;
+	}
+	let legendary_Adventure_Multiplier = table_Body_Array[adventure_Index].level >= 30 ? 2 : 1;
+	const reaper_Done_Already = get_Completed_Difficulties_For_Row(table_Body_Array[adventure_Index]).includes("Reaper");
+	let first_Time_Reaper_Completion_Multiplier = reaper_Done_Already ? 1 : 3;
+	let reaper_Level = get_Preferred_Reaper_Level(table_Body_Array[adventure_Index]);
+	let base_Reaper_Experience = Math.trunc((50 + table_Body_Array[adventure_Index].level * 3 * reaper_Level) * adventure_Length_Multplier) * legendary_Adventure_Multiplier;
+	let total_Reaper_Experience = Math.trunc(base_Reaper_Experience * Math.fround(first_Time_Reaper_Completion_Multiplier));
+	for(let i = 0; i < experience_Modifier_Names.length; i++)	//Most experience modifiers affect Reaper Experience
+	{
+		if(i !== experience_Modifier_Names_To_Array_Index["Delving Bonus"] && i !== experience_Modifier_Names_To_Array_Index["First-time Difficulty"] && i !== experience_Modifier_Names_To_Array_Index["Tome of Learning"] && i !== experience_Modifier_Names_To_Array_Index["Power-leveling Penalty"] && i !== experience_Modifier_Names_To_Array_Index["Reentry"])	//Exceptions that do not impact experience or cannot be anything but 0 in normal circumstances
+		{
+			if(i === experience_Modifier_Names_To_Array_Index["Over-level Penalty"])	//Penalties seem to be impacted by the First Time Reaper multiplier in steps- test Late Entry and if it behaves the same handle it here as well
+			{
+				for(let j = 0; j < first_Time_Reaper_Completion_Multiplier; j++)
+				{
+					total_Reaper_Experience = total_Reaper_Experience + Math.trunc(base_Reaper_Experience * Math.fround(table_Body_Array[adventure_Index].experience_Modifiers[i]));
+				}
+			}
+			else
+			{
+				total_Reaper_Experience = total_Reaper_Experience + Math.trunc(base_Reaper_Experience * Math.fround(table_Body_Array[adventure_Index].experience_Modifiers[i]));
+			}
+		}
+	}
+	total_Reaper_Experience = Math.trunc(total_Reaper_Experience * Math.fround(personal_Experience_Multiplier_Input_Box_Element.value));
+	table_Body_Array[adventure_Index].reaper_Experience = total_Reaper_Experience;
+	if(table_Body_Loaded === true)
+	{
+		table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.reaper_Experience].textContent = table_Body_Array[adventure_Index].reaper_Experience;
+	}
+}
+
+function set_Available_Favor(adventure_Index)
+{
+	const row = table_Body_Array[adventure_Index];
+	let available_Difficulties = row.available_Adventure_Tiers.split(", ");
+	let max_Earned_Favor = 0;
+	for(let i = 0; i < available_Difficulties.length; i++)
+	{
+		const peer_Idx = adventure_Name_To_Table_Index_Map.get(available_Difficulties[i] + " " + row.adventure_Name);
+		if(peer_Idx !== undefined && table_Body_Array[peer_Idx])
+		{
+			const peer = table_Body_Array[peer_Idx];
+			const peer_Done = get_Completed_Difficulties_For_Row(peer);
+			if(peer_Done.length > 0)
+			{
+				for(let d = 0; d < peer_Done.length; d++)
+				{
+					max_Earned_Favor = Math.max(max_Earned_Favor, get_Favor_For_Difficulty(peer.total_Favor, peer_Done[d]));
+				}
+			}
+			else if(peer.completed === true)
+			{
+				max_Earned_Favor = Math.max(max_Earned_Favor, Number(peer.total_Favor || 0));
+			}
+		}
+	}
+	const target_Favor = get_Difficulty_Favor(row);
+	row.available_Favor = Math.max(0, target_Favor - max_Earned_Favor);
+	if(table_Body_Loaded === true && table_Row_Elements[adventure_Index])
+	{
+		table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.available_Favor].textContent = row.available_Favor;
+	}
+}
+
+function set_Total_Weight(adventure_Index)	//Sets the total weight in the array based on the constituent parts of the array and appropriate multipliers
+{
+	const row = table_Body_Array[adventure_Index];
+	const patron_Extra = Number(patron_Extra_Favor_Weights.get(row.patron) || 0);
+	const item_Custom_Weight = Number(row._expected_Item_Custom_Weight || 0);
+	row.total_Weight =
+	Number((
+	(row.total_Experience * (1 / Number(experience_Weight_Input_Box_Element.value)))
+	+ (row.reaper_Experience * (1 / Number(reaper_Experience_Weight_Input_Box_Element.value)))
+	+ (row.available_Favor * ((1 / Number(favor_Weight_Input_Box_Element.value)) + patron_Extra))
+	+ (row.collectables * (1 / Number(collectable_Weight_Input_Box_Element.value)))
+	+ (row.average_Sentient_Experience * (1 / Number(sentient_Experience_Weight_Input_Box_Element.value)))
+	+ (row.average_Reaper_Fragments * Number(reaper_Fragment_Weight_Input_Box_Element.value))
+	+ (row.custom_Weight * Number(custom_Weight_Multiplier_Input_Box_Element.value))
+	+ item_Custom_Weight
+	).toFixed(3));
+	if(table_Body_Loaded === true)
+	{
+		table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.total_Weight].textContent = row.total_Weight;
+	}
+}
+
+function update_Base_Time_To_Active_Timing_Profile(adventure_Index)
+{
+	if(table_Body_Loaded === true)
+	{
+		table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.base_Time].textContent = table_Body_Array[adventure_Index].base_Time[active_Timing_Profile_Name];
+	}
+}
+
+function update_Travel_Time_To_Active_Timing_Profile(adventure_Index)
+{
+	if(table_Body_Loaded === true)
+	{
+		table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.travel_Time].textContent = table_Body_Array[adventure_Index].travel_Time[active_Timing_Profile_Name];
+	}
+}
+
+function set_Total_Time(adventure_Index)
+{
+	const row = table_Body_Array[adventure_Index];
+	const base_T = Number(row.base_Time[active_Timing_Profile_Name] || 0);
+	const travel_T = Number(row.travel_Time[active_Timing_Profile_Name] || 0);
+	const slowdown_Per_Level = Math.max(0, Number((underlevel_Time_Slowdown_Input_Box_Element && underlevel_Time_Slowdown_Input_Box_Element.value) || 0)) / 100;
+	const under_Levels = Math.max(0, Number(row.level) - get_Effective_Level());
+	const est_Base_T = base_T * (1 + (under_Levels * slowdown_Per_Level));
+	row.total_Time = Math.max(Number((est_Base_T + travel_T).toFixed(3)), .001);
+	if(table_Body_Loaded === true)
+	{
+		table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.total_Time].textContent = row.total_Time;
+	}
+}
+
+function set_Total_Weight_Over_Time(adventure_Index)	//Sets the total weight over time in the array based on the total weight and time
+{
+	table_Body_Array[adventure_Index].total_Weight_Over_Time = Number((table_Body_Array[adventure_Index].total_Weight / table_Body_Array[adventure_Index].total_Time).toFixed(3));
+	if(table_Body_Loaded === true)
+	{
+		table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.total_Weight_Over_Time].textContent = table_Body_Array[adventure_Index].total_Weight_Over_Time;
+	}
+}
+
+function refresh_Timing_Columns_For_All_Rows()
+{
+	if(table_Body_Loaded === false)
+	{
+		return;
+	}
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		update_Base_Time_To_Active_Timing_Profile(i);
+		update_Travel_Time_To_Active_Timing_Profile(i);
+		set_Total_Time(i);
+		set_Total_Weight_Over_Time(i);
+	}
+	filter_Table_Rows();
+}
+
+function switch_Active_Timing_Profile()
+{
+	active_Timing_Profile_Name = active_Timing_Profile_Dropdown_Element.value;
+	rename_Timing_Profile_Name_Input_Box_Element.value = active_Timing_Profile_Name;
+	refresh_Timing_Columns_For_All_Rows();
+}
+
+function apply_Timing_Profile_Formula(source_Value, multiplier, addition, minimum, maximum)
+{
+	let calculated_Value = (Number(source_Value) * Number(multiplier)) + Number(addition);
+	calculated_Value = Math.max(Number(minimum), calculated_Value);
+	calculated_Value = Math.min(Number(maximum), calculated_Value);
+	return Number(calculated_Value.toFixed(3));
+}
+
+function create_Timing_Profile()
+{
+	let new_Profile_Name = new_Timing_Profile_Name_Input_Box_Element.value;
+	if(new_Profile_Name.trim() === "")
+	{
+		window.alert("The timing profile name must contain at least one non-space character.");
+		return;
+	}
+	if(timing_Profile_Names.includes(new_Profile_Name) === true)
+	{
+		window.alert("A timing profile with that name already exists- please choose a unique timing profile name.");
+		return;
+	}
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		table_Body_Array[i].base_Time[new_Profile_Name] = apply_Timing_Profile_Formula(table_Body_Array[i].base_Time[new_Timing_Profile_Source_Dropdown_Element.value], new_Timing_Profile_Base_Time_Multiplier_Input_Box_Element.value, new_Timing_Profile_Base_Time_Addition_Input_Box_Element.value, new_Timing_Profile_Base_Time_Minimum_Input_Box_Element.value, new_Timing_Profile_Base_Time_Maximum_Input_Box_Element.value);
+		table_Body_Array[i].travel_Time[new_Profile_Name] = apply_Timing_Profile_Formula(table_Body_Array[i].travel_Time[new_Timing_Profile_Source_Dropdown_Element.value], new_Timing_Profile_Travel_Time_Multiplier_Input_Box_Element.value, new_Timing_Profile_Travel_Time_Addition_Input_Box_Element.value, new_Timing_Profile_Travel_Time_Minimum_Input_Box_Element.value, new_Timing_Profile_Travel_Time_Maximum_Input_Box_Element.value);
+	}
+	timing_Profile_Names.push(new_Profile_Name);
+	active_Timing_Profile_Name = new_Profile_Name;
+	populate_Timing_Profile_Dropdown_Options();
+	new_Timing_Profile_Name_Input_Box_Element.value = "";
+	refresh_Timing_Columns_For_All_Rows();
+	window.onbeforeunload = function(){return true};
+}
+
+function rename_Active_Timing_Profile()
+{
+	let new_Profile_Name = rename_Timing_Profile_Name_Input_Box_Element.value;
+	if(new_Profile_Name.trim() === "")
+	{
+		window.alert("The timing profile name must contain at least one non-space character.");
+		return;
+	}
+	if(new_Profile_Name === active_Timing_Profile_Name)
+	{
+		return;
+	}
+	if(timing_Profile_Names.includes(new_Profile_Name) === true)
+	{
+		window.alert("A timing profile with that name already exists- please choose a unique timing profile name.");
+		return;
+	}
+	let old_Profile_Name = active_Timing_Profile_Name;
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		table_Body_Array[i].base_Time[new_Profile_Name] = table_Body_Array[i].base_Time[old_Profile_Name];
+		table_Body_Array[i].travel_Time[new_Profile_Name] = table_Body_Array[i].travel_Time[old_Profile_Name];
+		delete table_Body_Array[i].base_Time[old_Profile_Name];
+		delete table_Body_Array[i].travel_Time[old_Profile_Name];
+	}
+	timing_Profile_Names[timing_Profile_Names.indexOf(old_Profile_Name)] = new_Profile_Name;
+	active_Timing_Profile_Name = new_Profile_Name;
+	populate_Timing_Profile_Dropdown_Options();
+	refresh_Timing_Columns_For_All_Rows();
+	window.onbeforeunload = function(){return true};
+}
+
+function delete_Active_Timing_Profile()
+{
+	if(timing_Profile_Names.length <= 1)
+	{
+		window.alert("At least one timing profile must remain.");
+		return;
+	}
+	if(window.confirm("Click 'Okay' to confirm you would like to delete all Base Times and Travel Times associated with " + active_Timing_Profile_Name + ".") === true)
+	{
+		let profile_Name_To_Delete = active_Timing_Profile_Name;
+		for(let i = 0; i < table_Body_Array.length; i++)
+		{
+			delete table_Body_Array[i].base_Time[profile_Name_To_Delete];
+			delete table_Body_Array[i].travel_Time[profile_Name_To_Delete];
+		}
+		timing_Profile_Names.splice(timing_Profile_Names.indexOf(profile_Name_To_Delete), 1);
+		active_Timing_Profile_Name = timing_Profile_Names[0];
+		populate_Timing_Profile_Dropdown_Options();
+		refresh_Timing_Columns_For_All_Rows();
+		window.onbeforeunload = function(){return true};
+	}
+}
+
+function character_Or_Group_Level_Changed()
+{
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		set_Delving_Bonus(i);
+		set_Tome_Of_Learning_Bonus(i);
+		set_Over_Level_Penalty(i);
+		set_Power_Leveling_Penalty(i);
+	}
+}
+
+function update_Table_Columns(column_Names)
+{
+	let columns_To_Update = column_Names.split(", ");
+	for(let i = 0; i < columns_To_Update.length; i++)
+	{
+		switch(columns_To_Update[i])
+		{
+			case "optional_Objectives":
+				for(let j = 0; j < table_Body_Array.length; j++)
+				{
+					for(let k = 0; k < table_Body_Array[j].optional_Objectives.length; k++)
+					{
+						set_Optional_Objective_Parameter(j, k, 'experience');
+					}
+				}
+				break;
+			case "total_Experience":
+				for(let j = 0; j < table_Body_Array.length; j++)
+				{
+					set_Total_Experience(j);
+				}
+				break;
+			case "reaper_Experience":
+				for(let j = 0; j < table_Body_Array.length; j++)
+				{
+					set_Reaper_Experience(j);
+				}
+				break;
+			case "total_Weight":
+				for(let j = 0; j < table_Body_Array.length; j++)
+				{
+					set_Total_Weight(j);
+				}
+				break;
+			case "total_Weight_Over_Time":
+				for(let j = 0; j < table_Body_Array.length; j++)
+				{
+					set_Total_Weight_Over_Time(j);
+				}
+				break;
+		}
+	}
+	if(table_Body_Loaded === true)
+	{
+		filter_Table_Rows();
+	}
+}
+
+function n_Choose_k(n, k)
+{
+	if(k < 0 || k > n)
+	{
+		return 0;
+	}
+	if(k === 0 || k === n)
+	{
+		return 1;
+	}
+	const m = Math.min(k, n - k);
+	let res = 1;
+	for(let i = 1; i <= m; i++)
+	{
+		res = (res * (n - m + i)) / i;
+	}
+	return res;
+}
+
+function get_End_Reward_Stats(end_Items, end_Rate, end_Choices)
+{
+	const n = end_Items.length;
+	const rate = Math.min(1, Number(end_Rate || 0));
+	if(n === 0 || rate <= 0)
+	{
+		return { avg_SXP: 0, k: 0, n: n, is_Full_List: true, get_Item_Chance: function() { return 0; } };
+	}
+	const raw_K = Number(end_Choices || 0);
+	const is_Full_List = !(raw_K > 0 && raw_K < n);
+	const k = is_Full_List ? n : Math.max(1, Math.floor(raw_K));
+
+	let total_Weight = 0;
+	let weighted_SXP = 0;
+	let weights_Equal = true;
+	const first_W = Number(end_Items[0].drop_Table_Weight || 1);
+	const sxp_List = new Array(n);
+	for(let i = 0; i < n; i++)
+	{
+		const w = Number(end_Items[i].drop_Table_Weight || 1);
+		const sxp = get_Item_Sentient_Experience(end_Items[i]);
+		sxp_List[i] = sxp;
+		total_Weight += w;
+		weighted_SXP += sxp * w;
+		if(w !== first_W)
+		{
+			weights_Equal = false;
+		}
+	}
+
+	let expected_SXP = 0;
+	if(is_Full_List)
+	{
+		expected_SXP = Math.max(...sxp_List) * rate;
+	}
+	else if(k === 1)
+	{
+		expected_SXP = (total_Weight > 0 ? (weighted_SXP / total_Weight) : 0) * rate;
+	}
+	else if(weights_Equal && n <= 30)
+	{
+		const sorted_Desc = sxp_List.slice().sort((a, b) => b - a);
+		const denom = n_Choose_k(n, k);
+		let sum = 0;
+		for(let i = 0; i <= n - k; i++)
+		{
+			sum += sorted_Desc[i] * (n_Choose_k(n - 1 - i, k - 1) / denom);
+		}
+		expected_SXP = sum * rate;
+	}
+	else
+	{
+		expected_SXP = (total_Weight > 0 ? (weighted_SXP / total_Weight) : 0) * rate;
+	}
+
+	return {
+		avg_SXP: Number(expected_SXP.toFixed(2)),
+		k: k,
+		n: n,
+		is_Full_List: is_Full_List,
+		get_Item_Chance: function(item)
+		{
+			if(is_Full_List)
+			{
+				return rate;
+			}
+			const w = Number((item && item.drop_Table_Weight) || 1);
+			return total_Weight > 0 ? (rate * Math.min(1, k * (w / total_Weight))) : 0;
+		}
+	};
+}
+
+function get_Item_Sentient_Experience(item)
+{
+	if(item.item_Type !== "Named_Equipment")
+	{
+		return 0;
+	}
+	if(item.item_Minimum_Level <= 20)
+	{
+		return item.item_Minimum_Level;
+	}
+	else if(item.item_Minimum_Level <= 27)
+	{
+		return item.item_Minimum_Level * 5;
+	}
+	return item.item_Minimum_Level * 10;
+}
+
+function set_Sentient_Experience(adventure_Index, skip_DOM_Update = false)
+{
+	const row = table_Body_Array[adventure_Index];
+	row.average_Sentient_Experience = 0;
+	row._expected_Item_Custom_Weight = 0;
+	const chest_Props = row.chest_Properties || {};
+	const items = row.available_Items || [];
+	const diff = get_Effective_Difficulty(row);
+	const bonus = get_Total_Named_Item_Bonus(row);
+	const reaper_Eligible = is_Quest_Reaper_Eligible(row);
+	const FRAGMENTS_PER_REAPER_DROP = (0.045 * 1) + (0.005 * 5); // 0.07 expected fragments per eligible Named_Equipment drop
+
+	const channel_Defs = [
+		{ suffix: "_Named_Item_Chance", table: "Named_Item_Drop", uses_Bonus: true },
+		{ suffix: "_Rare_Item_Upgrade_Chance", table: "Rare_Item_Drop", uses_Bonus: false },
+		{ suffix: "_Extra_Item_Chance", table: "Extra_Item_Drop", uses_Bonus: false },
+		{ suffix: "_Extra_Item_2_Chance", table: "Extra_Item_Drop_2", uses_Bonus: false },
+		{ suffix: "_Ingredient_Chance", table: "Ingredient_Drop", uses_Bonus: false },
+		{ suffix: "_Ingredient_2_Chance", table: "Ingredient_Drop_2", uses_Bonus: false },
+		{ suffix: "_Filigree_Chance", table: "Filigree_Drop", uses_Bonus: false },
+		{ suffix: "_Creature_Companion_Chance", table: "Creature_Companion_Drop", uses_Bonus: false }
+	];
+
+	const included_Chests = [];
+	for(let i = 0; i < items.length; i++)
+	{
+		for(let j = 0; j < items[i].drops_From.length; j++)
+		{
+			const df = items[i].drops_From[j];
+			if(df === "End_Reward_Selection" || included_Chests.includes(df))
+			{
+				continue;
+			}
+			if(df.includes("Optional"))
+			{
+				const opt_Idx = Number(df.split("Optional")[1]);
+				if(opt_Idx >= 0 && opt_Idx < row.optional_Objectives.length)
+				{
+					if(row.optional_Objectives[opt_Idx].included === true)
+					{
+						included_Chests.push(df);
+					}
+				}
+				else
+				{
+					console.warn(row.adventure_Tier + " " + row.adventure_Name + "'s Item " + items[i].item_Name + " claims to come from a non-existent Optional Objective.");
+				}
+			}
+			else
+			{
+				included_Chests.push(df);
+			}
+		}
+	}
+
+	let expected_Reaper_Eligible_Drops = 0;
+	const suppress_Ransacked_Chests = Boolean(zero_Loot_When_Ransacked_Checkbox_Element && zero_Loot_When_Ransacked_Checkbox_Element.checked && get_Quest_Ransack_Info(row).is_Ransacked);
+	for(let ci = 0; ci < included_Chests.length; ci++)
+	{
+		if(suppress_Ransacked_Chests)
+		{
+			break;
+		}
+		const chest_Name = included_Chests[ci];
+		const rare_Upgrade_Rate = Math.min(1, Number(chest_Props[chest_Name + "_Rare_Item_Upgrade_Chance"] || 0));
+		for(let c = 0; c < channel_Defs.length; c++)
+		{
+			const ch = channel_Defs[c];
+			const base_Rate = Number(chest_Props[chest_Name + ch.suffix] || 0);
+			if(base_Rate <= 0)
+			{
+				continue;
+			}
+			let total_Weight = 0;
+			let weighted_SXP = 0;
+			let weighted_Reaper_Frac = 0;
+			let weighted_Custom_Val = 0;
+			for(let k = 0; k < items.length; k++)
+			{
+				const it = items[k];
+				if(it.drops_From.includes(chest_Name) && it.drop_Table.includes(ch.table))
+				{
+					const w = Number(it.drop_Table_Weight || 1);
+					total_Weight += w;
+					weighted_SXP += get_Item_Sentient_Experience(it) * w;
+					if(reaper_Eligible && is_Item_Reaper_Fragment_Eligible(it))
+					{
+						weighted_Reaper_Frac += w;
+					}
+					const cv = get_Item_Effective_Custom_Value(it);
+					if(cv !== 0)
+					{
+						weighted_Custom_Val += cv * w;
+					}
+				}
+			}
+			if(total_Weight <= 0)
+			{
+				continue;
+			}
+			let pool_Chance = ch.uses_Bonus ? Math.min(1, scale_Named_Item_Rate_For_Difficulty(base_Rate, diff) + bonus) : Math.min(1, base_Rate);
+			if(ch.table === "Named_Item_Drop")
+			{
+				pool_Chance = pool_Chance * (1 - rare_Upgrade_Rate);
+			}
+			else if(ch.table === "Rare_Item_Drop")
+			{
+				const base_Named = Math.min(1, scale_Named_Item_Rate_For_Difficulty(Number(chest_Props[chest_Name + "_Named_Item_Chance"] || 0), diff) + bonus);
+				pool_Chance = base_Named * rare_Upgrade_Rate;
+			}
+			row.average_Sentient_Experience += (weighted_SXP / total_Weight) * pool_Chance;
+			expected_Reaper_Eligible_Drops += (weighted_Reaper_Frac / total_Weight) * pool_Chance;
+			row._expected_Item_Custom_Weight += (weighted_Custom_Val / total_Weight) * pool_Chance;
+		}
+	}
+
+	const end_Items = items.filter(it => it.drops_From.includes("End_Reward_Selection"));
+	if(end_Items.length > 0)
+	{
+		const end_Stats = get_End_Reward_Stats(end_Items, chest_Props.end_Reward_Item_Chance, chest_Props.end_Reward_Choices);
+		row.average_Sentient_Experience += end_Stats.avg_SXP;
+		// For custom item value on End Rewards, take best available unobtained value weighted by appearance chance
+		let best_End_Val = 0;
+		for(let k = 0; k < end_Items.length; k++)
+		{
+			const cv = get_Item_Effective_Custom_Value(end_Items[k]);
+			if(cv !== 0)
+			{
+				best_End_Val = Math.max(best_End_Val, cv * end_Stats.get_Item_Chance(end_Items[k]));
+			}
+		}
+		row._expected_Item_Custom_Weight += best_End_Val;
+	}
+
+	row.average_Sentient_Experience = Number((row.average_Sentient_Experience).toFixed(3));
+	row.average_Reaper_Fragments = reaper_Eligible ? Number((expected_Reaper_Eligible_Drops * FRAGMENTS_PER_REAPER_DROP).toFixed(4)) : 0;
+
+	if(skip_DOM_Update !== true && table_Body_Loaded === true && table_Row_Elements[adventure_Index])
+	{
+		table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.average_Sentient_Experience].textContent = row.average_Sentient_Experience;
+		table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.average_Reaper_Fragments].textContent = row.average_Reaper_Fragments;
+		table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.chest_Properties].innerHTML = render_Chest_Properties_HTML(row);
+	}
+}
+
+function set_Total_Sentient_Experience_For_All_Rows()
+{
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		set_Sentient_Experience(i);
+		set_Total_Weight(i);
+		set_Total_Weight_Over_Time(i);
+	}
+	filter_Table_Rows();
+}

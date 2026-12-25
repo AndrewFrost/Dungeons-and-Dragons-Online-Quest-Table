@@ -1,0 +1,1233 @@
+/* DDO Audit live character tracking & adventure autocompletion */
+let location_Retrieval_Interval_ID = "";
+const PARTY_HOLD_WINDOW_MS = 5 * 60 * 1000;
+let held_Party_Quests = new Map();
+let active_Party_Quests = new Map();
+let party_Member_Last_Location = new Map();
+let active_Party_Quests_Bar_Hidden = false;
+let active_Party_Bar_Ticker_ID = "";
+let current_Adventure_Location_ID = "";
+let active_Held_Return_Location_ID = "";
+let current_Wilderness_Row_ID = "";
+let last_Wilderness_Time_Entered_String = "";
+
+const DDO_AUDIT_WILDERNESS_ALIASES = {
+	"Lamordia": "Land of Lamordia",
+	"The Land of Barovia": "Barovia",
+	"Restless Isles": "The Restless Isles",
+	"Vale of Twilight": "The Vale of Twilight",
+	"Darklake": "The Darklake"
+};
+
+function resolve_Wilderness_Row_Index_For_Location_ID(raw_Loc_ID)
+{
+	if(raw_Loc_ID === null || raw_Loc_ID === undefined || raw_Loc_ID === "")
+	{
+		return undefined;
+	}
+	let area_Name = DDO_Audit_Location_ID_To_Area_Name_Map.get(raw_Loc_ID);
+	if(!area_Name)
+	{
+		const num_ID = Number(raw_Loc_ID);
+		if(Number.isFinite(num_ID)) { area_Name = DDO_Audit_Location_ID_To_Area_Name_Map.get(num_ID); }
+	}
+	if(!area_Name) { return undefined; }
+	const mapped = DDO_AUDIT_WILDERNESS_ALIASES[area_Name] || area_Name;
+	const cand_Names = [mapped + " (Wilderness)", area_Name + " (Wilderness)"];
+	for(let i = 0; i < cand_Names.length; i++)
+	{
+		const idx = resolve_Tracked_Adventure_Row_Index(cand_Names[i]);
+		if(idx !== undefined && table_Body_Array[idx] && table_Body_Array[idx].adventure_Type === "Adventure Area")
+		{
+			return idx;
+		}
+	}
+	return undefined;
+}
+
+function record_Wilderness_Visit_Exit(exit_Timestamp_Str)
+{
+	if(current_Wilderness_Row_ID === "" || last_Wilderness_Time_Entered_String === "")
+	{
+		return;
+	}
+	const spent_Minutes = Number(((new Date(exit_Timestamp_Str) - new Date(last_Wilderness_Time_Entered_String)) / 60000).toFixed(3));
+	const mode = time_Update_Mode_Dropdown_Element ? time_Update_Mode_Dropdown_Element.value : "on";
+	if(mode !== "off" && mode !== "none" && Number.isFinite(spent_Minutes) && spent_Minutes >= 0.05 && spent_Minutes < 480)
+	{
+		const w_Idx = row_ID_To_Index_Map.get(current_Wilderness_Row_ID);
+		if(w_Idx !== undefined && table_Body_Array[w_Idx] && table_Row_Elements[w_Idx])
+		{
+			const row = table_Body_Array[w_Idx];
+			const existing = Number(row.base_Time[active_Timing_Profile_Name] || 0);
+			const base_Ref = BASE_ROWS_BY_ID.get(current_Wilderness_Row_ID);
+			const default_Placeholder = (base_Ref && base_Ref.base_Time) ? Number(base_Ref.base_Time.Default ?? 0) : 0;
+			let new_Total;
+			if(row.wilderness_Time_Tracked === true)
+			{
+				new_Total = Number((existing + spent_Minutes).toFixed(3));
+			}
+			else if(existing === default_Placeholder && default_Placeholder > 0)
+			{
+				new_Total = spent_Minutes;
+			}
+			else
+			{
+				new_Total = Number((existing + spent_Minutes).toFixed(3));
+			}
+			row.wilderness_Time_Tracked = true;
+			const new_Total_Text = new_Total.toFixed(3);
+			table_Row_Elements[w_Idx].children[column_Name_To_Array_Index.base_Time].textContent = new_Total_Text;
+			table_Data_Changed(w_Idx, column_Name_To_Array_Index.base_Time);
+			table_Row_Elements[w_Idx].children[column_Name_To_Array_Index.notes].textContent = table_Row_Elements[w_Idx].children[column_Name_To_Array_Index.notes].textContent + " Wilderness time +" + spent_Minutes.toFixed(3) + "m (total: " + new_Total_Text + "m).";
+			table_Data_Changed(w_Idx, column_Name_To_Array_Index.notes);
+		}
+	}
+	current_Wilderness_Row_ID = "";
+	last_Wilderness_Time_Entered_String = "";
+}
+
+function get_Adventure_Name_For_Location_ID(raw_Loc_ID)
+{
+	if(raw_Loc_ID === null || raw_Loc_ID === undefined || raw_Loc_ID === "")
+	{
+		return "";
+	}
+	if(DDO_Audit_Location_ID_To_Adventure_Name_Map.has(raw_Loc_ID))
+	{
+		return DDO_Audit_Location_ID_To_Adventure_Name_Map.get(raw_Loc_ID);
+	}
+	const num_ID = Number(raw_Loc_ID);
+	if(Number.isFinite(num_ID) && DDO_Audit_Location_ID_To_Adventure_Name_Map.has(num_ID))
+	{
+		return DDO_Audit_Location_ID_To_Adventure_Name_Map.get(num_ID);
+	}
+	return "";
+}
+
+function format_Countdown_Min_Sec(remaining_Ms)
+{
+	const rem_Sec = Math.max(0, Math.ceil(remaining_Ms / 1000));
+	const rm = Math.floor(rem_Sec / 60);
+	const rs = rem_Sec % 60;
+	return rm + "m " + String(rs).padStart(2, "0") + "s";
+}
+
+function sync_Active_Party_Bar_Ticker()
+{
+	const needs_Tick = (active_Party_Quests.size > 0 || held_Party_Quests.size > 0);
+	if(needs_Tick && active_Party_Bar_Ticker_ID === "")
+	{
+		active_Party_Bar_Ticker_ID = setInterval(function()
+		{
+			const now_Ms = Date.now();
+			for(const [loc_Key, entry] of Array.from(active_Party_Quests.entries()))
+			{
+				if(entry.status === "waiting" && now_Ms >= entry.expires_At_Ms)
+				{
+					active_Party_Quests.delete(loc_Key);
+				}
+			}
+			for(const [loc_Key, entry] of Array.from(held_Party_Quests.entries()))
+			{
+				if(entry.status === "waiting_for_party" && (now_Ms - entry.left_At_Ms) > PARTY_HOLD_WINDOW_MS)
+				{
+					held_Party_Quests.delete(loc_Key);
+				}
+			}
+			update_Held_Party_Quests_Status_UI();
+			render_Active_Party_Quests_Bar();
+			if(active_Party_Quests.size === 0 && held_Party_Quests.size === 0)
+			{
+				clearInterval(active_Party_Bar_Ticker_ID);
+				active_Party_Bar_Ticker_ID = "";
+			}
+		}, 1000);
+	}
+	else if(!needs_Tick && active_Party_Bar_Ticker_ID !== "")
+	{
+		clearInterval(active_Party_Bar_Ticker_ID);
+		active_Party_Bar_Ticker_ID = "";
+	}
+}
+
+function render_Active_Party_Quests_Bar()
+{
+	if(!active_Party_Quests_Bar_Element || !active_Party_Quests_List_Element)
+	{
+		return;
+	}
+	const all_Keys = new Set();
+	for(const k of active_Party_Quests.keys()) { all_Keys.add(k); }
+	for(const k of held_Party_Quests.keys()) { all_Keys.add(k); }
+
+	if(all_Keys.size === 0 || active_Party_Quests_Bar_Hidden)
+	{
+		active_Party_Quests_Bar_Element.style.display = "none";
+		active_Party_Quests_List_Element.innerHTML = "";
+		if(typeof update_Sticky_Header_Offset === "function") { update_Sticky_Header_Offset(); }
+		sync_Active_Party_Bar_Ticker();
+		return;
+	}
+
+	const now_Ms = Date.now();
+	const pills = [];
+	for(const loc_Key of all_Keys)
+	{
+		const apq = active_Party_Quests.get(loc_Key);
+		const held = held_Party_Quests.get(loc_Key);
+		const adv_Name = (held && held.adventure_Name) || (apq && apq.adventure_Name) || "Quest";
+		const row_ID = (held && held.row_ID) || (apq && apq.row_ID) || "";
+		let pill_Cls = "apq_Pill";
+		let status_Text = "";
+
+		if(held && held.status === "returned_ready")
+		{
+			pill_Cls += " is_Held_Return";
+			status_Text = "Returned — logs Elite/max on exit";
+		}
+		else if(held && held.status === "party_holding")
+		{
+			pill_Cls += " is_Held_Return";
+			const who = (apq && Array.isArray(apq.members_Inside) && apq.members_Inside.length > 0)
+				? (" (" + apq.members_Inside.join(", ") + ")")
+				: "";
+			status_Text = "Party holding" + who + " — logs Elite/max on return";
+		}
+		else if(apq && apq.status === "occupied")
+		{
+			pill_Cls += " is_Occupied";
+			const who = (Array.isArray(apq.members_Inside) && apq.members_Inside.length > 0)
+				? apq.members_Inside.join(", ")
+				: "Party inside";
+			status_Text = "Party inside: " + who;
+		}
+		else if(held && held.status === "waiting_for_party")
+		{
+			pill_Cls += " is_Waiting";
+			status_Text = "You left early · waiting for party (" + format_Countdown_Min_Sec(held.left_At_Ms + PARTY_HOLD_WINDOW_MS - now_Ms) + ")";
+		}
+		else if(apq)
+		{
+			pill_Cls += " is_Waiting";
+			const who_Opened = apq.last_Refreshed_By || apq.opened_By || "Party";
+			status_Text = "Opened by " + who_Opened + " · " + format_Countdown_Min_Sec(apq.expires_At_Ms - now_Ms);
+		}
+
+		const safe_Key = escape_HTML_Attribute(loc_Key).replace(/'/g, "\\'");
+		const safe_Row_ID = escape_HTML_Attribute(row_ID).replace(/'/g, "\\'");
+		const safe_Name_Js = escape_HTML_Attribute(adv_Name).replace(/'/g, "\\'");
+		pills.push(
+			"<span class = \"" + pill_Cls + "\">"
+			+ "<button type = \"button\" class = \"apq_Quest_Link\" onclick = \"scroll_To_And_Highlight_Quest_Row('" + safe_Row_ID + "', '" + safe_Name_Js + "')\" title = \"Jump to quest in table\">" + escape_HTML_Attribute(adv_Name) + "</button>"
+			+ "<span class = \"apq_Status_Text\">" + escape_HTML_Attribute(status_Text) + "</span>"
+			+ "<button type = \"button\" class = \"apq_Dismiss_Btn\" onclick = \"dismiss_Active_Party_Quest('" + safe_Key + "')\" title = \"Dismiss active quest\">✕</button>"
+			+ "</span>"
+		);
+	}
+
+	active_Party_Quests_List_Element.innerHTML = pills.join("");
+	active_Party_Quests_Bar_Element.style.display = "flex";
+	if(typeof update_Sticky_Header_Offset === "function") { update_Sticky_Header_Offset(); }
+	sync_Active_Party_Bar_Ticker();
+}
+
+function dismiss_Active_Party_Quest(loc_Key)
+{
+	active_Party_Quests.delete(loc_Key);
+	held_Party_Quests.delete(loc_Key);
+	if(active_Held_Return_Location_ID === loc_Key)
+	{
+		active_Held_Return_Location_ID = "";
+	}
+	update_Held_Party_Quests_Status_UI();
+	render_Active_Party_Quests_Bar();
+}
+
+function hide_Active_Party_Quests_Bar()
+{
+	active_Party_Quests_Bar_Hidden = true;
+	render_Active_Party_Quests_Bar();
+}
+
+function show_Active_Party_Quests_Bar()
+{
+	active_Party_Quests_Bar_Hidden = false;
+	render_Active_Party_Quests_Bar();
+}
+
+function clear_All_Active_Party_Quests()
+{
+	active_Party_Quests.clear();
+	held_Party_Quests.clear();
+	active_Held_Return_Location_ID = "";
+	update_Held_Party_Quests_Status_UI();
+	render_Active_Party_Quests_Bar();
+}
+
+function clear_Active_Party_Quest_For_Row(row)
+{
+	if(!row) { return; }
+	const target_ID = get_Row_ID(row);
+	const target_Name = String(row.adventure_Name || "");
+	let removed = false;
+	for(const [loc_Key, entry] of Array.from(active_Party_Quests.entries()))
+	{
+		if((entry.row_ID && entry.row_ID === target_ID) || (target_Name && entry.adventure_Name === target_Name))
+		{
+			active_Party_Quests.delete(loc_Key);
+			removed = true;
+		}
+	}
+	if(removed)
+	{
+		render_Active_Party_Quests_Bar();
+	}
+}
+
+function update_Party_Member_Quest_Tracking(group, group_Fetch_Succeeded, self_Name, self_ID, new_Loc_Key, poll_Now_Ms)
+{
+	if(!group_Fetch_Succeeded)
+	{
+		return;
+	}
+	const self_Lower = String(self_Name || "").toLowerCase();
+	const self_ID_Str = (self_ID !== null && self_ID !== undefined) ? String(self_ID) : "";
+	const current_Others = new Map();
+	if(group && group.data && typeof group.data === "object")
+	{
+		const member_Keys = Object.keys(group.data);
+		for(let i = 0; i < member_Keys.length; i++)
+		{
+			const m = group.data[member_Keys[i]];
+			if(!m || m.location_id === null || m.location_id === undefined) { continue; }
+			const m_ID_Str = String(m.id ?? member_Keys[i] ?? "");
+			if(self_ID_Str && (String(member_Keys[i]) === self_ID_Str || m_ID_Str === self_ID_Str)) { continue; }
+			if(self_Lower && String(m.name || "").toLowerCase() === self_Lower) { continue; }
+			const m_Key = m_ID_Str || String(m.name || member_Keys[i]);
+			const m_Loc_Key = String(m.location_id);
+			const adv_Name = get_Adventure_Name_For_Location_ID(m.location_id);
+			current_Others.set(m_Key, {
+				name: String(m.name || "Party Member"),
+				loc_ID: m.location_id,
+				loc_Key: m_Loc_Key,
+				is_Quest: adv_Name !== "",
+				adventure_Name: adv_Name
+			});
+		}
+	}
+
+	const min_Time_Threshold = Math.max(0, Number((time_Update_Min_Minutes_Input_Box_Element && time_Update_Min_Minutes_Input_Box_Element.value) || 0.5));
+	const refreshed_On_This_Tick = new Set();
+
+	// 1. Check previous party member locations for quest exits
+	for(const [m_Key, prev] of Array.from(party_Member_Last_Location.entries()))
+	{
+		const curr = current_Others.get(m_Key);
+		if(prev.is_Quest && (!curr || curr.loc_Key !== prev.loc_Key))
+		{
+			const stay_Min = (poll_Now_Ms - prev.entered_At_Ms) / 60000;
+			if(stay_Min < min_Time_Threshold)
+			{
+				// Party member entered and left before minimum completion time -> flag quest active for 5 minutes
+				const existing = active_Party_Quests.get(prev.loc_Key);
+				if(existing)
+				{
+					existing.expires_At_Ms = poll_Now_Ms + PARTY_HOLD_WINDOW_MS;
+					existing.last_Refreshed_By = prev.name;
+					existing.had_Long_Stay_Exit = false;
+				}
+				else
+				{
+					const r_Idx = resolve_Tracked_Adventure_Row_Index(prev.adventure_Name);
+					const r_ID = (r_Idx !== undefined && table_Body_Array[r_Idx]) ? get_Row_ID(table_Body_Array[r_Idx]) : "";
+					active_Party_Quests.set(prev.loc_Key, {
+						location_ID: prev.loc_Key,
+						adventure_Name: prev.adventure_Name,
+						row_ID: r_ID,
+						status: "waiting",
+						opened_By: prev.name,
+						last_Refreshed_By: prev.name,
+						opened_At_Ms: poll_Now_Ms,
+						expires_At_Ms: poll_Now_Ms + PARTY_HOLD_WINDOW_MS,
+						members_Inside: [],
+						had_Party_Enter_After_Flag: false,
+						had_Long_Stay_Exit: false
+					});
+				}
+				refreshed_On_This_Tick.add(prev.loc_Key);
+				active_Party_Quests_Bar_Hidden = false;
+			}
+			else if(active_Party_Quests.has(prev.loc_Key))
+			{
+				active_Party_Quests.get(prev.loc_Key).had_Long_Stay_Exit = true;
+			}
+		}
+		if(!curr)
+		{
+			party_Member_Last_Location.delete(m_Key);
+		}
+	}
+
+	// 2. Check current party members for quest entries (refreshes timer on any active quest)
+	for(const [m_Key, curr] of current_Others.entries())
+	{
+		const prev = party_Member_Last_Location.get(m_Key);
+		if(curr.is_Quest && (!prev || prev.loc_Key !== curr.loc_Key))
+		{
+			if(active_Party_Quests.has(curr.loc_Key))
+			{
+				const entry = active_Party_Quests.get(curr.loc_Key);
+				entry.expires_At_Ms = poll_Now_Ms + PARTY_HOLD_WINDOW_MS;
+				entry.last_Refreshed_By = curr.name;
+				entry.had_Party_Enter_After_Flag = true;
+				entry.had_Long_Stay_Exit = false;
+				refreshed_On_This_Tick.add(curr.loc_Key);
+			}
+			party_Member_Last_Location.set(m_Key, Object.assign({}, curr, { entered_At_Ms: poll_Now_Ms }));
+		}
+		else if(!prev || prev.loc_Key !== curr.loc_Key)
+		{
+			party_Member_Last_Location.set(m_Key, Object.assign({}, curr, { entered_At_Ms: poll_Now_Ms }));
+		}
+	}
+
+	// 3. Reconcile occupancy & expiration for all flagged active party quests
+	for(const [loc_Key, entry] of Array.from(active_Party_Quests.entries()))
+	{
+		const inside_Names = [];
+		for(const curr of current_Others.values())
+		{
+			if(curr.loc_Key === loc_Key)
+			{
+				inside_Names.push(curr.name);
+			}
+		}
+		const self_Inside = (new_Loc_Key === loc_Key);
+		if(inside_Names.length > 0)
+		{
+			entry.status = "occupied";
+			entry.members_Inside = self_Inside ? inside_Names.concat(["You"]) : inside_Names;
+			entry.expires_At_Ms = poll_Now_Ms + PARTY_HOLD_WINDOW_MS;
+		}
+		else if(self_Inside)
+		{
+			entry.status = "occupied";
+			entry.members_Inside = ["You"];
+			entry.expires_At_Ms = poll_Now_Ms + PARTY_HOLD_WINDOW_MS;
+		}
+		else
+		{
+			entry.members_Inside = [];
+			if(entry.status === "occupied")
+			{
+				if(refreshed_On_This_Tick.has(loc_Key) && !entry.had_Long_Stay_Exit)
+				{
+					entry.status = "waiting";
+				}
+				else
+				{
+					// All party members have left the quest -> clear active flag
+					active_Party_Quests.delete(loc_Key);
+				}
+			}
+			else if(poll_Now_Ms >= entry.expires_At_Ms)
+			{
+				active_Party_Quests.delete(loc_Key);
+			}
+		}
+	}
+}
+
+function update_Held_Party_Quests_Status_UI()
+{
+	if(!held_Party_Quests_Status_Element)
+	{
+		return;
+	}
+	if(held_Party_Quests.size === 0)
+	{
+		held_Party_Quests_Status_Element.textContent = "None";
+		return;
+	}
+	const now_Ms = Date.now();
+	const parts = [];
+	for(const entry of held_Party_Quests.values())
+	{
+		if(entry.status === "returned_ready")
+		{
+			parts.push(entry.adventure_Name + " (returned — logs Elite/max on exit)");
+		}
+		else if(entry.status === "party_holding")
+		{
+			parts.push(entry.adventure_Name + " (party holding)");
+		}
+		else
+		{
+			const rem_Sec = Math.max(0, Math.ceil((entry.left_At_Ms + PARTY_HOLD_WINDOW_MS - now_Ms) / 1000));
+			const rm = Math.floor(rem_Sec / 60);
+			const rs = rem_Sec % 60;
+			parts.push(entry.adventure_Name + " (waiting for party, " + rm + "m " + String(rs).padStart(2, "0") + "s)");
+		}
+	}
+	held_Party_Quests_Status_Element.textContent = parts.join(" · ");
+}
+
+function get_Other_Party_Location_IDs(group, self_Name, self_ID = null)
+{
+	const locs = new Set();
+	if(!group || !group.data || typeof group.data !== "object")
+	{
+		return locs;
+	}
+	const self_Lower = String(self_Name || "").toLowerCase();
+	const self_ID_Str = (self_ID !== null && self_ID !== undefined) ? String(self_ID) : "";
+	const member_Keys = Object.keys(group.data);
+	for(let i = 0; i < member_Keys.length; i++)
+	{
+		const m = group.data[member_Keys[i]];
+		if(!m || m.location_id === null || m.location_id === undefined) { continue; }
+		if(self_ID_Str && (String(member_Keys[i]) === self_ID_Str || String(m.id ?? "") === self_ID_Str)) { continue; }
+		if(self_Lower && String(m.name || "").toLowerCase() === self_Lower) { continue; }
+		locs.add(String(m.location_id));
+	}
+	return locs;
+}
+
+function failed_Location_Retrieval(error_Message, disable_Checks)
+{
+	if(disable_Checks === true)
+	{
+		clearInterval(location_Retrieval_Interval_ID);
+		location_Retrieval_Interval_ID = "";
+		autocomplete_Adventures_On_Exit_Checkbox_Element.checked = false;
+		held_Party_Quests.clear();
+		active_Party_Quests.clear();
+		party_Member_Last_Location.clear();
+		current_Adventure_Location_ID = "";
+		active_Held_Return_Location_ID = "";
+		current_Wilderness_Row_ID = "";
+		last_Wilderness_Time_Entered_String = "";
+		update_Held_Party_Quests_Status_UI();
+		render_Active_Party_Quests_Bar();
+	}
+	autocomplete_Adventures_Error_Message_Element.innerText = error_Message;
+	current_Character_Name_Element.textContent = "-";
+	current_Character_Level_Element.textContent = "1";
+	highest_Level_Of_Group_Members_Element.textContent = "1";
+	if(highest_Level_Of_Group_Members !== 1 || current_Character_Level !== 1)
+	{
+		current_Character_Level = 1;
+		highest_Level_Of_Group_Members = 1;
+		on_Level_Settings_Changed();
+	}
+	last_Quest_Exit_Timestamp = null;
+//		current_Group_Size_Element.textContent = "-";
+	current_Adventure_Element.textContent = "None";
+	current_Location_Element.textContent = "Unknown Location";
+}
+
+function toggle_Location_Retrieval()
+{
+	if(location_Retrieval_Interval_ID === "")
+	{
+		autocomplete_Adventures_Error_Message_Element.innerText = "";
+		location_Retrieval_Interval_ID = setInterval(retrieve_Character_Location, 4000);
+		retrieve_Character_Location();
+	}
+	else
+	{
+		failed_Location_Retrieval("", true);
+	}
+}
+
+let last_Location_ID_Entered = "";
+let last_Location_Entered_String = "";
+let current_Adventure_Entered_String = "";
+let last_Adventure_Time_Entered_String = "";
+let last_Quest_Exit_Timestamp = null;
+let last_Adventure_Time_In_Minutes = 0;
+let current_Group_Size = 1;
+let current_Adventure_Tier = "Heroic";
+let adventure_Completion_Order = 1;
+let retrieve_Character_Location_Error_Counter = 0;
+
+function resolve_Tracked_Adventure_Row_Index(adventure_Name)
+{
+	let row_Index = adventure_Name_To_Table_Index_Map.get(current_Adventure_Tier + " " + adventure_Name);
+	if(row_Index === undefined)
+	{
+		row_Index = adventure_Name_To_Table_Index_Map.get("Legendary " + adventure_Name);
+	}
+	if(row_Index === undefined)
+	{
+		row_Index = adventure_Name_To_Table_Index_Map.get("Epic " + adventure_Name);
+	}
+	if(row_Index === undefined)
+	{
+		row_Index = adventure_Name_To_Table_Index_Map.get("Heroic " + adventure_Name);
+	}
+	return row_Index;
+}
+
+function should_Update_Time(existing_Min, measured_Min, is_Travel = false)
+{
+	const mode = time_Update_Mode_Dropdown_Element ? time_Update_Mode_Dropdown_Element.value : "on";
+	if(mode === "off" || mode === "none")
+	{
+		return false;
+	}
+	const meas = Number(measured_Min);
+	const exist = Number(existing_Min);
+	if(!Number.isFinite(meas))
+	{
+		return false;
+	}
+	if(is_Travel)
+	{
+		if(meas < 0.05 || meas > 30)
+		{
+			return false;
+		}
+	}
+	else
+	{
+		const min_Min = Math.max(0, Number((time_Update_Min_Minutes_Input_Box_Element && time_Update_Min_Minutes_Input_Box_Element.value) || 0.5));
+		if(meas < min_Min)
+		{
+			return false;
+		}
+	}
+	if(exist <= 0)
+	{
+		return true;
+	}
+	if(meas >= exist)
+	{
+		return false;
+	}
+	const within_Pct = Math.max(0, Number((time_Update_Within_Pct_Input_Box_Element && time_Update_Within_Pct_Input_Box_Element.value) || 100));
+	return ((exist - meas) / exist) <= (within_Pct / 100);
+}
+
+async function retrieve_Character_Location()
+{
+	if(character_Name_Input_Box_Element.value === "")
+	{
+		failed_Location_Retrieval("Character name must be at least one character.", false);
+	}
+	else
+	{
+		const url = "https://api.ddoaudit.com/v1/characters/" + server_Dropdown_Menu_Element.value + "/" + character_Name_Input_Box_Element.value;
+		try
+		{
+			const response = await fetch(url);
+			if(response.ok === false)
+			{
+				throw new Error(response.status);
+			}
+			const result = await response.json();
+			let group = null;
+			let group_Fetch_Succeeded = false;
+			if(result.data.group_id !== null && result.data.group_id !== 0)
+			{
+				const group_Response = await fetch("https://api.ddoaudit.com/v1/characters/by-group-id/" + result.data.group_id);
+				if(group_Response.ok === true)
+				{
+					group = await group_Response.json();
+					group_Fetch_Succeeded = true;
+				}
+			}
+			else
+			{
+				group_Fetch_Succeeded = true;
+			}
+			const other_Party_Locs = get_Other_Party_Location_IDs(group, result.data.name, result.data.id);
+			const poll_Now_Ms = Date.now();
+			const prev_Character_Level = current_Character_Level;
+			current_Character_Name_Element.innerText = result.data.name;
+			current_Character_Level = result.data.total_level;
+			current_Character_Level_Element.innerText = current_Character_Level;
+			const new_Loc_Key = String(result.data.location_id ?? "");
+			const prev_Loc_Key = String(last_Location_ID_Entered ?? "");
+
+			// Pre-tick waiting quests before evaluating entry (handles party entry + character return in the same poll)
+			for(const [h_Loc_Key, h_Entry] of Array.from(held_Party_Quests.entries()))
+			{
+				if(h_Entry.status === "waiting_for_party")
+				{
+					if(other_Party_Locs.has(h_Loc_Key) && (poll_Now_Ms - h_Entry.left_At_Ms) <= PARTY_HOLD_WINDOW_MS)
+					{
+						h_Entry.status = "party_holding";
+						h_Entry.party_Entered_At_Ms = poll_Now_Ms;
+					}
+					else if((poll_Now_Ms - h_Entry.left_At_Ms) > PARTY_HOLD_WINDOW_MS)
+					{
+						held_Party_Quests.delete(h_Loc_Key);
+					}
+				}
+			}
+
+			if(last_Location_ID_Entered !== result.data.location_id)
+			{
+				if(current_Wilderness_Row_ID !== "" && last_Wilderness_Time_Entered_String !== "")
+				{
+					record_Wilderness_Visit_Exit(result.data.last_update);
+				}
+				if(last_Adventure_Time_Entered_String !== "" && current_Adventure_Entered_String !== "")
+				{
+					const measured_Minutes = Number(((new Date(result.data.last_update) - new Date(last_Adventure_Time_Entered_String)) / 60000).toFixed(3));
+					last_Adventure_Time_In_Minutes = measured_Minutes.toFixed(3);
+					const is_Returned_Held_Quest = (active_Held_Return_Location_ID !== "" && active_Held_Return_Location_ID === prev_Loc_Key);
+					const held_Exit_Entry = is_Returned_Held_Quest ? held_Party_Quests.get(prev_Loc_Key) : null;
+					let row_Index = (held_Exit_Entry && held_Exit_Entry.row_ID && row_ID_To_Index_Map.has(held_Exit_Entry.row_ID))
+						? row_ID_To_Index_Map.get(held_Exit_Entry.row_ID)
+						: resolve_Tracked_Adventure_Row_Index(current_Adventure_Entered_String);
+					const min_Time_Threshold = Math.max(0, Number((time_Update_Min_Minutes_Input_Box_Element && time_Update_Min_Minutes_Input_Box_Element.value) || 0.5));
+					const meets_Min_Completion_Time = !(check_Min_Time_For_Completion_Checkbox_Element && check_Min_Time_For_Completion_Checkbox_Element.checked && measured_Minutes < min_Time_Threshold);
+
+					if(row_Index !== undefined && table_Body_Array[row_Index] && is_Returned_Held_Quest)
+					{
+						// Returned to a party-held quest -> log as Elite (or highest available difficulty) even if 2nd visit is very short
+						const held_Diff = typeof get_Highest_Non_Reaper_Difficulty === "function"
+							? get_Highest_Non_Reaper_Difficulty(table_Body_Array[row_Index])
+							: "Elite";
+						last_Completed_Adventure_Name_Element.innerText = current_Adventure_Entered_String;
+						last_Completed_Adventure_Duration_Element.innerText = last_Adventure_Time_In_Minutes;
+						if(typeof log_Difficulty_Runs_For_Row === "function")
+						{
+							log_Difficulty_Runs_For_Row(row_Index, [held_Diff], null, false, measured_Minutes);
+						}
+						table_Row_Elements[row_Index].children[column_Name_To_Array_Index.notes].textContent = table_Row_Elements[row_Index].children[column_Name_To_Array_Index.notes].textContent + " Completed via party-held return (" + held_Diff + ") at level " + current_Character_Level + ". Session order: " + adventure_Completion_Order + ".";
+						table_Data_Changed(row_Index, column_Name_To_Array_Index.notes);
+						adventure_Completion_Order = adventure_Completion_Order + 1;
+						held_Party_Quests.delete(prev_Loc_Key);
+						active_Party_Quests.delete(prev_Loc_Key);
+						clear_Active_Party_Quest_For_Row(table_Body_Array[row_Index]);
+						active_Held_Return_Location_ID = "";
+					}
+					else if(row_Index !== undefined && table_Body_Array[row_Index] && meets_Min_Completion_Time)
+					{
+						last_Completed_Adventure_Name_Element.innerText = current_Adventure_Entered_String;
+						last_Completed_Adventure_Duration_Element.innerText = last_Adventure_Time_In_Minutes;
+						if(typeof record_Quest_Completion_Snapshot === "function")
+						{
+							record_Quest_Completion_Snapshot(row_Index, measured_Minutes);
+						}
+						if(table_Body_Array[row_Index].completed === false)
+						{
+							//table_Data_Changed is used to update the checkbox; skip_Snapshot=true avoids duplicate snapshot
+							table_Data_Changed(row_Index, column_Name_To_Array_Index.completed, true);
+						}
+						else if(typeof log_Additional_Difficulty_Completion === "function")
+						{
+							log_Additional_Difficulty_Completion(row_Index, true);
+						}
+						const existing_Base_Time = Number(table_Body_Array[row_Index].base_Time[active_Timing_Profile_Name] || 0);
+						if(should_Update_Time(existing_Base_Time, measured_Minutes, false))
+						{
+							table_Row_Elements[row_Index].children[column_Name_To_Array_Index.notes].textContent = table_Row_Elements[row_Index].children[column_Name_To_Array_Index.notes].textContent + " Time changed from " + table_Row_Elements[row_Index].children[column_Name_To_Array_Index.base_Time].textContent + " to " + last_Adventure_Time_In_Minutes + ".";
+							table_Data_Changed(row_Index, column_Name_To_Array_Index.notes);
+							table_Row_Elements[row_Index].children[column_Name_To_Array_Index.base_Time].textContent = last_Adventure_Time_In_Minutes;
+							table_Data_Changed(row_Index, column_Name_To_Array_Index.base_Time);
+						}
+						table_Row_Elements[row_Index].children[column_Name_To_Array_Index.notes].textContent = table_Row_Elements[row_Index].children[column_Name_To_Array_Index.notes].textContent + " Completed at level " + current_Character_Level + ". Session order: " + adventure_Completion_Order + ".";
+						table_Data_Changed(row_Index, column_Name_To_Array_Index.notes);
+						adventure_Completion_Order = adventure_Completion_Order + 1;
+						held_Party_Quests.delete(prev_Loc_Key);
+						active_Party_Quests.delete(prev_Loc_Key);
+						clear_Active_Party_Quest_For_Row(table_Body_Array[row_Index]);
+					}
+					else if(row_Index !== undefined && table_Body_Array[row_Index] && !meets_Min_Completion_Time && prev_Loc_Key !== "")
+					{
+						// Exited before minimum completion time -> start watching for a party member to enter within 5 minutes
+						const party_Already_Inside = other_Party_Locs.has(prev_Loc_Key);
+						held_Party_Quests.set(prev_Loc_Key, {
+							location_ID: prev_Loc_Key,
+							row_ID: get_Row_ID(table_Body_Array[row_Index]),
+							adventure_Tier: table_Body_Array[row_Index].adventure_Tier,
+							adventure_Name: current_Adventure_Entered_String,
+							left_At_Ms: poll_Now_Ms,
+							status: party_Already_Inside ? "party_holding" : "waiting_for_party",
+							party_Entered_At_Ms: party_Already_Inside ? poll_Now_Ms : null
+						});
+						active_Party_Quests_Bar_Hidden = false;
+					}
+					last_Quest_Exit_Timestamp = result.data.last_update;
+					last_Adventure_Time_Entered_String = "";
+					current_Adventure_Entered_String = "";
+					current_Adventure_Location_ID = "";
+					active_Held_Return_Location_ID = "";
+				}
+				const held_Entry_On_Enter = held_Party_Quests.get(new_Loc_Key);
+				if(held_Entry_On_Enter && held_Entry_On_Enter.status === "party_holding")
+				{
+					// Returning to a quest actively held by a party member
+					held_Entry_On_Enter.status = "returned_ready";
+					active_Held_Return_Location_ID = new_Loc_Key;
+					current_Adventure_Location_ID = new_Loc_Key;
+					current_Adventure_Entered_String = held_Entry_On_Enter.adventure_Name;
+					current_Adventure_Element.innerText = current_Adventure_Entered_String + " (Party-Held Return)";
+					last_Adventure_Time_Entered_String = result.data.last_update;
+					last_Quest_Exit_Timestamp = null;
+				}
+				else if(DDO_Audit_Location_ID_To_Adventure_Name_Map.has(result.data.location_id))
+				{
+					if(held_Entry_On_Enter && held_Entry_On_Enter.status === "waiting_for_party")
+					{
+						// Returned before any party member entered -> start fresh as a normal quest
+						held_Party_Quests.delete(new_Loc_Key);
+					}
+					current_Adventure_Location_ID = new_Loc_Key;
+					current_Adventure_Entered_String = DDO_Audit_Location_ID_To_Adventure_Name_Map.get(result.data.location_id);
+
+					//Checks for quests with shared instances that DDO Audit's location tracking doesn't handle and applies various logic to select the most appropriate adventure. May not be stable depending on DDO Audit's implementation and should be verified after updates
+					switch(current_Adventure_Entered_String)
+					{
+						//Harbor
+						case "Stop Hazadill's Shipment":
+							if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Stop Hazadill's Shipment")].completed === true)
+							{
+								current_Adventure_Entered_String = "Retrieve the Stolen Goods";
+							}
+							break;
+
+						//Marketplace
+						case "Gladewatch Outpost Defense":
+							if(current_Character_Level < 4 || (table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Gladewatch Outpost Defense")].completed === true && table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Kobold Assault")].completed === false))
+							{
+								current_Adventure_Entered_String = "Kobold Assault";
+							}
+							break;
+
+						//The Catacombs
+						case "The Friar's Niece":
+						case "Return to the Sanctuary":
+							if(current_Character_Level < 20)
+							{
+								if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Friar's Niece")].completed === false)
+								{
+									current_Adventure_Entered_String = "The Friar's Niece";
+								}
+								else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Return to the Sanctuary")].completed === false)
+								{
+									current_Adventure_Entered_String = "Return to the Sanctuary";
+								}
+							}
+							else
+							{
+								if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Epic The Friar's Niece")].completed === false)
+								{
+									current_Adventure_Entered_String = "The Friar's Niece";
+								}
+								else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Epic Return to the Sanctuary")].completed === false)
+								{
+									current_Adventure_Entered_String = "Return to the Sanctuary";
+								}
+							}
+							break;
+						case "Endgame: The Archbishop's Fate":
+							if(current_Character_Level < 20)
+							{
+								if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Endgame: Marguerite")].completed === false)
+								{
+									current_Adventure_Entered_String = "";
+								}
+							}
+							else
+							{
+								if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Epic Endgame: Marguerite")].completed === false)
+								{
+									current_Adventure_Entered_String = "";
+								}
+							}
+							break;
+
+						//Tangleroot Gorge / Splinterskull
+						case "First Strike":
+						case "The Hobgoblins' Captives":
+						case "Yarkuch's War-plans":
+						case "Whisperdoom's Spawn":
+						case "The Deadly Package: The Stronghold Key":
+						case "Doom of the Witch-doctor: The Way to Zulkash":
+						case "The Last Move: The Way to Yarkuch":
+							if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic First Strike")].completed === false)
+							{
+								current_Adventure_Entered_String = "First Strike";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Hobgoblins' Captives")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Hobgoblins' Captives";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Yarkuch's War-plans")].completed === false)
+							{
+								current_Adventure_Entered_String = "Yarkuch's War-plans";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Whisperdoom's Spawn")].completed === false)
+							{
+								current_Adventure_Entered_String = "Whisperdoom's Spawn";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Deadly Package: The Stronghold Key")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Deadly Package: The Stronghold Key";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Doom of the Witch-doctor: The Way to Zulkash")].completed === false)
+							{
+								current_Adventure_Entered_String = "Doom of the Witch-doctor: The Way to Zulkash";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Last Move: The Way to Yarkuch")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Last Move: The Way to Yarkuch";
+							}
+							break;
+						case "The Deadly Package: Agent of the Darguul":
+						case "Doom of the Witch-doctor: Zulkash, Herald of Woe":
+						case "The Last Move: Yarkuch's Last Stand":
+							if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Deadly Package: Agent of the Darguul")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Deadly Package: Agent of the Darguul";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Doom of the Witch-doctor: Zulkash, Herald of Woe")].completed === false)
+							{
+								current_Adventure_Entered_String = "Doom of the Witch-doctor: Zulkash, Herald of Woe";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Last Move: Yarkuch's Last Stand")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Last Move: Yarkuch's Last Stand";
+							}
+							break;
+
+						//Three-Barrel Cove
+						case "The Troglodytes' Get":
+						case "Old Grey Garl":
+							if(current_Character_Level < 20)
+							{
+								if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Troglodytes' Get")].completed === false)
+								{
+									current_Adventure_Entered_String = "The Troglodytes' Get";
+								}
+								else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Old Grey Garl")].completed === false)
+								{
+									current_Adventure_Entered_String = "Old Grey Garl";
+								}
+							}
+							else
+							{
+								if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Epic Old Grey Garl")].completed === true && table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Troglodytes' Get")].completed === false)
+								{
+									current_Adventure_Entered_String = "The Troglodytes' Get";
+								}
+							}
+							break;
+						case "The Stones Run Red":
+						case "Brood of Flame":
+							if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Stones Run Red")].completed === false || table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Brood of Flame")].completed === true)
+							{
+								current_Adventure_Entered_String = "The Stones Run Red";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Brood of Flame")].completed === false)
+							{
+								current_Adventure_Entered_String = "Brood of Flame";
+							}
+							break;
+
+						//Delera's
+						case "Free Delera":
+							if(current_Character_Level < 20)
+							{
+								if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Free Delera")].completed === true)
+								{
+									current_Adventure_Entered_String = "Return to Delera's Tomb";
+								}
+							}
+							else
+							{
+								if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Epic Free Delera")].completed === true)
+								{
+									current_Adventure_Entered_String = "Return to Delera's Tomb";
+								}
+							}
+							break;
+
+						//Sorrowdusk
+						case "The Iron Mines: Freeing Achka":
+						case "The Iron Mines: Justice for Grust":
+							if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Iron Mines: Freeing Achka")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Iron Mines: Freeing Achka";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Iron Mines: Justice for Grust")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Iron Mines: Justice for Grust";
+							}
+							break;
+						case "The Grey Moon's Den: The Trollish Scourge":
+						case "The Grey Moon's Den: Extermination":
+							if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Grey Moon's Den: The Trollish Scourge")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Grey Moon's Den: The Trollish Scourge";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Grey Moon's Den: Extermination")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Grey Moon's Den: Extermination";
+							}
+							break;
+						case "The Temple Outpost: Captives of the Cult":
+						case "The Temple Outpost: The Libram of the Six":
+							if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Temple Outpost: Captives of the Cult")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Temple Outpost: Captives of the Cult";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Temple Outpost: The Libram of the Six")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Temple Outpost: The Libram of the Six";
+							}
+							break;
+						case "The Fane of the Six: Cleansing the Temple":
+						case "The Fane of the Six: Fall of the Prelate":
+							if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Fane of the Six: Cleansing the Temple")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Fane of the Six: Cleansing the Temple";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Fane of the Six: Fall of the Prelate")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Fane of the Six: Fall of the Prelate";
+							}
+							break;
+						case "The Sanctum: Quench the Flames":
+						case "The Sanctum: Church of the Fury":
+							if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Sanctum: Quench the Flames")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Sanctum: Quench the Flames";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Sanctum: Church of the Fury")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Sanctum: Church of the Fury";
+							}
+							break;
+
+						//Threnal
+						case "Secure the Area":
+							if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic In Need of Supplies")].completed === false)
+							{
+								current_Adventure_Entered_String = "In Need of Supplies";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Rescue")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Rescue";
+							}
+							break;
+						case "Hold for Reinforcements":
+							if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Library of Threnal")].completed === false)
+							{
+								current_Adventure_Entered_String = "The Library of Threnal";
+							}
+							else if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic Escort the Expedition")].completed === false)
+							{
+								current_Adventure_Entered_String = "Escort the Expedition";
+							}
+							break;
+						case "The Missing Expedition":
+							if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic The Missing Expedition")].completed === true)
+							{
+								current_Adventure_Entered_String = "Entering the Gate Chamber";
+							}
+							break;
+
+						//Ravenloft
+						case "A Raven at the Door":
+							if(current_Character_Level < 20)
+							{
+								if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Heroic An Invitation to Dinner")].completed === false)
+								{
+									current_Adventure_Entered_String = "An Invitation to Dinner";
+								}
+							}
+							else
+							{
+								if(table_Body_Array[adventure_Name_To_Table_Index_Map.get("Legendary An Invitation to Dinner")].completed === false)
+								{
+									current_Adventure_Entered_String = "An Invitation to Dinner";
+								}
+							}
+							break;
+
+						//Raids
+						case "Legendary Tempest's Spine":
+							if(current_Character_Level < 20)
+							{
+								current_Adventure_Entered_String = "Tempest's Spine";
+							}
+							break;
+						case "The Legendary Shroud":
+							if(current_Character_Level < 20)
+							{
+								current_Adventure_Entered_String = "The Shroud";
+							}
+							break;
+						case "Legendary Vision of Destruction":
+							if(current_Character_Level < 20)
+							{
+								current_Adventure_Entered_String = "A Vision of Destruction";
+							}
+							break;
+						case "Legendary Master Artificer":
+							if(current_Character_Level < 20)
+							{
+								current_Adventure_Entered_String = "The Master Artificer";
+							}
+							break;
+						case "Legendary Lord of Blades":
+							if(current_Character_Level < 20)
+							{
+								current_Adventure_Entered_String = "The Lord Of Blades";
+							}
+							break;
+						case "Legendary Hound of Xoriat":
+							if(last_Location_Entered_String === "The Subterrane - East")
+							{
+								current_Adventure_Entered_String = "Hound of Xoriat";
+							}
+							break;
+					}
+					if(current_Adventure_Entered_String !== "")
+					{
+						current_Adventure_Element.innerText = current_Adventure_Entered_String;
+						last_Adventure_Time_Entered_String = result.data.last_update;
+						if(auto_Track_Travel_Time_Checkbox_Element && auto_Track_Travel_Time_Checkbox_Element.checked && last_Quest_Exit_Timestamp !== null)
+						{
+							const travel_Minutes = Number(((new Date(result.data.last_update) - new Date(last_Quest_Exit_Timestamp)) / 60000).toFixed(3));
+							const entered_Row_Index = resolve_Tracked_Adventure_Row_Index(current_Adventure_Entered_String);
+							if(entered_Row_Index !== undefined && table_Body_Array[entered_Row_Index])
+							{
+								const existing_Travel = Number(table_Body_Array[entered_Row_Index].travel_Time[active_Timing_Profile_Name] || 0);
+								if(should_Update_Time(existing_Travel, travel_Minutes, true))
+								{
+									const travel_Text = travel_Minutes.toFixed(3);
+									table_Row_Elements[entered_Row_Index].children[column_Name_To_Array_Index.notes].textContent = table_Row_Elements[entered_Row_Index].children[column_Name_To_Array_Index.notes].textContent + " Travel time changed from " + existing_Travel + " to " + travel_Text + ".";
+									table_Data_Changed(entered_Row_Index, column_Name_To_Array_Index.notes);
+									table_Row_Elements[entered_Row_Index].children[column_Name_To_Array_Index.travel_Time].textContent = travel_Text;
+									table_Data_Changed(entered_Row_Index, column_Name_To_Array_Index.travel_Time);
+								}
+							}
+							last_Quest_Exit_Timestamp = null;
+						}
+					}
+					else
+					{
+						current_Adventure_Element.innerText = "None";
+					}
+				}
+				else
+				{
+					const w_Idx = resolve_Wilderness_Row_Index_For_Location_ID(result.data.location_id);
+					if(w_Idx !== undefined && table_Body_Array[w_Idx])
+					{
+						current_Wilderness_Row_ID = get_Row_ID(table_Body_Array[w_Idx]);
+						last_Wilderness_Time_Entered_String = result.data.last_update;
+						current_Adventure_Element.innerText = table_Body_Array[w_Idx].adventure_Name;
+					}
+					else
+					{
+						current_Adventure_Element.innerText = "None";
+					}
+				}
+			}
+			// Drop any party-held quest if all party members left before the character returned
+			for(const [h_Loc_Key, h_Entry] of Array.from(held_Party_Quests.entries()))
+			{
+				if(h_Entry.status === "party_holding")
+				{
+					if(group_Fetch_Succeeded && !other_Party_Locs.has(h_Loc_Key) && new_Loc_Key !== h_Loc_Key)
+					{
+						held_Party_Quests.delete(h_Loc_Key);
+					}
+				}
+			}
+			update_Party_Member_Quest_Tracking(group, group_Fetch_Succeeded, result.data.name, result.data.id, new_Loc_Key, poll_Now_Ms);
+			update_Held_Party_Quests_Status_UI();
+			render_Active_Party_Quests_Bar();
+
+			last_Location_ID_Entered = result.data.location_id;
+			if(DDO_Audit_Location_ID_To_Area_Name_Map.has(last_Location_ID_Entered))
+			{
+				last_Location_Entered_String = DDO_Audit_Location_ID_To_Area_Name_Map.get(last_Location_ID_Entered);
+				current_Location_Element.innerText = DDO_Audit_Location_ID_To_Area_Name_Map.get(last_Location_ID_Entered);
+			}
+			else
+			{
+				current_Location_Element.innerText = "Unknown Location";
+			}
+			if(current_Character_Level < 20)
+			{
+				current_Adventure_Tier = "Heroic";
+			}
+			else if(current_Character_Level < 30)
+			{
+				current_Adventure_Tier = "Epic";
+			}
+			else
+			{
+				current_Adventure_Tier = "Legendary";
+			}
+			autocomplete_Adventures_Error_Message_Element.innerText = "";
+			retrieve_Character_Location_Error_Counter = 0;
+			if(result.data.is_online === false)
+			{
+				current_Character_Name_Element.innerText = current_Character_Name_Element.innerText + ". Character is currently offline or location retrieval is experiencing issues and real-time character tracking may be offline";
+			}
+			let levels_Changed = (prev_Character_Level !== current_Character_Level);
+			if(group !== null)
+			{
+				let group_Member_IDs = Object.keys(group.data);
+				let current_Highest_Level_Of_Group_Members = 1;
+				for(let i = 0; i < group_Member_IDs.length; i++)
+				{
+					current_Highest_Level_Of_Group_Members = Math.max(current_Highest_Level_Of_Group_Members, group.data[group_Member_IDs[i]].total_level);
+				}
+//					current_Group_Size_Element.innerText = group_Member_IDs.length;
+				current_Group_Size = group_Member_IDs.length;
+				if(current_Highest_Level_Of_Group_Members !== highest_Level_Of_Group_Members)
+				{
+					highest_Level_Of_Group_Members = current_Highest_Level_Of_Group_Members;
+					highest_Level_Of_Group_Members_Element.innerText = highest_Level_Of_Group_Members;
+					levels_Changed = true;
+				}
+			}
+			else
+			{
+//					current_Group_Size_Element.innerText = 1;
+				current_Group_Size = 1;
+				if(highest_Level_Of_Group_Members !== current_Character_Level)
+				{
+					highest_Level_Of_Group_Members = current_Character_Level;
+					highest_Level_Of_Group_Members_Element.innerText = highest_Level_Of_Group_Members;
+					levels_Changed = true;
+				}
+			}
+			if(levels_Changed)
+			{
+				on_Level_Settings_Changed();
+			}
+		}
+		catch(DDO_Audit_Error_Response)
+		{
+			retrieve_Character_Location_Error_Counter = retrieve_Character_Location_Error_Counter + 1;
+			if(DDO_Audit_Error_Response.message === "404")
+			{
+				failed_Location_Retrieval("Unable to find the character \"" + character_Name_Input_Box_Element.value + "\" on the " + server_Dropdown_Menu_Element.value + " server. Please ensure both are correct.", false);
+			}
+			else if(DDO_Audit_Error_Response.message === "403")
+			{
+				failed_Location_Retrieval("Unable to find the character \"" + character_Name_Input_Box_Element.value + "\" on the " + server_Dropdown_Menu_Element.value + " server- DDO Audit does not support that name.", false);
+			}
+			else if(retrieve_Character_Location_Error_Counter >= 3)
+			{
+				retrieve_Character_Location_Error_Counter = 0;
+				failed_Location_Retrieval("An error was encountered repeatedly- real-time character tracking may be offline.", false);
+			}
+		}
+	}
+}
+
+//Used to apply global changes to all columns. Speed can be improved by updating all changes on an entry at once in one loop rather than a loop for each column sequentially
