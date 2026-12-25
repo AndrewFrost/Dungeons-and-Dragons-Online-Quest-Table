@@ -29,6 +29,8 @@ if(typeof render_Guide_Filter_Controls === "function")
 	}
 	check_URL_For_Shared_Guide();
 }
+if(typeof init_Global_Keyboard_Shortcuts === "function") { init_Global_Keyboard_Shortcuts(); }
+if(typeof build_Set_Bonus_Index === "function") { build_Set_Bonus_Index(); }
 window.addEventListener("resize", update_Sticky_Header_Offset);
 hydrate_From_IndexedDB_If_Newer();
 if(autocomplete_Adventures_On_Exit_Checkbox_Element && autocomplete_Adventures_On_Exit_Checkbox_Element.checked && location_Retrieval_Interval_ID === "")
@@ -37,7 +39,8 @@ if(autocomplete_Adventures_On_Exit_Checkbox_Element && autocomplete_Adventures_O
 }
 window.addEventListener("load", function()
 {
-	if(typeof ITEM_TOOLTIPS !== "undefined" && ((contains_Phrases_Input_Box_Element && contains_Phrases_Input_Box_Element.value.trim() !== "") || (does_Not_Contain_Phrases_Input_Box_Element && does_Not_Contain_Phrases_Input_Box_Element.value.trim() !== "")))
+	if(typeof build_Set_Bonus_Index === "function") { build_Set_Bonus_Index(); }
+	if(typeof ITEM_TOOLTIPS !== "undefined" && ((contains_Phrases_Input_Box_Element && contains_Phrases_Input_Box_Element.value.trim() !== "") || (does_Not_Contain_Phrases_Input_Box_Element && does_Not_Contain_Phrases_Input_Box_Element.value.trim() !== "") || (typeof active_Set_Bonus_Filter !== "undefined" && active_Set_Bonus_Filter)))
 	{
 		filter_Table_Rows();
 	}

@@ -63,9 +63,13 @@ function generate_Table_Headers()
 			new_Header.classList.add("last_Sorted_Header");
 		}
 
-		if(column_Properties[i].name === "optional_Objectives")
+		if(column_Properties[i].name === "completed")
 		{
-			apply_Column_Width(i, 425);
+			apply_Column_Width(i, 120);
+		}
+		else if(column_Properties[i].name === "optional_Objectives")
+		{
+			apply_Column_Width(i, 440);
 		}
 
 		if(column_Properties[i].visible === false)
@@ -510,6 +514,11 @@ function build_Adventure_Name_Cell_HTML(row_Data)
 
 	const guide_Badge = typeof build_Guide_Badge_HTML === "function" ? build_Guide_Badge_HTML(row_Data) : "";
 	const chain_Badge = build_Chain_Badge_HTML(row_Data);
+	const lfm_Badge = typeof build_Live_LFM_Badge_HTML === "function" ? build_Live_LFM_Badge_HTML(row_Data) : "";
+	const rk_Info = typeof get_Quest_Ransack_Info === "function" ? get_Quest_Ransack_Info(row_Data) : null;
+	const rk_Badge = (rk_Info && rk_Info.count >= 4)
+		? (" <span class = \"ransack_Badge" + (rk_Info.is_Ransacked ? " is_Ransacked" : (rk_Info.is_Warning ? " is_Warning" : "")) + "\" title = \"7-day runs: " + rk_Info.count + "/7 (oldest clears in " + escape_HTML_Attribute(rk_Info.reset_Text || "<1h") + ")\">" + rk_Info.count + "/7</span>")
+		: "";
 
 	let actions = "<span class = \"row_Inline_Actions\">";
 	if(is_Custom)
@@ -522,7 +531,7 @@ function build_Adventure_Name_Cell_HTML(row_Data)
 		actions += "<button type = \"button\" class = \"row_Action_Btn row_Reset_Btn" + (has_Overrides ? " has_Overrides" : "") + "\" title = \"Reset this row back to defaults\">↺</button>";
 	}
 	actions += "</span>";
-	return "<div class = \"adventure_Name_Cell\"><span class = \"adventure_Name_Main\">" + guide_Badge + name_HTML + (is_Custom ? " <span class = \"custom_Entry_Tag\">Custom</span>" : "") + (chain_Badge ? (" " + chain_Badge) : "") + "</span>" + actions + "</div>";
+	return "<div class = \"adventure_Name_Cell\"><span class = \"adventure_Name_Main\">" + guide_Badge + name_HTML + (is_Custom ? " <span class = \"custom_Entry_Tag\">Custom</span>" : "") + (chain_Badge ? (" " + chain_Badge) : "") + rk_Badge + lfm_Badge + "</span>" + actions + "</div>";
 }
 
 function refresh_Row_Action_Buttons(row_Index)
@@ -861,10 +870,30 @@ function generate_Initial_Table()	//Converts the contents of the array into HTML
 		}
 		recalculate_Table_Width();
 	}
-	if(table_Load_Status_Element)
+	set_Table_Load_Status("Ready (" + table_Body_Array.length + " total entries loaded)", true, true);
+}
+
+let table_Load_Status_Fade_Timer_ID = null;
+function set_Table_Load_Status(message, is_Ready = true, auto_Fade = true)
+{
+	if(!table_Load_Status_Element) { return; }
+	if(table_Load_Status_Fade_Timer_ID)
 	{
-		table_Load_Status_Element.textContent = "Ready (" + table_Body_Array.length + " quests)";
-		table_Load_Status_Element.classList.add("is_Ready");
+		clearTimeout(table_Load_Status_Fade_Timer_ID);
+		table_Load_Status_Fade_Timer_ID = null;
+	}
+	table_Load_Status_Element.classList.remove("is_Faded_Out");
+	table_Load_Status_Element.classList.toggle("is_Ready", Boolean(is_Ready));
+	table_Load_Status_Element.textContent = String(message || "");
+	if(auto_Fade)
+	{
+		table_Load_Status_Fade_Timer_ID = setTimeout(function()
+		{
+			if(table_Load_Status_Element)
+			{
+				table_Load_Status_Element.classList.add("is_Faded_Out");
+			}
+		}, 2500);
 	}
 }
 
@@ -1765,8 +1794,13 @@ function open_Item_Value_Popover(trigger_Btn, item_Key)
 	}
 	const title_El = item_Value_Popover_Element.querySelector(".popover_Item_Title");
 	const input_El = item_Value_Popover_Element.querySelector("#item_Value_Popover_Input");
+	const wl_Btn = item_Value_Popover_Element.querySelector("#item_Value_Popover_Wishlist");
 	title_El.textContent = reg.name + " (ML " + reg.ml + ")";
 	input_El.value = reg.custom_Value || 0;
+	if(wl_Btn && typeof is_Item_Wishlisted === "function")
+	{
+		wl_Btn.textContent = is_Item_Wishlisted(item_Key) ? "★ In Wishlist" : "☆ Wishlist";
+	}
 	item_Value_Popover_Element.style.display = "block";
 
 	const btn_Rect = trigger_Btn.getBoundingClientRect();
@@ -1802,12 +1836,26 @@ function init_Item_Value_Popover()
 		+ "<input type = \"number\" id = \"item_Value_Popover_Input\" step = \"1\" value = \"0\">"
 		+ "<button type = \"button\" id = \"item_Value_Popover_Save\">Save</button>"
 		+ "<button type = \"button\" id = \"item_Value_Popover_Clear\">Clear</button>"
+		+ "<button type = \"button\" id = \"item_Value_Popover_Wishlist\" title = \"Pin/unpin item in Loot Wishlist & Expected Runs Planner\">☆ Wishlist</button>"
 		+ "</div>";
 	document.body.appendChild(item_Value_Popover_Element);
 
 	const input_El = item_Value_Popover_Element.querySelector("#item_Value_Popover_Input");
 	const save_Btn = item_Value_Popover_Element.querySelector("#item_Value_Popover_Save");
 	const clear_Btn = item_Value_Popover_Element.querySelector("#item_Value_Popover_Clear");
+	const wl_Btn = item_Value_Popover_Element.querySelector("#item_Value_Popover_Wishlist");
+
+	if(wl_Btn)
+	{
+		wl_Btn.addEventListener("click", function()
+		{
+			if(item_Value_Popover_Active_Key && typeof toggle_Item_Wishlist === "function")
+			{
+				toggle_Item_Wishlist(item_Value_Popover_Active_Key);
+				wl_Btn.textContent = is_Item_Wishlisted(item_Value_Popover_Active_Key) ? "★ In Wishlist" : "☆ Wishlist";
+			}
+		});
+	}
 
 	save_Btn.addEventListener("click", function()
 	{
@@ -2437,7 +2485,19 @@ function set_Row_Difficulty_Override(row_Index, new_Diff)
 	{
 		return;
 	}
-	row.difficulty_Override = (new_Diff && new_Diff !== "Global") ? new_Diff : "Global";
+	const prev_Diff = row.difficulty_Override || "Global";
+	const next_Diff = (new_Diff && new_Diff !== "Global") ? new_Diff : "Global";
+	if(prev_Diff !== next_Diff && typeof push_Undo_Action === "function")
+	{
+		push_Undo_Action("Difficulty override on " + row.adventure_Name, function()
+		{
+			row.difficulty_Override = prev_Diff;
+			apply_Difficulty_To_Row(row_Index, false);
+			refresh_Row_Action_Buttons(row_Index);
+			filter_Table_Rows();
+		});
+	}
+	row.difficulty_Override = next_Diff;
 	apply_Difficulty_To_Row(row_Index, true);
 	refresh_Row_Action_Buttons(row_Index);
 	filter_Table_Rows();
@@ -2538,7 +2598,7 @@ function init_Row_Action_Controls()
 			+ "<label><input type = \"checkbox\" class = \"rd_Done_Checkbox\" value = \"Normal\"> N</label>"
 			+ "<label><input type = \"checkbox\" class = \"rd_Done_Checkbox\" value = \"Casual\"> C</label>"
 			+ "</div>"
-			+ "<div class = \"rd_Footer_Actions\"><button type = \"button\" id = \"row_Log_Run_Btn\" class = \"inline_Small_Button primary_Action_Btn\">+ Log Run</button><button type = \"button\" id = \"row_Apply_Ticks_Btn\" class = \"inline_Small_Button\" style = \"display:none;\" title = \"Save checked/unchecked difficulties without logging new history runs\">Ticks Only</button><button type = \"button\" id = \"row_Difficulty_Popover_Close\" class = \"inline_Small_Button\">Close</button></div>"
+			+ "<div class = \"rd_Footer_Actions\"><button type = \"button\" id = \"row_Log_Run_Btn\" class = \"inline_Small_Button primary_Action_Btn\">+ Log Run</button><button type = \"button\" id = \"row_Apply_Ticks_Btn\" class = \"inline_Small_Button\" style = \"display:none;\" title = \"Save checked/unchecked difficulties without logging new history runs\">Ticks Only</button><button type = \"button\" id = \"row_Report_Issue_Btn\" class = \"inline_Small_Button\" title = \"Report incorrect XP, drop rate, or time on GitHub\">⚑ Report</button><button type = \"button\" id = \"row_Difficulty_Popover_Close\" class = \"inline_Small_Button\">Close</button></div>"
 			+ "</div>"
 			+ "<div id = \"rd_Challenge_Panel\" style = \"display:none;\">"
 			+ "<div id = \"rd_Challenge_Hint\" class = \"popover_Item_Hint\"></div>"
@@ -2561,8 +2621,20 @@ function init_Row_Action_Controls()
 		const chal_Stars_Sel = row_Difficulty_Popover_Element.querySelector("#row_Challenge_Stars_Select");
 		const log_Btn = row_Difficulty_Popover_Element.querySelector("#row_Log_Run_Btn");
 		const apply_Ticks_Btn = row_Difficulty_Popover_Element.querySelector("#row_Apply_Ticks_Btn");
+		const report_Btn = row_Difficulty_Popover_Element.querySelector("#row_Report_Issue_Btn");
 		const close_Btn = row_Difficulty_Popover_Element.querySelector("#row_Difficulty_Popover_Close");
 		const chal_Close = row_Difficulty_Popover_Element.querySelector("#row_Chal_Close_Btn");
+
+		if(report_Btn)
+		{
+			report_Btn.addEventListener("click", function()
+			{
+				if(typeof open_Report_Data_Issue_For_Row === "function")
+				{
+					open_Report_Data_Issue_For_Row(row_Difficulty_Popover_Active_Index);
+				}
+			});
+		}
 
 		sel_El.addEventListener("change", function()
 		{

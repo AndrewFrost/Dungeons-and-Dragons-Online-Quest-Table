@@ -951,6 +951,10 @@ function build_Current_User_State_Payload()
 			sort_Dir: guide_Sort_Direction === -1 ? -1 : 1,
 			step_Done_Map: JSON.parse(JSON.stringify(guide_Step_Done_Map || {}))
 		} : null,
+		planners: typeof claimed_Sagas_This_Life !== "undefined" ? {
+			claimed_Sagas: JSON.parse(JSON.stringify(claimed_Sagas_This_Life || {})),
+			wishlisted_Items: Array.isArray(wishlisted_Item_Keys) ? wishlisted_Item_Keys.slice() : []
+		} : null,
 		autocomplete: {
 			character_Name: character_Name_Input_Box_Element.value,
 			server: server_Dropdown_Menu_Element.value,
@@ -1282,6 +1286,16 @@ function apply_User_State_To_App(state)
 		guide_Sort_Direction = qg.sort_Dir === -1 ? -1 : 1;
 		guide_Step_Done_Map = (qg.step_Done_Map && typeof qg.step_Done_Map === "object") ? JSON.parse(JSON.stringify(qg.step_Done_Map)) : {};
 	}
+
+	if(user_State.planners && typeof user_State.planners === "object" && typeof claimed_Sagas_This_Life !== "undefined")
+	{
+		claimed_Sagas_This_Life = (user_State.planners.claimed_Sagas && typeof user_State.planners.claimed_Sagas === "object")
+			? JSON.parse(JSON.stringify(user_State.planners.claimed_Sagas))
+			: {};
+		wishlisted_Item_Keys = Array.isArray(user_State.planners.wishlisted_Items)
+			? user_State.planners.wishlisted_Items.slice()
+			: [];
+	}
 }
 
 function migrate_Legacy_Local_Storage()
@@ -1540,9 +1554,13 @@ function hydrate_From_IndexedDB_If_Newer()
 				if(guide_Sort_Active && get_Active_Quest_Guide()) { apply_Guide_Sort_To_Table(); }
 			}
 			check_And_Show_Data_Update_Banner(idb_State);
-			if(table_Load_Status_Element)
+			if(typeof set_Table_Load_Status === "function")
 			{
-				table_Load_Status_Element.textContent = "Ready (" + table_Body_Array.length + " quests · IndexedDB synced)";
+				set_Table_Load_Status("Ready (" + table_Body_Array.length + " total entries loaded · IndexedDB synced)", true, true);
+			}
+			else if(table_Load_Status_Element)
+			{
+				table_Load_Status_Element.textContent = "Ready (" + table_Body_Array.length + " total entries loaded · IndexedDB synced)";
 			}
 		}
 	}).catch(function(err)
@@ -1581,12 +1599,17 @@ function save_User_State()
 
 	save_User_State_To_IDB(payload, active_Profile_ID).then(function()
 	{
-		if(table_Load_Status_Element)
+		const kb = (json.length / 1024).toFixed(1);
+		const msg = wrote_Local
+			? ("Saved to IndexedDB + localStorage (" + kb + " KB)")
+			: ("Saved to IndexedDB (" + kb + " KB)");
+		if(typeof set_Table_Load_Status === "function")
 		{
-			const kb = (json.length / 1024).toFixed(1);
-			table_Load_Status_Element.textContent = wrote_Local
-				? ("Saved to IndexedDB + localStorage (" + kb + " KB)")
-				: ("Saved to IndexedDB (" + kb + " KB)");
+			set_Table_Load_Status(msg, true, true);
+		}
+		else if(table_Load_Status_Element)
+		{
+			table_Load_Status_Element.textContent = msg;
 		}
 	}).catch(function(err)
 	{

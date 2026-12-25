@@ -885,16 +885,28 @@ function update_Filtered_Summary_Bar(vis_Count, total_Count, vis_XP, vis_RXP, vi
 		chain_Pill = "<span class = \"fs_Pill fs_Pill_Chain\">Chain: <strong>" + escape_HTML_Attribute(ch.name) + "</strong> <button type = \"button\" class = \"fs_Pill_Clear_Btn\" onclick = \"clear_Chain_Filter()\" title = \"Clear chain filter\">✕</button></span>";
 	}
 	const guide_Pill = typeof get_Active_Guide_Summary_Pill_HTML === "function" ? get_Active_Guide_Summary_Pill_HTML() : "";
+	const set_Pill = (typeof active_Set_Bonus_Filter !== "undefined" && active_Set_Bonus_Filter)
+		? ("<span class = \"fs_Pill fs_Pill_Chain\">Set: <strong>" + escape_HTML_Attribute(active_Set_Bonus_Filter) + "</strong> <button type = \"button\" class = \"fs_Pill_Clear_Btn\" onclick = \"clear_Set_Bonus_Filter()\" title = \"Clear Set Bonus filter\">✕</button></span>")
+		: "";
+	const wl_Pill = (typeof wishlist_Filter_Only_Active !== "undefined" && wishlist_Filter_Only_Active)
+		? "<span class = \"fs_Pill fs_Pill_Chain\"><strong>★ Wishlist Only</strong> <button type = \"button\" class = \"fs_Pill_Clear_Btn\" onclick = \"toggle_Wishlist_Only_Filter(false)\" title = \"Clear Wishlist filter\">✕</button></span>"
+		: "";
+	const lfm_Pill = (typeof live_LFM_Filter_Only_Active !== "undefined" && live_LFM_Filter_Only_Active)
+		? "<span class = \"fs_Pill fs_Pill_LFM\"><strong>Open LFMs Only</strong> <button type = \"button\" class = \"fs_Pill_Clear_Btn\" onclick = \"toggle_Live_LFM_Only_Filter(false)\" title = \"Clear Live LFM filter\">✕</button></span>"
+		: "";
 	filtered_Summary_Bar_Element.innerHTML =
 		"<span class = \"fs_Pill fs_Pill_Count\">Showing <strong>" + vis_Count + "</strong> / " + total_Count + "</span>"
 		+ guide_Pill
 		+ chain_Pill
-		+ "<span class = \"fs_Pill\">Total Experience: <strong>" + Math.round(vis_XP).toLocaleString() + "</strong></span>"
-		+ "<span class = \"fs_Pill\">Reaper Exp: <strong>" + Math.round(vis_RXP).toLocaleString() + "</strong></span>"
-		+ "<span class = \"fs_Pill\">Favor: <strong>" + Math.round(vis_Favor).toLocaleString() + "</strong></span>"
-		+ "<span class = \"fs_Pill\">Sentient Exp: <strong>" + Math.round(vis_SXP).toLocaleString() + "</strong></span>"
-		+ "<span class = \"fs_Pill\">Reaper Fragments: <strong>" + vis_Frags.toFixed(2) + "</strong></span>"
-		+ "<span class = \"fs_Pill\">Time: <strong>" + format_Duration_Hours_Minutes(vis_Time) + "</strong></span>"
+		+ set_Pill
+		+ wl_Pill
+		+ lfm_Pill
+		+ "<span class = \"fs_Pill fs_Pill_XP\">Total Experience: <strong>" + Math.round(vis_XP).toLocaleString() + "</strong></span>"
+		+ "<span class = \"fs_Pill fs_Pill_RXP\">Reaper Exp: <strong>" + Math.round(vis_RXP).toLocaleString() + "</strong></span>"
+		+ "<span class = \"fs_Pill fs_Pill_Favor\">Favor: <strong>" + Math.round(vis_Favor).toLocaleString() + "</strong></span>"
+		+ "<span class = \"fs_Pill fs_Pill_SXP\">Sentient Exp: <strong>" + Math.round(vis_SXP).toLocaleString() + "</strong></span>"
+		+ "<span class = \"fs_Pill fs_Pill_Frags\">Reaper Fragments: <strong>" + vis_Frags.toFixed(2) + "</strong></span>"
+		+ "<span class = \"fs_Pill fs_Pill_Time\">Time: <strong>" + format_Duration_Hours_Minutes(vis_Time) + "</strong></span>"
 		+ "<span class = \"fs_Pill fs_Pill_WT\">Avg W/T: <strong>" + agg_WT + "</strong></span>";
 	window._last_Filtered_Totals = { count: vis_Count, xp: vis_XP, rxp: vis_RXP, favor: vis_Favor, sxp: vis_SXP, frags: vis_Frags, weight: vis_Weight, time: vis_Time };
 }
@@ -985,6 +997,24 @@ function filter_Table_Rows()
 			continue adventure_Entry_Loop;
 		}
 		if(typeof is_Row_Filtered_By_Active_Guide === "function" && is_Row_Filtered_By_Active_Guide(row))
+		{
+			set_Row_Filtered_State(tr, true, 0);
+			number_Of_Items_Filtered++;
+			continue adventure_Entry_Loop;
+		}
+		if(typeof is_Row_Filtered_By_Set_Bonus === "function" && is_Row_Filtered_By_Set_Bonus(row))
+		{
+			set_Row_Filtered_State(tr, true, 0);
+			number_Of_Items_Filtered++;
+			continue adventure_Entry_Loop;
+		}
+		if(typeof is_Row_Filtered_By_Wishlist === "function" && is_Row_Filtered_By_Wishlist(row))
+		{
+			set_Row_Filtered_State(tr, true, 0);
+			number_Of_Items_Filtered++;
+			continue adventure_Entry_Loop;
+		}
+		if(typeof is_Row_Filtered_By_Live_LFM === "function" && is_Row_Filtered_By_Live_LFM(row))
 		{
 			set_Row_Filtered_State(tr, true, 0);
 			number_Of_Items_Filtered++;
@@ -1146,6 +1176,24 @@ function reset_Filters()
 		guide_Filter_Step_Min = "";
 		guide_Filter_Step_Max = "";
 		if(typeof render_Guide_Filter_Controls === "function") { render_Guide_Filter_Controls(); }
+	}
+	if(typeof active_Set_Bonus_Filter !== "undefined")
+	{
+		active_Set_Bonus_Filter = "";
+		const sb_Sel = document.getElementById("set_Bonus_Filter_Select");
+		if(sb_Sel) { sb_Sel.value = ""; }
+	}
+	if(typeof wishlist_Filter_Only_Active !== "undefined")
+	{
+		wishlist_Filter_Only_Active = false;
+		const wl_Cb = document.getElementById("wishlist_Filter_Only_Checkbox");
+		if(wl_Cb) { wl_Cb.checked = false; }
+	}
+	if(typeof live_LFM_Filter_Only_Active !== "undefined")
+	{
+		live_LFM_Filter_Only_Active = false;
+		const lfm_Cb = document.getElementById("live_LFM_Filter_Only_Checkbox");
+		if(lfm_Cb) { lfm_Cb.checked = false; }
 	}
 
 	const maps = [

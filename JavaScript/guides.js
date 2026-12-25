@@ -824,6 +824,10 @@ function reset_All_Guides_Progress_For_New_Life()
 			guide_Step_Done_Map[g.id] = new Array((g.steps || []).length).fill(false);
 		}
 	}
+	if(typeof reset_Planners_State_For_New_Life === "function")
+	{
+		reset_Planners_State_For_New_Life();
+	}
 	refresh_All_Guide_Badges_In_Table();
 	render_Active_Guide_Route_Drawer();
 }
@@ -979,13 +983,21 @@ function open_Guide_Route_At_Step(step_Index)
 	}
 }
 
-function toggle_Guide_Step_Done(guide_ID, step_Index, checked)
+function toggle_Guide_Step_Done(guide_ID, step_Index, checked, skip_Undo = false)
 {
 	const g = get_Guide_By_ID(guide_ID);
 	if(!g) { return; }
 	const done_Arr = ensure_Guide_Done_Array(g);
 	if(step_Index < 0 || step_Index >= done_Arr.length) { return; }
+	const prev_Val = Boolean(done_Arr[step_Index]);
 	done_Arr[step_Index] = Boolean(checked);
+	if(!skip_Undo && prev_Val !== done_Arr[step_Index] && typeof push_Undo_Action === "function")
+	{
+		push_Undo_Action("Guide step #" + (step_Index + 1) + " toggle", function()
+		{
+			toggle_Guide_Step_Done(guide_ID, step_Index, prev_Val, true);
+		});
+	}
 	const step = g.steps[step_Index];
 	if(step && row_ID_To_Index_Map.has(step.row_ID))
 	{
@@ -1474,6 +1486,12 @@ function generate_Suggested_Quest_Guide_From_Form()
 				}
 			}
 		}
+	}
+
+	const inc_Prereqs_Cb = document.getElementById("qg_Gen_Include_Prereqs");
+	if(inc_Prereqs_Cb && inc_Prereqs_Cb.checked && source !== "blank" && typeof insert_Missing_Chain_Prereqs_Into_Steps === "function")
+	{
+		steps = insert_Missing_Chain_Prereqs_Into_Steps(steps);
 	}
 
 	const default_Name = source === "history"

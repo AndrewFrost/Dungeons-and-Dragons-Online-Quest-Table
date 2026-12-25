@@ -1231,3 +1231,215 @@ async function retrieve_Character_Location()
 }
 
 //Used to apply global changes to all columns. Speed can be improved by updating all changes on an entry at once in one loop rather than a loop for each column sequentially
+
+/* ---------- Live LFM Highlighter (DDO Audit Public Groups/LFMs Feed) ---------- */
+let live_LFM_Interval_ID = "";
+let live_LFMs_By_Quest_Lower = new Map(); // normalized quest name -> Array<{ leader, difficulty, min_Level, max_Level, members, comment, duration }>
+let live_LFMs_Total_Matched = 0;
+
+function normalize_LFM_Quest_Name(name)
+{
+	return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function resolve_LFM_Quest_Name(entry)
+{
+	if(!entry || typeof entry !== "object") { return ""; }
+	const q_Id = entry.quest_id !== undefined ? entry.quest_id : (entry.adventure_id !== undefined ? entry.adventure_id : entry.location_id);
+	if(q_Id !== undefined && q_Id !== null && typeof DDO_Audit_Location_ID_To_Adventure_Name_Map !== "undefined" && DDO_Audit_Location_ID_To_Adventure_Name_Map[String(q_Id)])
+	{
+		return String(DDO_Audit_Location_ID_To_Adventure_Name_Map[String(q_Id)]);
+	}
+	if(typeof entry.quest === "string" && entry.quest.trim()) { return entry.quest.trim(); }
+	if(entry.quest && typeof entry.quest === "object" && entry.quest.name) { return String(entry.quest.name).trim(); }
+	if(typeof entry.quest_name === "string" && entry.quest_name.trim()) { return entry.quest_name.trim(); }
+	if(typeof entry.adventure === "string" && entry.adventure.trim()) { return entry.adventure.trim(); }
+	return "";
+}
+
+function extract_LFM_Array_From_Payload(payload)
+{
+	if(!payload) { return []; }
+	if(Array.isArray(payload)) { return payload; }
+	if(Array.isArray(payload.groups)) { return payload.groups; }
+	if(Array.isArray(payload.lfms)) { return payload.lfms; }
+	if(Array.isArray(payload.data)) { return payload.data; }
+	if(payload.data && typeof payload.data === "object")
+	{
+		if(Array.isArray(payload.data.groups)) { return payload.data.groups; }
+		if(Array.isArray(payload.data.lfms)) { return payload.data.lfms; }
+		const vals = Object.values(payload.data);
+		if(vals.length > 0 && typeof vals[0] === "object") { return vals; }
+	}
+	return [];
+}
+
+function get_Live_LFMs_For_Row(row)
+{
+	if(!row || live_LFMs_By_Quest_Lower.size === 0) { return []; }
+	const key = normalize_LFM_Quest_Name(row.adventure_Name);
+	const list = live_LFMs_By_Quest_Lower.get(key);
+	if(!list || list.length === 0) { return []; }
+	const q_Lvl = Number(row.level || 1);
+	// Match tier broadly by LFM level range (Heroic <=20 vs Epic/Leg >=20) if level bounds exist
+	return list.filter(lfm =>
+	{
+		if(lfm.min_Level <= 0 && lfm.max_Level <= 0) { return true; }
+		if(row.adventure_Tier === "Heroic") { return lfm.min_Level <= 20; }
+		return lfm.max_Level >= 20 || lfm.min_Level >= 18 || Math.abs(q_Lvl - lfm.min_Level) <= 6;
+	});
+}
+
+function build_Live_LFM_Badge_HTML(row)
+{
+	const lfms = get_Live_LFMs_For_Row(row);
+	if(!lfms || lfms.length === 0) { return ""; }
+	const first = lfms[0];
+	const in_Guide = typeof get_Guide_Step_Numbers_For_Row === "function" && get_Guide_Step_Numbers_For_Row(row).length > 0;
+	const diff_Txt = first.difficulty ? first.difficulty : "LFM";
+	const mem_Txt = first.members > 0 ? (" " + first.members + "/6") : "";
+	const extra = lfms.length > 1 ? (" +" + (lfms.length - 1)) : "";
+	const tip_Lines = lfms.map(l =>
+		"Leader: " + (l.leader || "?")
+		+ " | Diff: " + (l.difficulty || "?")
+		+ (l.min_Level > 0 ? (" | Lvl " + l.min_Level + "-" + (l.max_Level || l.min_Level)) : "")
+		+ (l.members > 0 ? (" | " + l.members + " in party") : "")
+		+ (l.comment ? ("\n  \"" + l.comment + "\"") : "")
+	);
+	if(in_Guide) { tip_Lines.unshift("★ Matches your Active Quest Guide!"); }
+	return "<span class = \"live_LFM_Badge" + (in_Guide ? " is_Guide_Match" : "") + "\" title = \"" + escape_HTML_Attribute(tip_Lines.join("\n")) + "\">LFM " + escape_HTML_Attribute(diff_Txt + mem_Txt + extra) + "</span>";
+}
+
+function is_Row_Filtered_By_Live_LFM(row)
+{
+	if(typeof live_LFM_Filter_Only_Active === "undefined" || !live_LFM_Filter_Only_Active) { return false; }
+	return get_Live_LFMs_For_Row(row).length === 0;
+}
+
+function toggle_Live_LFM_Only_Filter(checked)
+{
+	live_LFM_Filter_Only_Active = Boolean(checked);
+	const cb = document.getElementById("live_LFM_Filter_Only_Checkbox");
+	if(cb) { cb.checked = live_LFM_Filter_Only_Active; }
+	if(live_LFM_Filter_Only_Active && live_LFMs_By_Quest_Lower.size === 0)
+	{
+		poll_Live_LFMs_Now(true);
+	}
+	filter_Table_Rows();
+}
+
+function refresh_All_LFM_Badges_In_Table()
+{
+	if(table_Body_Loaded !== true) { return; }
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		if(table_Row_Elements[i])
+		{
+			const td = table_Row_Elements[i].children[column_Name_To_Array_Index.adventure_Name];
+			if(td) { td.innerHTML = build_Adventure_Name_Cell_HTML(table_Body_Array[i]); }
+		}
+	}
+}
+
+async function poll_Live_LFMs_Now(is_Manual = false)
+{
+	const server = server_Dropdown_Menu_Element ? server_Dropdown_Menu_Element.value : "Cormyr";
+	const status_El = document.getElementById("live_LFM_Status_Text");
+	if(status_El) { status_El.textContent = "Checking " + server + " LFMs…"; }
+
+	const endpoints = [
+		"https://api.ddoaudit.com/v1/groups/" + encodeURIComponent(server),
+		"https://api.ddoaudit.com/v1/lfms/" + encodeURIComponent(server)
+	];
+	let raw_List = null;
+	for(let e = 0; e < endpoints.length; e++)
+	{
+		try
+		{
+			const resp = await fetch(endpoints[e]);
+			if(resp.ok)
+			{
+				const json = await resp.json();
+				raw_List = extract_LFM_Array_From_Payload(json);
+				break;
+			}
+		}
+		catch(err)
+		{
+			// Try fallback endpoint
+		}
+	}
+
+	if(raw_List === null)
+	{
+		if(status_El) { status_El.textContent = "LFM feed unavailable on " + server; }
+		if(is_Manual && typeof show_Toast_Message === "function")
+		{
+			show_Toast_Message("Could not fetch live LFMs for " + server + " right now.");
+		}
+		return;
+	}
+
+	live_LFMs_By_Quest_Lower = new Map();
+	let matched = 0;
+	for(let i = 0; i < raw_List.length; i++)
+	{
+		const g = raw_List[i];
+		const q_Name = resolve_LFM_Quest_Name(g);
+		if(!q_Name) { continue; }
+		const key = normalize_LFM_Quest_Name(q_Name);
+		if(!key) { continue; }
+		let min_L = Number(g.minimum_level || g.min_level || 0);
+		let max_L = Number(g.maximum_level || g.max_level || 0);
+		if(min_L <= 0 && typeof g.level_range === "string" && g.level_range.includes("-"))
+		{
+			const parts = g.level_range.split("-");
+			min_L = Number(parts[0]) || 0;
+			max_L = Number(parts[1]) || 0;
+		}
+		const mems = Number(g.member_count || (Array.isArray(g.members) ? (g.members.length + 1) : 0) || 0);
+		const leader = (g.leader && typeof g.leader === "object") ? (g.leader.name || "") : String(g.leader || g.leader_name || "");
+		const entry = {
+			leader: leader,
+			difficulty: String(g.difficulty || ""),
+			min_Level: min_L,
+			max_Level: max_L,
+			members: mems,
+			comment: String(g.comment || "")
+		};
+		if(!live_LFMs_By_Quest_Lower.has(key)) { live_LFMs_By_Quest_Lower.set(key, []); }
+		live_LFMs_By_Quest_Lower.get(key).push(entry);
+		matched++;
+	}
+	live_LFMs_Total_Matched = matched;
+	if(status_El)
+	{
+		const ts = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+		status_El.textContent = matched + " quest LFMs on " + server + " (" + ts + ")";
+	}
+	refresh_All_LFM_Badges_In_Table();
+	if(live_LFM_Filter_Only_Active) { filter_Table_Rows(); }
+}
+
+function toggle_Live_LFM_Polling(enabled)
+{
+	if(live_LFM_Interval_ID !== "")
+	{
+		clearInterval(live_LFM_Interval_ID);
+		live_LFM_Interval_ID = "";
+	}
+	const status_El = document.getElementById("live_LFM_Status_Text");
+	if(enabled)
+	{
+		poll_Live_LFMs_Now(false);
+		live_LFM_Interval_ID = setInterval(function(){ poll_Live_LFMs_Now(false); }, 30000);
+	}
+	else
+	{
+		live_LFMs_By_Quest_Lower = new Map();
+		live_LFMs_Total_Matched = 0;
+		if(status_El) { status_El.textContent = "Off"; }
+		refresh_All_LFM_Badges_In_Table();
+		if(live_LFM_Filter_Only_Active) { filter_Table_Rows(); }
+	}
+}

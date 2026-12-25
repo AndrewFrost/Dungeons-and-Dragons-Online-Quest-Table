@@ -7,28 +7,43 @@
 	</head>
 	<body>
 		<div class = "top_Page_Controls">
-			<button onclick = "toggle_Collapse_Target_Element(this, 'table_Options_Holder')" class = "collapse_Toggle_Button">Hide Table Options</button>
+			<button onclick = "toggle_Collapse_Target_Element(this, 'table_Options_Holder')" class = "collapse_Toggle_Button top_Bar_Collapse_Btn">Hide Table Options</button>
+			<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "save_To_Local_Storage()" title = "Save all current changes to browser storage">Save Changes</button>
 			<button type = "button" id = "dark_Mode_Toggle_Button" class = "inline_Small_Button" onclick = "toggle_Dark_Mode()">Dark Mode</button>
 			<span class = "profile_Switcher_Group">
 				<span class = "profile_Label">Profile:</span>
-				<select id = "character_Profile_Select" onchange = "switch_Character_Profile(this.value)"></select>
+				<select id = "character_Profile_Select" onchange = "switch_Character_Profile(this.value)"><option value = "default">Default Character</option></select>
 				<button type = "button" class = "inline_Small_Button" onclick = "create_New_Character_Profile()" title = "Create a new character profile">+ New</button>
 				<button type = "button" class = "inline_Small_Button" onclick = "rename_Active_Character_Profile()" title = "Rename active character profile">✎</button>
 				<button type = "button" class = "inline_Small_Button" onclick = "delete_Active_Character_Profile()" title = "Delete active character profile">✕</button>
 			</span>
 			<button type = "button" class = "inline_Small_Button" onclick = "open_New_Life_Modal()">Start New Life (TR/ETR)</button>
 			<button type = "button" class = "inline_Small_Button" onclick = "open_Quest_Guides_Modal('edit')">Quest Guides</button>
+			<button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('sagas')">Planners (Sagas / XP / Loot / Pace)</button>
 			<button type = "button" class = "inline_Small_Button" onclick = "open_Custom_Entry_Modal(-1)">+ Add Custom Entry</button>
-			<button type = "button" class = "inline_Small_Button" onclick = "open_Help_Legend_Modal()">? Help / Legend</button>
+			<button type = "button" class = "inline_Small_Button" onclick = "perform_Undo()" title = "Undo last action (Ctrl+Z)">↶ Undo</button>
+			<button type = "button" class = "inline_Small_Button help_Legend_Btn" onclick = "open_Help_Legend_Modal()">? Help / Legend</button>
 		</div>
 		<div id = "data_Update_Banner" class = "data_Update_Banner" style = "display: none;">
 			<span id = "data_Update_Banner_Text"></span>
 			<button type = "button" class = "inline_Small_Button" onclick = "dismiss_Data_Update_Banner()">Got it</button>
 		</div>
 		<div id = "table_Options_Holder" class = "expandable_Element expanded_Element">
-			<div class = "equally_Spaced_Buttons"><button onclick = "save_To_Local_Storage()">Save Changes</button><button onclick = "delete_Local_Storage()">Reset Saved Data</button><a id = "download_User_State_Link" download = "ddo_quest_table_user_state.json" draggable = "false"><button onclick = "export_User_State()">Export State</button></a><button onclick = "document.getElementById('import_User_State_Input').click()">Import State</button><input type = "file" id = "import_User_State_Input" accept = ".json,application/json" style = "display: none;" onchange = "import_User_State(this)"><a id = "download_JSON_Table_Link" download = "JSON_Table.js" draggable = "false"><button onclick = "download_JSON_Table()">Export Full JSON_Table.js</button></a></div>
-			<br>
-			<button onclick = "toggle_Collapse_Target_Element(this, 'filters_Section')" class = "collapse_Toggle_Button">Show Filters</button> <span id = "number_Of_Items_Sorted"></span> <span id = "table_Load_Status" class = "table_Load_Status">Loading interactive controls…</span><br>
+			<div class = "options_Section_Row"><button onclick = "toggle_Collapse_Target_Element(this, 'data_Backup_Section')" class = "collapse_Toggle_Button">Show Data &amp; Backup</button></div>
+			<div id = "data_Backup_Section" class = "expandable_Element">
+				<div class = "option_Subgroup">
+					<div class = "option_Section_Heading">Save, Import, Export &amp; Reset</div>
+					<div class = "equally_Spaced_Buttons">
+						<button type = "button" class = "primary_Action_Btn" onclick = "save_To_Local_Storage()">Save Changes</button>
+						<a id = "download_User_State_Link" download = "ddo_quest_table_user_state.json" draggable = "false"><button type = "button" onclick = "export_User_State()">Export State (.json)</button></a>
+						<button type = "button" onclick = "document.getElementById('import_User_State_Input').click()">Import State (.json)</button>
+						<input type = "file" id = "import_User_State_Input" accept = ".json,application/json" style = "display: none;" onchange = "import_User_State(this)">
+						<a id = "download_JSON_Table_Link" download = "JSON_Table.js" draggable = "false"><button type = "button" onclick = "download_JSON_Table()">Export Full JSON_Table.js</button></a>
+						<button type = "button" class = "danger_Action_Btn" onclick = "delete_Local_Storage()">Reset Saved Data</button>
+					</div>
+				</div>
+			</div>
+			<div class = "options_Section_Row"><button onclick = "toggle_Collapse_Target_Element(this, 'filters_Section')" class = "collapse_Toggle_Button">Show Filters</button><span id = "number_Of_Items_Sorted">85 Items Filtered</span><span id = "table_Load_Status" class = "table_Load_Status">Loading interactive controls…</span></div>
 				<div id = "filters_Section" class = "expandable_Element">
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">Filter &amp; Weight Presets</div>
@@ -104,6 +119,9 @@
 				<span class = "filter_Title">Show only if contains phrases: </span><input type = "text" oninput = "schedule_Debounced_Filter_Rows()" onchange = "filter_Table_Rows()" class = "filter_Text_Input filter_Search_Wide" id = "contains_Phrases_Input_Box" placeholder = "Quest, pack, item, or stat (double-space separates terms)…"><br>
 				<span class = "filter_Title">Show only if does not contain: </span><input type = "text" oninput = "schedule_Debounced_Filter_Rows()" onchange = "filter_Table_Rows()" class = "filter_Text_Input filter_Search_Wide" id = "does_Not_Contain_Phrases_Input_Box" placeholder = "Exclude phrases…"><br>
 				<span class = "filter_Title">Search item names &amp; modifiers: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "search_Item_Modifiers_Checkbox" checked><br>
+				<span class = "filter_Title">Set Bonus Filter: </span><select id = "set_Bonus_Filter_Select" onchange = "on_Set_Bonus_Filter_Changed(this.value)" style = "max-width: 280px;"><option value = "">All Set Bonuses</option></select> <button type = "button" class = "inline_Small_Button" onclick = "clear_Set_Bonus_Filter()">Clear</button><br>
+				<span class = "filter_Title">Loot Wishlist Quests Only: </span><input type = "checkbox" id = "wishlist_Filter_Only_Checkbox" onchange = "toggle_Wishlist_Only_Filter(this.checked)"> <button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('wishlist')">Open Wishlist &amp; Ransack</button><br>
+				<span class = "filter_Title">Open Live LFMs Only: </span><input type = "checkbox" id = "live_LFM_Filter_Only_Checkbox" onchange = "toggle_Live_LFM_Only_Filter(this.checked)"><br>
 				<br>
 				<button onclick = "toggle_Collapse_Target_Element(this, 'adventure_Tiers_Selection_Section')" class = "collapse_Toggle_Button">Show Adventure Tiers</button><br>
 				<div onchange = "filter_Table_Rows()" id = "adventure_Tiers_Selection_Section" class = "expandable_Element">
@@ -196,7 +214,7 @@
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Adventure Pack: </span><input type = "checkbox" onchange = "set_Column_Visibility(10, this.checked)" id = "filter_Column_10" checked></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Adventure Pack Link: </span><input type = "checkbox" onchange = "set_Column_Visibility(11, this.checked)" id = "filter_Column_11"></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Patron: </span><input type = "checkbox" onchange = "set_Column_Visibility(12, this.checked)" id = "filter_Column_12" checked></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Main Chest Properties: </span><input type = "checkbox" onchange = "set_Column_Visibility(13, this.checked)" id = "filter_Column_13" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Chest Properties: </span><input type = "checkbox" onchange = "set_Column_Visibility(13, this.checked)" id = "filter_Column_13" checked></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Available Items: </span><input type = "checkbox" onchange = "set_Column_Visibility(14, this.checked)" id = "filter_Column_14" checked></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Saga: </span><input type = "checkbox" onchange = "set_Column_Visibility(15, this.checked)" id = "filter_Column_15" checked></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Saga Link: </span><input type = "checkbox" onchange = "set_Column_Visibility(16, this.checked)" id = "filter_Column_16"></div>
@@ -228,8 +246,7 @@
 					<button type = "button" onclick = "reset_To_Default_Sort()">Reset Default Sort</button>
 				</div>
 			</div>
-			<br>
-			<button onclick = "toggle_Collapse_Target_Element(this, 'global_Modifiers_Section')" class = "collapse_Toggle_Button">Show Global Modifiers</button><br>
+			<div class = "options_Section_Row"><button onclick = "toggle_Collapse_Target_Element(this, 'global_Modifiers_Section')" class = "collapse_Toggle_Button">Show Global Modifiers</button></div>
 			<div id = "global_Modifiers_Section" class = "expandable_Element">
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">Experience, Difficulty &amp; Monster Manual</div>
@@ -292,8 +309,7 @@
 					</div>
 				</div>
 			</div>
-			<br>
-			<button onclick = "toggle_Collapse_Target_Element(this, 'timing_Profiles_Section')" class = "collapse_Toggle_Button">Show Timing Profiles</button><br>
+			<div class = "options_Section_Row"><button onclick = "toggle_Collapse_Target_Element(this, 'timing_Profiles_Section')" class = "collapse_Toggle_Button">Show Timing Profiles</button></div>
 			<div id = "timing_Profiles_Section" class = "expandable_Element">
 				<br>
 				<span>Active Timing Profile: </span><select id = "active_Timing_Profile_Dropdown" onchange = "switch_Active_Timing_Profile()">
@@ -322,9 +338,17 @@
 				<button onclick = "rename_Active_Timing_Profile()">Rename Active Profile</button><br>
 				<br>
 				<button onclick = "delete_Active_Timing_Profile()">Delete Active Timing Profile</button><br>
+				<br>
+				<div class = "option_Subgroup">
+					<div class = "option_Section_Heading">Share / Import Timing Profile</div>
+					<div class = "option_Row" style = "gap: 6px; flex-wrap: wrap;">
+						<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "export_Active_Timing_Profile_Code()">Copy Active Profile Code</button>
+						<button type = "button" class = "inline_Small_Button" onclick = "import_Timing_Profile_From_Code()">Import Profile from Code</button>
+					</div>
+					<textarea id = "timing_Profile_Share_Textarea" class = "qg_Textarea" style = "min-height: 54px; margin-top: 4px;" placeholder = "Paste a DDOTIME1: timing profile code to import, or click Copy Active Profile Code…"></textarea>
+				</div>
 			</div>
-			<br>
-			<button onclick = "toggle_Collapse_Target_Element(this, 'monster_Manual_Section')" class = "collapse_Toggle_Button">Show Monster Manual</button><br>
+			<div class = "options_Section_Row"><button onclick = "toggle_Collapse_Target_Element(this, 'monster_Manual_Section')" class = "collapse_Toggle_Button">Show Monster Manual</button></div>
 			<div id = "monster_Manual_Section" class = "expandable_Element">
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">Owned Monster Manual Volumes</div>
@@ -346,8 +370,7 @@
 					<div id = "mm_Tracker_List" class = "mm_Tracker_List"></div>
 				</div>
 			</div>
-			<br>
-			<button onclick = "toggle_Collapse_Target_Element(this, 'goals_And_Favor_Section'); render_Goals_And_Favor_Panel();" class = "collapse_Toggle_Button">Show Favor &amp; Leveling Goals</button><br>
+			<div class = "options_Section_Row"><button onclick = "toggle_Collapse_Target_Element(this, 'goals_And_Favor_Section'); render_Goals_And_Favor_Panel();" class = "collapse_Toggle_Button">Show Favor &amp; Leveling Goals</button></div>
 			<div id = "goals_And_Favor_Section" class = "expandable_Element">
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">XP-to-Goal Leveling Planner</div>
@@ -382,8 +405,7 @@
 					<div id = "goal_Patron_Grid" class = "goal_Patron_Grid"></div>
 				</div>
 			</div>
-			<br>
-			<span class = "equally_Spaced_Buttons"><button onclick = "toggle_Collapse_Target_Element(this, 'autocomplete_Section')" class = "collapse_Toggle_Button">Hide Autocomplete Options</button><button onclick = "reset_All_Daily_Bonuses()">Reset Daily Bonuses &amp; Ransack</button><button onclick = "reset_All_Completions()">Reset Completions</button></span><br>
+			<div class = "options_Section_Row"><button onclick = "toggle_Collapse_Target_Element(this, 'autocomplete_Section')" class = "collapse_Toggle_Button">Hide Autocomplete Options</button></div>
 			<div id = "autocomplete_Section" class = "expandable_Element expanded_Element">
 				<div class = "option_Subgroup">
 					<div class = "option_Row"><span class = "option_Label_Short">Character Name: </span><input type = "text" id = "character_Name_Input_Box" class = "filter_Text_Input"></div>
@@ -395,6 +417,7 @@
 						<option value = "Thrane">Thrane</option>
 					</select></div>
 					<div class = "option_Row"><span class = "option_Label_Short">Autocomplete Adventures On Exit: </span><input type = "checkbox" onclick = "toggle_Location_Retrieval()" id = "autocomplete_Adventures_On_Exit_Checkbox"><span id = "autocomplete_Adventures_Error_Message"></span></div>
+					<div class = "option_Row"><span class = "option_Label_Short">Highlight Live LFMs on Server: </span><input type = "checkbox" id = "track_Live_LFMs_Checkbox" onchange = "toggle_Live_LFM_Polling(this.checked)"> <button type = "button" class = "inline_Small_Button" onclick = "poll_Live_LFMs_Now(true)">Refresh LFMs</button> <span id = "live_LFM_Status_Text" class = "option_Inline_Hint">Off</span></div>
 					<div class = "option_Row"><span class = "option_Label_Short">Auto-track Travel Time: </span><input type = "checkbox" id = "auto_Track_Travel_Time_Checkbox"></div>
 					<div class = "option_Row"><span class = "option_Label_Short">Time Update Rule: </span><select id = "time_Update_Mode_Dropdown">
 						<button><selectedcontent></selectedcontent></button>
@@ -414,9 +437,16 @@
 					<div><span>Last Completed: </span><strong id = "last_Completed_Adventure_Name">None</strong> (<span id = "last_Completed_Adventure_Duration">None</span> min) <button type = "button" class = "inline_Small_Button" onclick = "show_Last_Completed_Bar()">Show Snapshot Bar</button> <button type = "button" class = "inline_Small_Button" onclick = "open_Completion_History_Modal()">Open Full History</button></div>
 					<div style = "grid-column: 1 / -1;"><span>Party-Held Quests: </span><strong id = "held_Party_Quests_Status">None</strong> <button type = "button" class = "inline_Small_Button" onclick = "show_Active_Party_Quests_Bar()">Show Active Party Bar</button></div>
 				</div>
+				<div class = "option_Subgroup">
+					<div class = "option_Section_Heading">Quick Session Resets</div>
+					<div class = "equally_Spaced_Buttons">
+						<button type = "button" class = "inline_Small_Button" onclick = "reset_All_Daily_Bonuses()">Reset Daily Bonuses &amp; Ransack</button>
+						<button type = "button" class = "inline_Small_Button" onclick = "reset_All_Completions()">Reset Completions</button>
+					</div>
+				</div>
 			</div>
 		</div>
-		<div id = "filtered_Summary_Bar"></div>
+		<div id = "filtered_Summary_Bar"><span class = "fs_Pill fs_Pill_Count">Showing <strong>883</strong> / 968</span><span class = "fs_Pill fs_Pill_XP">Total Experience: <strong>…</strong></span><span class = "fs_Pill fs_Pill_RXP">Reaper Exp: <strong>…</strong></span><span class = "fs_Pill fs_Pill_Favor">Favor: <strong>…</strong></span><span class = "fs_Pill fs_Pill_SXP">Sentient Exp: <strong>…</strong></span><span class = "fs_Pill fs_Pill_Frags">Reaper Fragments: <strong>…</strong></span><span class = "fs_Pill fs_Pill_Time">Time: <strong>…</strong></span><span class = "fs_Pill fs_Pill_WT">Avg W/T: <strong>…</strong></span></div>
 		<div id = "guide_Route_Drawer" style = "display: none;">
 			<div class = "gr_Header">
 				<div id = "guide_Route_Drawer_Header_Info"></div>
@@ -464,6 +494,7 @@
 				<div class = "lc_Actions">
 					<button type = "button" class = "inline_Small_Button" onclick = "open_Edit_Snapshot_Modal(-1)">Edit</button>
 					<button type = "button" id = "open_History_Modal_Btn" class = "inline_Small_Button" onclick = "open_Completion_History_Modal()">History (0)</button>
+					<button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('pace')">Pace / ETA</button>
 					<button type = "button" class = "inline_Small_Button" onclick = "hide_Last_Completed_Bar()">Hide</button>
 					<button type = "button" class = "inline_Small_Button" onclick = "clear_Recent_Completions()">Clear</button>
 				</div>
@@ -472,7 +503,7 @@
 		<table><!--Columns and initial entries are overwritten in the generate_Table_Headers and generate_Initial_Table functions, but are copied here to give a smoother page start. Update by copying the initial landing page table elements from the browser into these sections-->
 			<caption></caption><!--Update the following from the supporting code in generate_Static_HTML.js-->
 						<thead>
-				<tr id="table_Header_Row"><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(0);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(0);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Completed" tabindex="0" class="ascending_Column">Completed</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(1);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(1);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Level" tabindex="0" class="numerical_Column ascending_Column last_Sorted_Header">Level</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(2);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(2);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Tier" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Tier</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(3);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(3);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Tiers" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Available Tiers</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(4);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(4);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Name" tabindex="0" class="alphabetical_Column ascending_Column">Adventure Name</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(5);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(5);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Adventure Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(6);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(6);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Type" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Type</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(7);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(7);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Length" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Length</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(8);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(8);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Location" tabindex="0" class="alphabetical_Column ascending_Column">Location</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(9);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(9);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Location Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Location Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(10);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(10);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Pack" tabindex="0" class="alphabetical_Column ascending_Column">Adventure Pack</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(11);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(11);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Pack Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Adventure Pack Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(12);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(12);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Patron" tabindex="0" class="alphabetical_Column ascending_Column">Patron</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(13);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(13);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Main Chest Properties" tabindex="0" class="object_List_Column ascending_Column" style="display: none;">Main Chest Properties</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(14);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(14);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Items" tabindex="0" class="object_List_Column ascending_Column" style="display: none;">Available Items</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(15);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(15);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga" tabindex="0" class="alphabetical_Column ascending_Column">Saga</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(16);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(16);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Saga Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(17);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(17);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga Experience" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Saga Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(18);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(18);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Base Experience" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Base Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(19);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(19);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Experience Modifiers" tabindex="0" class="object_List_Column ascending_Column">Experience Modifiers</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(20);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(20);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Optionals" tabindex="0" class="object_List_Column ascending_Column">Optionals</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(21);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(21);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Monster Kills" tabindex="0" class="object_List_Column descending_Column">Monster Kills</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(22);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(22);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Experience" tabindex="0" class="numerical_Column descending_Column">Total Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(23);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(23);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Reaper Experience" tabindex="0" class="numerical_Column descending_Column">Reaper Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(24);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(24);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Favor" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Total Favor</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(25);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(25);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Favor" tabindex="0" class="numerical_Column descending_Column">Available Favor</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(26);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(26);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Collectables" tabindex="0" class="numerical_Column descending_Column">Collectables</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(27);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(27);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Sentient Experience" tabindex="0" class="numerical_Column descending_Column">Sentient Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(28);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(28);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Reaper Fragments" tabindex="0" class="numerical_Column descending_Column">Reaper Fragments</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(29);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(29);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Custom Weight" tabindex="0" class="numerical_Column descending_Column">Custom Weight</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(30);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(30);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Weight" tabindex="0" class="numerical_Column descending_Column">Total Weight</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(31);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(31);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Base Time" tabindex="0" class="numerical_Column ascending_Column">Base Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(32);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(32);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Travel Time" tabindex="0" class="numerical_Column ascending_Column">Travel Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(33);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(33);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Time" tabindex="0" class="numerical_Column ascending_Column">Total Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(34);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(34);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Weight / Time" tabindex="0" class="numerical_Column descending_Column">Weight / Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(35);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(35);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Damage Reduction Information" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Damage Reduction Information</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(36);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(36);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Notes" tabindex="0" class="alphabetical_Column ascending_Column">Notes</th></tr>
+				<tr id="table_Header_Row"><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(0);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(0);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Completed" tabindex="0" class="ascending_Column" style="width: 120px; min-width: 120px;">Completed</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(1);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(1);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Level" tabindex="0" class="numerical_Column ascending_Column last_Sorted_Header">Level</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(2);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(2);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Tier" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Tier</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(3);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(3);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Tiers" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Available Tiers</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(4);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(4);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Name" tabindex="0" class="alphabetical_Column ascending_Column">Adventure Name</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(5);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(5);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Adventure Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(6);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(6);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Type" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Type</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(7);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(7);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Length" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Length</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(8);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(8);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Location" tabindex="0" class="alphabetical_Column ascending_Column">Location</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(9);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(9);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Location Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Location Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(10);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(10);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Pack" tabindex="0" class="alphabetical_Column ascending_Column">Adventure Pack</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(11);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(11);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Pack Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Adventure Pack Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(12);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(12);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Patron" tabindex="0" class="alphabetical_Column ascending_Column">Patron</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(13);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(13);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Chest Properties" tabindex="0" class="object_List_Column ascending_Column">Chest Properties</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(14);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(14);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Items" tabindex="0" class="object_List_Column ascending_Column">Available Items</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(15);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(15);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga" tabindex="0" class="alphabetical_Column ascending_Column">Saga</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(16);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(16);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Saga Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(17);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(17);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga Experience" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Saga Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(18);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(18);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Base Experience" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Base Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(19);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(19);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Experience Modifiers" tabindex="0" class="object_List_Column ascending_Column">Experience Modifiers</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(20);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(20);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Optionals" tabindex="0" class="object_List_Column ascending_Column" style="width: 440px; min-width: 440px;">Optionals</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(21);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(21);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Monster Kills" tabindex="0" class="object_List_Column descending_Column">Monster Kills</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(22);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(22);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Experience" tabindex="0" class="numerical_Column descending_Column">Total Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(23);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(23);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Reaper Experience" tabindex="0" class="numerical_Column descending_Column">Reaper Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(24);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(24);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Favor" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Total Favor</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(25);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(25);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Favor" tabindex="0" class="numerical_Column descending_Column">Available Favor</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(26);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(26);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Collectables" tabindex="0" class="numerical_Column descending_Column">Collectables</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(27);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(27);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Sentient Experience" tabindex="0" class="numerical_Column descending_Column">Sentient Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(28);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(28);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Reaper Fragments" tabindex="0" class="numerical_Column descending_Column">Reaper Fragments</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(29);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(29);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Custom Weight" tabindex="0" class="numerical_Column descending_Column">Custom Weight</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(30);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(30);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Weight" tabindex="0" class="numerical_Column descending_Column">Total Weight</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(31);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(31);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Base Time" tabindex="0" class="numerical_Column ascending_Column">Base Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(32);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(32);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Travel Time" tabindex="0" class="numerical_Column ascending_Column">Travel Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(33);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(33);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Time" tabindex="0" class="numerical_Column ascending_Column">Total Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(34);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(34);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Weight / Time" tabindex="0" class="numerical_Column descending_Column">Weight / Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(35);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(35);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Damage Reduction Information" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Damage Reduction Information</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(36);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(36);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Notes" tabindex="0" class="alphabetical_Column ascending_Column">Notes</th></tr>
 			</thead>
 			<tbody id="table_Body" style="display: table-row-group">
 				<tr><td colspan="37" style="padding: 12px; text-align: left;">Loading quests…</td></tr>
@@ -554,6 +585,7 @@
 						<option value = "Legendary">Legendary</option>
 					</select>
 					<button type = "button" class = "inline_Small_Button" onclick = "export_Completion_History_CSV()">Export CSV</button>
+					<button type = "button" class = "inline_Small_Button" onclick = "close_Completion_History_Modal(); open_Planners_Modal('pace')">Session Pace &amp; TR ETA</button>
 					<button type = "button" class = "inline_Small_Button danger_Action_Btn" onclick = "clear_Recent_Completions()">Clear All</button>
 				</div>
 				<div id = "history_Summary_Bar" class = "history_Summary_Bar"></div>
@@ -621,42 +653,63 @@
 					<h3>DDO Quest Table — Quick Start &amp; Legend</h3>
 					<button type = "button" class = "inline_Small_Button" onclick = "close_Help_Legend_Modal()">✕</button>
 				</div>
+				<div class = "help_Quick_Start_Strip">
+					<div class = "help_QS_Step"><span class = "help_QS_Num">1</span><div><strong>Set Your Character</strong><br>Enter your DDO Audit name &amp; server (or set a <em>Level Override</em> in Options).</div></div>
+					<div class = "help_QS_Step"><span class = "help_QS_Num">2</span><div><strong>Pick a Route or Filter</strong><br>Activate a built-in <strong>Quest Guide</strong>, choose a Filter Preset, or sort by <strong>Weight / Time</strong>.</div></div>
+					<div class = "help_QS_Step"><span class = "help_QS_Num">3</span><div><strong>Track &amp; Optimize</strong><br>Click checkboxes to log runs, use <strong>Planners</strong> for Sagas/Wishlist/Pace, and click <strong>Save Changes</strong>.</div></div>
+				</div>
 				<div class = "help_Legend_Grid">
 					<div class = "help_Card">
-						<h4>Completed &amp; Difficulty Controls</h4>
+						<h4>Completed, Difficulty &amp; Challenges</h4>
 						<ul>
 							<li><strong>Checkbox:</strong> 1-click mark completed at the active difficulty (or uncheck to clear).</li>
-							<li><strong>Difficulty Pill:</strong> <span class = "row_Diff_Btn is_Reaper_Diff">R1</span> Reaper, <span class = "row_Diff_Btn is_Elite_Diff">E</span> Elite, <span class = "row_Diff_Btn is_Chal_Diff">L20</span> Challenge, <span class = "row_Diff_Btn is_Overridden">H</span> Per-quest override. Click to set overrides, Reaper skulls, or toggle individual completed tiers.</li>
-							<li><strong>✓R,E tags:</strong> Difficulties already completed this life.</li>
+							<li><strong>Difficulty Pill:</strong> <span class = "row_Diff_Btn is_Reaper_Diff">R1</span> Reaper, <span class = "row_Diff_Btn is_Elite_Diff">E</span> Elite, <span class = "row_Diff_Btn is_Chal_Diff">L20·6★</span> Challenge, <span class = "row_Diff_Btn is_Overridden">H</span> Override. Click to change difficulty, skulls, target stars, or log extra runs.</li>
+							<li><strong>✓R,E tags:</strong> Difficulties already completed on this life.</li>
 						</ul>
 					</div>
 					<div class = "help_Card">
-						<h4>Filtering &amp; Search</h4>
+						<h4>Filtering, Set Bonuses &amp; Search</h4>
 						<ul>
-							<li><strong>Double-space search:</strong> Separate multiple required/excluded terms with <em>two spaces</em> (e.g. <code>sharn  ring</code>).</li>
-							<li><strong>Item modifier search:</strong> Keep <em>Search item names &amp; modifiers</em> checked to search stats, set bonuses, and slot types.</li>
-							<li><strong>Completed Filter:</strong> Filter out any completion, Elite+ (or max), Reaper (or max), or uncompleted quests.</li>
-							<li><strong>Default Sort:</strong> Level ↑ → Location ↑ → Weight/Time ↓ → Name ↑ (click <em>Reset Default Sort</em> anytime).</li>
+							<li><strong>Double-space search:</strong> Separate multiple required or excluded terms with <em>two spaces</em> (e.g. <code>sharn  ring</code>).</li>
+							<li><strong>Item &amp; Set Bonus search:</strong> Keep <em>Search item names &amp; modifiers</em> checked, or pick any set in <em>Set Bonus Filter</em>.</li>
+							<li><strong>Completed &amp; Default Sort:</strong> Filter by completion tier; default sort is Level ↑ → Location ↑ → W/T ↓ → Name ↑.</li>
 						</ul>
 					</div>
 					<div class = "help_Card">
-						<h4>Items, Chests &amp; Ransack</h4>
+						<h4>Items, Wishlist &amp; 7-Day Ransack</h4>
 						<ul>
-							<li><strong>Item Tooltip:</strong> Hover any item for full stats, set bonuses, augment bonuses, and every drop source &amp; rate.</li>
-							<li><strong>Obtained &amp; Custom Value:</strong> Check off owned gear or click <code>+</code> to assign custom quest weight to chase items.</li>
-							<li><strong>7-Day Chest Ransack:</strong> Tracks runs from Completion History over a rolling 7-day window (<span class = "ransack_Badge is_Warning">6/7</span> warning, <span class = "ransack_Badge is_Ransacked">Ransacked</span> at 7+).</li>
+							<li><strong>Item Tooltip:</strong> Hover any item for decoded stats, augment bonuses, set bonuses, and every drop source &amp; rate.</li>
+							<li><strong>Obtained, Weight &amp; Wishlist:</strong> Check off owned gear, or click <code>+</code> to add custom weight or pin <strong>★ Wishlist</strong> to see expected runs to pull.</li>
+							<li><strong>7-Day Ransack:</strong> Tracked automatically from History (<span class = "ransack_Badge is_Warning">6/7</span> warning, <span class = "ransack_Badge is_Ransacked">7/7</span> ransacked) with reset timers.</li>
 						</ul>
 					</div>
 					<div class = "help_Card">
-						<h4>Flagging Chains, Goals &amp; Profiles</h4>
+						<h4>Quest Guides &amp; Flagging Chains</h4>
 						<ul>
-							<li><strong>Flag / Chain Badges:</strong> Hover <span class = "chain_Flag_Badge is_Pending">Flag 2/4</span> or <span class = "chain_Flag_Badge is_Flagged">Flagged ✓</span> to see prerequisites &amp; combined chain W/T; click to filter to that chain!</li>
-							<li><strong>Favor &amp; Leveling Goals:</strong> Tracks XP remaining to Level 20 / 30 / 36 and Patron favor breakpoints with 1-click Patron filtering.</li>
-							<li><strong>Profiles &amp; TR/ETR:</strong> Switch between characters in the top bar or run <em>Start New Life</em> to reset completions while keeping your times, items, and history.</li>
+							<li><strong>Quest Guides:</strong> Start with 5 built-in leveling routes (Heroic TR, Epic ETR, Iconic, Legendary, F2P) or generate your own with repeats &amp; flagging prereqs.</li>
+							<li><strong>Shareable Routes:</strong> Export/import guides via <code>DDOGUIDE1:</code> codes, <code>#guide=</code> links, JSON, or Discord text.</li>
+							<li><strong>Flagging Badges:</strong> Hover <span class = "chain_Flag_Badge is_Pending">Flag 2/4</span> or <span class = "chain_Flag_Badge is_Flagged">Flagged ✓</span> for prerequisites &amp; chain W/T; click to filter.</li>
+						</ul>
+					</div>
+					<div class = "help_Card">
+						<h4>Planners &amp; Dashboards</h4>
+						<ul>
+							<li><strong>Sagas &amp; Banking:</strong> Tracks True Elite progress, VIP Skip readiness, and 1-click Saga claiming for L18→20 / L28→30 pushes.</li>
+							<li><strong>XP Curve Simulator:</strong> Projects level-by-level XP with pots, Voice, Ship Buffs, and Banked Sagas — plus W/T gap filler suggestions.</li>
+							<li><strong>Session Pace &amp; TR ETA:</strong> Live XP/hr, RXP/hr, Favor/hr, quest vs. travel time %, and estimated hours to L20 / L30 / L36.</li>
+						</ul>
+					</div>
+					<div class = "help_Card">
+						<h4>DDO Audit, Live LFMs &amp; Shortcuts</h4>
+						<ul>
+							<li><strong>Live Tracking &amp; LFMs:</strong> Auto-completes quests on exit, tracks travel/wilderness time &amp; party-held quests, and highlights <span class = "live_LFM_Badge">LFM R1 3/6</span> groups.</li>
+							<li><strong>Profiles &amp; TR/ETR:</strong> Switch characters or Timing Profiles (shareable via <code>DDOTIME1:</code>), or run <em>Start New Life</em> while preserving times &amp; items.</li>
+							<li><strong>Keyboard Shortcuts:</strong> <kbd>/</kbd> Focus Search · <kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo · <kbd>Esc</kbd> Close Modal/Popover.</li>
 						</ul>
 					</div>
 				</div>
 				<div class = "modal_Footer">
+					<button type = "button" class = "inline_Small_Button" onclick = "open_Report_Data_Issue_For_Row(-1)">⚑ Report Data Issue</button>
 					<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "close_Help_Legend_Modal()">Close</button>
 				</div>
 			</div>
@@ -704,6 +757,7 @@
 							<option value = "3" selected>3rd+ Life (3.8M to 20)</option>
 						</select></label>
 						<label class = "inline_Check_Label" style = "align-self: end; padding-bottom: 6px;"><input type = "checkbox" id = "qg_Gen_Stop_At_Target"> Stop once Target Level XP is reached</label>
+						<label class = "inline_Check_Label" style = "align-self: end; padding-bottom: 6px;"><input type = "checkbox" id = "qg_Gen_Include_Prereqs" checked> Auto-include chain flagging prerequisites</label>
 					</div>
 					<div class = "modal_Footer">
 						<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "generate_Suggested_Quest_Guide_From_Form()">Generate &amp; Activate Guide</button>
@@ -767,6 +821,127 @@
 				</div>
 			</div>
 		</div>
+		<div id = "planners_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this){close_Planners_Modal();}">
+			<div class = "modal_Card modal_Card_Wide">
+				<div class = "modal_Header">
+					<h3>Planners &amp; Dashboards</h3>
+					<button type = "button" class = "inline_Small_Button" onclick = "close_Planners_Modal()">✕</button>
+				</div>
+				<div class = "qg_Tabs">
+					<button type = "button" id = "pl_Tab_Btn_sagas" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('sagas')">Sagas &amp; Banking</button>
+					<button type = "button" id = "pl_Tab_Btn_xp_curve" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('xp_curve')">XP Curve Simulator</button>
+					<button type = "button" id = "pl_Tab_Btn_wishlist" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('wishlist')">Loot Wishlist &amp; 7-Day Ransack</button>
+					<button type = "button" id = "pl_Tab_Btn_pace" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('pace')">Session Pace &amp; TR ETA</button>
+				</div>
+				<div id = "pl_Panel_sagas" class = "qg_Tab_Panel" style = "display: none;">
+					<div class = "option_Row" style = "justify-content: space-between; margin-bottom: 6px;">
+						<div id = "pl_Sagas_Summary" class = "history_Summary_Bar" style = "flex: 1; margin: 0;"></div>
+						<select id = "pl_Sagas_Tier_Filter" onchange = "render_Saga_Dashboard_Tab()" style = "margin-left: 8px;">
+							<option value = "ALL">All Tiers</option>
+							<option value = "Heroic">Heroic</option>
+							<option value = "Epic">Epic</option>
+							<option value = "Legendary">Legendary</option>
+						</select>
+					</div>
+					<div class = "history_Table_Wrap">
+						<table class = "history_Table">
+							<thead>
+								<tr>
+									<th>Saga</th>
+									<th>Tier / Lvl</th>
+									<th>Progress</th>
+									<th>Status / VIP Skip</th>
+									<th>Est. Reward XP</th>
+									<th>Actions</th>
+								</tr>
+							</thead>
+							<tbody id = "pl_Sagas_Body"></tbody>
+						</table>
+					</div>
+				</div>
+				<div id = "pl_Panel_xp_curve" class = "qg_Tab_Panel" style = "display: none;">
+					<div class = "modal_Form_Grid" style = "margin-bottom: 8px;">
+						<label>Route Source:<select id = "pl_XP_Source" onchange = "render_XP_Curve_Tab()">
+							<option value = "active_guide">Active Quest Guide</option>
+							<option value = "visible_table">Current Visible Table Quests</option>
+						</select></label>
+						<label>Life XP Curve:<select id = "pl_XP_Life_Type" onchange = "render_XP_Curve_Tab()">
+							<option value = "1">1st Life</option>
+							<option value = "2">2nd Life</option>
+							<option value = "3" selected>3rd+ Life</option>
+						</select></label>
+						<label>Start Level:<input type = "number" id = "pl_XP_Start_Lvl" min = "1" max = "35" value = "1" onchange = "render_XP_Curve_Tab()"></label>
+						<label>Target Level:<input type = "number" id = "pl_XP_Target_Lvl" min = "2" max = "36" value = "20" onchange = "render_XP_Curve_Tab()"></label>
+						<label>XP Elixir / Potion (%):<select id = "pl_XP_Pot_Pct" onchange = "render_XP_Curve_Tab()">
+							<option value = "0">0% (None)</option>
+							<option value = "10">10% Minor</option>
+							<option value = "20">20% Medium</option>
+							<option value = "30">30% Major</option>
+							<option value = "50">50% Sovereign</option>
+						</select></label>
+						<div style = "display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+							<label class = "inline_Check_Label"><input type = "checkbox" id = "pl_XP_Voice_Cb" checked onchange = "render_XP_Curve_Tab()"> Voice/Master's Gift (+5%)</label>
+							<label class = "inline_Check_Label"><input type = "checkbox" id = "pl_XP_Ship_Cb" checked onchange = "render_XP_Curve_Tab()"> Ship Buff (+5%)</label>
+							<label class = "inline_Check_Label"><input type = "checkbox" id = "pl_XP_Sagas_Cb" checked onchange = "render_XP_Curve_Tab()"> Include Banked Sagas</label>
+						</div>
+					</div>
+					<div id = "pl_XP_Summary" class = "history_Summary_Bar"></div>
+					<div id = "pl_XP_Chart" class = "pl_Curve_Chart"></div>
+					<div id = "pl_XP_Gaps" class = "pl_Gaps_Wrap"></div>
+				</div>
+				<div id = "pl_Panel_wishlist" class = "qg_Tab_Panel" style = "display: none;">
+					<div id = "pl_Wishlist_Summary" class = "history_Summary_Bar"></div>
+					<div class = "qg_Add_Step_Bar">
+						<input type = "text" id = "pl_Wishlist_Search" placeholder = "Search any named item to pin…" oninput = "populate_Wishlist_Search_Dropdown(this.value)">
+						<select id = "pl_Wishlist_Add_Select"></select>
+						<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "add_Wishlist_Item_From_Search()">★ Pin to Wishlist</button>
+						<label class = "inline_Check_Label"><input type = "checkbox" id = "pl_Wishlist_Filter_Cb" onchange = "toggle_Wishlist_Only_Filter(this.checked)"> Filter table to Wishlist</label>
+					</div>
+					<div class = "history_Table_Wrap" style = "max-height: 230px; margin-bottom: 10px;">
+						<table class = "history_Table">
+							<thead>
+								<tr>
+									<th>Pinned Item</th>
+									<th>Best Drop Sources &amp; Ransack</th>
+									<th>Chance / Run</th>
+									<th>Expected Runs</th>
+									<th>Ransack Fit</th>
+									<th>Remove</th>
+								</tr>
+							</thead>
+							<tbody id = "pl_Wishlist_Body"></tbody>
+						</table>
+					</div>
+					<div class = "option_Section_Heading">Live 7-Day Chest Ransack Monitor</div>
+					<div class = "history_Table_Wrap" style = "max-height: 200px;">
+						<table class = "history_Table">
+							<thead>
+								<tr>
+									<th>Quest</th>
+									<th>7-Day Runs</th>
+									<th>Status</th>
+									<th>Ransack Reset</th>
+								</tr>
+							</thead>
+							<tbody id = "pl_Ransack_Body"></tbody>
+						</table>
+					</div>
+				</div>
+				<div id = "pl_Panel_pace" class = "qg_Tab_Panel" style = "display: none;">
+					<div class = "option_Row" style = "margin-bottom: 8px; gap: 8px;">
+						<span class = "option_Label_Short">Time Window:</span>
+						<select id = "pl_Pace_Window_Select" onchange = "render_Session_Pace_Tab()">
+							<option value = "2h">Last 2 Hours (Current Session)</option>
+							<option value = "24h" selected>Last 24 Hours (Today)</option>
+							<option value = "7d">Last 7 Days</option>
+							<option value = "all">All Completion History</option>
+						</select>
+					</div>
+					<div id = "pl_Pace_Cards" class = "pl_Pace_Grid"></div>
+					<div id = "pl_Pace_ETA" style = "margin-top: 10px;"></div>
+				</div>
+			</div>
+		</div>
 		<script type = "text/javascript" src = "JavaScript/JSON_Table.js">//Creates a global variable table_Body_Array which is the starting point for the table if no local changes have been saved along with column_Properties and supporting variables
 		</script>
 		<script type = "text/javascript" src = "JavaScript/difficulty_XP.js"></script>
@@ -782,6 +957,7 @@
 		<script type = "text/javascript" src = "JavaScript/render.js"></script>
 		<script type = "text/javascript" src = "JavaScript/ddo_audit.js"></script>
 		<script type = "text/javascript" src = "JavaScript/guides.js"></script>
+		<script type = "text/javascript" src = "JavaScript/planners.js"></script>
 		<script type = "text/javascript" src = "JavaScript/main.js"></script>
 		<script type = "text/javascript" src = "JavaScript/item_Tooltips.js" defer></script>
 		<!--<script type = "text/javascript" src = "JavaScript/adventure_Name_To_DDO_Audit_Location_ID_Map.js">//Use when updating DDO Audit's Location Mapping. Creates a global variable adventure_Name_To_DDO_Audit_Location_ID_Map for converting adventure names to DDO Audit's Location IDs and logs some information to the console
