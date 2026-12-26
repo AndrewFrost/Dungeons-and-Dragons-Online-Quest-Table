@@ -13,6 +13,7 @@ let current_Adventure_Started_By = "";
 let active_Held_Return_Location_ID = "";
 let current_Wilderness_Row_ID = "";
 let last_Wilderness_Time_Entered_String = "";
+let current_Character_Classes = [];
 
 function parse_DDO_Timestamp_Ms(ts_Value, fallback_Ms)
 {
@@ -625,10 +626,11 @@ function failed_Location_Retrieval(error_Message, disable_Checks)
 	current_Character_Name_Element.textContent = "-";
 	current_Character_Level_Element.textContent = "1";
 	highest_Level_Of_Group_Members_Element.textContent = "1";
-	if(highest_Level_Of_Group_Members !== 1 || current_Character_Level !== 1)
+	if(highest_Level_Of_Group_Members !== 1 || current_Character_Level !== 1 || current_Character_Classes.length > 0)
 	{
 		current_Character_Level = 1;
 		highest_Level_Of_Group_Members = 1;
+		current_Character_Classes = [];
 		on_Level_Settings_Changed();
 	}
 	last_Quest_Exit_Timestamp = null;
@@ -642,6 +644,10 @@ function failed_Location_Retrieval(error_Message, disable_Checks)
 	prev_Public_Entry_Portal = "";
 	last_Public_Node_Arrived_Ms = 0;
 	last_Public_Node_Arrival_Kind = "";
+	if(typeof on_Live_Quest_Exited_Update_Hub_Map === "function")
+	{
+		on_Live_Quest_Exited_Update_Hub_Map("");
+	}
 	if(had_Live_Loc && typeof rebuild_Hub_Proximity_Cache === "function" && typeof proximity_Current_Hub !== "undefined" && proximity_Current_Hub === "auto")
 	{
 		filter_Table_Rows();
@@ -778,9 +784,17 @@ async function retrieve_Character_Location()
 			const poll_Now_Ms = Date.now();
 			const server_Now_Ms = parse_DDO_Timestamp_Ms(result.data.last_update, poll_Now_Ms);
 			const prev_Character_Level = current_Character_Level;
+			const prev_Classes_Sig = JSON.stringify(current_Character_Classes || []);
 			current_Character_Name_Element.innerText = result.data.name;
 			current_Character_Level = result.data.total_level;
 			current_Character_Level_Element.innerText = current_Character_Level;
+			if(Array.isArray(result.data.classes))
+			{
+				current_Character_Classes = result.data.classes
+					.map(c => ({ name: String(c && (c.name || c.class_name || c.class) || "").trim(), level: Number(c && c.level || 0) }))
+					.filter(c => c.name && c.level > 0);
+			}
+			const classes_Changed = (JSON.stringify(current_Character_Classes || []) !== prev_Classes_Sig);
 			const new_Loc_Key = String(result.data.location_id ?? "");
 			const prev_Loc_Key = String(last_Location_ID_Entered ?? "");
 
@@ -811,8 +825,12 @@ async function retrieve_Character_Location()
 				{
 					record_Wilderness_Visit_Exit(result.data.last_update);
 				}
+				const new_Area_Name_For_Map = DDO_Audit_Location_ID_To_Area_Name_Map.get(result.data.location_id) || "";
+				let completed_Row_Index_For_Map = -1;
+				let exited_Quest_For_Map = false;
 				if(last_Adventure_Time_Entered_String !== "" && current_Adventure_Entered_String !== "")
 				{
+					exited_Quest_For_Map = true;
 					const quest_Start_Ms = (current_Adventure_Start_Ms > 0)
 						? current_Adventure_Start_Ms
 						: parse_DDO_Timestamp_Ms(last_Adventure_Time_Entered_String, server_Now_Ms);
@@ -846,6 +864,7 @@ async function retrieve_Character_Location()
 						party_Quest_Start_Times.delete(prev_Loc_Key);
 						clear_Active_Party_Quest_For_Row(table_Body_Array[row_Index]);
 						active_Held_Return_Location_ID = "";
+						completed_Row_Index_For_Map = row_Index;
 					}
 					else if(row_Index !== undefined && table_Body_Array[row_Index] && meets_Min_Completion_Time)
 					{
@@ -879,6 +898,7 @@ async function retrieve_Character_Location()
 						active_Party_Quests.delete(prev_Loc_Key);
 						party_Quest_Start_Times.delete(prev_Loc_Key);
 						clear_Active_Party_Quest_For_Row(table_Body_Array[row_Index]);
+						completed_Row_Index_For_Map = row_Index;
 					}
 					else if(row_Index !== undefined && table_Body_Array[row_Index] && !meets_Min_Completion_Time && prev_Loc_Key !== "")
 					{
@@ -1294,7 +1314,7 @@ async function retrieve_Character_Location()
 									set_Total_Weight_Over_Time(entered_Row_Index);
 									refresh_Row_Action_Buttons(entered_Row_Index);
 									filter_Table_Rows();
-									window.onbeforeunload = function(){return true};
+									mark_State_Dirty();
 								}
 							}
 							last_Quest_Exit_Timestamp = null;
@@ -1318,6 +1338,19 @@ async function retrieve_Character_Location()
 					{
 						current_Adventure_Element.innerText = "None";
 					}
+				}
+				// Sync interactive Hub Map with live quest entry / completion / exit!
+				if(completed_Row_Index_For_Map >= 0 && typeof on_Quest_Completed_Update_Hub_Map === "function")
+				{
+					on_Quest_Completed_Update_Hub_Map(completed_Row_Index_For_Map, new_Area_Name_For_Map, true);
+				}
+				else if(exited_Quest_For_Map && current_Adventure_Entered_String === "" && typeof on_Live_Quest_Exited_Update_Hub_Map === "function")
+				{
+					on_Live_Quest_Exited_Update_Hub_Map(new_Area_Name_For_Map);
+				}
+				if(current_Adventure_Entered_String !== "" && typeof on_Live_Quest_Entered_Update_Hub_Map === "function")
+				{
+					on_Live_Quest_Entered_Update_Hub_Map(current_Adventure_Entered_String);
 				}
 			}
 			// Drop any party-held quest if all party members left before the character returned
@@ -1450,7 +1483,7 @@ async function retrieve_Character_Location()
 			{
 				current_Character_Name_Element.innerText = current_Character_Name_Element.innerText + ". Character is currently offline or location retrieval is experiencing issues and real-time character tracking may be offline";
 			}
-			let levels_Changed = (prev_Character_Level !== current_Character_Level);
+			let levels_Changed = (prev_Character_Level !== current_Character_Level) || classes_Changed;
 			if(group !== null)
 			{
 				let group_Member_IDs = Object.keys(group.data);

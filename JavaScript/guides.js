@@ -700,7 +700,7 @@ function load_Builtin_Sample_Guides()
 	render_Guide_Filter_Controls();
 	refresh_All_Guide_Badges_In_Table();
 	render_Active_Guide_Route_Drawer();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function get_Active_Quest_Guide()
@@ -921,7 +921,7 @@ function reset_Active_Guide_Progress(skip_Confirm = false)
 	if(guide_Sort_Active) { apply_Guide_Sort_To_Table(); }
 	render_Active_Guide_Route_Drawer();
 	filter_Table_Rows();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function reset_All_Guides_Progress_For_New_Life()
@@ -1034,7 +1034,7 @@ function select_Active_Quest_Guide(guide_ID, auto_Filter_And_Sort = false)
 	render_Guide_Filter_Controls();
 	render_Active_Guide_Route_Drawer();
 	filter_Table_Rows();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function toggle_Guide_Only_Filter(checked)
@@ -1128,7 +1128,7 @@ function toggle_Guide_Step_Done(guide_ID, step_Index, checked, skip_Undo = false
 	}
 	render_Active_Guide_Route_Drawer();
 	render_Guide_Filter_Controls();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function estimate_Level_For_Cumulative_XP(cum_XP, life_Type)
@@ -1632,7 +1632,7 @@ function generate_Suggested_Quest_Guide_From_Form()
 	render_Active_Guide_Route_Drawer();
 	render_Quest_Guides_Modal_Library();
 	switch_Quest_Guides_Tab("edit");
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 
@@ -1850,7 +1850,7 @@ function import_Quest_Guide_From_Text()
 		render_Active_Guide_Route_Drawer();
 		render_Quest_Guides_Modal_Library();
 		switch_Quest_Guides_Tab("edit");
-		window.onbeforeunload = function(){return true};
+		mark_State_Dirty();
 	}
 	catch(err)
 	{
@@ -2029,7 +2029,7 @@ function delete_Editing_Guide()
 	render_Quest_Guides_Modal_Library();
 	render_Quest_Guide_Editor();
 	render_Guide_Filter_Controls();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function update_Editing_Guide_Metadata()
@@ -2050,7 +2050,7 @@ function update_Editing_Guide_Metadata()
 		render_Active_Guide_Route_Drawer();
 		filter_Table_Rows();
 	}
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function populate_Guide_Add_Quest_Options(search_Term = "")
@@ -2149,7 +2149,7 @@ function edit_Editing_Guide_Step_Field(step_Index, field, value)
 		refresh_All_Guide_Badges_In_Table();
 		render_Active_Guide_Route_Drawer();
 	}
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function on_Editing_Guide_Steps_Mutated(g)
@@ -2164,7 +2164,7 @@ function on_Editing_Guide_Steps_Mutated(g)
 		else { filter_Table_Rows(); }
 		render_Active_Guide_Route_Drawer();
 	}
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function render_Quest_Guide_Editor()

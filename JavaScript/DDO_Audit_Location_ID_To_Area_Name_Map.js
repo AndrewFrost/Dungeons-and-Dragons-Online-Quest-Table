@@ -817,5 +817,21 @@ let DDO_Audit_Location_ID_To_Area_Name_Map = new Map([
 [1879260097, "The Treasure Grove"],
 [1879260113, "Hunt Tournament Grounds"],
 [1879260127, "Valley of the Door"],
-[1879260129, "Saffron Hill"]
+[1879260129, "Saffron Hill"],
+[1879303592, "The Sanguine Labyrinth"],
+[1879303595, "Mantol-Derith"],
+[1879303599, "The Wormwrithings"],
+[1879303606, "Karazikar's Maw"],
+[1879303609, "The Road to Vizeran's Tower"],
+[1879303624, "The Gallery of Angels"],
+[1879303628, "Sorcere"],
+[1879303629, "Evacuated Duergar Forge"],
+[1879303634, "On a Goristro's Trail"],
+[1879303643, "Araumycos's Domain"],
+[1879303668, "Myconid Cave"],
+[1879303677, "Abandoned Dwarven Temple"],
+[1879303678, "Drow Raiders' Camp"],
+[1879303679, "Vision of an Alternate History"],
+[1879303685, "Gravenhollow"],
+[1879305549, "The Darklake"]
 ]);

@@ -296,7 +296,7 @@ function save_Current_As_Filter_Preset()
 	{
 		new_Preset_Name_Input_Box_Element.value = "";
 	}
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function delete_Selected_Filter_Preset()
@@ -318,7 +318,7 @@ function delete_Selected_Filter_Preset()
 	}
 	delete custom_Filter_Presets[name];
 	populate_Filter_Preset_Dropdown();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function sync_Patron_Weight_Inputs()
@@ -351,7 +351,7 @@ function set_Patron_Extra_Favor_Weight(patron_Name, raw_Value)
 		}
 	}
 	filter_Table_Rows();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 const PATRON_WIKI_LINKS = {
@@ -1116,6 +1116,9 @@ function filter_Table_Rows()
 	const tooltips_Ready = typeof ITEM_TOOLTIPS !== "undefined";
 
 	const filter_Completed_Mode = filter_Completed_Mode_Select_Element ? filter_Completed_Mode_Select_Element.value : "none";
+	const skip_Life_Cb = document.getElementById("filter_Skip_This_Life_Checkbox");
+	const hide_Skip_This_Life = skip_Life_Cb ? Boolean(skip_Life_Cb.checked) : true;
+	let total_Skipped_This_Life = 0;
 	const min_Level = Number(level_Lower_Limit_Input_Box_Element.value);
 	const max_Level = Number(level_Upper_Limit_Input_Box_Element.value);
 	const min_Total_XP = Number(total_Experience_Lower_Limit_Input_Box_Element.value);
@@ -1136,6 +1139,15 @@ function filter_Table_Rows()
 	{
 		const row = table_Body_Array[i];
 		const tr = table_Row_Elements[i];
+		if(row.skip_This_Life === true) { total_Skipped_This_Life++; }
+		if(tr) { tr.classList.toggle("is_Skipped_This_Life", row.skip_This_Life === true); }
+
+		if(hide_Skip_This_Life && row.skip_This_Life === true)
+		{
+			set_Row_Filtered_State(tr, true, 0);
+			number_Of_Items_Filtered++;
+			continue adventure_Entry_Loop;
+		}
 
 		if(active_Chain_Set && !active_Chain_Set.has(row.adventure_Name))
 		{
@@ -1320,6 +1332,11 @@ function filter_Table_Rows()
 			}
 		}
 	}
+	const skip_Hint = document.getElementById("skip_This_Life_Count_Hint");
+	if(skip_Hint) { skip_Hint.textContent = "(" + total_Skipped_This_Life + " skipped)"; }
+	const skip_Clr_Btn = document.getElementById("clear_All_Skip_This_Life_Btn");
+	if(skip_Clr_Btn) { skip_Clr_Btn.style.display = total_Skipped_This_Life > 0 ? "inline-block" : "none"; }
+
 	table_Body_Element.style.display = "table-row-group";
 	update_Filtered_Summary_Bar(visible_Count, row_Count, vis_XP, vis_RXP, vis_Favor, vis_SXP, vis_Frags, vis_Weight, vis_Time);
 	update_Filter_Group_Weight_Over_Time_Stats();

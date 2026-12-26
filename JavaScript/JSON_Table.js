@@ -2583,7 +2583,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Heavy Swim"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3977,7 +3977,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Puzzle","Multi-Player"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4264,7 +4264,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Extreme Challenge","Often Skipped","Heavy Traps","Maze / Long"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5740,7 +5740,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Tile Puzzle"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5822,7 +5822,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Heavy Traps","Platforming"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6888,7 +6888,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Tile Puzzle"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9348,7 +9348,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Extreme Challenge","Often Skipped","Platforming","Multi-Player","Maze / Long"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9758,7 +9758,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9799,7 +9799,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-.",
-	"quest_Tags": ["Often Skipped","Escort / Protect","Auto-Fail"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11111,7 +11111,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11972,7 +11972,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Heavy Swim"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12505,7 +12505,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Escort / Protect","Maze / Long"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12751,7 +12751,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Platforming"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12792,7 +12792,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Maze / Long"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12833,7 +12833,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Maze / Long"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13161,7 +13161,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Extreme Challenge","Often Skipped"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13407,7 +13407,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Heavy Traps"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13489,7 +13489,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Tile Puzzle"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13530,7 +13530,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17138,7 +17138,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Tile Puzzle","Heavy Swim","Heavy Traps","Platforming","Multi-Player","Maze / Long"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17753,7 +17753,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Extreme Challenge","Often Skipped","Tile Puzzle"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20664,7 +20664,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Extreme Challenge","Often Skipped","Heavy Swim","Platforming","Maze / Long","Timed"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22878,7 +22878,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22919,7 +22919,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Escort / Protect"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22960,7 +22960,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Tile Puzzle","Multi-Player"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27347,7 +27347,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Tile Puzzle","Heavy Swim","Heavy Traps","Platforming","Multi-Player","Maze / Long"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28454,7 +28454,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Tile Puzzle"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28536,7 +28536,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Tile Puzzle"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28823,7 +28823,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Tile Puzzle"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29684,7 +29684,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Heavy Traps"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31980,7 +31980,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Platforming"]
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34686,7 +34686,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Multi-Player"]
+	"quest_Tags": []
 },
 {
 	"completed": false,

@@ -623,7 +623,7 @@ function on_Difficulty_Settings_Changed()
 	{
 		filter_Table_Rows();
 	}
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function reset_All_Modifiers_To_Smart_Defaults()
@@ -662,7 +662,7 @@ function reset_All_Modifiers_To_Smart_Defaults()
 		recalculate_Row(i, false);
 	}
 	filter_Table_Rows();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function reset_All_Optionals_To_Defaults()
@@ -693,7 +693,7 @@ function reset_All_Optionals_To_Defaults()
 		recalculate_Row(i, false);
 	}
 	filter_Table_Rows();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function does_Optional_Have_Named_Chest(row, opt_Index)
@@ -781,7 +781,7 @@ function apply_Smart_Optional_Rule()
 		}
 	}
 	filter_Table_Rows();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 	if(table_Load_Status_Element)
 	{
 		table_Load_Status_Element.textContent = "Smart Optional Rule applied (" + enabled_Count + " optionals included across " + total_Checked_Quests + " updated quests)";
@@ -1078,6 +1078,16 @@ function on_Level_Settings_Changed()
 		}
 	}
 	filter_Table_Rows();
+	if(typeof sync_Travel_Access_Status_Hint === "function")
+	{
+		sync_Travel_Access_Status_Hint();
+	}
+	const pl_Modal = document.getElementById("planners_Modal");
+	if(pl_Modal && pl_Modal.style.display !== "none" && typeof render_Hub_Map_Tab === "function")
+	{
+		const hm_Panel = document.getElementById("pl_Panel_hub_map");
+		if(hm_Panel && hm_Panel.style.display !== "none") { render_Hub_Map_Tab(); }
+	}
 }
 let experience_Modifier_Names = ["Delving Bonus","First-time Difficulty", "Tome of Learning", "Daily Bonus", "Persistence", "Flawless Victory", "Kills", "Traps", "Secret Doors", "Breakables", "Quest Ransack", "Over-level Penalty", "Power-leveling Penalty", "Reentry", "Late Entry", "Other"];
 let experience_Modifier_Names_To_Array_Index = {};
@@ -2016,7 +2026,7 @@ function on_Monster_Manual_Settings_Changed()
 	{
 		filter_Table_Rows();
 	}
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function format_Total_Experience_Cell_HTML(row)
@@ -2050,7 +2060,7 @@ function on_Combine_MM_XP_Display_Changed()
 			}
 		}
 	}
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function set_Total_Experience(adventure_Index)
@@ -2402,7 +2412,7 @@ function on_XP_Weight_Mode_Changed()
 	update_XP_Weight_Mode_Control_Visibility();
 	rebuild_Level_Bracket_XP_Cache();
 	update_Table_Columns("total_Weight, total_Weight_Over_Time");
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function compute_Experience_Weight_For_Row(row)
@@ -2432,29 +2442,36 @@ function compute_Experience_Weight_For_Row(row)
 
 function get_Proximity_Time_Rules()
 {
-	const def_Load = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.min_Per_Load : 0.35;
+	const def_Load = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.min_Per_Load : 0.15;
 	const def_Walk = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.walk_Extra_Min : 0.15;
+	const def_Recall_Sec = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.recall_Overhead_Sec : 6;
+	const def_TP_Sec = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.teleport_Overhead_Sec : 6;
+	const def_HoH_Sec = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.hall_Of_Heroes_Overhead_Sec : 25;
 	let min_Per_Load = def_Load;
 	let walk_Extra_Min = def_Walk;
-	if(typeof proximity_Min_Per_Load_Input_Box_Element !== "undefined" && proximity_Min_Per_Load_Input_Box_Element)
+	let recall_Overhead_Sec = def_Recall_Sec;
+	let teleport_Overhead_Sec = def_TP_Sec;
+	let hall_Of_Heroes_Overhead_Sec = def_HoH_Sec;
+	const read_El_Num = (el, fallback) =>
 	{
-		const raw = String(proximity_Min_Per_Load_Input_Box_Element.value ?? "").trim();
-		if(raw !== "")
-		{
-			const v = Number(raw);
-			if(Number.isFinite(v) && v >= 0) { min_Per_Load = v; }
-		}
-	}
-	if(typeof proximity_Walk_Extra_Min_Input_Box_Element !== "undefined" && proximity_Walk_Extra_Min_Input_Box_Element)
-	{
-		const raw = String(proximity_Walk_Extra_Min_Input_Box_Element.value ?? "").trim();
-		if(raw !== "")
-		{
-			const v = Number(raw);
-			if(Number.isFinite(v) && v >= 0) { walk_Extra_Min = v; }
-		}
-	}
-	return { min_Per_Load: min_Per_Load, walk_Extra_Min: walk_Extra_Min };
+		if(!el) { return fallback; }
+		const raw = String(el.value ?? "").trim();
+		if(raw === "") { return fallback; }
+		const v = Number(raw);
+		return (Number.isFinite(v) && v >= 0) ? v : fallback;
+	};
+	if(typeof proximity_Min_Per_Load_Input_Box_Element !== "undefined") { min_Per_Load = read_El_Num(proximity_Min_Per_Load_Input_Box_Element, def_Load); }
+	if(typeof proximity_Walk_Extra_Min_Input_Box_Element !== "undefined") { walk_Extra_Min = read_El_Num(proximity_Walk_Extra_Min_Input_Box_Element, def_Walk); }
+	recall_Overhead_Sec = read_El_Num(document.getElementById("proximity_Recall_Overhead_Sec_Input"), def_Recall_Sec);
+	teleport_Overhead_Sec = read_El_Num(document.getElementById("proximity_Teleport_Overhead_Sec_Input"), def_TP_Sec);
+	hall_Of_Heroes_Overhead_Sec = read_El_Num(document.getElementById("proximity_HoH_Overhead_Sec_Input"), def_HoH_Sec);
+	return {
+		min_Per_Load: min_Per_Load,
+		walk_Extra_Min: walk_Extra_Min,
+		recall_Overhead_Sec: recall_Overhead_Sec,
+		teleport_Overhead_Sec: teleport_Overhead_Sec,
+		hall_Of_Heroes_Overhead_Sec: hall_Of_Heroes_Overhead_Sec
+	};
 }
 
 function get_Proximity_Amortize_Mode()
@@ -2747,7 +2764,7 @@ function create_Timing_Profile()
 	populate_Timing_Profile_Dropdown_Options();
 	new_Timing_Profile_Name_Input_Box_Element.value = "";
 	refresh_Timing_Columns_For_All_Rows();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function rename_Active_Timing_Profile()
@@ -2779,7 +2796,7 @@ function rename_Active_Timing_Profile()
 	active_Timing_Profile_Name = new_Profile_Name;
 	populate_Timing_Profile_Dropdown_Options();
 	refresh_Timing_Columns_For_All_Rows();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function delete_Active_Timing_Profile()
@@ -2801,7 +2818,7 @@ function delete_Active_Timing_Profile()
 		active_Timing_Profile_Name = timing_Profile_Names[0];
 		populate_Timing_Profile_Dropdown_Options();
 		refresh_Timing_Columns_For_All_Rows();
-		window.onbeforeunload = function(){return true};
+		mark_State_Dirty();
 	}
 }
 

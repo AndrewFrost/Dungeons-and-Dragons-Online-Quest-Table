@@ -7,7 +7,8 @@ let active_Set_Bonus_Filter = "";
 let live_LFM_Filter_Only_Active = false;
 
 let undo_History_Stack = [];
-const MAX_UNDO_STACK_SIZE = 40;
+const MAX_UNDO_STACK_SIZE = 60;
+let is_Performing_Undo = false;
 let toast_Hide_Timer_ID = null;
 
 const GITHUB_ISSUES_BASE_URL = "https://github.com/AndrewFrost/Dungeons-and-Dragons-Online-Quest-Table/issues/new";
@@ -39,14 +40,62 @@ function show_Toast_Message(msg, duration_Ms = 2800)
 	}, duration_Ms);
 }
 
+function get_Current_Row_Index_By_ID(row_ID)
+{
+	if(!row_ID) { return -1; }
+	if(typeof row_ID_To_Index_Map !== "undefined" && row_ID_To_Index_Map.has(row_ID))
+	{
+		const idx = row_ID_To_Index_Map.get(row_ID);
+		if(table_Body_Array[idx] && get_Row_ID(table_Body_Array[idx]) === row_ID)
+		{
+			return idx;
+		}
+	}
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		if(get_Row_ID(table_Body_Array[i]) === row_ID)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+function update_Undo_Button_UI()
+{
+	const btn = document.getElementById("top_Undo_Button");
+	if(!btn) { return; }
+	if(undo_History_Stack.length > 0)
+	{
+		const top = undo_History_Stack[undo_History_Stack.length - 1];
+		btn.title = "Undo: " + top.label + " (Ctrl+Z · " + undo_History_Stack.length + " saved)";
+	}
+	else
+	{
+		btn.title = "Nothing to undo (Ctrl+Z)";
+	}
+}
+
 function push_Undo_Action(label, undo_Fn)
 {
+	if(is_Performing_Undo) { return; }
 	if(typeof undo_Fn !== "function") { return; }
-	undo_History_Stack.push({ label: String(label || "Last change"), undo: undo_Fn, ts: Date.now() });
+	const prev_Map_Start = (typeof active_Hub_Map_Custom_Start_Pt !== "undefined" && active_Hub_Map_Custom_Start_Pt)
+		? Object.assign({}, active_Hub_Map_Custom_Start_Pt)
+		: null;
+	const capture_Map_Start = typeof is_Hub_Map_Modal_Open === "function" && is_Hub_Map_Modal_Open();
+	undo_History_Stack.push({
+		label: String(label || "Last change"),
+		undo: undo_Fn,
+		ts: Date.now(),
+		has_Map_Start: capture_Map_Start,
+		prev_Map_Start: prev_Map_Start
+	});
 	if(undo_History_Stack.length > MAX_UNDO_STACK_SIZE)
 	{
 		undo_History_Stack.shift();
 	}
+	update_Undo_Button_UI();
 }
 
 function perform_Undo()
@@ -57,16 +106,39 @@ function perform_Undo()
 		return;
 	}
 	const entry = undo_History_Stack.pop();
+	is_Performing_Undo = true;
 	try
 	{
 		entry.undo();
+		if(entry.has_Map_Start && typeof active_Hub_Map_Custom_Start_Pt !== "undefined")
+		{
+			active_Hub_Map_Custom_Start_Pt = entry.prev_Map_Start ? Object.assign({}, entry.prev_Map_Start) : null;
+		}
+		else if(typeof active_Hub_Map_Custom_Start_Pt !== "undefined" && active_Hub_Map_Custom_Start_Pt && active_Hub_Map_Custom_Start_Pt.source_Quest)
+		{
+			const sq_Name = String(active_Hub_Map_Custom_Start_Pt.source_Quest.name || "").toLowerCase();
+			const match_Row = table_Body_Array.find(r => String(r.adventure_Name || "").toLowerCase() === sq_Name);
+			if(match_Row && match_Row.completed !== true)
+			{
+				active_Hub_Map_Custom_Start_Pt = null;
+			}
+		}
+		if(typeof is_Hub_Map_Modal_Open === "function" && is_Hub_Map_Modal_Open() && typeof render_Hub_Map_Tab === "function")
+		{
+			render_Hub_Map_Tab();
+		}
 		show_Toast_Message("Undid: " + entry.label);
-		window.onbeforeunload = function(){return true};
+		mark_State_Dirty();
 	}
 	catch(err)
 	{
 		console.warn("Undo failed:", err);
 		show_Toast_Message("Could not undo last action.");
+	}
+	finally
+	{
+		is_Performing_Undo = false;
+		update_Undo_Button_UI();
 	}
 }
 
@@ -76,7 +148,9 @@ function init_Global_Keyboard_Shortcuts()
 	document.addEventListener("keydown", function(ev)
 	{
 		const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toUpperCase() : "";
-		const is_Typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (ev.target && ev.target.isContentEditable);
+		const inp_Type = (tag === "INPUT" && ev.target.type) ? String(ev.target.type).toLowerCase() : "";
+		const is_Text_Input = tag === "INPUT" && !["checkbox", "radio", "button", "submit", "reset", "range"].includes(inp_Type);
+		const is_Typing = is_Text_Input || tag === "TEXTAREA" || tag === "SELECT" || (ev.target && ev.target.isContentEditable);
 
 		if(ev.key === "Escape")
 		{
@@ -290,15 +364,15 @@ function import_Timing_Profile_From_Code()
 			}
 		}
 		active_Timing_Profile_Name = prof_Name;
-		if(typeof populate_Timing_Profile_Dropdowns === "function")
+		if(typeof populate_Timing_Profile_Dropdown_Options === "function")
 		{
-			populate_Timing_Profile_Dropdowns();
+			populate_Timing_Profile_Dropdown_Options();
 		}
 		const dd = document.getElementById("active_Timing_Profile_Dropdown");
 		if(dd) { dd.value = prof_Name; }
 		update_Table_Columns("base_Time, travel_Time, total_Time, total_Weight_Over_Time");
 		filter_Table_Rows();
-		window.onbeforeunload = function(){return true};
+		mark_State_Dirty();
 		show_Toast_Message("Imported timing profile \"" + prof_Name + "\" (" + applied + " custom quest times)!");
 	}
 	catch(err)
@@ -349,7 +423,7 @@ function build_Set_Bonus_Index()
 		const row_Sets = new Set();
 		for(let j = 0; j < items.length; j++)
 		{
-			const key = typeof get_Tooltip_Key_From_Item_Link === "function" ? get_Tooltip_Key_From_Item_Link(items[j].item_Link) : "";
+			const key = typeof get_Item_Short_Key === "function" ? get_Item_Short_Key(items[j].item_Link) : "";
 			if(!key || !ITEM_TOOLTIPS[key]) { continue; }
 			const sets = extract_Set_Bonuses_From_Tooltip(ITEM_TOOLTIPS[key]);
 			for(let s = 0; s < sets.length; s++)
@@ -640,7 +714,7 @@ function claim_Saga_Reward(saga_Name)
 	}
 	render_Saga_Dashboard_Tab();
 	show_Toast_Message("Claimed Saga \"" + saga_Name + "\" (+" + xp.toLocaleString() + " XP)");
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function unclaim_Saga_Reward(saga_Name)
@@ -653,7 +727,7 @@ function unclaim_Saga_Reward(saga_Name)
 		render_Saga_Dashboard_Tab();
 	});
 	render_Saga_Dashboard_Tab();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function filter_Table_By_Saga_Name(saga_Name)
@@ -973,10 +1047,16 @@ function add_Gap_Filler_To_Active_Guide(row_ID)
 	if(typeof render_Active_Guide_Route_Drawer === "function") { render_Active_Guide_Route_Drawer(); }
 	render_XP_Curve_Tab();
 	show_Toast_Message("Added " + row.adventure_Name + " at Step #" + (insert_At + 1));
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 /* ---------- 2a & 2b. Loot Wishlist, Expected Runs to Drop & 7-Day Ransack Monitor ---------- */
+function get_Item_Key(item)
+{
+	if(!item) { return ""; }
+	return (typeof get_Item_Short_Key === "function") ? get_Item_Short_Key(item.item_Link) : "";
+}
+
 function is_Item_Wishlisted(item_Key)
 {
 	return Boolean(item_Key && wishlisted_Item_Keys.includes(item_Key));
@@ -988,6 +1068,16 @@ function toggle_Item_Wishlist(item_Key)
 	const idx = wishlisted_Item_Keys.indexOf(item_Key);
 	const reg = ITEMS_BY_ID.get(item_Key);
 	const label = reg ? reg.name : item_Key;
+	const was_Wishlisted = idx !== -1;
+	push_Undo_Action((was_Wishlisted ? "Unpin " : "Pin ") + label + " wishlist", function()
+	{
+		const cur_Idx = wishlisted_Item_Keys.indexOf(item_Key);
+		if(was_Wishlisted && cur_Idx === -1) { wishlisted_Item_Keys.push(item_Key); }
+		else if(!was_Wishlisted && cur_Idx !== -1) { wishlisted_Item_Keys.splice(cur_Idx, 1); }
+		if(wishlist_Filter_Only_Active) { filter_Table_Rows(); }
+		const pl_Modal = document.getElementById("planners_Modal");
+		if(pl_Modal && pl_Modal.style.display !== "none") { render_Wishlist_And_Ransack_Tab(); }
+	});
 	if(idx === -1)
 	{
 		wishlisted_Item_Keys.push(item_Key);
@@ -1001,7 +1091,7 @@ function toggle_Item_Wishlist(item_Key)
 	if(wishlist_Filter_Only_Active) { filter_Table_Rows(); }
 	const pl_Modal = document.getElementById("planners_Modal");
 	if(pl_Modal && pl_Modal.style.display !== "none") { render_Wishlist_And_Ransack_Tab(); }
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function compute_Item_Pull_Probability_In_Row(row, item_Key)
@@ -1143,7 +1233,7 @@ function add_Wishlist_Item_From_Search()
 	if(!wishlisted_Item_Keys.includes(sel.value))
 	{
 		wishlisted_Item_Keys.push(sel.value);
-		window.onbeforeunload = function(){return true};
+		mark_State_Dirty();
 	}
 	render_Wishlist_And_Ransack_Tab();
 }
@@ -1494,7 +1584,7 @@ function close_Planners_Modal()
 
 function switch_Planners_Tab(tab_Name)
 {
-	const tabs = ["sagas", "xp_curve", "brackets", "proximity", "travel_map", "wishlist", "past_lives", "pace"];
+	const tabs = ["sagas", "xp_curve", "brackets", "proximity", "hub_map", "travel_map", "wishlist", "past_lives", "pace"];
 	for(let i = 0; i < tabs.length; i++)
 	{
 		const t = tabs[i];
@@ -1507,6 +1597,7 @@ function switch_Planners_Tab(tab_Name)
 	else if(tab_Name === "xp_curve") { render_XP_Curve_Tab(); }
 	else if(tab_Name === "brackets") { render_Level_Brackets_Tab(); }
 	else if(tab_Name === "proximity") { render_Hub_Proximity_Tab(); }
+	else if(tab_Name === "hub_map") { render_Hub_Map_Tab(); }
 	else if(tab_Name === "travel_map") { render_Travel_Map_Tab(); }
 	else if(tab_Name === "wishlist")
 	{
@@ -1768,6 +1859,8 @@ function render_View_Mode_Quick_Bar_HTML()
 			+ "<span class = \"vm_Quick_Item\" title = \"Choose your current hub (or Auto from DDO Audit) to score nearby dense quest clusters\"><span class = \"vm_Quick_Label\">Hub:</span>"
 			+ "<select id = \"vm_Best_Hub_Select\" onchange = \"on_VM_Proximity_Hub_Changed(this.value)\" style = \"max-width: 150px;\"></select></span>"
 			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"sort_Table_By_Proximity_Score()\" title = \"Sort visible quests by closest Proximity transit time (or by Cluster Density when logged out / unanchored)\">Sort by Proximity</button>"
+			+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"open_Optimal_Next_Route_Planner()\" title = \"Generate a step-by-step optimal quest route starting from your current location using your Teleports, Mobility Profile, Hub Clusters, and Sagas\">Suggest Next Route</button>"
+			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"open_Hub_Map_For('')\" title = \"Open interactive Hub Maps with recommended vs. skip pins, Extreme Challenge warnings, and obstacle-aware sweep routes\">Hub Maps</button>"
 			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"open_Planners_Modal('proximity')\" title = \"Rank all travel hubs by dense clusters of quests above your W/T cutoff\">Dense Hubs</button>"
 			+ "<button type = \"button\" id = \"vm_Best_Skip_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_Skip_Often_Skipped_Tag()\" title = \"Quickly hide quests tagged 'Often Skipped'\">Skip Often-Skipped</button>"
 			+ "<label class = \"vm_Quick_Item inline_Check_Label\" title = \"Show only quests with an open public LFM on your server\"><input type = \"checkbox\" id = \"vm_Best_LFM_Cb\" onchange = \"toggle_Live_LFM_Only_Filter(this.checked)\"> Live LFMs</label>"
@@ -1783,6 +1876,7 @@ function render_View_Mode_Quick_Bar_HTML()
 			+ "<button type = \"button\" id = \"vm_Route_Sort_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_Sort_By_Guide_Order()\">Sort by Order</button>"
 			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"toggle_Guide_Route_Drawer()\">Route Drawer</button>"
 			+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"open_Quest_Guides_Modal('edit')\">Generate / Edit</button>"
+			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"open_Hub_Map_For('')\" title = \"Visualize your active Quest Guide or optimal sweep directly on calibrated Hub Maps\">Hub Maps</button>"
 			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"open_Planners_Modal('proximity')\">Dense Hubs</button>"
 			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"open_Planners_Modal('xp_curve')\">XP Curve</button>"
 			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"open_Planners_Modal('sagas')\">Sagas</button>";
@@ -1990,7 +2084,7 @@ function apply_View_Mode(mode_ID, from_User_Click = true)
 			if(inp) { inp.focus(); }
 		}
 		show_Toast_Message("Switched to " + def.label + " mode");
-		window.onbeforeunload = function(){return true};
+		mark_State_Dirty();
 	}
 }
 
@@ -2288,7 +2382,7 @@ function bypass_Raid_Lockout_Timer(row_ID)
 	}
 	render_Raid_Timers_Section();
 	show_Toast_Message("Applied Raid Timer Bypass");
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function render_Raid_Timers_Section()
@@ -2557,7 +2651,26 @@ function apply_Updated_Row_Tags(row_Index, rebuild_Dynamic_Filters = false)
 	}
 	if(typeof refresh_Row_Action_Buttons === "function") { refresh_Row_Action_Buttons(row_Index); }
 	filter_Table_Rows();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
+}
+
+function push_Quest_Tags_Undo_Snapshot(row_Index, label)
+{
+	const row = table_Body_Array[row_Index];
+	if(!row) { return; }
+	const row_ID = get_Row_ID(row);
+	const prev_Tags = Array.isArray(row.quest_Tags) ? row.quest_Tags.slice() : [];
+	push_Undo_Action(label, function()
+	{
+		const cur_Idx = get_Current_Row_Index_By_ID(row_ID);
+		if(cur_Idx === -1) { return; }
+		table_Body_Array[cur_Idx].quest_Tags = prev_Tags.slice();
+		apply_Updated_Row_Tags(cur_Idx, true);
+		if(quest_Tags_Popover_Row_Index === cur_Idx)
+		{
+			render_Quest_Tags_Popover_Checkboxes();
+		}
+	});
 }
 
 function toggle_Quest_Tag_On_Row(tag_Name, is_Checked)
@@ -2566,6 +2679,10 @@ function toggle_Quest_Tag_On_Row(tag_Name, is_Checked)
 	if(!row) { return; }
 	if(!Array.isArray(row.quest_Tags)) { row.quest_Tags = []; }
 	const idx = row.quest_Tags.indexOf(tag_Name);
+	if((is_Checked && idx === -1) || (!is_Checked && idx !== -1))
+	{
+		push_Quest_Tags_Undo_Snapshot(quest_Tags_Popover_Row_Index, "Tag \"" + tag_Name + "\" on " + row.adventure_Name);
+	}
 	if(is_Checked && idx === -1) { row.quest_Tags.push(tag_Name); }
 	else if(!is_Checked && idx !== -1) { row.quest_Tags.splice(idx, 1); }
 	apply_Updated_Row_Tags(quest_Tags_Popover_Row_Index, false);
@@ -2581,6 +2698,7 @@ function add_Custom_Quest_Tag_To_Row()
 	if(!Array.isArray(row.quest_Tags)) { row.quest_Tags = []; }
 	if(!row.quest_Tags.includes(clean))
 	{
+		push_Quest_Tags_Undo_Snapshot(quest_Tags_Popover_Row_Index, "Add tag \"" + clean + "\" on " + row.adventure_Name);
 		row.quest_Tags.push(clean);
 		apply_Updated_Row_Tags(quest_Tags_Popover_Row_Index, true);
 		render_Quest_Tags_Popover_Checkboxes();
@@ -2592,6 +2710,7 @@ function reset_Row_Quest_Tags_To_Default()
 {
 	const row = table_Body_Array[quest_Tags_Popover_Row_Index];
 	if(!row) { return; }
+	push_Quest_Tags_Undo_Snapshot(quest_Tags_Popover_Row_Index, "Reset tags on " + row.adventure_Name);
 	const base = BASE_ROWS_BY_ID.get(get_Row_ID(row));
 	row.quest_Tags = (base && Array.isArray(base.quest_Tags)) ? base.quest_Tags.slice() : [];
 	apply_Updated_Row_Tags(quest_Tags_Popover_Row_Index, false);
@@ -2657,7 +2776,7 @@ function adjust_Past_Life_Stack(pl_ID, delta)
 	if(next === 0) { delete past_Lives_Counts[pl_ID]; }
 	else { past_Lives_Counts[pl_ID] = next; }
 	render_Past_Lives_Tab();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function switch_Past_Lives_Category(cat)
@@ -2912,13 +3031,16 @@ function populate_Proximity_Hub_Dropdown()
 
 function get_Proximity_Settings_For_Save()
 {
-	const rules = typeof get_Proximity_Time_Rules === "function" ? get_Proximity_Time_Rules() : { min_Per_Load: 0.35, walk_Extra_Min: 0.15 };
+	const rules = typeof get_Proximity_Time_Rules === "function" ? get_Proximity_Time_Rules() : DDO_PROXIMITY_TIME_DEFAULTS;
 	const amort = typeof get_Proximity_Amortize_Mode === "function" ? get_Proximity_Amortize_Mode() : "soft";
 	return {
 		current_Hub: proximity_Current_Hub,
 		min_WT_Cutoff: proximity_Min_WT_Cutoff,
 		min_Per_Load: rules.min_Per_Load,
 		walk_Extra_Min: rules.walk_Extra_Min,
+		recall_Overhead_Sec: rules.recall_Overhead_Sec,
+		teleport_Overhead_Sec: rules.teleport_Overhead_Sec,
+		hall_Of_Heroes_Overhead_Sec: rules.hall_Of_Heroes_Overhead_Sec,
 		amortize_Mode: amort
 	};
 }
@@ -2940,6 +3062,21 @@ function restore_Proximity_Settings_From_Save(saved_Prox)
 	if(saved_Prox.walk_Extra_Min !== undefined && typeof proximity_Walk_Extra_Min_Input_Box_Element !== "undefined" && proximity_Walk_Extra_Min_Input_Box_Element)
 	{
 		proximity_Walk_Extra_Min_Input_Box_Element.value = String(Math.max(0, Number(saved_Prox.walk_Extra_Min)));
+	}
+	if(saved_Prox.recall_Overhead_Sec !== undefined && Number.isFinite(Number(saved_Prox.recall_Overhead_Sec)))
+	{
+		const rc_El = document.getElementById("proximity_Recall_Overhead_Sec_Input");
+		if(rc_El) { rc_El.value = String(Math.max(0, Number(saved_Prox.recall_Overhead_Sec))); }
+	}
+	if(saved_Prox.teleport_Overhead_Sec !== undefined && Number.isFinite(Number(saved_Prox.teleport_Overhead_Sec)))
+	{
+		const tp_El = document.getElementById("proximity_Teleport_Overhead_Sec_Input");
+		if(tp_El) { tp_El.value = String(Math.max(0, Number(saved_Prox.teleport_Overhead_Sec))); }
+	}
+	if(saved_Prox.hall_Of_Heroes_Overhead_Sec !== undefined && Number.isFinite(Number(saved_Prox.hall_Of_Heroes_Overhead_Sec)))
+	{
+		const hoh_El = document.getElementById("proximity_HoH_Overhead_Sec_Input");
+		if(hoh_El) { hoh_El.value = String(Math.max(0, Number(saved_Prox.hall_Of_Heroes_Overhead_Sec))); }
 	}
 	if(typeof saved_Prox.amortize_Mode === "string" && typeof proximity_Amortize_Mode_Select_Element !== "undefined" && proximity_Amortize_Mode_Select_Element)
 	{
@@ -3011,13 +3148,26 @@ function on_Travel_Time_Mode_Changed()
 		set_Total_Weight_Over_Time(i);
 	}
 	filter_Table_Rows();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
+}
+
+function push_Mobility_Undo_Snapshot(label)
+{
+	const prev_Mob = JSON.parse(JSON.stringify(travel_Map_State.mobility || DDO_MOBILITY_DEFAULTS));
+	push_Undo_Action(label, function()
+	{
+		travel_Map_State.mobility = prev_Mob;
+		render_Mobility_Profile_UI();
+		render_Portal_Coords_Preview();
+		filter_Table_Rows();
+	});
 }
 
 function apply_Mobility_Preset(preset_Key)
 {
 	if(typeof DDO_MOBILITY_PRESETS === "undefined" || !DDO_MOBILITY_PRESETS[preset_Key]) { return; }
 	const p = DDO_MOBILITY_PRESETS[preset_Key];
+	push_Mobility_Undo_Snapshot("Mobility preset (" + p.label + ")");
 	travel_Map_State.mobility = {
 		preset: preset_Key,
 		sustained_Speed_Pct: p.sustained_Speed_Pct,
@@ -3026,16 +3176,22 @@ function apply_Mobility_Preset(preset_Key)
 		mount_Speed_Pct: p.mount_Speed_Pct,
 		mount_Summon_Sec: p.mount_Summon_Sec,
 		pathing_Factor: p.pathing_Factor,
-		leaps: Array.isArray(p.leaps) ? p.leaps.slice() : []
+		leaps: Array.isArray(p.leaps) ? p.leaps.slice() : [],
+		tumble_Skill: p.tumble_Skill !== undefined ? Number(p.tumble_Skill) : 0,
+		tumble_Charges: p.tumble_Charges !== undefined ? Number(p.tumble_Charges) : 2,
+		tumble_Feat_Defensive: Boolean(p.tumble_Feat_Defensive),
+		tumble_Feat_Trick_Shot: Boolean(p.tumble_Feat_Trick_Shot),
+		tumble_Feat_Leg_Trick_Shot: Boolean(p.tumble_Feat_Leg_Trick_Shot)
 	};
 	render_Mobility_Profile_UI();
 	render_Portal_Coords_Preview();
 	filter_Table_Rows();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function on_Mobility_Profile_Changed()
 {
+	push_Mobility_Undo_Snapshot("Mobility profile settings");
 	const mob = travel_Map_State.mobility || Object.assign({}, DDO_MOBILITY_DEFAULTS);
 	const read_Num = (id, fallback, lo, hi) =>
 	{
@@ -3044,6 +3200,11 @@ function on_Mobility_Profile_Changed()
 		const v = Number(el.value);
 		return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback;
 	};
+	const read_Bool = (id) =>
+	{
+		const el = document.getElementById(id);
+		return Boolean(el && el.checked);
+	};
 	mob.preset = "custom";
 	mob.sustained_Speed_Pct = read_Num("tm_Mob_Sustained_Pct", 130, 50, 350);
 	mob.sprint_Boost_Pct = read_Num("tm_Mob_Sprint_Pct", 0, 0, 100);
@@ -3051,15 +3212,21 @@ function on_Mobility_Profile_Changed()
 	mob.mount_Speed_Pct = read_Num("tm_Mob_Mount_Select", 200, 0, 250);
 	mob.mount_Summon_Sec = read_Num("tm_Mob_Mount_Cast", 1.5, 0, 5);
 	mob.pathing_Factor = read_Num("tm_Mob_Pathing_Factor", 1.2, 1, 2);
+	mob.tumble_Skill = Math.floor(read_Num("tm_Mob_Tumble_Skill", 0, 0, 200));
+	mob.tumble_Charges = Math.round(read_Num("tm_Mob_Tumble_Charges", 2, 2, 6));
+	mob.tumble_Feat_Defensive = read_Bool("tm_Mob_Tumble_Def");
+	mob.tumble_Feat_Trick_Shot = read_Bool("tm_Mob_Tumble_Trick");
+	mob.tumble_Feat_Leg_Trick_Shot = read_Bool("tm_Mob_Tumble_Leg_Trick");
 	travel_Map_State.mobility = mob;
 	render_Mobility_Profile_UI();
 	render_Portal_Coords_Preview();
 	filter_Table_Rows();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function toggle_Mobility_Leap(leap_ID, checked)
 {
+	push_Mobility_Undo_Snapshot("Toggle leap (" + leap_ID + ")");
 	const mob = travel_Map_State.mobility || Object.assign({}, DDO_MOBILITY_DEFAULTS);
 	if(!Array.isArray(mob.leaps)) { mob.leaps = []; }
 	mob.preset = "custom";
@@ -3069,7 +3236,7 @@ function toggle_Mobility_Leap(leap_ID, checked)
 	render_Mobility_Profile_UI();
 	render_Portal_Coords_Preview();
 	filter_Table_Rows();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function render_Mobility_Profile_UI()
@@ -3090,12 +3257,37 @@ function render_Mobility_Profile_UI()
 		preset_Sel.value = (mob.preset && DDO_MOBILITY_PRESETS[mob.preset]) ? mob.preset : "custom";
 	}
 	const set_V = (id, v) => { const el = document.getElementById(id); if(el) { el.value = String(v); } };
+	const set_Cb = (id, v) => { const el = document.getElementById(id); if(el) { el.checked = Boolean(v); } };
 	set_V("tm_Mob_Sustained_Pct", mob.sustained_Speed_Pct ?? 130);
 	set_V("tm_Mob_Sprint_Pct", mob.sprint_Boost_Pct ?? 0);
 	set_V("tm_Mob_Sprint_Uptime", mob.sprint_Uptime_Pct ?? 0);
 	set_V("tm_Mob_Mount_Select", mob.mount_Speed_Pct ?? 200);
 	set_V("tm_Mob_Mount_Cast", mob.mount_Summon_Sec ?? 1.5);
 	set_V("tm_Mob_Pathing_Factor", mob.pathing_Factor ?? 1.2);
+	set_V("tm_Mob_Tumble_Skill", mob.tumble_Skill ?? 0);
+	set_V("tm_Mob_Tumble_Charges", mob.tumble_Charges ?? 2);
+	set_Cb("tm_Mob_Tumble_Def", mob.tumble_Feat_Defensive);
+	set_Cb("tm_Mob_Tumble_Trick", mob.tumble_Feat_Trick_Shot);
+	set_Cb("tm_Mob_Tumble_Leg_Trick", mob.tumble_Feat_Leg_Trick_Shot);
+
+	const t_Status = document.getElementById("tm_Mob_Tumble_Status");
+	if(t_Status && typeof get_Tumble_Mechanics_Profile === "function")
+	{
+		const tp = get_Tumble_Mechanics_Profile(mob);
+		if(!tp.enabled)
+		{
+			t_Status.textContent = "<1 Tumble (Off)";
+			t_Status.className = "tm_Tumble_Badge";
+			t_Status.title = "Enter Tumble 1+ to factor ground tumble bursts into on-foot transit speed.";
+		}
+		else
+		{
+			const est_Suffix = tp.is_Estimated_Tier ? "m est." : "m";
+			t_Status.textContent = tp.tier_Label + " (~" + tp.extra_Dist_M + est_Suffix + ", +" + tp.burst_Bonus_MPS + " m/s · " + tp.charges + " chg / " + tp.recharge_Sec + "s)";
+			t_Status.className = "tm_Tumble_Badge " + (tp.tier === "flip" ? "is_Tumble_Flip" : "is_Tumble_Roll");
+			t_Status.title = "Ground-only on-foot burst: +" + tp.extra_Dist_M + "m over " + tp.anim_Sec + "s (+" + tp.sustained_Bonus_MPS + " m/s sustained, " + tp.charges + " burst charges, " + tp.recharge_Sec + "s recharge)." + (tp.is_Estimated_Tier ? " Note: 1–35 roll distance is estimated pending exact /loc tests." : "");
+		}
+	}
 
 	const leaps_Grid = document.getElementById("tm_Mob_Leaps_Grid");
 	if(leaps_Grid && typeof DDO_LEAP_CATALOG !== "undefined")
@@ -3111,10 +3303,17 @@ function render_Mobility_Profile_UI()
 	const prev_Bar = document.getElementById("tm_Mob_Preview_Bar");
 	if(prev_Bar && typeof simulate_Distance_Transit_Seconds === "function")
 	{
+		const mode_Labels = {
+			"mount": "Mount",
+			"foot+leap+tumble": "Foot+Leap+Tumble",
+			"foot+leap": "Foot+Leap",
+			"foot+tumble": "Foot+Tumble",
+			"foot": "Foot"
+		};
 		const fmt_Sim = (d, z) =>
 		{
 			const r = simulate_Distance_Transit_Seconds(d, z, mob);
-			const m_Lbl = r.mode === "mount" ? "Mount" : (r.mode === "foot+leap" ? "Foot+Leap" : "Foot");
+			const m_Lbl = mode_Labels[r.mode] || "Foot";
 			return "<strong>" + r.seconds + "s</strong> (" + m_Lbl + ", " + r.effective_MPS + " m/s)";
 		};
 		prev_Bar.innerHTML = "<span>50m Outdoor: " + fmt_Sim(50, "Marketplace") + "</span>"
@@ -3146,13 +3345,14 @@ function import_Portal_Locs_From_Textarea()
 	}
 	if(st)
 	{
-		st.textContent = "Imported " + res.count + " portal /loc entries across " + Object.keys(res.zones).length + " zone(s)" + (res.skipped.length > 0 ? (" (" + res.skipped.length + " skipped)") : "") + "!";
+		const warn_Txt = (res.warnings && res.warnings.length > 0) ? (" · WARNING: " + res.warnings.join("; ")) : "";
+		st.textContent = "Imported " + res.count + " portal /loc entries across " + Object.keys(res.zones).length + " zone(s)" + (res.skipped.length > 0 ? (" (" + res.skipped.length + " skipped)") : "") + warn_Txt;
 	}
 	ta.value = "";
 	filter_Table_Rows();
 	render_Travel_Map_Tab();
-	show_Toast_Message("Imported " + res.count + " portal /loc coordinates!");
-	window.onbeforeunload = function(){return true};
+	show_Toast_Message("Imported " + res.count + " portal /loc coordinates" + ((res.warnings && res.warnings.length > 0) ? (" (" + res.warnings.length + " wrong-zone warning)") : "!"), 3600);
+	mark_State_Dirty();
 }
 
 function export_Portal_Locs_JSON()
@@ -3176,7 +3376,7 @@ function clear_User_Portal_Locs()
 	filter_Table_Rows();
 	render_Travel_Map_Tab();
 	show_Toast_Message("Cleared user /loc portal coordinates.");
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function render_Portal_Coords_Preview()
@@ -3252,11 +3452,32 @@ function on_Travel_Map_Settings_Changed()
 	if(strict_Cb) { travel_Map_State.strict_Transit_Only = Boolean(strict_Cb.checked); }
 	sync_Travel_Map_Summary_Label();
 	render_Travel_Map_Tab();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
+}
+
+function push_Travel_Map_Undo_Snapshot(label)
+{
+	const snap = JSON.parse(JSON.stringify({
+		method_Costs: travel_Map_State.method_Costs || {},
+		edge_Overrides: travel_Map_State.edge_Overrides || {},
+		turn_Overrides: travel_Map_State.turn_Overrides || {},
+		custom_Edges: travel_Map_State.custom_Edges || []
+	}));
+	push_Undo_Action(label, function()
+	{
+		travel_Map_State.method_Costs = snap.method_Costs;
+		travel_Map_State.edge_Overrides = snap.edge_Overrides;
+		travel_Map_State.turn_Overrides = snap.turn_Overrides;
+		travel_Map_State.custom_Edges = snap.custom_Edges;
+		filter_Table_Rows();
+		render_Travel_Map_Tab();
+		sync_Travel_Map_Summary_Label();
+	});
 }
 
 function on_Travel_Method_Cost_Changed(method_Key, raw_Val)
 {
+	push_Travel_Map_Undo_Snapshot("Travel method cost (" + method_Key + ")");
 	const clean = String(raw_Val ?? "").trim();
 	if(clean === "")
 	{
@@ -3273,13 +3494,14 @@ function on_Travel_Method_Cost_Changed(method_Key, raw_Val)
 	filter_Table_Rows();
 	render_Travel_Map_Edges_Table();
 	sync_Travel_Map_Summary_Label();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function on_Travel_Edge_Minutes_Changed(edge_Key, from_Node, to_Node, is_Directed, custom_Idx, raw_Val)
 {
 	const v = Number(raw_Val);
 	if(!Number.isFinite(v) || v < 0) { return; }
+	push_Travel_Map_Undo_Snapshot("Travel edge " + from_Node + " → " + to_Node);
 	const rounded = Number(v.toFixed(2));
 	if(custom_Idx >= 0 && travel_Map_State.custom_Edges[custom_Idx])
 	{
@@ -3311,11 +3533,12 @@ function on_Travel_Edge_Minutes_Changed(edge_Key, from_Node, to_Node, is_Directe
 	filter_Table_Rows();
 	render_Travel_Map_Tab();
 	sync_Travel_Map_Summary_Label();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function toggle_Travel_Edge_Lock(edge_Key, default_Min, checked)
 {
+	push_Travel_Map_Undo_Snapshot("Lock travel edge " + edge_Key);
 	const target_Map = String(edge_Key).startsWith("turn::")
 		? (travel_Map_State.turn_Overrides || (travel_Map_State.turn_Overrides = {}))
 		: travel_Map_State.edge_Overrides;
@@ -3335,11 +3558,12 @@ function toggle_Travel_Edge_Lock(edge_Key, default_Min, checked)
 		};
 	}
 	render_Travel_Map_Tab();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function split_Travel_Edge_Into_Directed(from_Node, to_Node, current_Min)
 {
+	push_Travel_Map_Undo_Snapshot("Split travel edge " + from_Node + " ↔ " + to_Node);
 	const bi_K = make_Undirected_Travel_Edge_Key(from_Node, to_Node);
 	const prev = travel_Map_State.edge_Overrides[bi_K];
 	const base_M = prev ? Number(prev.minutes) : Number(Number(current_Min || 0.5).toFixed(2));
@@ -3356,11 +3580,12 @@ function split_Travel_Edge_Into_Directed(from_Node, to_Node, current_Min)
 	delete travel_Map_State.edge_Overrides[bi_K];
 	filter_Table_Rows();
 	render_Travel_Map_Tab();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function reset_Single_Travel_Edge(edge_Key, custom_Idx)
 {
+	push_Travel_Map_Undo_Snapshot("Reset travel edge");
 	if(custom_Idx >= 0 && travel_Map_State.custom_Edges[custom_Idx])
 	{
 		const ce = travel_Map_State.custom_Edges[custom_Idx];
@@ -3380,7 +3605,7 @@ function reset_Single_Travel_Edge(edge_Key, custom_Idx)
 	filter_Table_Rows();
 	render_Travel_Map_Tab();
 	sync_Travel_Map_Summary_Label();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function add_Custom_Travel_Edge_From_UI()
@@ -3410,7 +3635,7 @@ function add_Custom_Travel_Edge_From_UI()
 	render_Travel_Map_Tab();
 	sync_Travel_Map_Summary_Label();
 	show_Toast_Message("Added custom travel link: " + format_Travel_Node_Display_Name(from) + " → " + format_Travel_Node_Display_Name(to));
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function add_Custom_Travel_Edge_Quick(from_Node, to_Node, measured_Min)
@@ -3428,7 +3653,7 @@ function add_Custom_Travel_Edge_Quick(from_Node, to_Node, measured_Min)
 	render_Travel_Map_Tab();
 	sync_Travel_Map_Summary_Label();
 	show_Toast_Message("Added shortcut: " + format_Travel_Node_Display_Name(from_Node) + " → " + format_Travel_Node_Display_Name(to_Node) + " (" + m + "m)");
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function reset_Auto_Learned_Travel_Edges()
@@ -3456,7 +3681,7 @@ function reset_Auto_Learned_Travel_Edges()
 	render_Travel_Map_Tab();
 	sync_Travel_Map_Summary_Label();
 	show_Toast_Message("Reset " + removed + " auto-learned connection/turn weight(s) back to defaults.");
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function reset_All_Travel_Map_Weights()
@@ -3473,14 +3698,14 @@ function reset_All_Travel_Map_Weights()
 	render_Travel_Map_Tab();
 	sync_Travel_Map_Summary_Label();
 	show_Toast_Message("Travel Map weights reset to defaults.");
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function clear_Travel_Observations_Log()
 {
 	travel_Map_State.recent_Observations = [];
 	render_Travel_Map_Observations_Table();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function record_Live_Travel_Observation(from_Node, to_Node, elapsed_Min, arrival_Kind, prev_Entry_Portal = "")
@@ -3664,7 +3889,7 @@ function record_Live_Travel_Observation(from_Node, to_Node, elapsed_Min, arrival
 				result_Text: tag_Prefix + "Updated " + primary_Res.prev.toFixed(2) + "m → " + primary_Res.next.toFixed(2) + "m (" + primary_Res.samples + "×)",
 				can_Add_Custom: false
 			});
-			window.onbeforeunload = function(){return true};
+			mark_State_Dirty();
 			return { kind: "auto_updated", prev_Min: primary_Res.prev, new_Min: primary_Res.next };
 		}
 		push_Obs({
@@ -3766,12 +3991,16 @@ function render_Travel_Map_Tab()
 	if(m_Grid && typeof DDO_TRAVEL_METHOD_LABELS !== "undefined")
 	{
 		const time_Rules = typeof get_Proximity_Time_Rules === "function" ? get_Proximity_Time_Rules() : DDO_PROXIMITY_TIME_DEFAULTS;
-		const def_Ph = String(time_Rules.min_Per_Load);
+		const load_Min = Number(time_Rules.min_Per_Load || 0.15);
+		const std_TP_Ph = (load_Min + Number(time_Rules.teleport_Overhead_Sec !== undefined ? time_Rules.teleport_Overhead_Sec : 6) / 60).toFixed(2);
+		const hoh_TP_Ph = (load_Min + Number(time_Rules.hall_Of_Heroes_Overhead_Sec !== undefined ? time_Rules.hall_Of_Heroes_Overhead_Sec : 25) / 60).toFixed(2);
+		const non_TP_Keys = new Set(["stormreach_Teleporter", "airship_Board", "airship_Navigate"]);
 		m_Grid.innerHTML = Object.keys(DDO_TRAVEL_METHOD_LABELS).map(mk =>
 		{
 			const cur_V = (travel_Map_State.method_Costs && travel_Map_State.method_Costs[mk] !== undefined) ? String(travel_Map_State.method_Costs[mk]) : "";
+			const def_Ph = mk === "hall_Of_Heroes_Passport" ? hoh_TP_Ph : (non_TP_Keys.has(mk) ? load_Min.toFixed(2) : std_TP_Ph);
 			return "<div class = \"tm_Method_Item\"><span>" + escape_HTML_Attribute(DDO_TRAVEL_METHOD_LABELS[mk]) + "</span>"
-				+ "<input type = \"number\" class = \"tm_Min_Input\" min = \"0\" max = \"10\" step = \"0.05\" value = \"" + escape_HTML_Attribute(cur_V) + "\" placeholder = \"" + escape_HTML_Attribute(def_Ph) + "\" onchange = \"on_Travel_Method_Cost_Changed('" + mk + "', this.value)\"></div>";
+				+ "<input type = \"number\" class = \"tm_Min_Input\" min = \"0\" max = \"10\" step = \"0.02\" value = \"" + escape_HTML_Attribute(cur_V) + "\" placeholder = \"" + escape_HTML_Attribute(def_Ph) + "\" onchange = \"on_Travel_Method_Cost_Changed('" + mk + "', this.value)\"></div>";
 		}).join("");
 	}
 
@@ -3888,11 +4117,12 @@ function render_Travel_Map_Observations_Table()
 }
 
 const TRAVEL_ACCESS_CHECKBOX_MAP = {
-	stormreach_Teleporters: "ta_Stormreach_Teleporters",
 	guild_Airship: "ta_Guild_Airship",
-	teleport_Spell: "ta_Teleport_Spell",
-	greater_Teleport: "ta_Greater_Teleport",
 	marketplace_D12: "ta_Marketplace_D12",
+	teleport_Spell: "ta_Teleport_Spell",
+	royal_Guard_Mask: "ta_Royal_Guard_Mask",
+	greater_Teleport: "ta_Greater_Teleport",
+	dragonmark_Passage: "ta_Dragonmark_Passage",
 	key_Eveningstar: "ta_Key_Eveningstar",
 	hall_Of_Heroes_Passport: "ta_Hall_Of_Heroes_Passport",
 	bottle_Of_Mist: "ta_Bottle_Of_Mist",
@@ -3906,7 +4136,7 @@ const TRAVEL_ACCESS_CHECKBOX_MAP = {
 	darklake_Teleport: "ta_Darklake_Teleport"
 };
 
-function get_Active_Travel_Access_Config()
+function get_Raw_Travel_Access_Config()
 {
 	const defaults = (typeof DDO_TRAVEL_ACCESS_DEFAULTS !== "undefined") ? DDO_TRAVEL_ACCESS_DEFAULTS : {};
 	const cfg = Object.assign({}, defaults);
@@ -3921,9 +4151,44 @@ function get_Active_Travel_Access_Config()
 	return cfg;
 }
 
+function get_Active_Travel_Access_Config()
+{
+	const raw = get_Raw_Travel_Access_Config();
+	const eff_Lvl = (typeof get_Effective_Level === "function") ? get_Effective_Level() : 1;
+	const char_Classes = (typeof current_Character_Classes !== "undefined" && Array.isArray(current_Character_Classes)) ? current_Character_Classes : [];
+	if(typeof resolve_Effective_Travel_Access_Config === "function")
+	{
+		return resolve_Effective_Travel_Access_Config(raw, eff_Lvl, char_Classes);
+	}
+	return raw;
+}
+
+function sync_Travel_Access_Status_Hint()
+{
+	const el = document.getElementById("travel_Access_Status_Hint");
+	if(!el) { return; }
+	const eff = get_Active_Travel_Access_Config();
+	const m = eff && eff._meta ? eff._meta : null;
+	if(!m) { el.textContent = ""; return; }
+	const parts = ["Effective L" + m.effective_Level + (m.class_Cap && m.class_Cap.class_Summary ? (" (" + m.class_Cap.class_Summary + ")") : "")];
+	if(m.auto_By_Class && m.auto_By_Class.length > 0)
+	{
+		parts.push("Class-cast: " + m.auto_By_Class.join(", ") + " ✓");
+	}
+	if(m.locked_By_Level && m.locked_By_Level.length > 0)
+	{
+		parts.push("Awaiting ML: " + m.locked_By_Level.join(", "));
+	}
+	else
+	{
+		parts.push("All checked teleports active");
+	}
+	el.textContent = parts.join(" · ");
+}
+
 function get_Travel_Access_State_For_Save()
 {
-	return get_Active_Travel_Access_Config();
+	return get_Raw_Travel_Access_Config();
 }
 
 function restore_Travel_Access_State_From_Save(saved_Cfg)
@@ -3940,10 +4205,12 @@ function restore_Travel_Access_State_From_Save(saved_Cfg)
 			}
 		}
 	}
+	sync_Travel_Access_Status_Hint();
 }
 
 function on_Travel_Access_Settings_Changed()
 {
+	sync_Travel_Access_Status_Hint();
 	if(typeof filter_Table_Rows === "function")
 	{
 		filter_Table_Rows();
@@ -3952,8 +4219,12 @@ function on_Travel_Access_Settings_Changed()
 	if(pl_Modal && pl_Modal.style.display !== "none")
 	{
 		render_Hub_Proximity_Tab();
+		const hm_P = document.getElementById("pl_Panel_hub_map");
+		if(hm_P && hm_P.style.display !== "none" && typeof render_Hub_Map_Tab === "function") { render_Hub_Map_Tab(); }
+		const tm_P = document.getElementById("pl_Panel_travel_map");
+		if(tm_P && tm_P.style.display !== "none" && typeof render_Travel_Map_Tab === "function") { render_Travel_Map_Tab(); }
 	}
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function set_All_Expansion_Teleports(enabled)
@@ -4423,7 +4694,7 @@ function on_Proximity_Settings_Changed()
 	if(min_Inp) { proximity_Min_WT_Cutoff = Math.max(0, Number(min_Inp.value || 0)); }
 	filter_Table_Rows();
 	render_Hub_Proximity_Tab();
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function on_VM_Proximity_Hub_Changed(val)
@@ -4434,7 +4705,7 @@ function on_VM_Proximity_Hub_Changed(val)
 	filter_Table_Rows();
 	const pl_Modal = document.getElementById("planners_Modal");
 	if(pl_Modal && pl_Modal.style.display !== "none") { render_Hub_Proximity_Tab(); }
-	window.onbeforeunload = function(){return true};
+	mark_State_Dirty();
 }
 
 function set_Current_Proximity_Hub(hub_Name)
@@ -4558,4 +4829,2618 @@ function render_Hub_Proximity_Tab()
 			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"set_Current_Proximity_Hub('" + safe_Hub + "')\" title = \"Set as your current hub for loading-zone proximity bonuses\">Set Here</button></td>"
 			+ "</tr>";
 	}).join("");
+}
+
+/* ---------- 7. Smart "Suggest Optimal Next Route From Here" Optimizer ---------- */
+let last_Generated_Optimal_Route = null;
+
+function open_Optimal_Next_Route_Planner()
+{
+	open_Planners_Modal("proximity");
+	generate_And_Render_Optimal_Route();
+}
+
+function get_Optimal_Route_Remaining_Saga_Counts()
+{
+	const saga_Rem = new Map();
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const r = table_Body_Array[i];
+		if(!r.saga_Contribution || r.saga_Contribution === "-") { continue; }
+		const is_Done = r.completed === true || (typeof get_Completed_Difficulties_For_Row === "function" && get_Completed_Difficulties_For_Row(r).length > 0);
+		if(is_Done) { continue; }
+		const parts = r.saga_Contribution.split(", ");
+		for(let p = 0; p < parts.length; p++)
+		{
+			const sk = parts[p].trim();
+			if(sk && sk !== "-") { saga_Rem.set(sk, (saga_Rem.get(sk) || 0) + 1); }
+		}
+	}
+	return saga_Rem;
+}
+
+function compute_Optimal_Session_Route(opts)
+{
+	const budget_Str = String((opts && opts.budget) || "60m");
+	const skip_Done = opts ? Boolean(opts.skip_Done) : true;
+	const skip_Raids = opts ? Boolean(opts.skip_Raids) : true;
+	const skip_Ransack = opts ? Boolean(opts.skip_Ransack) : true;
+	const flag_First = opts ? Boolean(opts.flag_First) : true;
+
+	let max_Time_Min = Infinity;
+	let max_Quests = 25;
+	let target_XP = Infinity;
+	if(budget_Str.endsWith("m"))
+	{
+		max_Time_Min = Math.max(5, Number(budget_Str.slice(0, -1)) || 60);
+		max_Quests = 40;
+	}
+	else if(budget_Str.endsWith("q"))
+	{
+		max_Quests = Math.max(1, Number(budget_Str.slice(0, -1)) || 10);
+	}
+	else if(budget_Str === "next_lvl")
+	{
+		const eff_Lvl = Math.max(1, Math.min(35, Math.round(typeof get_Effective_Level === "function" ? get_Effective_Level() : 1)));
+		const life_Sel = document.getElementById("goal_Life_Type_Select");
+		const life_T = life_Sel ? Number(life_Sel.value || 3) : 3;
+		const req_Cur = typeof get_Cumulative_XP_For_Level === "function" ? get_Cumulative_XP_For_Level(eff_Lvl, life_T) : 0;
+		const req_Next = typeof get_Cumulative_XP_For_Level === "function" ? get_Cumulative_XP_For_Level(eff_Lvl + 1, life_T) : 200000;
+		target_XP = Math.max(1000, req_Next - req_Cur);
+		max_Quests = 40;
+	}
+
+	// Build candidate pool from currently visible table rows
+	const pool = [];
+	const done_Names_Sim = new Set();
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const r = table_Body_Array[i];
+		const is_Done = r.completed === true || (typeof get_Completed_Difficulties_For_Row === "function" && get_Completed_Difficulties_For_Row(r).length > 0);
+		if(is_Done) { done_Names_Sim.add(r.adventure_Name); }
+	}
+	const min_WT_Cut = Math.max(0, Number(proximity_Min_WT_Cutoff || 0));
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const r = table_Body_Array[i];
+		const tr = table_Row_Elements[i];
+		if(tr && tr.classList.contains("is_Filtered")) { continue; }
+		if(r.skip_This_Life === true) { continue; }
+		if(r.adventure_Type === "Adventure Area" || r.adventure_Type === "Non-Adventure") { continue; }
+		const is_Done = r.completed === true || (typeof get_Completed_Difficulties_For_Row === "function" && get_Completed_Difficulties_For_Row(r).length > 0);
+		if(skip_Done && is_Done) { continue; }
+		if(skip_Raids && typeof get_Raid_Lockout_Info === "function")
+		{
+			const rl = get_Raid_Lockout_Info(r);
+			if(rl && rl.on_Timer) { continue; }
+		}
+		if(skip_Ransack && typeof get_Quest_Ransack_Info === "function")
+		{
+			const rk = get_Quest_Ransack_Info(r);
+			if(rk && rk.is_Ransacked) { continue; }
+		}
+		const base_W = (r._base_Weight_No_Proximity !== undefined)
+			? Number(r._base_Weight_No_Proximity)
+			: (typeof compute_Base_Weight_Without_Proximity === "function" ? compute_Base_Weight_Without_Proximity(r) : Number(r.total_Weight || 0));
+		const base_T = Number((r.base_Time && r.base_Time[active_Timing_Profile_Name]) || 0);
+		const door_T = typeof get_Row_Hub_Door_Time === "function" ? get_Row_Hub_Door_Time(r) : Number((r.travel_Time && r.travel_Time[active_Timing_Profile_Name]) || 0);
+		const slowdown = Math.max(0, Number((underlevel_Time_Slowdown_Input_Box_Element && underlevel_Time_Slowdown_Input_Box_Element.value) || 0)) / 100;
+		const under_L = Math.max(0, Number(r.level) - (typeof get_Effective_Level === "function" ? get_Effective_Level() : 1));
+		const local_Time = Math.max(0.1, (base_T * (1 + under_L * slowdown)) + door_T);
+		const info = typeof get_Location_Hub_Info === "function" ? get_Location_Hub_Info(r.location) : { hub: "Other", realm: "Other", overhead: 1 };
+		const nodes = typeof get_Travel_Nodes_For_Location === "function" ? get_Travel_Nodes_For_Location(r.location) : [];
+		pool.push({
+			row: r,
+			row_ID: get_Row_ID(r),
+			base_W: base_W,
+			local_Time: Number(local_Time.toFixed(2)),
+			local_WT: base_W / local_Time,
+			hub: info.hub,
+			realm: info.realm,
+			nodes: nodes
+		});
+	}
+	if(pool.length === 0)
+	{
+		return { steps: [], total_Time: 0, total_Transit: 0, total_XP: 0, total_Favor: 0, total_Weight: 0, hubs_Visited: 0, start_Label: "None" };
+	}
+
+	const access_Cfg = get_Active_Travel_Access_Config();
+	const time_Rules = typeof get_Proximity_Time_Rules === "function" ? get_Proximity_Time_Rules() : DDO_PROXIMITY_TIME_DEFAULTS;
+	const mob_Cfg = (travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS;
+	const cur = get_Effective_Current_Hub_Info();
+	const saga_Rem = get_Optimal_Route_Remaining_Saga_Counts();
+
+	let sim_Hub = cur.hub || "";
+	let sim_Nodes = cur.hub ? get_Travel_Nodes_For_Location(cur.raw_Loc || cur.hub) : [];
+	let sim_Entry_Portal = (cur.source === "auto_live" && typeof get_Current_Live_Entry_Portal === "function") ? get_Current_Live_Entry_Portal() : "";
+	const start_Label = cur.hub ? (cur.hub + (cur.source === "auto_live" ? " (Live)" : "")) : "Best Dense Hub (Auto)";
+
+	const used_IDs = new Set();
+	const left_Hubs = new Set();
+	const steps = [];
+	let acc_Time = 0;
+	let acc_Transit = 0;
+	let acc_XP = 0;
+	let acc_Favor = 0;
+	let acc_Weight = 0;
+	const hubs_Set = new Set();
+	let hub_Revisits = 0;
+
+	// Compute global cycle reference W/T (60th percentile of eligible quests) so hub batches don't get padded with junk
+	const sorted_Pool_WTs = pool.map(c => c.local_WT).filter(v => v > 0).sort((a, b) => a - b);
+	const global_Ref_WT = sorted_Pool_WTs.length > 0 ? sorted_Pool_WTs[Math.floor(sorted_Pool_WTs.length * 0.55)] : min_WT_Cut;
+	const batch_Floor_WT = Math.max(min_WT_Cut, global_Ref_WT * 0.72);
+
+	const is_Blocked_By_Flagging = (cand) =>
+	{
+		if(!flag_First || typeof QUEST_CHAINS_BY_TARGET === "undefined") { return false; }
+		const chains = QUEST_CHAINS_BY_TARGET.get(cand.row.adventure_Name);
+		if(!chains || chains.length === 0) { return false; }
+		const ch = chains[0];
+		for(let i = 0; i < ch.prereqs.length; i++)
+		{
+			if(!done_Names_Sim.has(ch.prereqs[i])) { return true; }
+		}
+		return false;
+	};
+
+	const get_Saga_Momentum_Mult = (row) =>
+	{
+		if(!row.saga_Contribution || row.saga_Contribution === "-") { return { mult: 1.0, note: "" }; }
+		const parts = row.saga_Contribution.split(", ");
+		for(let i = 0; i < parts.length; i++)
+		{
+			const sk = parts[i].trim();
+			const rem = saga_Rem.get(sk) || 99;
+			if(rem === 1) { return { mult: 1.22, note: "Finishes Saga!" }; }
+			if(rem === 2) { return { mult: 1.10, note: "2 left for Saga" }; }
+		}
+		return { mult: 1.0, note: "" };
+	};
+
+	for(let step_Num = 0; step_Num < max_Quests; step_Num++)
+	{
+		if(acc_XP >= target_XP) { break; }
+		const remaining = pool.filter(c => !used_IDs.has(c.row_ID) && !is_Blocked_By_Flagging(c));
+		if(remaining.length === 0) { break; }
+
+		// Compute live Turn-Aware Dijkstra paths from current simulated hub
+		const paths = (sim_Nodes.length > 0 && typeof compute_Shortest_Travel_Paths_From === "function")
+			? compute_Shortest_Travel_Paths_From(sim_Nodes, access_Cfg, time_Rules, travel_Map_State, mob_Cfg, sim_Entry_Portal)
+			: null;
+
+		const get_Transit_To = (cand) =>
+		{
+			if(!sim_Hub) { return { loads: 0, minutes: 0, via: "Start Here", route: "Starting hub" }; }
+			if(cand.hub === sim_Hub) { return { loads: 0, minutes: 0, via: "Same Hub", route: "0 loads (Same hub)" }; }
+			let best = null;
+			if(paths)
+			{
+				for(let k = 0; k < cand.nodes.length; k++)
+				{
+					const p = paths.get(cand.nodes[k]);
+					if(p && (!best || p.minutes < best.minutes - 1e-6)) { best = p; }
+				}
+			}
+			if(best) { return { loads: best.loads, minutes: best.minutes, via: format_Short_Travel_Via_Label(best.via_Label), route: best.route_Text }; }
+			return { loads: 2, minutes: Number((2 * time_Rules.min_Per_Load + 2 * time_Rules.walk_Extra_Min).toFixed(2)), via: "Transit", route: "~2 loads" };
+		};
+
+		// Group remaining quests by hub to score uncapped amortized Hub Batch W/T (maximizing full-cycle ΣW / ΣT)!
+		const by_Hub = new Map();
+		for(let i = 0; i < remaining.length; i++)
+		{
+			const c = remaining[i];
+			if(!by_Hub.has(c.hub)) { by_Hub.set(c.hub, []); }
+			by_Hub.get(c.hub).push(c);
+		}
+
+		// Precompute amortized Hub Batch W/T for every candidate hub (no arbitrary 5-quest cap!)
+		const hub_Evals = [];
+		for(const [hub_Name, hub_Cands] of by_Hub.entries())
+		{
+			hub_Cands.sort((a, b) => (b.local_WT * get_Saga_Momentum_Mult(b.row).mult) - (a.local_WT * get_Saga_Momentum_Mult(a.row).mult));
+			const lead = hub_Cands[0];
+			const transit = get_Transit_To(lead);
+
+			// Time budget check (always allow at least 1 quest if none picked yet)
+			if(steps.length > 0 && (acc_Time + transit.minutes + lead.local_Time) > max_Time_Min + 1.5)
+			{
+				continue;
+			}
+
+			let batch_W = 0;
+			let batch_T = transit.minutes;
+			let batch_Cnt = 0;
+			const rem_Budget_Min = Math.max(lead.local_Time + transit.minutes, max_Time_Min - acc_Time);
+			for(let j = 0; j < hub_Cands.length; j++)
+			{
+				const cj = hub_Cands[j];
+				if(j > 0 && (batch_T + cj.local_Time) > rem_Budget_Min + 2.0) { break; }
+				const sm = get_Saga_Momentum_Mult(cj.row);
+				const q_W = cj.base_W * sm.mult;
+				const q_Eff_WT = q_W / Math.max(0.1, cj.local_Time);
+				if(j > 0)
+				{
+					const cur_Batch_WT = batch_W / Math.max(0.1, batch_T);
+					// Include quest in hub batch if it improves/holds batch W/T OR clears our cycle reference floor!
+					if(q_Eff_WT < Math.min(cur_Batch_WT * 0.78, batch_Floor_WT) && sm.mult <= 1.0)
+					{
+						break;
+					}
+				}
+				batch_W += q_W;
+				batch_T += cj.local_Time;
+				batch_Cnt++;
+			}
+			const batch_Eff_WT = batch_W / Math.max(0.1, batch_T);
+			const is_Same_Hub = Boolean(sim_Hub && hub_Name === sim_Hub);
+			const is_Revisit = Boolean(!is_Same_Hub && left_Hubs.has(hub_Name));
+			// Anti-revisit penalty discourages leaving a hub and zig-zagging back to it later
+			const revisit_Mult = is_Revisit ? 0.72 : 1.0;
+			// Small cluster synergy bonus (rewards combining more solid quests in one visit) + stay-to-finish hysteresis
+			const cluster_Synergy = 1 + Math.min(0.14, Math.max(0, batch_Cnt - 1) * 0.015);
+			const stay_Bonus = is_Same_Hub ? 1.12 : 1.0;
+			const final_Score = batch_Eff_WT * cluster_Synergy * stay_Bonus * revisit_Mult;
+			hub_Evals.push({
+				hub_Name: hub_Name,
+				lead: lead,
+				transit: transit,
+				batch_Cnt: batch_Cnt,
+				batch_Eff_WT: batch_Eff_WT,
+				is_Same_Hub: is_Same_Hub,
+				is_Revisit: is_Revisit,
+				final_Score: final_Score
+			});
+		}
+		if(hub_Evals.length === 0) { break; }
+		hub_Evals.sort((a, b) => b.final_Score - a.final_Score);
+
+		// Finish-current-hub hysteresis: if current hub still has solid quests (>= 85% of best competing hub's amortized batch W/T AND above cycle floor), finish it before leaving so we never revisit!
+		let win = hub_Evals[0];
+		if(sim_Hub && !win.is_Same_Hub)
+		{
+			const cur_Eval = hub_Evals.find(h => h.is_Same_Hub);
+			if(cur_Eval && cur_Eval.lead.local_WT >= batch_Floor_WT && cur_Eval.lead.local_WT >= (win.batch_Eff_WT * 0.86))
+			{
+				win = cur_Eval;
+			}
+		}
+
+		const lead_Saga = get_Saga_Momentum_Mult(win.lead.row);
+		let why = lead_Saga.note;
+		if(!why)
+		{
+			if(!sim_Hub) { why = win.batch_Cnt > 1 ? ("Best dense start (" + win.batch_Cnt + "-quest batch)") : "Highest W/T start"; }
+			else if(win.is_Same_Hub) { why = "Finish hub sweep (0m hop)"; }
+			else if(win.batch_Cnt >= 4) { why = "Dense " + win.batch_Cnt + "-quest hub batch"; }
+			else if(win.batch_Cnt >= 2) { why = win.batch_Cnt + "-quest cluster (" + win.transit.loads + "L)"; }
+			else if(win.transit.loads <= 1) { why = "Standout fast hop (1L)"; }
+			else { why = "Standout high W/T"; }
+		}
+		const best_Pick = {
+			cand: win.lead,
+			transit: win.transit,
+			cluster_Cnt: win.batch_Cnt,
+			eff_WT: win.lead.base_W / Math.max(0.1, win.transit.minutes + win.lead.local_Time),
+			why: why
+		};
+
+		const chosen = best_Pick.cand;
+		const tr = best_Pick.transit;
+		if(sim_Hub && chosen.hub !== sim_Hub)
+		{
+			left_Hubs.add(sim_Hub);
+			if(left_Hubs.has(chosen.hub)) { hub_Revisits++; }
+		}
+		const step_Time = Number((tr.minutes + chosen.local_Time).toFixed(2));
+		used_IDs.add(chosen.row_ID);
+		done_Names_Sim.add(chosen.row.adventure_Name);
+		hubs_Set.add(chosen.hub);
+		if(chosen.row.saga_Contribution && chosen.row.saga_Contribution !== "-")
+		{
+			const parts = chosen.row.saga_Contribution.split(", ");
+			for(let p = 0; p < parts.length; p++)
+			{
+				const sk = parts[p].trim();
+				if(saga_Rem.has(sk)) { saga_Rem.set(sk, Math.max(0, saga_Rem.get(sk) - 1)); }
+			}
+		}
+
+		acc_Time += step_Time;
+		acc_Transit += tr.minutes;
+		acc_XP += Number(chosen.row.total_Experience || 0);
+		acc_Favor += Number(chosen.row.available_Favor || 0);
+		acc_Weight += chosen.base_W;
+
+		const eff_Diff = typeof get_Effective_Difficulty === "function" ? get_Effective_Difficulty(chosen.row) : "R1";
+		const diff_Short = eff_Diff === "Reaper"
+			? ("R" + (typeof get_Preferred_Reaper_Level === "function" ? get_Preferred_Reaper_Level(chosen.row) : 1))
+			: eff_Diff;
+		steps.push({
+			step_Num: steps.length + 1,
+			row: chosen.row,
+			row_ID: chosen.row_ID,
+			difficulty: diff_Short,
+			hub: chosen.hub,
+			transit: tr,
+			step_Time: step_Time,
+			eff_WT: Number(best_Pick.eff_WT.toFixed(2)),
+			why: best_Pick.why
+		});
+
+		// Advance simulated character position to this quest's hub!
+		sim_Hub = chosen.hub;
+		sim_Nodes = chosen.nodes.length > 0 ? chosen.nodes : get_Travel_Nodes_For_Location(chosen.hub);
+		sim_Entry_Portal = "__Default__";
+	}
+
+	// Post-pass: spatially uncross (2-Opt) consecutive runs of steps inside hubs that have a calibrated street map!
+	if(typeof DDO_HUB_MAP_DATA !== "undefined" && typeof compute_Hub_Obstacle_Route === "function" && steps.length >= 3)
+	{
+		let run_Start = 0;
+		while(run_Start < steps.length)
+		{
+			const h_Name = steps[run_Start].hub;
+			let run_End = run_Start;
+			while(run_End + 1 < steps.length && steps[run_End + 1].hub === h_Name) { run_End++; }
+			const run_Len = run_End - run_Start + 1;
+			const h_Data = DDO_HUB_MAP_DATA[h_Name];
+			if(run_Len >= 3 && h_Data && Array.isArray(h_Data.quests))
+			{
+				const q_Map = new Map(h_Data.quests.map(q => [q.name.toLowerCase(), q]));
+				const sub = steps.slice(run_Start, run_End + 1);
+				// Only reorder if no step in this sub-run depends on another step in this sub-run via flagging
+				const sub_Names = new Set(sub.map(s => s.row.adventure_Name));
+				let has_Internal_Flag = false;
+				if(flag_First && typeof QUEST_CHAINS_BY_TARGET !== "undefined")
+				{
+					for(let k = 0; k < sub.length; k++)
+					{
+						const chs = QUEST_CHAINS_BY_TARGET.get(sub[k].row.adventure_Name);
+						if(chs && chs[0] && chs[0].prereqs.some(pr => sub_Names.has(pr))) { has_Internal_Flag = true; break; }
+					}
+				}
+				const pts = sub.map(s => q_Map.get(String(s.row.adventure_Name || "").toLowerCase()) || null);
+				if(!has_Internal_Flag && pts.every(Boolean))
+				{
+					const arr_P = get_Hub_Map_Portal_UV(h_Name, h_Data.default_Arrival || "__Teleport__");
+					const origin = arr_P || pts[0];
+					const allow_Mid_TP_El = document.getElementById("hm_Mid_Hub_TP_Cb");
+					const allow_Mid_TP = allow_Mid_TP_El ? Boolean(allow_Mid_TP_El.checked) : true;
+					const mid_TP_Opts = (allow_Mid_TP && typeof get_Available_Mid_Hub_Teleport_Options === "function")
+						? get_Available_Mid_Hub_Teleport_Options(h_Name, access_Cfg, time_Rules, travel_Map_State)
+						: [];
+					const ordered = order_Hub_Points_With_2Opt(h_Name, origin, sub.map((s, idx) => ({ item: s, u: pts[idx].u, v: pts[idx].v })), mob_Cfg, mid_TP_Opts, false);
+					const first_Transit = sub[0].transit;
+					for(let k = 0; k < ordered.length; k++)
+					{
+						const st = ordered[k].item;
+						if(k === 0)
+						{
+							st.transit = first_Transit;
+						}
+						else
+						{
+							const leg = typeof compute_Hub_Optimal_Leg === "function"
+								? compute_Hub_Optimal_Leg(h_Name, ordered[k - 1], ordered[k], mob_Cfg, mid_TP_Opts, true)
+								: null;
+							if(leg && leg.used_TP && leg.tp_Landing)
+							{
+								st.transit = {
+									loads: 0,
+									minutes: Number((leg.seconds / 60).toFixed(2)),
+									via: leg.tp_Landing.method_Label,
+									route: "⚡ " + leg.tp_Landing.method_Label + " from inside quest (−" + Math.round(leg.saved_Sec) + "s vs Recall+walk)"
+								};
+							}
+							else
+							{
+								st.transit = { loads: 0, minutes: 0, via: "Same Hub", route: "0 extra loads (Recall & walk)" };
+							}
+						}
+						steps[run_Start + k] = st;
+					}
+				}
+			}
+			run_Start = run_End + 1;
+		}
+		for(let i = 0; i < steps.length; i++) { steps[i].step_Num = i + 1; }
+	}
+
+	return {
+		steps: steps,
+		total_Time: Number(acc_Time.toFixed(1)),
+		total_Transit: Number(acc_Transit.toFixed(1)),
+		total_XP: Math.round(acc_XP),
+		total_Favor: Math.round(acc_Favor),
+		total_Weight: Number(acc_Weight.toFixed(2)),
+		hubs_Visited: hubs_Set.size,
+		hub_Revisits: hub_Revisits,
+		start_Label: start_Label,
+		budget_Str: budget_Str
+	};
+}
+
+function order_Hub_Points_With_2Opt(hub_Name, origin_Pt, point_Items, mob_Cfg = null, mid_TP_Options = [], origin_Is_Quest = false)
+{
+	if(!Array.isArray(point_Items) || point_Items.length <= 1) { return point_Items || []; }
+	const eff_Mob = mob_Cfg || ((travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS);
+	const use_Time = Array.isArray(mid_TP_Options) && mid_TP_Options.length > 0 && typeof compute_Hub_Optimal_Leg === "function";
+	const dist_Cache = new Map();
+	const leg_Cost = (pA, pB, from_Quest) =>
+	{
+		const k = (from_Quest ? "Q:" : "P:") + pA.u.toFixed(1) + "," + pA.v.toFixed(1) + "->" + pB.u.toFixed(1) + "," + pB.v.toFixed(1);
+		if(dist_Cache.has(k)) { return dist_Cache.get(k); }
+		const c = use_Time
+			? compute_Hub_Optimal_Leg(hub_Name, pA, pB, eff_Mob, mid_TP_Options, from_Quest).seconds
+			: compute_Hub_Obstacle_Route(hub_Name, pA, pB).meters;
+		dist_Cache.set(k, c);
+		return c;
+	};
+	const origin = origin_Pt || point_Items[0];
+	const remaining = point_Items.slice();
+	const seq = [];
+	let cur = origin;
+	let cur_Is_Quest = Boolean(origin_Is_Quest);
+	while(remaining.length > 0)
+	{
+		let best_Idx = 0;
+		let best_C = Infinity;
+		for(let i = 0; i < remaining.length; i++)
+		{
+			const c = leg_Cost(cur, remaining[i], cur_Is_Quest);
+			if(c < best_C) { best_C = c; best_Idx = i; }
+		}
+		const chosen = remaining.splice(best_Idx, 1)[0];
+		seq.push(chosen);
+		cur = chosen;
+		cur_Is_Quest = true;
+	}
+	const tour_Cost = (arr) =>
+	{
+		if(arr.length === 0) { return 0; }
+		let tot = leg_Cost(origin, arr[0], Boolean(origin_Is_Quest));
+		for(let i = 0; i < arr.length - 1; i++) { tot += leg_Cost(arr[i], arr[i + 1], true); }
+		return tot;
+	};
+	let best_Total = tour_Cost(seq);
+	for(let pass = 0; pass < 14; pass++)
+	{
+		let improved = false;
+		for(let i = 0; i < seq.length - 1; i++)
+		{
+			for(let j = i + 1; j < seq.length; j++)
+			{
+				const cand = seq.slice(0, i).concat(seq.slice(i, j + 1).reverse(), seq.slice(j + 1));
+				const c_Val = tour_Cost(cand);
+				if(c_Val < best_Total - 0.25)
+				{
+					for(let k = 0; k < seq.length; k++) { seq[k] = cand[k]; }
+					best_Total = c_Val;
+					improved = true;
+				}
+			}
+		}
+		if(!improved) { break; }
+	}
+	return seq;
+}
+
+function generate_And_Render_Optimal_Route()
+{
+	const budget_Sel = document.getElementById("opt_Route_Budget_Select");
+	const skip_Done_Cb = document.getElementById("opt_Route_Skip_Done_Cb");
+	const skip_Raids_Cb = document.getElementById("opt_Route_Skip_Raids_Cb");
+	const skip_Rk_Cb = document.getElementById("opt_Route_Skip_Ransack_Cb");
+	const flag_Cb = document.getElementById("opt_Route_Flag_First_Cb");
+	const res = compute_Optimal_Session_Route({
+		budget: budget_Sel ? budget_Sel.value : "60m",
+		skip_Done: skip_Done_Cb ? skip_Done_Cb.checked : true,
+		skip_Raids: skip_Raids_Cb ? skip_Raids_Cb.checked : true,
+		skip_Ransack: skip_Rk_Cb ? skip_Rk_Cb.checked : true,
+		flag_First: flag_Cb ? flag_Cb.checked : true
+	});
+	last_Generated_Optimal_Route = res;
+
+	const sum_El = document.getElementById("opt_Route_Summary");
+	const wrap_El = document.getElementById("opt_Route_Wrap");
+	const body_El = document.getElementById("opt_Route_Body");
+	const act_Btn = document.getElementById("opt_Route_Activate_Btn");
+	if(!body_El) { return; }
+
+	if(res.steps.length === 0)
+	{
+		if(sum_El) { sum_El.style.display = "flex"; sum_El.innerHTML = "<span>No eligible visible quests found. Try widening your level/completed filters!</span>"; }
+		if(wrap_El) { wrap_El.style.display = "none"; }
+		if(act_Btn) { act_Btn.style.display = "none"; }
+		return;
+	}
+
+	const overall_WT = res.total_Time > 0 ? (res.total_Weight / res.total_Time).toFixed(2) : "0.00";
+	const transit_Pct = res.total_Time > 0 ? ((res.total_Transit / res.total_Time) * 100).toFixed(1) : "0.0";
+	if(sum_El)
+	{
+		sum_El.style.display = "flex";
+		sum_El.innerHTML = "<span>Start: <strong>" + escape_HTML_Attribute(res.start_Label) + "</strong></span>"
+			+ "<span>Route: <strong>" + res.steps.length + " quests</strong> across <strong>" + res.hubs_Visited + " hub" + (res.hubs_Visited === 1 ? "" : "s") + "</strong>" + (res.hub_Revisits ? (" (" + res.hub_Revisits + " revisit)") : " (0 revisits)") + "</span>"
+			+ "<span>Est. Time: <strong>" + format_Duration_Hours_Minutes(res.total_Time) + "</strong> (" + res.total_Transit + "m transit · " + transit_Pct + "%)</span>"
+			+ "<span>Total XP: <strong>" + res.total_XP.toLocaleString() + "</strong></span>"
+			+ "<span>Favor: <strong>+" + res.total_Favor + "</strong></span>"
+			+ "<span>Cycle W/T (ΣW/ΣT): <strong>" + overall_WT + "</strong></span>";
+	}
+	if(wrap_El) { wrap_El.style.display = "block"; }
+	if(act_Btn) { act_Btn.style.display = "inline-block"; }
+
+	body_El.innerHTML = res.steps.map(st =>
+	{
+		const safe_RID = escape_HTML_Attribute(st.row_ID).replace(/'/g, "\\'");
+		const safe_Name = escape_HTML_Attribute(st.row.adventure_Name).replace(/'/g, "\\'");
+		const hop_Cls = st.transit.loads === 0 ? "is_L0" : (st.transit.loads === 1 ? "is_L1" : (st.transit.loads === 2 ? "is_L2" : ""));
+		const hop_Txt = st.transit.loads === 0
+			? "0L · Same Hub"
+			: (st.transit.loads + "L · ~" + Number(st.transit.minutes.toFixed(2)) + "m (" + st.transit.via + ")");
+		return "<tr>"
+			+ "<td><strong>#" + st.step_Num + "</strong></td>"
+			+ "<td><button type = \"button\" class = \"gr_Quest_Jump_Btn\" onclick = \"close_Planners_Modal(); scroll_To_And_Highlight_Quest_Row('" + safe_RID + "', '" + safe_Name + "')\">" + escape_HTML_Attribute(st.row.adventure_Name) + "</button> <span class = \"pl_Sub_Hint\">(" + escape_HTML_Attribute(st.row.adventure_Tier[0]) + " L" + st.row.level + " · " + escape_HTML_Attribute(st.difficulty) + ")</span></td>"
+			+ "<td><strong>" + escape_HTML_Attribute(st.hub) + "</strong> <span class = \"prox_Loads_Tag " + hop_Cls + "\" title = \"" + escape_HTML_Attribute(st.transit.route) + "\">" + escape_HTML_Attribute(hop_Txt) + "</span></td>"
+			+ "<td>" + st.step_Time.toFixed(1) + "m</td>"
+			+ "<td>" + Math.round(st.row.total_Experience || 0).toLocaleString() + "</td>"
+			+ "<td><strong>" + st.eff_WT.toFixed(2) + "</strong></td>"
+			+ "<td><span class = \"pl_Sub_Hint\">" + escape_HTML_Attribute(st.why) + "</span></td>"
+			+ "</tr>";
+	}).join("");
+}
+
+function activate_Optimal_Route_As_Guide()
+{
+	if(!last_Generated_Optimal_Route || !Array.isArray(last_Generated_Optimal_Route.steps) || last_Generated_Optimal_Route.steps.length === 0)
+	{
+		return;
+	}
+	if(typeof saved_Quest_Guides === "undefined" || typeof select_Active_Quest_Guide !== "function")
+	{
+		return;
+	}
+	const res = last_Generated_Optimal_Route;
+	const guide_ID = "suggested_optimal_session";
+	const eff_Lvl = Math.round(typeof get_Effective_Level === "function" ? get_Effective_Level() : 1);
+	const g_Obj = {
+		id: guide_ID,
+		name: "Suggested Route (" + res.steps.length + " quests · " + res.budget_Str + " from " + res.start_Label.replace(/\s*\(.*\)$/, "") + ")",
+		author: "Optimal Route Optimizer",
+		description: "Generated from " + res.start_Label + " (" + res.hubs_Visited + " hubs, " + format_Duration_Hours_Minutes(res.total_Time) + ", " + res.total_XP.toLocaleString() + " XP).",
+		life_Type: 3,
+		start_Level: eff_Lvl,
+		target_Level: Math.min(36, eff_Lvl + 2),
+		created_At: Date.now(),
+		steps: res.steps.map(st => ({
+			row_ID: st.row_ID,
+			difficulty: st.difficulty,
+			note: (st.transit.loads > 0 ? (st.transit.route + " · ") : "") + st.why
+		}))
+	};
+	const existing_Idx = saved_Quest_Guides.findIndex(g => g.id === guide_ID);
+	if(existing_Idx >= 0) { saved_Quest_Guides[existing_Idx] = g_Obj; }
+	else { saved_Quest_Guides.unshift(g_Obj); }
+	guide_Step_Done_Map[guide_ID] = g_Obj.steps.map(() => false);
+	select_Active_Quest_Guide(guide_ID, true);
+	if(typeof toggle_Guide_Route_Drawer === "function") { toggle_Guide_Route_Drawer(true); }
+	close_Planners_Modal();
+	show_Toast_Message("Activated Optimal Route (" + g_Obj.steps.length + " quests) as your active Quest Guide!");
+	mark_State_Dirty();
+}
+
+/* ---------- Interactive Hub Maps Viewer (2-Layer World Atlas <-> Street-Level Hub Maps) ---------- */
+let active_Hub_Map_View_Layer = "world"; // "world" | "hub"
+let active_Hub_Map_Key = "Marketplace";
+let active_Hub_Map_Custom_Start_Pt = null; // Optional { label, u, v, disp_U, disp_V, is_Quest, auto_Mode, source_Quest, tp_Portal }
+let hub_Map_Live_Inside_Quest = null;      // Live DDO Audit quest currently inside: { hub, name, u, v, disp_U, disp_V }
+let hub_Map_Last_Route_Exit_Hints = new Map(); // questNameLC -> { used_TP, tp_Landing, next_Name }
+let active_Hub_Map_Selected_Quest = "";
+let active_World_Atlas_Selected_Hub = "";
+let hub_Map_Last_Rendered_Entries = [];
+let world_Atlas_Last_Stats_Map = new Map();
+let hub_Map_Zoom_State = { scale: 1, tx: 0, ty: 0, dragging: false, moved: false, start_X: 0, start_Y: 0, orig_TX: 0, orig_TY: 0, listeners_Bound: false };
+
+function init_Hub_Map_Zoom_Pan_Listeners()
+{
+	if(hub_Map_Zoom_State.listeners_Bound) { return; }
+	const vp = document.getElementById("hm_Map_Viewport");
+	if(!vp) { return; }
+	hub_Map_Zoom_State.listeners_Bound = true;
+
+	vp.addEventListener("wheel", function(ev)
+	{
+		if(active_Hub_Map_View_Layer !== "hub") { return; }
+		ev.preventDefault();
+		const factor = ev.deltaY < 0 ? 1.18 : (1 / 1.18);
+		const rect = vp.getBoundingClientRect();
+		const mx = ev.clientX - rect.left;
+		const my = ev.clientY - rect.top;
+		adjust_Hub_Map_Zoom(factor, mx, my);
+	}, { passive: false });
+
+	vp.addEventListener("mousedown", function(ev)
+	{
+		if(ev.button !== 0) { return; }
+		if(ev.target && ev.target.closest && (ev.target.closest(".hm_Zoom_Controls") || ev.target.closest(".hm_Floating_Back_Btn"))) { return; }
+		hub_Map_Zoom_State.dragging = true;
+		hub_Map_Zoom_State.moved = false;
+		hub_Map_Zoom_State.start_X = ev.clientX;
+		hub_Map_Zoom_State.start_Y = ev.clientY;
+		hub_Map_Zoom_State.orig_TX = hub_Map_Zoom_State.tx;
+		hub_Map_Zoom_State.orig_TY = hub_Map_Zoom_State.ty;
+		vp.classList.add("is_Panning");
+	});
+
+	window.addEventListener("mousemove", function(ev)
+	{
+		if(!hub_Map_Zoom_State.dragging) { return; }
+		const dx = ev.clientX - hub_Map_Zoom_State.start_X;
+		const dy = ev.clientY - hub_Map_Zoom_State.start_Y;
+		if(Math.hypot(dx, dy) > 4) { hub_Map_Zoom_State.moved = true; }
+		if(hub_Map_Zoom_State.scale <= 1.001) { return; }
+		hub_Map_Zoom_State.tx = hub_Map_Zoom_State.orig_TX + dx;
+		hub_Map_Zoom_State.ty = hub_Map_Zoom_State.orig_TY + dy;
+		apply_Hub_Map_Zoom_Transform();
+	});
+
+	vp.addEventListener("contextmenu", function(ev)
+	{
+		if(active_Hub_Map_View_Layer !== "hub") { return; }
+		if(ev.target && ev.target.closest && (ev.target.closest(".hm_Quest_Pin") || ev.target.closest(".hm_Portal_Pin"))) { return; }
+		open_Hub_Map_Portal_Context_Menu(ev, "");
+	});
+
+	window.addEventListener("mousedown", function(ev)
+	{
+		const ctx = document.getElementById("hm_Context_Menu");
+		if(ctx && ctx.style.display !== "none" && (!ev.target || !ctx.contains(ev.target)))
+		{
+			close_Hub_Map_Context_Menu();
+		}
+	});
+
+	window.addEventListener("keydown", function(ev)
+	{
+		if(ev.key === "Escape") { close_Hub_Map_Context_Menu(); }
+	});
+
+	window.addEventListener("mouseup", function()
+	{
+		if(!hub_Map_Zoom_State.dragging) { return; }
+		hub_Map_Zoom_State.dragging = false;
+		const vp_El = document.getElementById("hm_Map_Viewport");
+		if(vp_El) { vp_El.classList.remove("is_Panning"); }
+		if(hub_Map_Zoom_State.moved)
+		{
+			setTimeout(() => { hub_Map_Zoom_State.moved = false; }, 40);
+		}
+	});
+}
+
+function apply_Hub_Map_Zoom_Transform()
+{
+	const vp = document.getElementById("hm_Map_Viewport");
+	const stage = document.getElementById("hm_Zoom_Stage");
+	const btn = document.getElementById("hm_Zoom_Reset_Btn");
+	if(!vp || !stage) { return; }
+	const s = Math.max(1, Math.min(3.8, hub_Map_Zoom_State.scale));
+	hub_Map_Zoom_State.scale = s;
+	if(s <= 1.001)
+	{
+		hub_Map_Zoom_State.tx = 0;
+		hub_Map_Zoom_State.ty = 0;
+	}
+	else
+	{
+		const vw = vp.clientWidth || 810;
+		const vh = vp.clientHeight || 695;
+		const min_TX = vw - (vw * s);
+		const min_TY = vh - (vh * s);
+		hub_Map_Zoom_State.tx = Math.min(0, Math.max(min_TX, hub_Map_Zoom_State.tx));
+		hub_Map_Zoom_State.ty = Math.min(0, Math.max(min_TY, hub_Map_Zoom_State.ty));
+	}
+	stage.style.transform = "translate(" + hub_Map_Zoom_State.tx.toFixed(1) + "px, " + hub_Map_Zoom_State.ty.toFixed(1) + "px) scale(" + s.toFixed(3) + ")";
+	if(btn) { btn.textContent = Math.round(s * 100) + "%"; }
+}
+
+function adjust_Hub_Map_Zoom(factor, pivot_X = null, pivot_Y = null)
+{
+	const vp = document.getElementById("hm_Map_Viewport");
+	if(!vp) { return; }
+	const old_S = hub_Map_Zoom_State.scale;
+	const new_S = Math.max(1, Math.min(3.8, old_S * factor));
+	if(Math.abs(new_S - old_S) < 1e-4) { return; }
+	const px = (pivot_X !== null) ? pivot_X : (vp.clientWidth / 2);
+	const py = (pivot_Y !== null) ? pivot_Y : (vp.clientHeight / 2);
+	const ratio = new_S / old_S;
+	hub_Map_Zoom_State.tx = px - (px - hub_Map_Zoom_State.tx) * ratio;
+	hub_Map_Zoom_State.ty = py - (py - hub_Map_Zoom_State.ty) * ratio;
+	hub_Map_Zoom_State.scale = new_S;
+	apply_Hub_Map_Zoom_Transform();
+}
+
+function reset_Hub_Map_Zoom_Pan()
+{
+	hub_Map_Zoom_State.scale = 1;
+	hub_Map_Zoom_State.tx = 0;
+	hub_Map_Zoom_State.ty = 0;
+	apply_Hub_Map_Zoom_Transform();
+}
+
+function get_Active_Current_Hub_Node()
+{
+	if(typeof get_Effective_Current_Hub_Info !== "function") { return ""; }
+	const cur = get_Effective_Current_Hub_Info();
+	if(!cur || !cur.hub) { return ""; }
+	return cur.hub === "Guild Airship" ? "__Guild_Airship__" : cur.hub;
+}
+
+function open_Hub_Map_For(hub_Name = "")
+{
+	if(typeof DDO_HUB_MAP_DATA !== "undefined")
+	{
+		if(hub_Name && DDO_HUB_MAP_DATA[hub_Name])
+		{
+			active_Hub_Map_Key = hub_Name;
+			active_Hub_Map_View_Layer = "hub";
+		}
+		else if(!hub_Name)
+		{
+			active_Hub_Map_View_Layer = "world";
+			const cur_Hub = typeof get_Active_Current_Hub_Node === "function" ? get_Active_Current_Hub_Node() : "";
+			if(cur_Hub && DDO_HUB_MAP_DATA[cur_Hub]) { active_Hub_Map_Key = cur_Hub; }
+		}
+		if(!DDO_HUB_MAP_DATA[active_Hub_Map_Key])
+		{
+			const keys = Object.keys(DDO_HUB_MAP_DATA);
+			if(keys.length > 0) { active_Hub_Map_Key = keys[0]; }
+		}
+	}
+	active_Hub_Map_Custom_Start_Pt = null;
+	open_Planners_Modal("hub_map");
+}
+
+function set_Hub_Map_View_Layer(layer)
+{
+	active_Hub_Map_View_Layer = (layer === "hub") ? "hub" : "world";
+	render_Hub_Map_Tab();
+}
+
+function on_Hub_Map_Arrival_Dropdown_Changed()
+{
+	active_Hub_Map_Custom_Start_Pt = null;
+	render_Hub_Map_Tab();
+}
+
+function reset_Hub_Map_Start_To_Arrival()
+{
+	active_Hub_Map_Custom_Start_Pt = null;
+	render_Hub_Map_Tab();
+}
+
+function swap_Hub_Map_Auto_Exit_Mode(target_Mode)
+{
+	const cur = active_Hub_Map_Custom_Start_Pt;
+	if(!cur || !cur.source_Quest) { return; }
+	const sq = cur.source_Quest;
+	const tp = cur.tp_Portal || get_Hub_Map_Portal_UV(active_Hub_Map_Key, "__Teleport__");
+	if(target_Mode === "tp" && tp)
+	{
+		const tdp = typeof get_Hub_Display_UV === "function" ? get_Hub_Display_UV(tp) : { u: tp.u, v: tp.v };
+		active_Hub_Map_Custom_Start_Pt = {
+			label: tp.label || "Teleport Spawn",
+			u: tp.u,
+			v: tp.v,
+			disp_U: tdp.u,
+			disp_V: tdp.v,
+			is_Quest: false,
+			auto_Mode: "tp",
+			source_Quest: sq,
+			tp_Portal: tp
+		};
+	}
+	else
+	{
+		active_Hub_Map_Custom_Start_Pt = {
+			label: sq.name + " Exit",
+			u: sq.u,
+			v: sq.v,
+			disp_U: sq.disp_U,
+			disp_V: sq.disp_V,
+			is_Quest: false,
+			auto_Mode: "recall",
+			source_Quest: sq,
+			tp_Portal: tp
+		};
+	}
+	render_Hub_Map_Tab();
+}
+
+function find_Calibrated_Hub_Quest_Info(quest_Name)
+{
+	if(!quest_Name || typeof DDO_HUB_MAP_DATA === "undefined") { return null; }
+	const target_LC = String(quest_Name).trim().toLowerCase();
+	const hubs = Object.keys(DDO_HUB_MAP_DATA);
+	for(let h = 0; h < hubs.length; h++)
+	{
+		const hub_Key = hubs[h];
+		const h_Data = DDO_HUB_MAP_DATA[hub_Key];
+		if(!h_Data || !Array.isArray(h_Data.quests)) { continue; }
+		for(let i = 0; i < h_Data.quests.length; i++)
+		{
+			const q = h_Data.quests[i];
+			if(String(q.name || "").toLowerCase() === target_LC)
+			{
+				const dq = typeof get_Hub_Display_UV === "function" ? get_Hub_Display_UV(q) : { u: q.u, v: q.v };
+				return { hub: hub_Key, name: q.name, u: q.u, v: q.v, disp_U: dq.u, disp_V: dq.v };
+			}
+		}
+	}
+	return null;
+}
+
+function is_Hub_Map_Modal_Open()
+{
+	const pl_Modal = document.getElementById("planners_Modal");
+	const hm_Panel = document.getElementById("pl_Panel_hub_map");
+	return Boolean(pl_Modal && pl_Modal.style.display !== "none" && hm_Panel && hm_Panel.style.display !== "none");
+}
+
+function on_Live_Quest_Entered_Update_Hub_Map(quest_Name)
+{
+	const q_Info = find_Calibrated_Hub_Quest_Info(quest_Name);
+	hub_Map_Live_Inside_Quest = q_Info || null;
+	if(q_Info && is_Hub_Map_Modal_Open())
+	{
+		if(active_Hub_Map_View_Layer === "hub" && active_Hub_Map_Key === q_Info.hub)
+		{
+			active_Hub_Map_Custom_Start_Pt = null; // Live inside quest takes precedence so player sees Recall vs ⚡ TP exit!
+		}
+		render_Hub_Map_Tab();
+	}
+}
+
+function on_Live_Quest_Exited_Update_Hub_Map(exited_Area_Name = "")
+{
+	const was_Inside = Boolean(hub_Map_Live_Inside_Quest);
+	hub_Map_Live_Inside_Quest = null;
+	if(was_Inside && is_Hub_Map_Modal_Open())
+	{
+		render_Hub_Map_Tab();
+	}
+}
+
+function on_Quest_Completed_Update_Hub_Map(row_Index, exited_Area_Name = "", is_Live_Audit = false)
+{
+	hub_Map_Live_Inside_Quest = null;
+	const row = table_Body_Array[row_Index];
+	if(!row || typeof DDO_HUB_MAP_DATA === "undefined") { return; }
+
+	const q_Info = find_Calibrated_Hub_Quest_Info(row.adventure_Name);
+	const exited_Nodes = (exited_Area_Name && typeof get_Travel_Nodes_For_Location === "function")
+		? get_Travel_Nodes_For_Location(exited_Area_Name)
+		: [];
+	const exited_Cal_Hub = exited_Nodes.find(n => Boolean(DDO_HUB_MAP_DATA[n])) || "";
+	const auto_Adv_El = document.getElementById("hm_Auto_Advance_Cb");
+	const auto_Advance = auto_Adv_El ? Boolean(auto_Adv_El.checked) : true;
+
+	// Case 1: Live DDO Audit saw the character exit directly into a DIFFERENT calibrated hub (e.g. cast Teleport/Boarding Pass out of quest!)
+	if(is_Live_Audit && exited_Cal_Hub && (!q_Info || exited_Cal_Hub !== q_Info.hub))
+	{
+		active_Hub_Map_Key = exited_Cal_Hub;
+		active_Hub_Map_Custom_Start_Pt = null;
+		active_Hub_Map_Selected_Quest = "";
+		populate_Hub_Map_Arrival_Dropdown();
+		const arr_Sel = document.getElementById("hm_Arrival_Select");
+		const h_Data = DDO_HUB_MAP_DATA[exited_Cal_Hub];
+		if(arr_Sel && h_Data && Array.isArray(h_Data.portals))
+		{
+			const from_Gate = q_Info ? h_Data.portals.find(p => p.key === q_Info.hub) : null;
+			const target_Key = from_Gate ? from_Gate.key : (h_Data.default_Arrival || "__Teleport__");
+			if(h_Data.portals.some(p => p.key === target_Key)) { arr_Sel.value = target_Key; }
+		}
+		if(is_Hub_Map_Modal_Open()) { render_Hub_Map_Tab(); }
+		return;
+	}
+
+	// Case 2: Completed quest belongs to a calibrated hub — advance starting point to the recommended exit (Teleport Spawn vs Quest Exit)
+	if(q_Info && auto_Advance && (!exited_Cal_Hub || exited_Cal_Hub === q_Info.hub))
+	{
+		const hub_Name = q_Info.hub;
+		if(is_Live_Audit && active_Hub_Map_Key !== hub_Name && exited_Cal_Hub === hub_Name)
+		{
+			active_Hub_Map_Key = hub_Name;
+			populate_Hub_Map_Arrival_Dropdown();
+		}
+
+		if(active_Hub_Map_Key === hub_Name)
+		{
+			// Check cached exit recommendation from the route we just showed; fallback to live calculation if completed out of order!
+			const cached_Hint = hub_Map_Last_Route_Exit_Hints.get(q_Info.name.toLowerCase()) || null;
+			let rec_Used_TP = Boolean(cached_Hint && cached_Hint.used_TP);
+			let rec_TP_Portal = (cached_Hint && cached_Hint.tp_Landing) ? cached_Hint.tp_Landing : get_Hub_Map_Portal_UV(hub_Name, "__Teleport__");
+
+			if(!cached_Hint && typeof compute_Hub_Optimal_Leg === "function")
+			{
+				const allow_Mid_TP = Boolean((document.getElementById("hm_Mid_Hub_TP_Cb") || {}).checked);
+				const mob_Cfg = (travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS;
+				const access_Cfg = get_Active_Travel_Access_Config();
+				const time_Rules = typeof get_Proximity_Time_Rules === "function" ? get_Proximity_Time_Rules() : DDO_PROXIMITY_TIME_DEFAULTS;
+				const mid_TP_Opts = (allow_Mid_TP && typeof get_Available_Mid_Hub_Teleport_Options === "function")
+					? get_Available_Mid_Hub_Teleport_Options(hub_Name, access_Cfg, time_Rules, travel_Map_State)
+					: [];
+				const entries_Now = build_Hub_Map_Quest_Entries(hub_Name);
+				const rem_Pool = entries_Now.filter(e => !e.completed && !e.skip_This_Life && e.status !== "skip" && e.name.toLowerCase() !== q_Info.name.toLowerCase());
+				if(rem_Pool.length > 0 && mid_TP_Opts.length > 0)
+				{
+					const ordered = order_Hub_Points_With_2Opt(hub_Name, q_Info, rem_Pool, mob_Cfg, mid_TP_Opts, true);
+					if(ordered.length > 0)
+					{
+						const first_Leg = compute_Hub_Optimal_Leg(hub_Name, q_Info, ordered[0], mob_Cfg, mid_TP_Opts, true);
+						rec_Used_TP = Boolean(first_Leg && first_Leg.used_TP);
+						if(first_Leg && first_Leg.tp_Landing) { rec_TP_Portal = first_Leg.tp_Landing; }
+					}
+				}
+			}
+
+			if(rec_Used_TP && rec_TP_Portal)
+			{
+				const tdp = typeof get_Hub_Display_UV === "function" ? get_Hub_Display_UV(rec_TP_Portal) : { u: rec_TP_Portal.u, v: rec_TP_Portal.v };
+				active_Hub_Map_Custom_Start_Pt = {
+					label: rec_TP_Portal.label || "Teleport Spawn",
+					u: rec_TP_Portal.u,
+					v: rec_TP_Portal.v,
+					disp_U: tdp.u,
+					disp_V: tdp.v,
+					is_Quest: false,
+					auto_Mode: "tp",
+					source_Quest: q_Info,
+					tp_Portal: rec_TP_Portal
+				};
+				if(!is_Live_Audit && typeof show_Toast_Message === "function")
+				{
+					show_Toast_Message("✓ " + q_Info.name + " done — route start moved to Teleport Spawn (recommended ⚡ TP exit). Click 'Actually Recalled?' or 'Reset' to change.", 4200);
+				}
+			}
+			else
+			{
+				active_Hub_Map_Custom_Start_Pt = {
+					label: q_Info.name + " Exit",
+					u: q_Info.u,
+					v: q_Info.v,
+					disp_U: q_Info.disp_U,
+					disp_V: q_Info.disp_V,
+					is_Quest: false,
+					auto_Mode: "recall",
+					source_Quest: q_Info,
+					tp_Portal: rec_TP_Portal
+				};
+				if(!is_Live_Audit && typeof show_Toast_Message === "function")
+				{
+					show_Toast_Message("✓ " + q_Info.name + " done — route start moved to its exit. Click 'Used Teleport?' or 'Reset' anytime.", 3800);
+				}
+			}
+		}
+	}
+
+	if(is_Hub_Map_Modal_Open())
+	{
+		render_Hub_Map_Tab();
+	}
+}
+
+function on_Hub_Map_Hub_Changed(hub_Key)
+{
+	if(typeof DDO_HUB_MAP_DATA === "undefined" || !DDO_HUB_MAP_DATA[hub_Key]) { return; }
+	active_Hub_Map_Key = hub_Key;
+	active_Hub_Map_View_Layer = "hub";
+	active_Hub_Map_Custom_Start_Pt = null;
+	active_Hub_Map_Selected_Quest = "";
+	reset_Hub_Map_Zoom_Pan();
+	populate_Hub_Map_Arrival_Dropdown();
+	render_Hub_Map_Tab();
+}
+
+function get_Live_LFM_For_Row(row)
+{
+	if(!row || typeof get_Live_LFMs_For_Row !== "function") { return null; }
+	const lfms = get_Live_LFMs_For_Row(row);
+	if(!Array.isArray(lfms) || lfms.length === 0) { return null; }
+	const first = lfms[0];
+	const is_Raid = Boolean(row.party_Type === "Raid" || (Array.isArray(row.quest_Tags) && row.quest_Tags.some(t => /raid/i.test(t))));
+	return {
+		difficulty: first.difficulty || "LFM",
+		members: Number(first.members || 0),
+		max_Members: is_Raid ? 12 : 6,
+		leader: first.leader || "",
+		count: lfms.length
+	};
+}
+
+function count_Live_LFMs_Per_Hub_Node()
+{
+	const counts = new Map();
+	if(typeof get_Live_LFM_For_Row !== "function" || typeof get_Travel_Nodes_For_Location !== "function") { return counts; }
+	const seen_Pairs = new Set();
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const r = table_Body_Array[i];
+		const lfm = get_Live_LFM_For_Row(r);
+		if(!lfm) { continue; }
+		const nodes = get_Travel_Nodes_For_Location(r.location);
+		for(let k = 0; k < nodes.length; k++)
+		{
+			const key = nodes[k] + "||" + r.adventure_Name;
+			if(seen_Pairs.has(key)) { continue; }
+			seen_Pairs.add(key);
+			counts.set(nodes[k], (counts.get(nodes[k]) || 0) + 1);
+		}
+	}
+	return counts;
+}
+
+function populate_Hub_Map_Dropdowns()
+{
+	const hub_Sel = document.getElementById("hm_Hub_Select");
+	if(!hub_Sel || typeof DDO_HUB_MAP_DATA === "undefined") { return; }
+	const keys = Object.keys(DDO_HUB_MAP_DATA);
+	const lfm_Counts = count_Live_LFMs_Per_Hub_Node();
+	hub_Sel.innerHTML = keys.map(k =>
+	{
+		const h = DDO_HUB_MAP_DATA[k];
+		const lfm_N = lfm_Counts.get(k) || 0;
+		const lfm_Txt = lfm_N > 0 ? (" · 🟣 " + lfm_N + " LFM" + (lfm_N === 1 ? "" : "s")) : "";
+		return "<option value = \"" + escape_HTML_Attribute(k) + "\">" + escape_HTML_Attribute(h.label + " (" + (h.quests ? h.quests.length : 0) + " quests" + lfm_Txt + ")") + "</option>";
+	}).join("");
+	if(!DDO_HUB_MAP_DATA[active_Hub_Map_Key] && keys.length > 0) { active_Hub_Map_Key = keys[0]; }
+	hub_Sel.value = active_Hub_Map_Key;
+	populate_Hub_Map_Arrival_Dropdown();
+}
+
+function populate_Hub_Map_Arrival_Dropdown()
+{
+	const arr_Sel = document.getElementById("hm_Arrival_Select");
+	const hub = (typeof DDO_HUB_MAP_DATA !== "undefined") ? DDO_HUB_MAP_DATA[active_Hub_Map_Key] : null;
+	if(!arr_Sel || !hub) { return; }
+	const prev = arr_Sel.value;
+	const portals = Array.isArray(hub.portals) ? hub.portals : [];
+	arr_Sel.innerHTML = portals.map(p =>
+	{
+		return "<option value = \"" + escape_HTML_Attribute(p.key) + "\">" + escape_HTML_Attribute(p.label) + "</option>";
+	}).join("");
+	if(prev && portals.some(p => p.key === prev)) { arr_Sel.value = prev; }
+	else if(hub.default_Arrival && portals.some(p => p.key === hub.default_Arrival)) { arr_Sel.value = hub.default_Arrival; }
+}
+
+function resolve_Best_Table_Row_For_Hub_Quest(quest_Name)
+{
+	const matches = [];
+	const target_LC = String(quest_Name || "").toLowerCase();
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const r = table_Body_Array[i];
+		if(String(r.adventure_Name || "").toLowerCase() === target_LC)
+		{
+			const is_Vis = Boolean(table_Row_Elements[i] && !table_Row_Elements[i].classList.contains("is_Filtered"));
+			matches.push({ idx: i, row: r, visible: is_Vis });
+		}
+	}
+	if(matches.length === 0) { return null; }
+	if(matches.length === 1) { return matches[0]; }
+	// Prefer currently visible tier, then closest to character effective level, then highest W/T
+	const eff_Lvl = typeof get_Effective_Level === "function" ? get_Effective_Level() : 1;
+	matches.sort((a, b) =>
+	{
+		if(a.visible !== b.visible) { return a.visible ? -1 : 1; }
+		const da = Math.abs(Number(a.row.level || 0) - eff_Lvl);
+		const db = Math.abs(Number(b.row.level || 0) - eff_Lvl);
+		if(da !== db) { return da - db; }
+		return Number(b.row.total_Weight_Over_Time || 0) - Number(a.row.total_Weight_Over_Time || 0);
+	});
+	return matches[0];
+}
+
+function build_Hub_Map_Quest_Entries(hub_Name)
+{
+	const hub = (typeof DDO_HUB_MAP_DATA !== "undefined") ? DDO_HUB_MAP_DATA[hub_Name] : null;
+	if(!hub || !Array.isArray(hub.quests)) { return []; }
+	const wl_Set = new Set(Array.isArray(wishlisted_Item_Keys) ? wishlisted_Item_Keys : []);
+	const out = [];
+	for(let i = 0; i < hub.quests.length; i++)
+	{
+		const q = hub.quests[i];
+		const match = resolve_Best_Table_Row_For_Hub_Quest(q.name);
+		if(!match) { continue; }
+		const r = match.row;
+		const r_ID = get_Row_ID(r);
+		const tags = Array.isArray(r.quest_Tags) ? r.quest_Tags : [];
+		const is_Extreme = tags.some(t => /extreme challenge/i.test(t));
+		const is_Often_Skipped = tags.some(t => /often skipped/i.test(t));
+		const ransack_Info = typeof get_Quest_Ransack_Info === "function" ? get_Quest_Ransack_Info(r) : { count: 0 };
+		const is_Ransacked = Number(ransack_Info.count || 0) >= 7;
+		const raid_Lock = typeof get_Raid_Lockout_Info === "function" ? get_Raid_Lockout_Info(r) : null;
+		const is_Raid_Locked = Boolean(raid_Lock && raid_Lock.locked);
+		const wl_Items = [];
+		if(Array.isArray(r.available_Items))
+		{
+			for(let k = 0; k < r.available_Items.length; k++)
+			{
+				const it = r.available_Items[k];
+				const key = typeof get_Item_Key === "function" ? get_Item_Key(it) : "";
+				if(key && wl_Set.has(key))
+				{
+					const reg = ITEMS_BY_ID.get(key);
+					if(!reg || !reg.obtained) { wl_Items.push(it.name); }
+				}
+			}
+		}
+		const lfm_Obj = typeof get_Live_LFM_For_Row === "function" ? get_Live_LFM_For_Row(r) : null;
+		const dr_Text = typeof get_Quest_Modern_DR_Summary_Text === "function" ? get_Quest_Modern_DR_Summary_Text(r) : "";
+		const dp = typeof get_Hub_Display_UV === "function" ? get_Hub_Display_UV(q) : { u: q.u, v: q.v };
+		out.push({
+			name: q.name,
+			u: q.u,
+			v: q.v,
+			disp_U: dp.u,
+			disp_V: dp.v,
+			kind: q.kind || "door",
+			row_Index: match.idx,
+			row_ID: r_ID,
+			row: r,
+			visible: match.visible,
+			completed: Boolean(r.completed),
+			skip_This_Life: r.skip_This_Life === true,
+			wt: Number(r.total_Weight_Over_Time || 0),
+			xp: Number(r.total_Experience || 0),
+			time: Number(r.total_Time || 0),
+			favor: Number(r.available_Favor || 0),
+			tags: tags,
+			is_Extreme: is_Extreme,
+			is_Often_Skipped: is_Often_Skipped,
+			is_Ransacked: is_Ransacked,
+			is_Raid_Locked: is_Raid_Locked,
+			wishlist_Items: wl_Items,
+			live_LFM: lfm_Obj,
+			dr_Text: dr_Text,
+			status: "standard",
+			skip_Reason: "",
+			route_Step: 0
+		});
+	}
+
+	// Compute dynamic W/T thresholds among incomplete hub quests
+	const rule = (document.getElementById("hm_Skip_Rule_Select") || {}).value || "bottom25";
+	const map_Min_WT = Math.max(0, Number((document.getElementById("hm_Min_WT_Input") || {}).value || 0));
+	const active_WTs = out.filter(e => !e.completed && !e.skip_This_Life && e.wt > 0).map(e => e.wt).sort((a, b) => a - b);
+	const q25 = active_WTs.length > 0 ? active_WTs[Math.floor(active_WTs.length * 0.25)] : 0;
+	const q50 = active_WTs.length > 0 ? active_WTs[Math.floor(active_WTs.length * 0.50)] : 0;
+	const q70 = active_WTs.length > 0 ? active_WTs[Math.floor(active_WTs.length * 0.70)] : 0;
+
+	for(let i = 0; i < out.length; i++)
+	{
+		const e = out[i];
+		if(e.completed)
+		{
+			e.status = "completed";
+			continue;
+		}
+		const reasons = [];
+		if(e.skip_This_Life) { reasons.push("Skipped This Life"); }
+		if(map_Min_WT > 0 && e.wt < map_Min_WT && e.wishlist_Items.length === 0) { reasons.push("Below Map Min W/T (" + map_Min_WT.toFixed(1) + ")"); }
+		if(e.is_Often_Skipped) { reasons.push("Often Skipped tag"); }
+		if(e.is_Ransacked) { reasons.push("7/7 Ransacked"); }
+		if(e.is_Raid_Locked) { reasons.push("66h Raid Lockout"); }
+		if(rule === "bottom25" && active_WTs.length >= 4 && e.wt <= q25 && e.wishlist_Items.length === 0)
+		{
+			reasons.push("Low W/T (bottom 25% in hub)");
+		}
+		else if(rule === "below_median" && active_WTs.length >= 2 && e.wt < q50 && e.wishlist_Items.length === 0)
+		{
+			reasons.push("Below hub median W/T");
+		}
+		else if(rule === "wt_05" && e.wt < 0.50 && e.wishlist_Items.length === 0)
+		{
+			reasons.push("W/T < 0.50");
+		}
+		else if(rule === "wt_10" && e.wt < 1.00 && e.wishlist_Items.length === 0)
+		{
+			reasons.push("W/T < 1.00");
+		}
+		// Note: Extreme Challenge is NEVER auto-marked as Skip — it gets a separate difficulty warning badge!
+		if(reasons.length > 0)
+		{
+			e.status = "skip";
+			e.skip_Reason = reasons.join(" · ");
+		}
+		else if(e.wishlist_Items.length > 0 || (active_WTs.length > 0 && e.wt >= q70))
+		{
+			e.status = "recommended";
+		}
+		else
+		{
+			e.status = "standard";
+		}
+	}
+	return out;
+}
+
+function build_Hub_Map_Sweep_Sequence(hub_Name, entries, start_Pt, route_Mode, mob_Cfg = null, mid_TP_Options = [])
+{
+	if(route_Mode === "none" || !entries || entries.length === 0) { return { label: "None", steps: [] }; }
+	const by_Row_ID = new Map(entries.map(e => [e.row_ID, e]));
+	const by_Name = new Map(entries.map(e => [e.name.toLowerCase(), e]));
+
+	const try_Guide = () =>
+	{
+		const g = typeof get_Active_Quest_Guide === "function" ? get_Active_Quest_Guide() : null;
+		if(!g || !Array.isArray(g.steps)) { return null; }
+		const done_Arr = (typeof guide_Step_Done_Map !== "undefined" && guide_Step_Done_Map[g.id]) ? guide_Step_Done_Map[g.id] : [];
+		const seq = [];
+		const seen = new Set();
+		for(let i = 0; i < g.steps.length; i++)
+		{
+			if(done_Arr[i]) { continue; }
+			const st = g.steps[i];
+			const e = by_Row_ID.get(st.row_ID);
+			if(e && !e.completed && !e.skip_This_Life && !seen.has(e.name))
+			{
+				seen.add(e.name);
+				seq.push(e);
+			}
+		}
+		return seq.length > 0 ? { label: "Guide: " + g.name, steps: seq } : null;
+	};
+
+	const try_Optimal = () =>
+	{
+		if(!last_Generated_Optimal_Route || !Array.isArray(last_Generated_Optimal_Route.steps)) { return null; }
+		const seq = [];
+		const seen = new Set();
+		for(let i = 0; i < last_Generated_Optimal_Route.steps.length; i++)
+		{
+			const st = last_Generated_Optimal_Route.steps[i];
+			const e = by_Row_ID.get(st.row_ID) || by_Name.get(String(st.row && st.row.adventure_Name || "").toLowerCase());
+			if(e && !e.completed && !e.skip_This_Life && !seen.has(e.name))
+			{
+				seen.add(e.name);
+				seq.push(e);
+			}
+		}
+		return seq.length > 0 ? { label: "Suggested Optimal Route", steps: seq } : null;
+	};
+
+	const build_WT_Sweep = () =>
+	{
+		// Include ALL non-skipped incomplete quests in the hub (no artificial 10-quest cap!), order with 2-Opt shortest road tour, and prune any far-corner outlier whose marginal W/T (including road detour) drops below the Skip Rule floor!
+		const vis_Only = Boolean((document.getElementById("hm_Visible_Only_Cb") || {}).checked);
+		let pool = entries.filter(e => !e.completed && !e.skip_This_Life && e.status !== "skip" && (!vis_Only || e.visible));
+		if(pool.length === 0)
+		{
+			pool = entries.filter(e => !e.completed && !e.skip_This_Life && e.status !== "skip");
+		}
+		if(pool.length === 0) { return { label: "No incomplete quests", steps: [] }; }
+
+		const origin = start_Pt || { u: pool[0].u, v: pool[0].v };
+		const origin_Is_Q = Boolean(start_Pt && start_Pt.is_Quest);
+		const eff_Mob = mob_Cfg || ((travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS);
+		let seq = order_Hub_Points_With_2Opt(hub_Name, origin, pool, eff_Mob, mid_TP_Options, origin_Is_Q);
+
+		// Marginal detour check: compare each stop's W / (RunTime + DetourTransitMin) against the active Skip Rule floor
+		const rule = (document.getElementById("hm_Skip_Rule_Select") || {}).value || "bottom25";
+		const active_WTs = entries.filter(e => !e.completed && e.wt > 0).map(e => e.wt).sort((a, b) => a - b);
+		let floor_WT = 0;
+		if(rule === "bottom25" && active_WTs.length >= 4) { floor_WT = active_WTs[Math.floor(active_WTs.length * 0.25)]; }
+		else if(rule === "below_median" && active_WTs.length >= 2) { floor_WT = active_WTs[Math.floor(active_WTs.length * 0.50)]; }
+		else if(rule === "wt_05") { floor_WT = 0.50; }
+		else if(rule === "wt_10") { floor_WT = 1.00; }
+
+		if(floor_WT > 0 && seq.length >= 3)
+		{
+			let pruned = true;
+			while(pruned && seq.length >= 3)
+			{
+				pruned = false;
+				let worst_Idx = -1;
+				let worst_Marg = Infinity;
+				for(let i = 0; i < seq.length; i++)
+				{
+					const q = seq[i];
+					if(q.wishlist_Items && q.wishlist_Items.length > 0) { continue; }
+					const p_Prev = (i === 0) ? origin : seq[i - 1];
+					const prev_Is_Q = (i === 0) ? origin_Is_Q : true;
+					const t_In = compute_Hub_Optimal_Leg(hub_Name, p_Prev, q, eff_Mob, mid_TP_Options, prev_Is_Q).seconds;
+					let detour_Sec = t_In;
+					if(i < seq.length - 1)
+					{
+						const t_Out = compute_Hub_Optimal_Leg(hub_Name, q, seq[i + 1], eff_Mob, mid_TP_Options, true).seconds;
+						const t_Skip = compute_Hub_Optimal_Leg(hub_Name, p_Prev, seq[i + 1], eff_Mob, mid_TP_Options, prev_Is_Q).seconds;
+						detour_Sec = Math.max(0, (t_In + t_Out) - t_Skip);
+					}
+					const detour_Min = detour_Sec / 60.0;
+					const q_Base_W = Number(q.row && q.row._base_Weight_No_Proximity !== undefined ? q.row._base_Weight_No_Proximity : (q.wt * Math.max(0.1, q.time)));
+					const marg_WT = q_Base_W / Math.max(0.1, q.time + detour_Min);
+					if(marg_WT < floor_WT && marg_WT < worst_Marg)
+					{
+						worst_Marg = marg_WT;
+						worst_Idx = i;
+					}
+				}
+				if(worst_Idx !== -1)
+				{
+					seq.splice(worst_Idx, 1);
+					seq = order_Hub_Points_With_2Opt(hub_Name, origin, seq, eff_Mob, mid_TP_Options, origin_Is_Q);
+					pruned = true;
+				}
+			}
+		}
+		return { label: "Optimal Full-Hub Sweep (" + seq.length + " qualifying quests)", steps: seq };
+	};
+
+	if(route_Mode === "guide") { return try_Guide() || { label: "No remaining steps in active guide for this hub", steps: [] }; }
+	if(route_Mode === "optimal") { return try_Optimal() || { label: "Generate an Optimal Route first (Proximity tab)", steps: [] }; }
+	if(route_Mode === "wt_sweep") { return build_WT_Sweep(); }
+	return try_Guide() || try_Optimal() || build_WT_Sweep();
+}
+
+function render_Hub_Map_Tab()
+{
+	if(typeof DDO_HUB_MAP_DATA === "undefined") { return; }
+	populate_Hub_Map_Dropdowns();
+
+	const btn_W = document.getElementById("hm_Mode_Btn_world");
+	const btn_H = document.getElementById("hm_Mode_Btn_hub");
+	const w_Ctrl = document.getElementById("hm_World_Inline_Controls");
+	const h_Ctrl = document.getElementById("hm_Hub_Controls");
+	const w_VP = document.getElementById("hm_World_Viewport");
+	const h_VP = document.getElementById("hm_Map_Viewport");
+	const is_World = active_Hub_Map_View_Layer === "world";
+	if(btn_W) { btn_W.classList.toggle("primary_Action_Btn", is_World); }
+	if(btn_H) { btn_H.classList.toggle("primary_Action_Btn", !is_World); }
+	if(w_Ctrl) { w_Ctrl.style.display = is_World ? "inline-flex" : "none"; }
+	if(h_Ctrl) { h_Ctrl.style.display = is_World ? "none" : "block"; }
+	if(w_VP) { w_VP.style.display = is_World ? "block" : "none"; }
+	if(h_VP) { h_VP.style.display = is_World ? "none" : "block"; }
+
+	if(is_World)
+	{
+		const strip = document.getElementById("hm_Route_Order_Strip");
+		if(strip) { strip.style.display = "none"; }
+		render_World_Atlas_View();
+		return;
+	}
+	init_Hub_Map_Zoom_Pan_Listeners();
+	apply_Hub_Map_Zoom_Transform();
+
+	const hub = DDO_HUB_MAP_DATA[active_Hub_Map_Key];
+	if(!hub) { return; }
+
+	const img_El = document.getElementById("hm_Base_Image");
+	const svg_El = document.getElementById("hm_Overlay_SVG");
+	const sum_El = document.getElementById("hm_Summary_Bar");
+	const leg_El = document.getElementById("hm_Legend_Strip");
+	if(!img_El || !svg_El) { return; }
+
+	if(img_El.getAttribute("src") !== hub.image)
+	{
+		img_El.src = hub.image;
+	}
+	if(leg_El)
+	{
+		leg_El.innerHTML = "<span><span class = \"hm_Dot hm_Dot_Rec\"></span> Top W/T / ★ Wishlist</span>"
+			+ "<span><span class = \"hm_Dot hm_Dot_Std\"></span> Standard</span>"
+			+ "<span><span class = \"hm_Dot hm_Dot_Skip\">✕</span> Better to Skip</span>"
+			+ "<span><span class = \"hm_Dot hm_Dot_Warn\">!</span> Extreme Challenge</span>"
+			+ "<span><span class = \"hm_Dot hm_Dot_Done\">✓</span> Completed</span>"
+			+ "<span><span class = \"hm_Dot hm_Dot_HubStar\">✦</span> Hub Gate</span>"
+			+ "<span><span class = \"hm_Dot hm_Dot_WildX\">✕</span> Wilderness</span>"
+			+ "<span><span class = \"hm_Dot hm_Dot_TP\">◎</span> Teleport Spawn</span>"
+			+ "<span class = \"hm_Attribution_Text\">Scroll to zoom · Drag to pan · " + escape_HTML_Attribute(hub.attribution || "") + "</span>";
+	}
+
+	const hide_Done = Boolean((document.getElementById("hm_Hide_Done_Cb") || {}).checked);
+	const hide_Skip_Life = (document.getElementById("hm_Hide_Skip_Life_Cb") || {}).checked !== false;
+	const vis_Only = Boolean((document.getElementById("hm_Visible_Only_Cb") || {}).checked);
+	const show_Portals = Boolean((document.getElementById("hm_Show_Portals_Cb") || {}).checked);
+	const show_POIs = Boolean((document.getElementById("hm_Show_POIs_Cb") || {}).checked);
+	const show_Route = Boolean((document.getElementById("hm_Show_Route_Cb") || {}).checked);
+	const allow_Mid_TP = Boolean((document.getElementById("hm_Mid_Hub_TP_Cb") || {}).checked);
+	const show_Labels = Boolean((document.getElementById("hm_Show_Labels_Cb") || {}).checked);
+	const route_Mode = (document.getElementById("hm_Route_Source_Select") || {}).value || "auto";
+	const arr_Key = (document.getElementById("hm_Arrival_Select") || {}).value || hub.default_Arrival || "__Teleport__";
+
+	const arr_Portal = get_Hub_Map_Portal_UV(active_Hub_Map_Key, arr_Key);
+	const arr_Disp = arr_Portal && typeof get_Hub_Display_UV === "function" ? get_Hub_Display_UV(arr_Portal) : arr_Portal;
+	const live_Inside_Here = (hub_Map_Live_Inside_Quest && hub_Map_Live_Inside_Quest.hub === active_Hub_Map_Key) ? hub_Map_Live_Inside_Quest : null;
+	const start_Pt = active_Hub_Map_Custom_Start_Pt
+		|| (live_Inside_Here ? { label: live_Inside_Here.name, name: live_Inside_Here.name, u: live_Inside_Here.u, v: live_Inside_Here.v, disp_U: live_Inside_Here.disp_U, disp_V: live_Inside_Here.disp_V, is_Quest: true, is_Live_Inside: true } : null)
+		|| (arr_Portal ? { label: arr_Portal.label, u: arr_Portal.u, v: arr_Portal.v, disp_U: arr_Disp.u, disp_V: arr_Disp.v, is_Quest: false } : null);
+
+	const mob_Cfg = (travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS;
+	const access_Cfg = typeof get_Active_Travel_Access_Config === "function" ? get_Active_Travel_Access_Config() : DDO_TRAVEL_ACCESS_DEFAULTS;
+	const time_Rules = typeof get_Proximity_Time_Rules === "function" ? get_Proximity_Time_Rules() : DDO_PROXIMITY_TIME_DEFAULTS;
+	const mid_TP_Options = (allow_Mid_TP && typeof get_Available_Mid_Hub_Teleport_Options === "function")
+		? get_Available_Mid_Hub_Teleport_Options(active_Hub_Map_Key, access_Cfg, time_Rules, travel_Map_State)
+		: [];
+
+	const all_Entries = build_Hub_Map_Quest_Entries(active_Hub_Map_Key);
+	hub_Map_Last_Rendered_Entries = all_Entries;
+
+	const skipped_Life_Count = all_Entries.filter(e => e.skip_This_Life).length;
+	const clr_Hub_Skips_Btn = document.getElementById("hm_Clear_Hub_Skips_Btn");
+	if(clr_Hub_Skips_Btn)
+	{
+		clr_Hub_Skips_Btn.style.display = skipped_Life_Count > 0 ? "inline-block" : "none";
+		clr_Hub_Skips_Btn.textContent = "Restore Skipped (" + skipped_Life_Count + ")";
+	}
+
+	// Exclude the quest you are currently inside (live DDO Audit) from the remaining route steps so Step #1 is immediately your NEXT quest!
+	const route_Candidate_Entries = (start_Pt && start_Pt.is_Live_Inside)
+		? all_Entries.filter(e => e.name.toLowerCase() !== String(start_Pt.name || "").toLowerCase())
+		: all_Entries;
+	const route_Info = show_Route ? build_Hub_Map_Sweep_Sequence(active_Hub_Map_Key, route_Candidate_Entries, start_Pt, route_Mode, mob_Cfg, mid_TP_Options) : { label: "Hidden", steps: [] };
+	for(let i = 0; i < route_Info.steps.length; i++)
+	{
+		route_Info.steps[i].route_Step = i + 1;
+	}
+
+	const drawn_Entries = all_Entries.filter(e =>
+	{
+		if(hide_Done && e.completed) { return false; }
+		if(hide_Skip_Life && e.skip_This_Life) { return false; }
+		if(vis_Only && !e.visible && e.route_Step === 0) { return false; }
+		return true;
+	});
+
+	// Build SVG contents in exact map viewBox coordinate space
+	svg_El.setAttribute("viewBox", "0 0 " + hub.width + " " + hub.height);
+	let svg_Parts = [];
+	svg_Parts.push("<defs>"
+		+ "<marker id = \"hm_Arrow\" viewBox = \"0 0 10 10\" refX = \"8\" refY = \"5\" markerWidth = \"5.5\" markerHeight = \"5.5\" orient = \"auto-start-reverse\">"
+		+ "<path d = \"M 0 1 L 10 5 L 0 9 z\" fill = \"#38bdf8\"/>"
+		+ "</marker>"
+		+ "<marker id = \"hm_TP_Arrow\" viewBox = \"0 0 10 10\" refX = \"8\" refY = \"5\" markerWidth = \"5.5\" markerHeight = \"5.5\" orient = \"auto-start-reverse\">"
+		+ "<path d = \"M 0 1 L 10 5 L 0 9 z\" fill = \"#c084fc\"/>"
+		+ "</marker>"
+		+ "</defs>");
+
+	// 0. Service / NPC Hover Hotspots (drawn beneath routes & quest pins so they never obstruct clicking quests!)
+	if(show_POIs && Array.isArray(hub.pois))
+	{
+		for(let i = 0; i < hub.pois.length; i++)
+		{
+			const poi = hub.pois[i];
+			svg_Parts.push("<g class = \"hm_POI_Hotspot\" onmouseenter = \"show_Hub_Map_POI_Tooltip(event, " + i + ")\" onmousemove = \"move_Hub_Map_Tooltip(event)\" onmouseleave = \"hide_Hub_Map_Tooltip()\">"
+				+ "<circle class = \"hm_POI_Circle\" cx = \"" + poi.u.toFixed(1) + "\" cy = \"" + poi.v.toFixed(1) + "\" r = \"" + Number(poi.r || 12).toFixed(1) + "\"/>"
+				+ (show_Labels ? ("<text class = \"hm_POI_Label\" x = \"" + poi.u.toFixed(1) + "\" y = \"" + (poi.v + Number(poi.r || 12) + 9).toFixed(1) + "\">" + escape_HTML_Attribute(poi.name) + "</text>") : "")
+				+ "</g>");
+		}
+	}
+
+	// 1. Obstacle-aware uncrossed route polylines + predictive mid-hub teleport arcs
+	let total_Route_M = 0;
+	let total_Route_Sec = 0;
+	let mid_TP_Count = 0;
+	let best_Near_Miss_TP = null;
+	const leg_Summary_Parts = [];
+	hub_Map_Last_Route_Exit_Hints = new Map();
+	if(show_Route && route_Info.steps.length > 0 && start_Pt)
+	{
+		let cur_Pt = start_Pt;
+		let cur_From_Quest = Boolean(start_Pt && start_Pt.is_Quest);
+		for(let i = 0; i < route_Info.steps.length; i++)
+		{
+			const st = route_Info.steps[i];
+			const leg = (typeof compute_Hub_Optimal_Leg === "function")
+				? compute_Hub_Optimal_Leg(active_Hub_Map_Key, cur_Pt, st, mob_Cfg, mid_TP_Options, cur_From_Quest)
+				: Object.assign({ used_TP: false, saved_Sec: 0, seconds: 0 }, compute_Hub_Obstacle_Route(active_Hub_Map_Key, cur_Pt, st));
+			total_Route_M += leg.meters;
+			total_Route_Sec += Number(leg.seconds || 0);
+			const idx_In_All = all_Entries.indexOf(st);
+
+			if(cur_From_Quest && (cur_Pt.name || cur_Pt.label))
+			{
+				hub_Map_Last_Route_Exit_Hints.set(String(cur_Pt.name || cur_Pt.label).toLowerCase(), {
+					used_TP: Boolean(leg.used_TP),
+					tp_Landing: leg.tp_Landing || null,
+					next_Name: st.name
+				});
+			}
+
+			if(!leg.used_TP && leg.closest_TP_Miss && (!best_Near_Miss_TP || leg.closest_TP_Miss.diff_Sec > best_Near_Miss_TP.diff_Sec))
+			{
+				best_Near_Miss_TP = Object.assign({ from: cur_Pt.label || cur_Pt.name || "Start", to: st.name }, leg.closest_TP_Miss);
+			}
+
+			if(leg.used_TP && leg.tp_From && leg.tp_Landing)
+			{
+				mid_TP_Count++;
+				const a = leg.tp_From;
+				const b = { u: (leg.tp_Landing.disp_U !== undefined ? leg.tp_Landing.disp_U : leg.tp_Landing.u), v: (leg.tp_Landing.disp_V !== undefined ? leg.tp_Landing.disp_V : leg.tp_Landing.v) };
+				const mx = (a.u + b.u) / 2;
+				const my = (a.v + b.v) / 2;
+				const dx = b.u - a.u;
+				const dy = b.v - a.v;
+				const len = Math.max(1, Math.hypot(dx, dy));
+				const bend = Math.min(34, len * 0.22);
+				const cx = mx - (dy / len) * bend;
+				const cy = my + (dx / len) * bend;
+				const d_Arc = "M " + a.u.toFixed(1) + "," + a.v.toFixed(1) + " Q " + cx.toFixed(1) + "," + cy.toFixed(1) + " " + b.u.toFixed(1) + "," + b.v.toFixed(1);
+				svg_Parts.push("<path class = \"hm_TP_Arc_Halo\" d = \"" + d_Arc + "\"/>");
+				svg_Parts.push("<path class = \"hm_TP_Arc_Line\" d = \"" + d_Arc + "\" marker-end = \"url(#hm_TP_Arrow)\"/>");
+				const lx = (0.25 * a.u + 0.5 * cx + 0.25 * b.u).toFixed(1);
+				const ly = (0.25 * a.v + 0.5 * cy + 0.25 * b.v).toFixed(1);
+				svg_Parts.push("<text class = \"hm_TP_Arc_Label\" x = \"" + lx + "\" y = \"" + ly + "\">⚡ TP</text>");
+				const prev_Nm = cur_Pt.name || cur_Pt.label || "Quest";
+				const tp_Tip = leg.from_Inside_Quest
+					? ("Cast " + leg.tp_Landing.method_Label + " directly from inside " + prev_Nm + " (" + leg.tp_Landing.cost_Sec + "s incl. load + " + leg.post_Walk_Sec + "s from Spawn) instead of Recalling (" + leg.tp_Landing.recall_Exit_Sec + "s incl. load) & walking (" + leg.walk_Sec + "s) — saves ~" + leg.saved_Sec + "s! (Both share 1 dungeon-exit load screen.)")
+					: ("Mid-hub " + leg.tp_Landing.method_Label + " to " + leg.tp_Landing.label + " (" + leg.tp_Landing.cost_Sec + "s load+cast + " + leg.post_Walk_Sec + "s) saves ~" + leg.saved_Sec + "s vs walking (" + leg.walk_Sec + "s)!");
+				leg_Summary_Parts.push("<span class = \"hm_Route_TP_Pill\" title = \"" + escape_HTML_Attribute(tp_Tip) + "\">⚡ " + escape_HTML_Attribute(leg.tp_Landing.method_Label) + " (−" + Math.round(leg.saved_Sec) + "s)</span>");
+			}
+
+			leg_Summary_Parts.push("<button type = \"button\" class = \"hm_Route_Step_Chip\" onclick = \"select_Hub_Map_Quest_Pin(" + idx_In_All + ")\" oncontextmenu = \"open_Hub_Map_Quest_Context_Menu(event, " + idx_In_All + ")\" title = \"Road leg: " + Math.round(leg.meters) + "m (~" + Math.round(leg.seconds) + "s) · W/T: " + st.wt.toFixed(2) + " · Right-click to Skip This Life\"><span class = \"hm_Step_Num\">" + (i + 1) + "</span> " + escape_HTML_Attribute(st.name) + " <span class = \"hm_Step_Dist\">(" + Math.round(leg.meters) + "m)</span></button>");
+			if(leg.points && leg.points.length >= 2)
+			{
+				const pts_Str = leg.points.map(p => p.u.toFixed(1) + "," + p.v.toFixed(1)).join(" ");
+				svg_Parts.push("<polyline class = \"hm_Route_Halo\" points = \"" + pts_Str + "\"/>");
+				svg_Parts.push("<polyline class = \"hm_Route_Line\" points = \"" + pts_Str + "\" marker-end = \"url(#hm_Arrow)\"/>");
+			}
+			cur_Pt = st;
+			cur_From_Quest = true;
+		}
+		const start_Disp = typeof get_Hub_Display_UV === "function" ? get_Hub_Display_UV(start_Pt) : start_Pt;
+		if(start_Pt.is_Live_Inside)
+		{
+			svg_Parts.push("<circle class = \"hm_Inside_Quest_Ring\" cx = \"" + start_Disp.u.toFixed(1) + "\" cy = \"" + start_Disp.v.toFixed(1) + "\" r = \"16\"/>");
+		}
+		else
+		{
+			svg_Parts.push("<circle cx = \"" + start_Disp.u.toFixed(1) + "\" cy = \"" + start_Disp.v.toFixed(1) + "\" r = \"14\" fill = \"none\" stroke = \"#38bdf8\" stroke-width = \"2.5\" stroke-dasharray = \"4 3\"/>");
+		}
+	}
+
+	const route_Strip = document.getElementById("hm_Route_Order_Strip");
+	if(route_Strip)
+	{
+		if(leg_Summary_Parts.length > 0 && start_Pt)
+		{
+			let start_Prefix_HTML = "<span class = \"hm_Route_Start_Tag\">Start: <strong>" + escape_HTML_Attribute(start_Pt.label || "Arrival") + "</strong></span>";
+			if(start_Pt.is_Live_Inside)
+			{
+				start_Prefix_HTML = "<span class = \"hm_Route_Start_Tag is_Live_Inside\">📍 Inside <strong>" + escape_HTML_Attribute(start_Pt.name || start_Pt.label) + "</strong> (next exit move)</span>";
+			}
+			else if(active_Hub_Map_Custom_Start_Pt && active_Hub_Map_Custom_Start_Pt.auto_Mode === "tp" && active_Hub_Map_Custom_Start_Pt.source_Quest)
+			{
+				start_Prefix_HTML = "<span class = \"hm_Route_Start_Tag\">Start: <strong>" + escape_HTML_Attribute(start_Pt.label) + "</strong> <span class = \"hm_Start_Sub\">(⚡ TP from " + escape_HTML_Attribute(active_Hub_Map_Custom_Start_Pt.source_Quest.name) + ")</span>"
+					+ " <button type = \"button\" class = \"hm_Route_Inline_Btn\" onclick = \"swap_Hub_Map_Auto_Exit_Mode('recall')\" title = \"Switch starting point to the quest's exit if you Recalled instead of Teleporting\">Actually Recalled?</button>"
+					+ " <button type = \"button\" class = \"hm_Route_Inline_Btn\" onclick = \"reset_Hub_Map_Start_To_Arrival()\" title = \"Reset route start back to the Start / Arrival dropdown\">Reset</button></span>";
+			}
+			else if(active_Hub_Map_Custom_Start_Pt && active_Hub_Map_Custom_Start_Pt.auto_Mode === "recall" && active_Hub_Map_Custom_Start_Pt.source_Quest)
+			{
+				start_Prefix_HTML = "<span class = \"hm_Route_Start_Tag\">Start: <strong>" + escape_HTML_Attribute(start_Pt.label) + "</strong> <span class = \"hm_Start_Sub\">(after ✓)</span>"
+					+ (active_Hub_Map_Custom_Start_Pt.tp_Portal ? " <button type = \"button\" class = \"hm_Route_Inline_Btn\" onclick = \"swap_Hub_Map_Auto_Exit_Mode('tp')\" title = \"Switch starting point to Teleport Spawn if you cast Teleport / D12 out of the quest\">Used Teleport?</button>" : "")
+					+ " <button type = \"button\" class = \"hm_Route_Inline_Btn\" onclick = \"reset_Hub_Map_Start_To_Arrival()\" title = \"Reset route start back to the Start / Arrival dropdown\">Reset</button></span>";
+			}
+			else if(active_Hub_Map_Custom_Start_Pt)
+			{
+				start_Prefix_HTML = "<span class = \"hm_Route_Start_Tag\">Start: <strong>" + escape_HTML_Attribute(start_Pt.label || "Custom") + "</strong>"
+					+ " <button type = \"button\" class = \"hm_Route_Inline_Btn\" onclick = \"reset_Hub_Map_Start_To_Arrival()\" title = \"Reset route start back to the Start / Arrival dropdown\">Reset</button></span>";
+			}
+			route_Strip.style.display = "flex";
+			route_Strip.innerHTML = start_Prefix_HTML
+				+ "<span class = \"hm_Route_Arrow_Txt\">→</span>"
+				+ leg_Summary_Parts.join("<span class = \"hm_Route_Arrow_Txt\">→</span>");
+		}
+		else
+		{
+			route_Strip.style.display = "none";
+		}
+	}
+
+	// 2. In-game style Portal Markers (visually snapped to painted map icons via disp_U/disp_V while preserving exact /loc routing!)
+	if(show_Portals && Array.isArray(hub.portals))
+	{
+		for(let i = 0; i < hub.portals.length; i++)
+		{
+			const p = hub.portals[i];
+			const dp = typeof get_Hub_Display_UV === "function" ? get_Hub_Display_UV(p) : { u: p.u, v: p.v };
+			const is_Start = !active_Hub_Map_Custom_Start_Pt && arr_Portal && arr_Portal.key === p.key;
+			const safe_Key = escape_HTML_Attribute(p.key);
+			const safe_Lbl = escape_HTML_Attribute(p.label);
+			const p_Kind = p.kind || "hub";
+			const marker_SVG = typeof render_Hub_Portal_Marker_SVG === "function"
+				? render_Hub_Portal_Marker_SVG(p_Kind, dp.u, dp.v, is_Start)
+				: ("<polygon points = \"" + dp.u.toFixed(1) + "," + (dp.v - 7).toFixed(1) + " " + (dp.u + 7).toFixed(1) + "," + dp.v.toFixed(1) + " " + dp.u.toFixed(1) + "," + (dp.v + 7).toFixed(1) + " " + (dp.u - 7).toFixed(1) + "," + dp.v.toFixed(1) + "\"/>");
+			svg_Parts.push("<g class = \"hm_Portal_Pin is_Kind_" + p_Kind + (is_Start ? " is_Start_Portal" : "") + "\" data-portal-key = \"" + safe_Key + "\" onclick = \"select_Hub_Map_Arrival_Portal('" + safe_Key.replace(/'/g, "\\'") + "')\" oncontextmenu = \"open_Hub_Map_Portal_Context_Menu(event, '" + safe_Key.replace(/'/g, "\\'") + "')\" onmouseenter = \"show_Hub_Map_Portal_Tooltip(event, '" + safe_Lbl.replace(/'/g, "\\'") + "', '" + p_Kind + "')\" onmousemove = \"move_Hub_Map_Tooltip(event)\" onmouseleave = \"hide_Hub_Map_Tooltip()\">"
+				+ marker_SVG
+				+ (show_Labels || is_Start || p_Kind === "teleport" ? ("<text x = \"" + dp.u.toFixed(1) + "\" y = \"" + (dp.v - 11).toFixed(1) + "\" class = \"hm_Portal_Label\">" + safe_Lbl + "</text>") : "")
+				+ "</g>");
+		}
+	}
+
+	// 3. Quest Pins (draw completed/skip first so recommended & route steps stay crisp on top!)
+	const z_Order = { completed: 0, skip: 1, standard: 2, recommended: 3 };
+	const sorted_Drawn = drawn_Entries.slice().sort((a, b) =>
+	{
+		const ra = (a.route_Step > 0 ? 10 : 0) + (z_Order[a.status] || 0);
+		const rb = (b.route_Step > 0 ? 10 : 0) + (z_Order[b.status] || 0);
+		return ra - rb;
+	});
+
+	for(let i = 0; i < sorted_Drawn.length; i++)
+	{
+		const e = sorted_Drawn[i];
+		const dq = typeof get_Hub_Display_UV === "function" ? get_Hub_Display_UV(e) : { u: e.u, v: e.v };
+		const is_Sel = active_Hub_Map_Selected_Quest === e.name;
+		const r_Pin = (e.route_Step > 0 || is_Sel) ? 10.5 : (e.status === "recommended" ? 9.5 : (e.status === "completed" ? 7.5 : 8.5));
+		const cls = "hm_Quest_Pin is_Status_" + e.status + (e.wishlist_Items.length > 0 ? " has_Wishlist" : "") + (is_Sel ? " is_Selected" : "") + (!e.visible ? " is_Filtered_Row" : "");
+		const idx_In_All = all_Entries.indexOf(e);
+		const inner_Glyph = e.route_Step > 0
+			? String(e.route_Step)
+			: (e.status === "completed" ? "✓" : (e.status === "skip" ? "✕" : (e.wishlist_Items.length > 0 ? "★" : (e.kind === "raid_npc" ? "R" : ""))));
+
+		let g_Html = "<g class = \"" + cls + "\" onclick = \"select_Hub_Map_Quest_Pin(" + idx_In_All + ")\" oncontextmenu = \"open_Hub_Map_Quest_Context_Menu(event, " + idx_In_All + ")\" onmouseenter = \"show_Hub_Map_Quest_Tooltip(event, " + idx_In_All + ")\" onmousemove = \"move_Hub_Map_Tooltip(event)\" onmouseleave = \"hide_Hub_Map_Tooltip()\">";
+		if(e.live_LFM)
+		{
+			g_Html += "<circle class = \"hm_LFM_Ring\" cx = \"" + dq.u.toFixed(1) + "\" cy = \"" + dq.v.toFixed(1) + "\" r = \"" + (r_Pin + 4.5).toFixed(1) + "\"/>";
+		}
+		g_Html += "<circle class = \"hm_Pin_Circle\" cx = \"" + dq.u.toFixed(1) + "\" cy = \"" + dq.v.toFixed(1) + "\" r = \"" + r_Pin.toFixed(1) + "\"/>";
+		if(e.route_Step > 0)
+		{
+			g_Html += "<text class = \"hm_Pin_Text\" x = \"" + dq.u.toFixed(1) + "\" y = \"" + (dq.v + 3.4).toFixed(1) + "\">" + e.route_Step + "</text>";
+		}
+		else if(e.status === "completed")
+		{
+			g_Html += "<text class = \"hm_Pin_Text\" x = \"" + dq.u.toFixed(1) + "\" y = \"" + (dq.v + 3.4).toFixed(1) + "\">✓</text>";
+		}
+		else if(e.status === "skip")
+		{
+			g_Html += "<text class = \"hm_Pin_Text\" x = \"" + dq.u.toFixed(1) + "\" y = \"" + (dq.v + 3.4).toFixed(1) + "\">✕</text>";
+		}
+		else if(typeof render_Hub_Quest_Mini_Icon_SVG === "function")
+		{
+			g_Html += render_Hub_Quest_Mini_Icon_SVG(e.kind, dq.u, dq.v);
+		}
+		else if(inner_Glyph)
+		{
+			g_Html += "<text class = \"hm_Pin_Text\" x = \"" + dq.u.toFixed(1) + "\" y = \"" + (dq.v + 3.4).toFixed(1) + "\">" + escape_HTML_Attribute(inner_Glyph) + "</text>";
+		}
+		if(e.is_Extreme)
+		{
+			// Distinct amber ⚠️ warning badge on top-right corner (Extreme Challenge is warned, never auto-skipped!)
+			const wx = dq.u + r_Pin * 0.72;
+			const wy = dq.v - r_Pin * 0.72;
+			g_Html += "<polygon class = \"hm_Warn_Tri\" points = \"" + wx.toFixed(1) + "," + (wy - 6.5).toFixed(1) + " " + (wx + 6.2).toFixed(1) + "," + (wy + 4.5).toFixed(1) + " " + (wx - 6.2).toFixed(1) + "," + (wy + 4.5).toFixed(1) + "\"/>";
+			g_Html += "<text class = \"hm_Warn_Text\" x = \"" + wx.toFixed(1) + "\" y = \"" + (wy + 3.2).toFixed(1) + "\">!</text>";
+		}
+		if(show_Labels || is_Sel)
+		{
+			g_Html += "<text class = \"hm_Quest_Label\" x = \"" + dq.u.toFixed(1) + "\" y = \"" + (dq.v - r_Pin - 4).toFixed(1) + "\">" + escape_HTML_Attribute(e.name) + "</text>";
+		}
+		g_Html += "</g>";
+		svg_Parts.push(g_Html);
+	}
+
+	svg_El.innerHTML = svg_Parts.join("");
+
+	// Summary bar
+	const c_Rec = all_Entries.filter(e => e.status === "recommended").length;
+	const c_Std = all_Entries.filter(e => e.status === "standard").length;
+	const c_Skip = all_Entries.filter(e => e.status === "skip").length;
+	const c_Done = all_Entries.filter(e => e.status === "completed").length;
+	const c_Ext = all_Entries.filter(e => e.is_Extreme && !e.completed).length;
+	let tp_Hint_HTML = "";
+	if(mid_TP_Count > 0)
+	{
+		tp_Hint_HTML = ", <strong>" + mid_TP_Count + " ⚡ TP</strong>";
+	}
+	else if(allow_Mid_TP && mid_TP_Options.length > 0 && best_Near_Miss_TP)
+	{
+		const miss_Tip = "Walking beat " + best_Near_Miss_TP.method + " on every leg — closest was " + best_Near_Miss_TP.from + " → " + best_Near_Miss_TP.to + " (walk " + best_Near_Miss_TP.walk_Sec + "s vs TP " + best_Near_Miss_TP.tp_Sec + "s). Right-click any portal or empty map space to adjust load speed / teleport cast time!";
+		tp_Hint_HTML = " · <span class = \"has_Tooltip\" title = \"" + escape_HTML_Attribute(miss_Tip) + "\" style = \"opacity:0.82;\">0 ⚡ TP (walk faster)</span>";
+	}
+	if(sum_El)
+	{
+		sum_El.innerHTML = "<span><strong>" + escape_HTML_Attribute(hub.label) + ":</strong> " + c_Rec + " Recommended · " + c_Std + " Standard · " + c_Skip + " Skip · " + c_Done + " Done" + (c_Ext > 0 ? (" · " + c_Ext + " ⚠️ Extreme") : "") + "</span>"
+			+ "<span><strong>Route:</strong> " + escape_HTML_Attribute(route_Info.label)
+			+ (total_Route_M > 0 ? (" · <strong>" + Math.round(total_Route_M) + "m</strong> (~" + Math.round(total_Route_Sec) + "s transit" + tp_Hint_HTML + ")") : "") + "</span>";
+	}
+	render_Hub_Map_Selected_Pin_Bar();
+}
+
+function select_Hub_Map_Arrival_Portal(portal_Key)
+{
+	if(hub_Map_Zoom_State.moved) { return; }
+	active_Hub_Map_Custom_Start_Pt = null;
+	const arr_Sel = document.getElementById("hm_Arrival_Select");
+	if(arr_Sel) { arr_Sel.value = portal_Key; }
+	render_Hub_Map_Tab();
+}
+
+function select_Hub_Map_Quest_Pin(entry_Index)
+{
+	if(hub_Map_Zoom_State.moved) { return; }
+	const e = hub_Map_Last_Rendered_Entries[entry_Index];
+	if(!e) { return; }
+	active_Hub_Map_Selected_Quest = e.name;
+	render_Hub_Map_Tab();
+}
+
+function render_Hub_Map_Selected_Pin_Bar()
+{
+	const bar = document.getElementById("hm_Selected_Pin_Bar");
+	if(!bar) { return; }
+	const idx = hub_Map_Last_Rendered_Entries.findIndex(e => e.name === active_Hub_Map_Selected_Quest);
+	if(idx === -1)
+	{
+		bar.style.display = "none";
+		return;
+	}
+	const e = hub_Map_Last_Rendered_Entries[idx];
+	const wiki_Map_URL = typeof get_DDO_Wiki_Quest_Map_URL === "function" ? get_DDO_Wiki_Quest_Map_URL(e.name) : "";
+	const kind_Lbl = e.kind === "raid_npc" ? "Raid NPC" : (e.kind === "npc" ? "NPC Teleport" : "Quest Door");
+	bar.style.display = "flex";
+	bar.innerHTML = "<div class = \"hm_Sel_Info\">"
+		+ "<strong>" + escape_HTML_Attribute(e.name) + "</strong> (" + escape_HTML_Attribute(e.row.adventure_Tier) + " L" + e.row.level + " · " + kind_Lbl + ")"
+		+ " · W/T: <strong>" + e.wt.toFixed(2) + "</strong> · Exp: " + Math.round(e.xp).toLocaleString() + " · Time: " + e.time.toFixed(1) + "m"
+		+ (e.is_Extreme ? " · <span class = \"hm_Warn_Badge_Inline\">⚠️ Extreme Challenge</span>" : "")
+		+ (e.skip_Reason ? (" · <span class = \"hm_Skip_Badge_Inline\">Skip: " + escape_HTML_Attribute(e.skip_Reason) + "</span>") : "")
+		+ "</div>"
+		+ "<div class = \"hm_Sel_Actions\">"
+		+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"jump_To_Quest_Row_From_Hub_Map(" + idx + ")\">Jump to Row</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"toggle_Skip_This_Life_From_Hub_Map(" + idx + ")\">" + (e.skip_This_Life ? "↩ Unskip This Life" : "⏭ Skip This Life") + "</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"toggle_Completed_From_Hub_Map(" + idx + ")\">" + (e.completed ? "Mark Incomplete" : "Mark Completed ✓") + "</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"start_Hub_Map_Sweep_From_Quest(" + idx + ")\">Route From Here</button>"
+		+ (wiki_Map_URL ? ("<a class = \"inline_Small_Button hm_Map_Link_Btn\" href = \"" + escape_HTML_Attribute(wiki_Map_URL) + "\" target = \"_blank\" rel = \"noopener noreferrer\">DDO Wiki Map ↗</a>") : "")
+		+ "</div>";
+}
+
+function toggle_Skip_This_Life_From_Hub_Map(entry_Index)
+{
+	const e = hub_Map_Last_Rendered_Entries[entry_Index];
+	if(!e) { return; }
+	const cur_Idx = typeof get_Current_Row_Index_By_ID === "function" ? get_Current_Row_Index_By_ID(e.row_ID) : e.row_Index;
+	if(cur_Idx === -1) { return; }
+	if(typeof toggle_Row_Skip_This_Life === "function")
+	{
+		toggle_Row_Skip_This_Life(cur_Idx);
+	}
+	close_Hub_Map_Context_Menu();
+}
+
+function clear_Skip_This_Life_In_Active_Hub()
+{
+	const targets = hub_Map_Last_Rendered_Entries.filter(e => e.skip_This_Life);
+	if(targets.length === 0) { return; }
+	const ids = targets.map(e => e.row_ID);
+	push_Undo_Action("Restore " + ids.length + " skipped quest(s) in " + active_Hub_Map_Key, function()
+	{
+		for(let i = 0; i < ids.length; i++)
+		{
+			const idx = get_Current_Row_Index_By_ID(ids[i]);
+			if(idx >= 0)
+			{
+				table_Body_Array[idx].skip_This_Life = true;
+				if(typeof refresh_Completed_Cell_UI === "function") { refresh_Completed_Cell_UI(idx); }
+			}
+		}
+		filter_Table_Rows();
+		render_Hub_Map_Tab();
+	});
+	for(let i = 0; i < ids.length; i++)
+	{
+		const idx = get_Current_Row_Index_By_ID(ids[i]);
+		if(idx >= 0)
+		{
+			table_Body_Array[idx].skip_This_Life = false;
+			if(typeof refresh_Completed_Cell_UI === "function") { refresh_Completed_Cell_UI(idx); }
+		}
+	}
+	filter_Table_Rows();
+	render_Hub_Map_Tab();
+	mark_State_Dirty();
+	show_Toast_Message("Restored " + ids.length + " skipped quest(s) in " + active_Hub_Map_Key);
+}
+
+function toggle_Often_Skipped_Tag_From_Hub_Map(entry_Index)
+{
+	const e = hub_Map_Last_Rendered_Entries[entry_Index];
+	if(!e) { return; }
+	const cur_Idx = typeof get_Current_Row_Index_By_ID === "function" ? get_Current_Row_Index_By_ID(e.row_ID) : e.row_Index;
+	if(cur_Idx === -1) { return; }
+	const row = table_Body_Array[cur_Idx];
+	if(!Array.isArray(row.quest_Tags)) { row.quest_Tags = []; }
+	const has_Tag = row.quest_Tags.includes("Often Skipped");
+	push_Quest_Tags_Undo_Snapshot(cur_Idx, (has_Tag ? "Remove" : "Add") + " 'Often Skipped' on " + row.adventure_Name);
+	if(has_Tag) { row.quest_Tags = row.quest_Tags.filter(t => t !== "Often Skipped"); }
+	else { row.quest_Tags.push("Often Skipped"); }
+	apply_Updated_Row_Tags(cur_Idx, false);
+	render_Hub_Map_Tab();
+	close_Hub_Map_Context_Menu();
+}
+
+function position_And_Show_Hub_Map_Context_Menu(ev, html)
+{
+	const menu = document.getElementById("hm_Context_Menu");
+	if(!menu) { return; }
+	hide_Hub_Map_Tooltip();
+	menu.innerHTML = html;
+	menu.style.display = "block";
+	const mw = menu.offsetWidth || 250;
+	const mh = menu.offsetHeight || 220;
+	let x = ev.clientX + 4;
+	let y = ev.clientY + 4;
+	if(x + mw > window.innerWidth - 10) { x = Math.max(10, window.innerWidth - mw - 10); }
+	if(y + mh > window.innerHeight - 10) { y = Math.max(10, window.innerHeight - mh - 10); }
+	menu.style.left = x + "px";
+	menu.style.top = y + "px";
+}
+
+function close_Hub_Map_Context_Menu()
+{
+	const menu = document.getElementById("hm_Context_Menu");
+	if(menu) { menu.style.display = "none"; }
+}
+
+function open_Hub_Map_Quest_Context_Menu(ev, entry_Index)
+{
+	ev.preventDefault();
+	ev.stopPropagation();
+	const e = hub_Map_Last_Rendered_Entries[entry_Index];
+	if(!e) { return; }
+	const wiki_URL = typeof get_DDO_Wiki_Quest_Map_URL === "function" ? get_DDO_Wiki_Quest_Map_URL(e.name) : "";
+	const html = "<div class = \"hm_Ctx_Header\">" + escape_HTML_Attribute(e.name) + " <span class = \"hm_Ctx_Sub\">(W/T " + e.wt.toFixed(2) + ")</span></div>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"toggle_Skip_This_Life_From_Hub_Map(" + entry_Index + ")\">" + (e.skip_This_Life ? "↩ Unskip This Life (Add back to route)" : "⏭ Skip This Life (Remove from route)") + "</button>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"toggle_Completed_From_Hub_Map(" + entry_Index + "); close_Hub_Map_Context_Menu();\">" + (e.completed ? "↩ Mark Incomplete" : "✓ Mark Completed") + "</button>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"start_Hub_Map_Sweep_From_Quest(" + entry_Index + "); close_Hub_Map_Context_Menu();\">🚀 Start Hub Route From Here</button>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"jump_To_Quest_Row_From_Hub_Map(" + entry_Index + "); close_Hub_Map_Context_Menu();\">🎯 Jump to Table Row</button>"
+		+ "<div class = \"hm_Ctx_Sep\"></div>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"toggle_Often_Skipped_Tag_From_Hub_Map(" + entry_Index + ")\">" + (e.is_Often_Skipped ? "🏷 Remove 'Often Skipped' Tag" : "🏷 Tag as 'Often Skipped'") + "</button>"
+		+ (wiki_URL ? ("<a class = \"hm_Ctx_Item\" href = \"" + escape_HTML_Attribute(wiki_URL) + "\" target = \"_blank\" rel = \"noopener noreferrer\" onclick = \"close_Hub_Map_Context_Menu()\">🗺 Open DDO Wiki Dungeon Map ↗</a>") : "");
+	position_And_Show_Hub_Map_Context_Menu(ev, html);
+}
+
+function quick_Toggle_Travel_Access_From_Map(key, checked)
+{
+	const id = TRAVEL_ACCESS_CHECKBOX_MAP[key];
+	const el = id ? document.getElementById(id) : null;
+	if(el)
+	{
+		el.checked = Boolean(checked);
+		on_Travel_Access_Settings_Changed();
+	}
+}
+
+function quick_Set_Load_Timing_From_Map(sec_Val)
+{
+	const sec = Math.max(0, Number(sec_Val || 0));
+	const mins = Number((sec / 60).toFixed(2));
+	if(typeof proximity_Min_Per_Load_Input_Box_Element !== "undefined" && proximity_Min_Per_Load_Input_Box_Element)
+	{
+		proximity_Min_Per_Load_Input_Box_Element.value = String(mins);
+	}
+	on_Travel_Access_Settings_Changed();
+}
+
+function quick_Set_TP_Overhead_From_Map(sec_Val)
+{
+	const sec = Math.max(0, Number(sec_Val || 0));
+	const el = document.getElementById("proximity_Teleport_Overhead_Sec_Input");
+	if(el) { el.value = String(sec); }
+	on_Travel_Access_Settings_Changed();
+}
+
+function quick_Set_Recall_Overhead_From_Map(sec_Val)
+{
+	const sec = Math.max(0, Number(sec_Val || 0));
+	const el = document.getElementById("proximity_Recall_Overhead_Sec_Input");
+	if(el) { el.value = String(sec); }
+	on_Travel_Access_Settings_Changed();
+}
+
+function open_Hub_Map_Portal_Context_Menu(ev, portal_Key = "")
+{
+	ev.preventDefault();
+	ev.stopPropagation();
+	const hub = (typeof DDO_HUB_MAP_DATA !== "undefined") ? DDO_HUB_MAP_DATA[active_Hub_Map_Key] : null;
+	const portal = (hub && portal_Key && Array.isArray(hub.portals)) ? hub.portals.find(p => p.key === portal_Key) : null;
+	const raw = get_Raw_Travel_Access_Config();
+	const eff = get_Active_Travel_Access_Config();
+	const rules = typeof get_Proximity_Time_Rules === "function" ? get_Proximity_Time_Rules() : DDO_PROXIMITY_TIME_DEFAULTS;
+	const cur_Load_Sec = Math.round(Number(rules.min_Per_Load || 0.15) * 60);
+	const cur_Recall_Sec = Math.round(Number(rules.recall_Overhead_Sec !== undefined ? rules.recall_Overhead_Sec : 6));
+	const cur_TP_Sec = Math.round(Number(rules.teleport_Overhead_Sec !== undefined ? rules.teleport_Overhead_Sec : 6));
+	const allow_Mid = Boolean((document.getElementById("hm_Mid_Hub_TP_Cb") || {}).checked);
+
+	const tp_Items = [
+		{ key: "marketplace_D12", label: "Marketplace D12 (L1+)" },
+		{ key: "teleport_Spell", label: "Teleport Spell / Scrolls (L7+)" },
+		{ key: "royal_Guard_Mask", label: "Royal Guard Mask (L11+)" },
+		{ key: "greater_Teleport", label: "Greater Teleport (L11+)" },
+		{ key: "dragonmark_Passage", label: "Dragonmark of Passage" },
+		{ key: "guild_Airship", label: "Guild Airship" }
+	];
+
+	let html = "<div class = \"hm_Ctx_Header\">" + escape_HTML_Attribute(portal ? portal.label : (hub ? hub.label + " — Quick Travel" : "Quick Travel Options")) + "</div>";
+	if(portal)
+	{
+		const sk = escape_HTML_Attribute(portal.key).replace(/'/g, "\\'");
+		html += "<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"select_Hub_Map_Arrival_Portal('" + sk + "'); close_Hub_Map_Context_Menu();\">📍 Set as Sweep Starting Point</button>";
+		html += "<div class = \"hm_Ctx_Sep\"></div>";
+	}
+	html += "<div class = \"hm_Ctx_Section\">Quick Teleport Options (Active L" + (eff._meta ? eff._meta.effective_Level : 1) + ")</div>";
+	html += "<label class = \"hm_Ctx_Check\"><input type = \"checkbox\" " + (allow_Mid ? "checked " : "") + "onchange = \"document.getElementById('hm_Mid_Hub_TP_Cb').checked = this.checked; render_Hub_Map_Tab();\"> ⚡ Allow Mid-Hub Teleports</label>";
+	for(let i = 0; i < tp_Items.length; i++)
+	{
+		const it = tp_Items[i];
+		const locked_Note = (raw[it.key] && !eff[it.key]) ? " <span class = \"hm_Ctx_Muted\">(locked by lvl)</span>" : "";
+		html += "<label class = \"hm_Ctx_Check\"><input type = \"checkbox\" " + (raw[it.key] ? "checked " : "") + "onchange = \"quick_Toggle_Travel_Access_From_Map('" + it.key + "', this.checked)\"> " + escape_HTML_Attribute(it.label) + locked_Note + "</label>";
+	}
+	html += "<div class = \"hm_Ctx_Sep\"></div>";
+	html += "<div class = \"hm_Ctx_Section\">Load Screen Speed (Currently " + cur_Load_Sec + "s / " + Number(rules.min_Per_Load).toFixed(2) + "m)</div>";
+	html += "<div class = \"hm_Ctx_Preset_Row\">"
+		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_Load_Sec <= 3 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_Load_Timing_From_Map(3)\">3s</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_Load_Sec >= 4 && cur_Load_Sec <= 6 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_Load_Timing_From_Map(5)\">5s SSD</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_Load_Sec >= 8 && cur_Load_Sec <= 10 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_Load_Timing_From_Map(9)\">9s</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_Load_Sec >= 14 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_Load_Timing_From_Map(15)\">15s</button>"
+		+ "<input type = \"number\" class = \"hm_Ctx_Num\" value = \"" + cur_Load_Sec + "\" min = \"0\" max = \"60\" step = \"1\" title = \"Custom loading screen seconds\" onchange = \"quick_Set_Load_Timing_From_Map(this.value)\"><span>s</span>"
+		+ "</div>";
+	html += "<div class = \"hm_Ctx_Section\">Quest Recall / Exit (" + cur_Recall_Sec + "s + load)</div>";
+	html += "<div class = \"hm_Ctx_Preset_Row\">"
+		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_Recall_Sec <= 3 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_Recall_Overhead_From_Map(2)\">2s DDoor</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_Recall_Sec === 6 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_Recall_Overhead_From_Map(6)\">6s Def</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_Recall_Sec >= 8 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_Recall_Overhead_From_Map(8)\">8s</button>"
+		+ "<input type = \"number\" class = \"hm_Ctx_Num\" value = \"" + cur_Recall_Sec + "\" min = \"0\" max = \"60\" step = \"1\" title = \"Custom quest recall/exit seconds before load screen\" onchange = \"quick_Set_Recall_Overhead_From_Map(this.value)\"><span>s</span>"
+		+ "</div>";
+	html += "<div class = \"hm_Ctx_Section\">Teleport Cast / Menu (" + cur_TP_Sec + "s + load)</div>";
+	html += "<div class = \"hm_Ctx_Preset_Row\">"
+		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_TP_Sec <= 2 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_TP_Overhead_From_Map(2)\">2s</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_TP_Sec === 6 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_TP_Overhead_From_Map(6)\">6s Def</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_TP_Sec >= 10 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_TP_Overhead_From_Map(10)\">10s</button>"
+		+ "<input type = \"number\" class = \"hm_Ctx_Num\" value = \"" + cur_TP_Sec + "\" min = \"0\" max = \"60\" step = \"1\" title = \"Custom teleport cast+menu overhead seconds\" onchange = \"quick_Set_TP_Overhead_From_Map(this.value)\"><span>s</span>"
+		+ "</div>";
+	html += "<div class = \"hm_Ctx_Sep\"></div>";
+	html += "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"close_Hub_Map_Context_Menu(); open_Travel_Access_Settings();\">⚙ Open Full Teleports &amp; Airship Settings</button>";
+	position_And_Show_Hub_Map_Context_Menu(ev, html);
+}
+
+function jump_To_Quest_Row_From_Hub_Map(entry_Index)
+{
+	const e = hub_Map_Last_Rendered_Entries[entry_Index];
+	if(!e) { return; }
+	const cur_Idx = typeof get_Current_Row_Index_By_ID === "function" ? get_Current_Row_Index_By_ID(e.row_ID) : e.row_Index;
+	if(cur_Idx === -1) { return; }
+	close_Planners_Modal();
+	const tr = table_Row_Elements[cur_Idx];
+	if(tr)
+	{
+		if(tr.classList.contains("is_Filtered"))
+		{
+			show_Toast_Message("\"" + e.name + "\" is currently hidden by your active filters.", 3000);
+		}
+		else
+		{
+			tr.scrollIntoView({ behavior: "smooth", block: "center" });
+			tr.classList.add("hm_Row_Flash");
+			setTimeout(() => tr.classList.remove("hm_Row_Flash"), 1800);
+		}
+	}
+}
+
+function toggle_Completed_From_Hub_Map(entry_Index)
+{
+	const e = hub_Map_Last_Rendered_Entries[entry_Index];
+	if(!e) { return; }
+	const cur_Idx = typeof get_Current_Row_Index_By_ID === "function" ? get_Current_Row_Index_By_ID(e.row_ID) : e.row_Index;
+	if(cur_Idx === -1) { return; }
+	const becoming_Completed = !e.completed;
+	const cb = table_Row_Elements[cur_Idx] && table_Row_Elements[cur_Idx].querySelector(".completed_Main_Checkbox");
+	if(cb) { cb.checked = becoming_Completed; }
+	table_Data_Changed(cur_Idx, column_Name_To_Array_Index.completed);
+	if(becoming_Completed)
+	{
+		on_Quest_Completed_Update_Hub_Map(cur_Idx, "", false);
+	}
+	else
+	{
+		if(active_Hub_Map_Custom_Start_Pt && active_Hub_Map_Custom_Start_Pt.source_Quest && active_Hub_Map_Custom_Start_Pt.source_Quest.name.toLowerCase() === e.name.toLowerCase())
+		{
+			active_Hub_Map_Custom_Start_Pt = null;
+		}
+		render_Hub_Map_Tab();
+	}
+}
+
+function start_Hub_Map_Sweep_From_Quest(entry_Index)
+{
+	const e = hub_Map_Last_Rendered_Entries[entry_Index];
+	if(!e) { return; }
+	const dq = typeof get_Hub_Display_UV === "function" ? get_Hub_Display_UV(e) : { u: e.u, v: e.v };
+	active_Hub_Map_Custom_Start_Pt = { label: e.name, u: e.u, v: e.v, disp_U: dq.u, disp_V: dq.v, is_Quest: true };
+	render_Hub_Map_Tab();
+}
+
+function show_Hub_Map_Portal_Tooltip(ev, portal_Label, portal_Kind = "hub")
+{
+	const tip = document.getElementById("hm_Hover_Tooltip");
+	if(!tip) { return; }
+	const kind_Meta = {
+		teleport:   { icon: "◎", desc: "Teleport Arrival Point (Teleport / D12 / Recall)" },
+		teleporter: { icon: "✦", desc: "Stormreach Public Teleporter" },
+		airship:    { icon: "⚓", desc: "Guild Airship Tower Entrance" },
+		wilderness: { icon: "✕", desc: "Wilderness / Adventure Area Exit" },
+		hub:        { icon: "✦", desc: "Public Hub / Connecting Ward" }
+	};
+	const km = kind_Meta[portal_Kind] || kind_Meta.hub;
+	tip.innerHTML = "<div class = \"hm_Tip_Title\">" + km.icon + " " + escape_HTML_Attribute(portal_Label) + "</div>"
+		+ "<div class = \"hm_Tip_Sub\">" + km.desc + " · Left-click to start route here · Right-click for quick Teleports &amp; Load Speed</div>";
+	tip.style.display = "block";
+	move_Hub_Map_Tooltip(ev);
+}
+
+function show_Hub_Map_POI_Tooltip(ev, poi_Index)
+{
+	const tip = document.getElementById("hm_Hover_Tooltip");
+	const hub = (typeof DDO_HUB_MAP_DATA !== "undefined") ? DDO_HUB_MAP_DATA[active_Hub_Map_Key] : null;
+	if(!tip || !hub || !Array.isArray(hub.pois) || !hub.pois[poi_Index]) { return; }
+	const poi = hub.pois[poi_Index];
+	const arr_Key = (document.getElementById("hm_Arrival_Select") || {}).value || "__Teleport__";
+	const arr_P = get_Hub_Map_Portal_UV(active_Hub_Map_Key, arr_Key);
+	const start_Pt = active_Hub_Map_Custom_Start_Pt || arr_P;
+	let dist_Line = "";
+	if(start_Pt && typeof compute_Hub_Obstacle_Route === "function")
+	{
+		const leg = compute_Hub_Obstacle_Route(active_Hub_Map_Key, start_Pt, poi);
+		const mob_Cfg = (travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS;
+		const sim = typeof simulate_Distance_Transit_Seconds === "function" ? simulate_Distance_Transit_Seconds(leg.meters, active_Hub_Map_Key, mob_Cfg) : null;
+		dist_Line = "<div class = \"hm_Tip_Sub\" style = \"margin-top:3px;\">Road from " + escape_HTML_Attribute(start_Pt.label || "Start") + ": <strong>" + Math.round(leg.meters) + "m</strong>" + (sim ? (" (~" + sim.seconds + "s)") : "") + "</div>";
+	}
+	tip.innerHTML = "<div class = \"hm_Tip_Title\">" + escape_HTML_Attribute(poi.name) + " <span class = \"hm_Tip_Pill is_Std\">" + escape_HTML_Attribute(poi.category || "Service") + "</span></div>"
+		+ "<div class = \"hm_Tip_Row\">" + escape_HTML_Attribute(poi.detail || "") + "</div>"
+		+ dist_Line;
+	tip.style.display = "block";
+	move_Hub_Map_Tooltip(ev);
+}
+
+function show_Hub_Map_Quest_Tooltip(ev, entry_Index)
+{
+	const tip = document.getElementById("hm_Hover_Tooltip");
+	const e = hub_Map_Last_Rendered_Entries[entry_Index];
+	if(!tip || !e) { return; }
+	const arr_Key = (document.getElementById("hm_Arrival_Select") || {}).value || "__Teleport__";
+	const arr_P = get_Hub_Map_Portal_UV(active_Hub_Map_Key, arr_Key);
+	const start_Pt = active_Hub_Map_Custom_Start_Pt || arr_P;
+	let dist_Line = "";
+	if(start_Pt && typeof compute_Hub_Obstacle_Route === "function")
+	{
+		const leg = compute_Hub_Obstacle_Route(active_Hub_Map_Key, start_Pt, e);
+		const mob_Cfg = (travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS;
+		const sim = typeof simulate_Distance_Transit_Seconds === "function" ? simulate_Distance_Transit_Seconds(leg.meters, active_Hub_Map_Key, mob_Cfg) : null;
+		dist_Line = "<div class = \"hm_Tip_Row\"><strong>Road from " + escape_HTML_Attribute(start_Pt.label || "Start") + ":</strong> " + Math.round(leg.meters) + "m" + (sim ? (" (~" + sim.seconds + "s, " + sim.mode + ")") : "") + "</div>";
+	}
+	const status_Map = {
+		recommended: "<span class = \"hm_Tip_Pill is_Rec\">Recommended</span>",
+		standard: "<span class = \"hm_Tip_Pill is_Std\">Standard</span>",
+		skip: "<span class = \"hm_Tip_Pill is_Skip\">Better to Skip</span>",
+		completed: "<span class = \"hm_Tip_Pill is_Done\">Completed ✓</span>"
+	};
+	const kind_Lbl = e.kind === "raid_npc" ? "Raid NPC" : (e.kind === "npc" ? "NPC Teleporter" : "Quest Entrance");
+	tip.innerHTML = "<div class = \"hm_Tip_Title\">" + (e.route_Step > 0 ? ("#" + e.route_Step + " · ") : "") + escape_HTML_Attribute(e.name) + "</div>"
+		+ "<div class = \"hm_Tip_Sub\">" + escape_HTML_Attribute(e.row.adventure_Tier) + " L" + e.row.level + " · " + kind_Lbl + " " + (status_Map[e.status] || "") + (!e.visible ? " <span class = \"hm_Tip_Pill is_Filtered\">Filtered Out</span>" : "") + "</div>"
+		+ "<div class = \"hm_Tip_Row\"><strong>W/T:</strong> " + e.wt.toFixed(2) + " · <strong>Exp:</strong> " + Math.round(e.xp).toLocaleString() + " · <strong>Time:</strong> " + e.time.toFixed(1) + "m · <strong>Favor:</strong> " + e.favor + "</div>"
+		+ dist_Line
+		+ (e.is_Extreme ? "<div class = \"hm_Tip_Warn\">⚠️ <strong>Extreme Challenge:</strong> Often high value, especially with a strong party or slightly over-level to save time.</div>" : "")
+		+ (e.skip_Reason ? ("<div class = \"hm_Tip_Skip\">✕ <strong>Skip reason:</strong> " + escape_HTML_Attribute(e.skip_Reason) + "</div>") : "")
+		+ (e.wishlist_Items.length > 0 ? ("<div class = \"hm_Tip_Row\"><strong>★ Wishlist:</strong> " + escape_HTML_Attribute(e.wishlist_Items.join(", ")) + "</div>") : "")
+		+ (e.live_LFM ? ("<div class = \"hm_Tip_Row\"><strong>🟣 Live LFM:</strong> " + escape_HTML_Attribute(e.live_LFM.difficulty || "") + " (" + e.live_LFM.members + "/" + e.live_LFM.max_Members + ")</div>") : "")
+		+ (e.dr_Text && e.dr_Text !== "-" ? ("<div class = \"hm_Tip_Row\"><strong>DR:</strong> " + escape_HTML_Attribute(e.dr_Text) + "</div>") : "")
+		+ (e.tags.length > 0 ? ("<div class = \"hm_Tip_Sub\">Tags: " + escape_HTML_Attribute(e.tags.join(", ")) + "</div>") : "")
+		+ "<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; opacity:0.8;\">Click pin for Table Jump, Complete toggle &amp; DDO Wiki Dungeon Map ↗</div>";
+	tip.style.display = "block";
+	move_Hub_Map_Tooltip(ev);
+}
+
+function move_Hub_Map_Tooltip(ev)
+{
+	const tip = document.getElementById("hm_Hover_Tooltip");
+	const vp = document.getElementById("hm_Map_Viewport");
+	if(!tip || !vp || tip.style.display === "none") { return; }
+	const rect = vp.getBoundingClientRect();
+	let x = ev.clientX - rect.left + 14;
+	let y = ev.clientY - rect.top + 14;
+	const tw = tip.offsetWidth || 260;
+	const th = tip.offsetHeight || 120;
+	if(x + tw > rect.width - 8) { x = Math.max(8, ev.clientX - rect.left - tw - 14); }
+	if(y + th > rect.height - 8) { y = Math.max(8, ev.clientY - rect.top - th - 14); }
+	tip.style.left = x + "px";
+	tip.style.top = y + "px";
+}
+
+function hide_Hub_Map_Tooltip()
+{
+	const tip = document.getElementById("hm_Hover_Tooltip");
+	if(tip) { tip.style.display = "none"; }
+}
+
+/* ---------- World Atlas (Zoomed-Out Multi-Hub Overview, Live LFMs, Wishlist & Cross-Hub Routes) ---------- */
+function build_World_Atlas_Hub_Stats()
+{
+	const stats = new Map();
+	if(typeof DDO_WORLD_ATLAS_NODES === "undefined") { return stats; }
+	const vis_Only = Boolean((document.getElementById("hm_World_Vis_Only_Cb") || {}).checked);
+	const min_WT = Number((document.getElementById("pl_Prox_Min_WT_Input") || {}).value || 0.5);
+	const wl_Set = new Set(Array.isArray(wishlisted_Item_Keys) ? wishlisted_Item_Keys : []);
+
+	// Compute live shortest travel paths from active current hub
+	const cur_Hub = typeof get_Active_Current_Hub_Node === "function" ? get_Active_Current_Hub_Node() : "";
+	let travel_Paths = new Map();
+	if(cur_Hub && typeof compute_Shortest_Travel_Paths_From === "function")
+	{
+		const time_Rules = typeof get_Proximity_Time_Rules === "function" ? get_Proximity_Time_Rules() : DDO_PROXIMITY_TIME_DEFAULTS;
+		const mob_Cfg = (travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS;
+		travel_Paths = compute_Shortest_Travel_Paths_From([cur_Hub], get_Active_Travel_Access_Config(), time_Rules, travel_Map_State, mob_Cfg);
+	}
+
+	for(let i = 0; i < DDO_WORLD_ATLAS_NODES.length; i++)
+	{
+		const n = DDO_WORLD_ATLAS_NODES[i];
+		stats.set(n.id, {
+			node: n,
+			total_Quests: 0,
+			incomplete_Quests: [],
+			qualifying_Count: 0,
+			best_WT: 0,
+			lfm_List: [],
+			lfm_Seen: new Set(),
+			wishlist_Items: [],
+			wl_Seen: new Set(),
+			extreme_Count: 0,
+			has_Detailed_Map: Boolean(typeof DDO_HUB_MAP_DATA !== "undefined" && DDO_HUB_MAP_DATA[n.id]),
+			is_Current: cur_Hub === n.id,
+			transit: travel_Paths.get(n.id) || null,
+			route_Order: 0
+		});
+	}
+
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const r = table_Body_Array[i];
+		const is_Vis = Boolean(table_Row_Elements[i] && !table_Row_Elements[i].classList.contains("is_Filtered"));
+		if(vis_Only && !is_Vis) { continue; }
+		const nodes = typeof get_Travel_Nodes_For_Location === "function" ? get_Travel_Nodes_For_Location(r.location) : [];
+		const lfm = typeof get_Live_LFM_For_Row === "function" ? get_Live_LFM_For_Row(r) : null;
+		const tags = Array.isArray(r.quest_Tags) ? r.quest_Tags : [];
+		const is_Extreme = tags.some(t => /extreme challenge/i.test(t));
+		const wt = Number(r.total_Weight_Over_Time || 0);
+
+		for(let k = 0; k < nodes.length; k++)
+		{
+			const st = stats.get(nodes[k]);
+			if(!st) { continue; }
+			st.total_Quests++;
+			if(lfm && !st.lfm_Seen.has(r.adventure_Name))
+			{
+				st.lfm_Seen.add(r.adventure_Name);
+				st.lfm_List.push({ name: r.adventure_Name, diff: lfm.difficulty || "", members: lfm.members, max: lfm.max_Members });
+			}
+			if(Array.isArray(r.available_Items))
+			{
+				for(let j = 0; j < r.available_Items.length; j++)
+				{
+					const it = r.available_Items[j];
+					const ik = typeof get_Item_Key === "function" ? get_Item_Key(it) : "";
+					if(ik && wl_Set.has(ik) && !st.wl_Seen.has(it.name))
+					{
+						const reg = ITEMS_BY_ID.get(ik);
+						if(!reg || !reg.obtained)
+						{
+							st.wl_Seen.add(it.name);
+							st.wishlist_Items.push(it.name);
+						}
+					}
+				}
+			}
+			if(!r.completed)
+			{
+				if(is_Extreme) { st.extreme_Count++; }
+				if(wt >= min_WT) { st.qualifying_Count++; }
+				if(wt > st.best_WT) { st.best_WT = wt; }
+				st.incomplete_Quests.push({
+					name: r.adventure_Name,
+					tier: r.adventure_Tier,
+					level: r.level,
+					wt: wt,
+					xp: Number(r.total_Experience || 0),
+					time: Number(r.total_Time || 0),
+					is_Extreme: is_Extreme
+				});
+			}
+		}
+	}
+
+	stats.forEach(st =>
+	{
+		st.incomplete_Quests.sort((a, b) => b.wt - a.wt);
+	});
+	return stats;
+}
+
+function build_World_Atlas_Active_Route(route_Mode)
+{
+	if(route_Mode === "none") { return { label: "None", hubs: [] }; }
+	const extract_Hubs = (rows_Arr, lbl) =>
+	{
+		const hubs = [];
+		for(let i = 0; i < rows_Arr.length; i++)
+		{
+			const r = rows_Arr[i];
+			if(!r) { continue; }
+			const nodes = typeof get_Travel_Nodes_For_Location === "function" ? get_Travel_Nodes_For_Location(r.location) : [];
+			const h = nodes.find(nid => DDO_WORLD_ATLAS_NODE_BY_ID.has(nid));
+			if(h && (hubs.length === 0 || hubs[hubs.length - 1] !== h))
+			{
+				hubs.push(h);
+			}
+		}
+		return hubs.length > 0 ? { label: lbl, hubs: hubs } : null;
+	};
+
+	const try_Guide = () =>
+	{
+		const g = typeof get_Active_Quest_Guide === "function" ? get_Active_Quest_Guide() : null;
+		if(!g || !Array.isArray(g.steps)) { return null; }
+		const done_Arr = (typeof guide_Step_Done_Map !== "undefined" && guide_Step_Done_Map[g.id]) ? guide_Step_Done_Map[g.id] : [];
+		const rows = [];
+		for(let i = 0; i < g.steps.length && rows.length < 18; i++)
+		{
+			if(done_Arr[i]) { continue; }
+			const idx = typeof get_Current_Row_Index_By_ID === "function" ? get_Current_Row_Index_By_ID(g.steps[i].row_ID) : -1;
+			if(idx >= 0 && !table_Body_Array[idx].completed) { rows.push(table_Body_Array[idx]); }
+		}
+		return extract_Hubs(rows, "Guide: " + g.name);
+	};
+
+	const try_Optimal = () =>
+	{
+		if(!last_Generated_Optimal_Route || !Array.isArray(last_Generated_Optimal_Route.steps)) { return null; }
+		return extract_Hubs(last_Generated_Optimal_Route.steps.map(s => s.row), "Suggested Optimal Route");
+	};
+
+	if(route_Mode === "guide") { return try_Guide() || { label: "No remaining steps in active guide", hubs: [] }; }
+	if(route_Mode === "optimal") { return try_Optimal() || { label: "Run 'Suggest Optimal Route' first", hubs: [] }; }
+	return try_Guide() || try_Optimal() || { label: "Activate a Guide or Optimal Route to trace cross-hub paths", hubs: [] };
+}
+
+function render_World_Atlas_View()
+{
+	const svg_El = document.getElementById("hm_World_SVG");
+	const sum_El = document.getElementById("hm_Summary_Bar");
+	const leg_El = document.getElementById("hm_Legend_Strip");
+	if(!svg_El || typeof DDO_WORLD_ATLAS_NODES === "undefined") { return; }
+
+	const show_Outer = Boolean((document.getElementById("hm_World_Show_Outer_Cb") || {}).checked);
+	const show_TP = Boolean((document.getElementById("hm_World_Show_TP_Cb") || {}).checked);
+	const route_Mode = (document.getElementById("hm_World_Route_Select") || {}).value || "auto";
+
+	const stats_Map = build_World_Atlas_Hub_Stats();
+	world_Atlas_Last_Stats_Map = stats_Map;
+
+	const visible_Nodes = DDO_WORLD_ATLAS_NODES.filter(n =>
+	{
+		if(show_Outer || n.major) { return true; }
+		const st = stats_Map.get(n.id);
+		return Boolean(st && (st.is_Current || st.lfm_List.length > 0 || st.wishlist_Items.length > 0));
+	});
+	const visible_Set = new Set(visible_Nodes.map(n => n.id));
+
+	const route_Info = build_World_Atlas_Active_Route(route_Mode);
+	for(let i = 0; i < route_Info.hubs.length; i++)
+	{
+		const st = stats_Map.get(route_Info.hubs[i]);
+		if(st && st.route_Order === 0) { st.route_Order = i + 1; }
+	}
+
+	const vb = DDO_WORLD_ATLAS_VIEWBOX;
+	svg_El.setAttribute("viewBox", "0 0 " + vb.width + " " + vb.height);
+	const parts = [];
+	parts.push("<defs>"
+		+ "<marker id = \"hm_World_Arrow\" viewBox = \"0 0 10 10\" refX = \"8\" refY = \"5\" markerWidth = \"6\" markerHeight = \"6\" orient = \"auto-start-reverse\">"
+		+ "<path d = \"M 0 1 L 10 5 L 0 9 z\" fill = \"#f59e0b\"/>"
+		+ "</marker>"
+		+ "</defs>");
+
+	// 1. Stylized geographic region panels + Compass Rose
+	for(let i = 0; i < DDO_WORLD_ATLAS_REGIONS.length; i++)
+	{
+		const r = DDO_WORLD_ATLAS_REGIONS[i];
+		parts.push("<rect class = \"hm_Atlas_Region " + r.cls + "\" x = \"" + r.x + "\" y = \"" + r.y + "\" width = \"" + r.w + "\" height = \"" + r.h + "\" rx = \"12\"/>");
+		parts.push("<text class = \"hm_Atlas_Region_Title\" x = \"" + (r.x + 12) + "\" y = \"" + (r.y + 18) + "\">" + escape_HTML_Attribute(r.label) + "</text>");
+	}
+	// Compass rose in Stormreach top-left corner
+	parts.push("<g class = \"hm_Atlas_Compass\" transform = \"translate(304, 52)\">"
+		+ "<circle cx = \"0\" cy = \"0\" r = \"15\"/>"
+		+ "<polygon points = \"0,-13 3,-2 0,-4 -3,-2\" class = \"hm_Compass_N\"/>"
+		+ "<polygon points = \"0,13 3,2 0,4 -3,2\"/>"
+		+ "<text x = \"0\" y = \"-17\">N</text>"
+		+ "</g>");
+
+	// 2. Base walk/gate edges from DDO_TRAVEL_BASE_EDGES
+	if(typeof DDO_TRAVEL_BASE_EDGES !== "undefined")
+	{
+		for(let i = 0; i < DDO_TRAVEL_BASE_EDGES.length; i++)
+		{
+			const [a_ID, b_ID] = DDO_TRAVEL_BASE_EDGES[i];
+			if(!visible_Set.has(a_ID) || !visible_Set.has(b_ID)) { continue; }
+			const a = DDO_WORLD_ATLAS_NODE_BY_ID.get(a_ID);
+			const b = DDO_WORLD_ATLAS_NODE_BY_ID.get(b_ID);
+			if(!a || !b) { continue; }
+			const cross_Reg = a.region !== b.region;
+			parts.push("<line class = \"hm_Atlas_Edge" + (cross_Reg ? " is_Cross_Region" : "") + "\" x1 = \"" + a.x + "\" y1 = \"" + a.y + "\" x2 = \"" + b.x + "\" y2 = \"" + b.y + "\"/>");
+		}
+	}
+
+	// 3. Optional Airship / Teleporter links
+	if(show_TP)
+	{
+		const ship = DDO_WORLD_ATLAS_NODE_BY_ID.get("__Guild_Airship__");
+		if(ship && typeof DDO_AIRSHIP_DESTINATION_NODES !== "undefined")
+		{
+			for(let i = 0; i < DDO_AIRSHIP_DESTINATION_NODES.length; i++)
+			{
+				const dst_ID = DDO_AIRSHIP_DESTINATION_NODES[i];
+				if(!visible_Set.has(dst_ID)) { continue; }
+				const dst = DDO_WORLD_ATLAS_NODE_BY_ID.get(dst_ID);
+				if(!dst) { continue; }
+				parts.push("<line class = \"hm_Atlas_Edge_Airship\" x1 = \"" + ship.x + "\" y1 = \"" + ship.y + "\" x2 = \"" + dst.x + "\" y2 = \"" + dst.y + "\"/>");
+			}
+		}
+	}
+
+	// 4. Active cross-hub route overlay (with gentle curved arcs so sequential jumps are unmistakable!)
+	if(route_Info.hubs.length >= 2)
+	{
+		for(let i = 0; i < route_Info.hubs.length - 1; i++)
+		{
+			const a = DDO_WORLD_ATLAS_NODE_BY_ID.get(route_Info.hubs[i]);
+			const b = DDO_WORLD_ATLAS_NODE_BY_ID.get(route_Info.hubs[i + 1]);
+			if(!a || !b) { continue; }
+			const mx = (a.x + b.x) / 2;
+			const my = (a.y + b.y) / 2;
+			const dx = b.x - a.x;
+			const dy = b.y - a.y;
+			const len = Math.max(1, Math.hypot(dx, dy));
+			const curve = Math.min(36, len * 0.14);
+			const cx = mx - (dy / len) * curve;
+			const cy = my + (dx / len) * curve;
+			const d_Attr = "M " + a.x + "," + a.y + " Q " + cx.toFixed(1) + "," + cy.toFixed(1) + " " + b.x + "," + b.y;
+			parts.push("<path class = \"hm_Atlas_Route_Halo\" d = \"" + d_Attr + "\"/>");
+			parts.push("<path class = \"hm_Atlas_Route_Line\" d = \"" + d_Attr + "\" marker-end = \"url(#hm_World_Arrow)\"/>");
+		}
+	}
+
+	// 5. Hub Nodes with Landmark SVG Emblems, Density Scaling, Live LFM Rings, Wishlist Stars & Current Location Beacon
+	let hot_Hubs = 0;
+	let lfm_Hubs = 0;
+	let mapped_Count = 0;
+	for(let i = 0; i < visible_Nodes.length; i++)
+	{
+		const n = visible_Nodes[i];
+		const st = stats_Map.get(n.id);
+		if(!st) { continue; }
+		if(st.has_Detailed_Map) { mapped_Count++; }
+		if(st.lfm_List.length > 0) { lfm_Hubs++; }
+
+		let heat_Cls = "is_Quiet";
+		if(n.id === "__Guild_Airship__") { heat_Cls = "is_Airship"; }
+		else if(st.qualifying_Count >= 4 || st.best_WT >= 2.0) { heat_Cls = "is_Hot"; hot_Hubs++; }
+		else if(st.qualifying_Count >= 1 || st.incomplete_Quests.length > 0) { heat_Cls = "is_Warm"; }
+
+		const r = n.major ? (st.has_Detailed_Map ? 18 : 15) : 11.5;
+		const is_Sel = active_World_Atlas_Selected_Hub === n.id;
+		const safe_ID = escape_HTML_Attribute(n.id).replace(/'/g, "\\'");
+
+		let g = "<g class = \"hm_Atlas_Node " + heat_Cls + (st.has_Detailed_Map ? " has_Detail_Map" : "") + (st.is_Current ? " is_Current_Hub" : "") + (is_Sel ? " is_Selected" : "") + "\" onclick = \"on_World_Atlas_Node_Clicked('" + safe_ID + "')\" onmouseenter = \"show_World_Atlas_Node_Tooltip(event, '" + safe_ID + "')\" onmousemove = \"move_World_Atlas_Tooltip(event)\" onmouseleave = \"hide_World_Atlas_Tooltip()\">";
+
+		if(st.is_Current)
+		{
+			g += "<circle class = \"hm_Atlas_Current_Ring\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + (r + 7) + "\"/>";
+		}
+		if(st.lfm_List.length > 0)
+		{
+			g += "<circle class = \"hm_Atlas_LFM_Ring\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + (r + 4) + "\"/>";
+		}
+		g += "<circle class = \"hm_Atlas_Circle\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + r + "\"/>";
+		g += render_World_Atlas_Landmark_SVG(n.icon, n.x, n.y);
+
+		// Route step badge (top-left)
+		if(st.route_Order > 0)
+		{
+			const rx = n.x - r * 0.78;
+			const ry = n.y - r * 0.78;
+			g += "<circle class = \"hm_Atlas_Step_Bg\" cx = \"" + rx.toFixed(1) + "\" cy = \"" + ry.toFixed(1) + "\" r = \"7.5\"/>";
+			g += "<text class = \"hm_Atlas_Step_Txt\" x = \"" + rx.toFixed(1) + "\" y = \"" + (ry + 3.2).toFixed(1) + "\">" + st.route_Order + "</text>";
+		}
+		// Live LFM count badge (top-right)
+		if(st.lfm_List.length > 0)
+		{
+			const lx = n.x + r * 0.85;
+			const ly = n.y - r * 0.75;
+			g += "<circle class = \"hm_Atlas_LFM_Badge\" cx = \"" + lx.toFixed(1) + "\" cy = \"" + ly.toFixed(1) + "\" r = \"7.5\"/>";
+			g += "<text class = \"hm_Atlas_Badge_Txt\" x = \"" + lx.toFixed(1) + "\" y = \"" + (ly + 3.1).toFixed(1) + "\">" + st.lfm_List.length + "</text>";
+		}
+		// Wishlist star badge (bottom-right)
+		if(st.wishlist_Items.length > 0)
+		{
+			const wx = n.x + r * 0.82;
+			const wy = n.y + r * 0.72;
+			g += "<circle class = \"hm_Atlas_WL_Badge\" cx = \"" + wx.toFixed(1) + "\" cy = \"" + wy.toFixed(1) + "\" r = \"6.5\"/>";
+			g += "<text class = \"hm_Atlas_Badge_Txt_Dark\" x = \"" + wx.toFixed(1) + "\" y = \"" + (wy + 3.0).toFixed(1) + "\">★</text>";
+		}
+		// Detailed map zoom indicator (bottom-left)
+		if(st.has_Detailed_Map)
+		{
+			const mx = n.x - r * 0.82;
+			const my = n.y + r * 0.72;
+			g += "<circle class = \"hm_Atlas_Zoom_Badge\" cx = \"" + mx.toFixed(1) + "\" cy = \"" + my.toFixed(1) + "\" r = \"6.5\"/>";
+			g += "<text class = \"hm_Atlas_Badge_Txt\" x = \"" + mx.toFixed(1) + "\" y = \"" + (my + 2.8).toFixed(1) + "\">+</text>";
+		}
+
+		g += "<text class = \"hm_Atlas_Label" + (n.major ? " is_Major" : "") + "\" x = \"" + n.x + "\" y = \"" + (n.y + r + 12) + "\">" + escape_HTML_Attribute(n.short || n.label) + "</text>";
+		g += "</g>";
+		parts.push(g);
+	}
+
+	svg_El.innerHTML = parts.join("");
+
+	if(sum_El)
+	{
+		const cur_Hub = typeof get_Active_Current_Hub_Node === "function" ? get_Active_Current_Hub_Node() : "";
+		sum_El.innerHTML = "<span><strong>World Atlas:</strong> " + visible_Nodes.length + " hubs shown · <strong>" + hot_Hubs + "</strong> high-W/T hotspots · <strong>" + lfm_Hubs + "</strong> hubs w/ Live LFMs · <strong>" + mapped_Count + "</strong> zoomable street map(s)</span>"
+			+ "<span><strong>Current Hub:</strong> " + escape_HTML_Attribute(cur_Hub || "None (Set in Proximity)") + " · <strong>Route:</strong> " + escape_HTML_Attribute(route_Info.label) + "</span>";
+	}
+	if(leg_El)
+	{
+		leg_El.innerHTML = "<span><span class = \"hm_Dot hm_Dot_Rec\"></span> High-W/T Hotspot</span>"
+			+ "<span><span class = \"hm_Dot hm_Dot_Std\"></span> Active Quests</span>"
+			+ "<span><span class = \"hm_Dot hm_Dot_Done\"></span> Quiet / Done</span>"
+			+ "<span><span class = \"hm_Dot hm_Dot_LFM\">1</span> Live LFM Count</span>"
+			+ "<span><span class = \"hm_Dot hm_Dot_WL\">★</span> Wishlist Loot</span>"
+			+ "<span><span class = \"hm_Dot hm_Dot_Zoom\">+</span> Click to Zoom Into Street Map</span>"
+			+ "<span class = \"hm_Attribution_Text\">Stormreach layout aligned to Marketplace-exit directional feel</span>";
+	}
+	render_World_Atlas_Selected_Hub_Bar();
+}
+
+function on_World_Atlas_Node_Clicked(node_ID)
+{
+	if(typeof DDO_HUB_MAP_DATA !== "undefined" && DDO_HUB_MAP_DATA[node_ID])
+	{
+		active_Hub_Map_Key = node_ID;
+		active_Hub_Map_View_Layer = "hub";
+		active_Hub_Map_Custom_Start_Pt = null;
+		active_Hub_Map_Selected_Quest = "";
+		render_Hub_Map_Tab();
+		return;
+	}
+	active_World_Atlas_Selected_Hub = node_ID;
+	render_World_Atlas_View();
+}
+
+function render_World_Atlas_Selected_Hub_Bar()
+{
+	const bar = document.getElementById("hm_Selected_Pin_Bar");
+	if(!bar) { return; }
+	const st = world_Atlas_Last_Stats_Map.get(active_World_Atlas_Selected_Hub);
+	if(!st)
+	{
+		bar.style.display = "none";
+		return;
+	}
+	const safe_ID = escape_HTML_Attribute(st.node.id).replace(/'/g, "\\'");
+	const top_Names = st.incomplete_Quests.slice(0, 3).map(q => escape_HTML_Attribute(q.name) + " (" + q.wt.toFixed(2) + ")").join(", ");
+	bar.style.display = "flex";
+	bar.innerHTML = "<div class = \"hm_Sel_Info\">"
+		+ "<strong>" + escape_HTML_Attribute(st.node.label) + "</strong> · "
+		+ st.qualifying_Count + " qualifying / " + st.incomplete_Quests.length + " incomplete quests"
+		+ (st.transit ? (" · Transit: <strong>" + st.transit.minutes.toFixed(2) + "m</strong> (" + escape_HTML_Attribute(st.transit.route) + ")") : "")
+		+ (top_Names ? (" · Top: " + top_Names) : "")
+		+ "</div>"
+		+ "<div class = \"hm_Sel_Actions\">"
+		+ (st.has_Detailed_Map ? ("<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"on_World_Atlas_Node_Clicked('" + safe_ID + "')\">Zoom Into Hub Map</button>") : "")
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"set_World_Atlas_Current_Hub('" + safe_ID + "')\">Set as Current Hub</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"filter_Table_To_World_Atlas_Hub('" + safe_ID + "')\">Filter Table to Hub</button>"
+		+ "</div>";
+}
+
+function set_World_Atlas_Current_Hub(node_ID)
+{
+	const sel = document.getElementById("pl_Prox_Current_Hub_Select");
+	if(sel)
+	{
+		const has_Opt = Array.from(sel.options).some(o => o.value === node_ID);
+		if(has_Opt)
+		{
+			sel.value = node_ID;
+			if(typeof on_Proximity_Settings_Changed === "function") { on_Proximity_Settings_Changed(); }
+		}
+	}
+	render_World_Atlas_View();
+	show_Toast_Message("Current Hub set to " + node_ID);
+}
+
+function filter_Table_To_World_Atlas_Hub(node_ID)
+{
+	if(contains_Phrases_Input_Box_Element)
+	{
+		contains_Phrases_Input_Box_Element.value = node_ID;
+		filter_Table_Rows();
+	}
+	close_Planners_Modal();
+	show_Toast_Message("Filtered table search to \"" + node_ID + "\"");
+}
+
+function show_World_Atlas_Node_Tooltip(ev, node_ID)
+{
+	const tip = document.getElementById("hm_World_Hover_Tooltip");
+	const st = world_Atlas_Last_Stats_Map.get(node_ID);
+	if(!tip || !st) { return; }
+
+	const transit_HTML = st.is_Current
+		? "<div class = \"hm_Tip_Row\">📍 <strong>You are currently here</strong></div>"
+		: (st.transit
+			? ("<div class = \"hm_Tip_Row\"><strong>Transit:</strong> " + st.transit.minutes.toFixed(2) + "m (" + st.transit.loads + " load" + (st.transit.loads === 1 ? "" : "s") + ") — " + escape_HTML_Attribute(st.transit.route) + "</div>")
+			: "");
+
+	const top_HTML = st.incomplete_Quests.length > 0
+		? ("<div class = \"hm_Tip_Row\"><strong>Top W/T Quests:</strong><br>"
+			+ st.incomplete_Quests.slice(0, 4).map(q =>
+				"• " + escape_HTML_Attribute(q.name) + " (L" + q.level + ", W/T <strong>" + q.wt.toFixed(2) + "</strong>" + (q.is_Extreme ? " ⚠️" : "") + ")"
+			).join("<br>") + "</div>")
+		: "<div class = \"hm_Tip_Sub\">No incomplete quests matching current filters.</div>";
+
+	const lfm_HTML = st.lfm_List.length > 0
+		? ("<div class = \"hm_Tip_Row\" style = \"color:#d8b4fe;\"><strong>🟣 Live LFMs (" + st.lfm_List.length + "):</strong> "
+			+ st.lfm_List.slice(0, 3).map(l => escape_HTML_Attribute(l.name) + " " + escape_HTML_Attribute(l.diff) + " (" + l.members + "/" + l.max + ")").join(" · ") + "</div>")
+		: "";
+
+	const wl_HTML = st.wishlist_Items.length > 0
+		? ("<div class = \"hm_Tip_Row\" style = \"color:#fde047;\"><strong>★ Wishlist (" + st.wishlist_Items.length + "):</strong> " + escape_HTML_Attribute(st.wishlist_Items.slice(0, 4).join(", ")) + "</div>")
+		: "";
+
+	tip.innerHTML = "<div class = \"hm_Tip_Title\">" + escape_HTML_Attribute(st.node.label)
+		+ (st.has_Detailed_Map ? " <span class = \"hm_Tip_Pill is_Rec\">Street Map ✓</span>" : "")
+		+ "</div>"
+		+ "<div class = \"hm_Tip_Sub\">" + st.qualifying_Count + " high-W/T · " + st.incomplete_Quests.length + " incomplete / " + st.total_Quests + " total" + (st.extreme_Count > 0 ? (" · " + st.extreme_Count + " ⚠️ Extreme") : "") + "</div>"
+		+ transit_HTML
+		+ top_HTML
+		+ lfm_HTML
+		+ wl_HTML
+		+ "<div class = \"hm_Tip_Sub\" style = \"margin-top:4px; opacity:0.85;\">" + (st.has_Detailed_Map ? "Click to zoom into detailed Hub Map →" : "Click to set Current Hub or filter table") + "</div>";
+	tip.style.display = "block";
+	move_World_Atlas_Tooltip(ev);
+}
+
+function move_World_Atlas_Tooltip(ev)
+{
+	const tip = document.getElementById("hm_World_Hover_Tooltip");
+	const vp = document.getElementById("hm_World_Viewport");
+	if(!tip || !vp || tip.style.display === "none") { return; }
+	const rect = vp.getBoundingClientRect();
+	let x = ev.clientX - rect.left + 14;
+	let y = ev.clientY - rect.top + 14;
+	const tw = tip.offsetWidth || 280;
+	const th = tip.offsetHeight || 140;
+	if(x + tw > rect.width - 8) { x = Math.max(8, ev.clientX - rect.left - tw - 14); }
+	if(y + th > rect.height - 8) { y = Math.max(8, ev.clientY - rect.top - th - 14); }
+	tip.style.left = x + "px";
+	tip.style.top = y + "px";
+}
+
+function hide_World_Atlas_Tooltip()
+{
+	const tip = document.getElementById("hm_World_Hover_Tooltip");
+	if(tip) { tip.style.display = "none"; }
 }

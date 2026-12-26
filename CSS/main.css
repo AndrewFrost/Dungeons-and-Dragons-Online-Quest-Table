@@ -4743,3 +4743,888 @@ body.dark_Mode .tm_Portal_Chip
 	background: #0f172a;
 	border-color: #334155;
 }
+
+/* Modern Percentage DR Strip inside Monster Kills */
+.mm_DR_Strip
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 3px;
+	margin-top: 3px;
+	font-size: 0.78em;
+	line-height: 1.2;
+}
+.mm_DR_Label
+{
+	font-weight: 700;
+	color: #475569;
+}
+body.dark_Mode .mm_DR_Label { color: #94a3b8; }
+.mm_DR_Pill
+{
+	display: inline-block;
+	padding: 0 5px;
+	border-radius: 7px;
+	font-weight: 600;
+	white-space: nowrap;
+	border: 1px solid transparent;
+}
+.mm_DR_Mat { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+.mm_DR_Incorp { background: #f3e8ff; color: #6b21a8; border-color: #c084fc; }
+.mm_DR_Flat { background: #fee2e2; color: #991b1b; border-color: #f87171; }
+.mm_DR_Phys { background: #e2e8f0; color: #334155; border-color: #94a3b8; }
+body.dark_Mode .mm_DR_Mat { background: #78350f; color: #fde68a; border-color: #d97706; }
+body.dark_Mode .mm_DR_Incorp { background: #581c87; color: #e9d5ff; border-color: #a855f7; }
+body.dark_Mode .mm_DR_Flat { background: #7f1d1d; color: #fecaca; border-color: #ef4444; }
+body.dark_Mode .mm_DR_Phys { background: #334155; color: #e2e8f0; border-color: #64748b; }
+
+/* Optional Auto-Save Toggle Pill */
+.auto_Save_Toggle_Label
+{
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 8px;
+	border: 1px solid #cbd5e1;
+	border-radius: 6px;
+	background: #f8fafc;
+	color: #334155;
+	font-size: 0.84em;
+	font-weight: 600;
+	cursor: pointer;
+	user-select: none;
+	white-space: nowrap;
+}
+.auto_Save_Toggle_Label input[type="checkbox"]
+{
+	margin: 0;
+	cursor: pointer;
+}
+.auto_Save_Toggle_Label.is_Auto_Save_On
+{
+	background: #dcfce7;
+	border-color: #4ade80;
+	color: #166534;
+}
+body.dark_Mode .auto_Save_Toggle_Label
+{
+	background: #1e293b;
+	border-color: #475569;
+	color: #cbd5e1;
+}
+body.dark_Mode .auto_Save_Toggle_Label.is_Auto_Save_On
+{
+	background: #14532d;
+	border-color: #22c55e;
+	color: #bbf7d0;
+}
+
+/* Tumble Mobility Row & Tier Badge */
+.tm_Tumble_Row
+{
+	padding: 4px 7px;
+	border-radius: 6px;
+	background: rgba(148, 163, 184, 0.10);
+	border: 1px dashed rgba(148, 163, 184, 0.35);
+}
+.tm_Tumble_Badge
+{
+	display: inline-block;
+	padding: 1px 7px;
+	border-radius: 9px;
+	font-size: 0.8em;
+	font-weight: 600;
+	white-space: nowrap;
+	background: #e2e8f0;
+	color: #475569;
+}
+.tm_Tumble_Badge.is_Tumble_Roll { background: #fef3c7; color: #92400e; }
+.tm_Tumble_Badge.is_Tumble_Flip { background: #dcfce7; color: #166534; }
+body.dark_Mode .tm_Tumble_Badge { background: #334155; color: #cbd5e1; }
+body.dark_Mode .tm_Tumble_Badge.is_Tumble_Roll { background: #78350f; color: #fde68a; }
+body.dark_Mode .tm_Tumble_Badge.is_Tumble_Flip { background: #14532d; color: #bbf7d0; }
+
+/* Interactive Hub Maps Viewer */
+.hm_Map_Viewport
+{
+	position: relative;
+	width: 100%;
+	max-width: 810px;
+	margin: 0 auto;
+	border: 1px solid #475569;
+	border-radius: 8px;
+	overflow: hidden;
+	background: #0b1120;
+	user-select: none;
+	cursor: grab;
+}
+.hm_Map_Viewport.is_Panning { cursor: grabbing; }
+.hm_Zoom_Stage
+{
+	position: relative;
+	width: 100%;
+	transform-origin: 0 0;
+	will-change: transform;
+}
+.hm_Floating_Back_Btn
+{
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	z-index: 20;
+	background: rgba(15, 23, 42, 0.86) !important;
+	color: #f8fafc !important;
+	border: 1px solid rgba(148, 163, 184, 0.55) !important;
+	font-weight: 700;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.hm_Floating_Back_Btn:hover
+{
+	background: rgba(30, 58, 138, 0.92) !important;
+	border-color: #60a5fa !important;
+}
+.hm_Zoom_Controls
+{
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 20;
+	display: inline-flex;
+	gap: 4px;
+	padding: 3px 5px;
+	border-radius: 7px;
+	background: rgba(15, 23, 42, 0.82);
+	border: 1px solid rgba(148, 163, 184, 0.4);
+}
+.hm_Route_Order_Strip
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 5px;
+	margin-top: 6px;
+	padding: 6px 8px;
+	border-radius: 6px;
+	border: 1px solid #cbd5e1;
+	background: #f8fafc;
+	font-size: 0.8em;
+}
+body.dark_Mode .hm_Route_Order_Strip
+{
+	background: #0f172a;
+	border-color: #334155;
+	color: #cbd5e1;
+}
+.hm_Route_Start_Tag { color: #0369a1; margin-right: 2px; display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+body.dark_Mode .hm_Route_Start_Tag { color: #7dd3fc; }
+.hm_Route_Start_Tag.is_Live_Inside { color: #047857; }
+body.dark_Mode .hm_Route_Start_Tag.is_Live_Inside { color: #34d399; }
+.hm_Start_Sub { opacity: 0.8; font-size: 0.92em; }
+.hm_Route_Inline_Btn
+{
+	padding: 1px 6px;
+	border-radius: 10px;
+	border: 1px solid #94a3b8;
+	background: #ffffff;
+	color: #334155;
+	font-size: 0.86em;
+	font-weight: 600;
+	cursor: pointer;
+}
+.hm_Route_Inline_Btn:hover { border-color: #0284c7; background: #e0f2fe; color: #0c4a6e; }
+body.dark_Mode .hm_Route_Inline_Btn { background: #1e293b; border-color: #475569; color: #cbd5e1; }
+body.dark_Mode .hm_Route_Inline_Btn:hover { border-color: #38bdf8; background: #0c4a6e; color: #f8fafc; }
+@keyframes hm_Inside_Pulse
+{
+	0% { stroke-opacity: 1; stroke-width: 3.2; }
+	50% { stroke-opacity: 0.35; stroke-width: 1.8; }
+	100% { stroke-opacity: 1; stroke-width: 3.2; }
+}
+.hm_Inside_Quest_Ring
+{
+	fill: rgba(16, 185, 129, 0.16);
+	stroke: #10b981;
+	stroke-width: 3;
+	stroke-dasharray: 5 3;
+	animation: hm_Inside_Pulse 1.6s ease-in-out infinite;
+}
+.hm_Route_Arrow_Txt { color: #64748b; font-weight: 700; }
+.hm_Route_Step_Chip
+{
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 7px;
+	border-radius: 12px;
+	border: 1px solid #94a3b8;
+	background: #ffffff;
+	color: #0f172a;
+	font-size: 0.94em;
+	cursor: pointer;
+}
+.hm_Route_Step_Chip:hover { border-color: #0284c7; background: #e0f2fe; }
+body.dark_Mode .hm_Route_Step_Chip { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+body.dark_Mode .hm_Route_Step_Chip:hover { border-color: #38bdf8; background: #0c4a6e; }
+.hm_Step_Num
+{
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 15px;
+	height: 15px;
+	border-radius: 50%;
+	background: #0ea5e9;
+	color: #ffffff;
+	font-weight: 800;
+	font-size: 0.85em;
+}
+.hm_Step_Dist { opacity: 0.72; font-size: 0.9em; }
+
+/* In-game Style Portal & Service POI SVG Styles */
+.hm_POI_Hotspot { cursor: help; }
+.hm_POI_Circle
+{
+	fill: rgba(250, 204, 21, 0.06);
+	stroke: rgba(250, 204, 21, 0.35);
+	stroke-width: 1.2;
+	stroke-dasharray: 3 2;
+	transition: fill 0.12s ease, stroke 0.12s ease;
+}
+.hm_POI_Hotspot:hover .hm_POI_Circle
+{
+	fill: rgba(250, 204, 21, 0.28);
+	stroke: #fde047;
+	stroke-width: 2;
+	stroke-dasharray: none;
+}
+.hm_POI_Label
+{
+	font-size: 9px;
+	font-weight: 700;
+	fill: #fef08a;
+	text-anchor: middle;
+	paint-order: stroke;
+	stroke: rgba(2, 6, 23, 0.9);
+	stroke-width: 2.5px;
+	pointer-events: none;
+}
+.hm_Portal_Compass
+{
+	fill: #22c55e;
+	stroke: #000000;
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+.hm_Portal_Compass_Core { fill: #86efac; pointer-events: none; }
+.hm_Portal_Pin.is_Start_Portal .hm_Portal_Compass
+{
+	fill: #4ade80;
+	stroke: #fef08a;
+	stroke-width: 1.8;
+}
+.hm_Portal_Start_Ring
+{
+	fill: none;
+	stroke: #fef08a;
+	stroke-width: 2;
+	stroke-dasharray: 3 2;
+}
+.hm_Portal_Sprite, .hm_Mini_Sprite { pointer-events: none; }
+.hm_Portal_Teleporter_Ring
+{
+	fill: rgba(34, 197, 94, 0.16);
+	stroke: #86efac;
+	stroke-width: 1.3;
+	stroke-dasharray: 3 2;
+}
+.hm_Portal_Wild_Outline { fill: none; stroke: #000000; stroke-width: 4.2; stroke-linecap: square; stroke-linejoin: miter; }
+.hm_Portal_Wild_X { fill: none; stroke: #d6c57a; stroke-width: 2.0; stroke-linecap: square; stroke-linejoin: miter; }
+.hm_Portal_Wild_Hollow { fill: rgba(20, 18, 12, 0.85); stroke: #d6c57a; stroke-width: 1.5; }
+.hm_Portal_Anchor_Outline { fill: none; stroke: #000000; stroke-width: 4.0; stroke-linecap: round; stroke-linejoin: round; }
+.hm_Portal_Anchor { fill: none; stroke: #22c55e; stroke-width: 2.0; stroke-linecap: round; stroke-linejoin: round; }
+.hm_Portal_TP_Outer { fill: rgba(56, 189, 248, 0.22); stroke: #38bdf8; stroke-width: 1.8; stroke-dasharray: 4 2; }
+.hm_Portal_TP_Inner { fill: #c084fc; stroke: #ffffff; stroke-width: 1.3; }
+.hm_Portal_TP_Cross { stroke: #7dd3fc; stroke-width: 1.3; stroke-linecap: round; }
+
+/* In-game Mini Quest Icons inside Un-Numbered Pins */
+.hm_Mini_Door { fill: #facc15; stroke: #422006; stroke-width: 0.9; pointer-events: none; }
+.hm_Mini_Door_Knob { fill: #422006; pointer-events: none; }
+.hm_Mini_Chalice { fill: #facc15; stroke: #422006; stroke-width: 0.7; stroke-linejoin: round; pointer-events: none; }
+.hm_Mini_Raid_Box { fill: #b91c1c; stroke: #450a0a; stroke-width: 0.8; pointer-events: none; }
+
+/* Mid-Hub Predictive Teleport Arc & Route Pill */
+.hm_TP_Arc_Halo
+{
+	fill: none;
+	stroke: rgba(15, 23, 42, 0.85);
+	stroke-width: 5.0;
+	stroke-linecap: round;
+}
+.hm_TP_Arc_Line
+{
+	fill: none;
+	stroke: #c084fc;
+	stroke-width: 2.6;
+	stroke-linecap: round;
+	stroke-dasharray: 6 4;
+}
+.hm_TP_Arc_Label
+{
+	font-size: 9.5px;
+	font-weight: 800;
+	fill: #e9d5ff;
+	text-anchor: middle;
+	paint-order: stroke;
+	stroke: rgba(15, 23, 42, 0.95);
+	stroke-width: 3px;
+	pointer-events: none;
+}
+.hm_Route_TP_Pill
+{
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 2px 7px;
+	border-radius: 12px;
+	background: #f3e8ff;
+	border: 1px solid #a855f7;
+	color: #6b21a8;
+	font-weight: 700;
+	font-size: 0.92em;
+}
+body.dark_Mode .hm_Route_TP_Pill
+{
+	background: #581c87;
+	border-color: #c084fc;
+	color: #f3e8ff;
+}
+.hm_Dot_HubStar { background: #16a34a; color: #ffffff; }
+.hm_Dot_WildX { background: #854d0e; color: #fde047; }
+.hm_Dot_TP { background: #7c3aed; color: #7dd3fc; }
+.hm_Base_Image
+{
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.hm_Overlay_SVG
+{
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+.hm_Route_Halo
+{
+	fill: none;
+	stroke: rgba(2, 6, 23, 0.85);
+	stroke-width: 5.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.hm_Route_Line
+{
+	fill: none;
+	stroke: #38bdf8;
+	stroke-width: 3.0;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	opacity: 0.92;
+}
+.hm_Portal_Pin { cursor: pointer; }
+.hm_Portal_Pin:hover .hm_Portal_Compass { fill: #86efac; }
+.hm_Portal_Pin:hover .hm_Portal_TP_Inner { fill: #e9d5ff; }
+.hm_Portal_Pin:hover .hm_Portal_Wild_X { stroke: #fef08a; }
+.hm_Portal_Pin:hover .hm_Portal_Anchor { stroke: #86efac; }
+.hm_Portal_Label
+{
+	font-size: 10.5px;
+	font-weight: 700;
+	fill: #bae6fd;
+	text-anchor: middle;
+	paint-order: stroke;
+	stroke: rgba(2, 6, 23, 0.92);
+	stroke-width: 3px;
+	pointer-events: none;
+}
+.hm_Quest_Pin { cursor: pointer; }
+.hm_Quest_Pin.is_Filtered_Row { opacity: 0.55; }
+.hm_Pin_Circle
+{
+	stroke: #ffffff;
+	stroke-width: 1.6;
+	transition: transform 0.12s ease;
+}
+.hm_Quest_Pin.is_Status_recommended .hm_Pin_Circle { fill: #22c55e; }
+.hm_Quest_Pin.is_Status_standard .hm_Pin_Circle { fill: #0ea5e9; }
+.hm_Quest_Pin.is_Status_skip .hm_Pin_Circle { fill: #dc2626; opacity: 0.92; }
+.hm_Quest_Pin.is_Status_completed .hm_Pin_Circle { fill: #64748b; opacity: 0.82; }
+.hm_Quest_Pin.has_Wishlist .hm_Pin_Circle { stroke: #facc15; stroke-width: 2.4; }
+.hm_Quest_Pin.is_Selected .hm_Pin_Circle { stroke: #fef08a; stroke-width: 3.0; }
+.hm_LFM_Ring
+{
+	fill: none;
+	stroke: #c084fc;
+	stroke-width: 2.2;
+	stroke-dasharray: 4 2;
+}
+.hm_Pin_Text
+{
+	font-size: 10px;
+	font-weight: 800;
+	fill: #0f172a;
+	text-anchor: middle;
+	pointer-events: none;
+}
+.hm_Quest_Pin.is_Status_skip .hm_Pin_Text,
+.hm_Quest_Pin.is_Status_completed .hm_Pin_Text { fill: #ffffff; }
+.hm_Warn_Tri
+{
+	fill: #f59e0b;
+	stroke: #0f172a;
+	stroke-width: 1.2;
+}
+.hm_Warn_Text
+{
+	font-size: 9px;
+	font-weight: 900;
+	fill: #0f172a;
+	text-anchor: middle;
+	pointer-events: none;
+}
+.hm_Quest_Label
+{
+	font-size: 10px;
+	font-weight: 700;
+	fill: #f8fafc;
+	text-anchor: middle;
+	paint-order: stroke;
+	stroke: rgba(2, 6, 23, 0.92);
+	stroke-width: 3px;
+	pointer-events: none;
+}
+.hm_Hover_Tooltip
+{
+	position: absolute;
+	z-index: 25;
+	max-width: 310px;
+	padding: 8px 10px;
+	border-radius: 7px;
+	background: rgba(15, 23, 42, 0.96);
+	color: #f1f5f9;
+	border: 1px solid #475569;
+	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+	font-size: 0.82em;
+	line-height: 1.35;
+	pointer-events: none;
+}
+.hm_Tip_Title { font-weight: 700; font-size: 1.06em; color: #f8fafc; margin-bottom: 2px; }
+.hm_Tip_Sub { color: #cbd5e1; font-size: 0.92em; margin-bottom: 3px; }
+.hm_Tip_Row { margin-top: 2px; }
+.hm_Tip_Warn
+{
+	margin-top: 4px;
+	padding: 3px 6px;
+	border-radius: 5px;
+	background: rgba(245, 158, 11, 0.2);
+	border-left: 3px solid #f59e0b;
+	color: #fde68a;
+}
+.hm_Tip_Skip
+{
+	margin-top: 4px;
+	padding: 3px 6px;
+	border-radius: 5px;
+	background: rgba(239, 68, 68, 0.2);
+	border-left: 3px solid #ef4444;
+	color: #fecaca;
+}
+.hm_Tip_Pill
+{
+	display: inline-block;
+	padding: 0 5px;
+	border-radius: 8px;
+	font-size: 0.86em;
+	font-weight: 700;
+}
+.hm_Tip_Pill.is_Rec { background: #166534; color: #bbf7d0; }
+.hm_Tip_Pill.is_Std { background: #075985; color: #bae6fd; }
+.hm_Tip_Pill.is_Skip { background: #991b1b; color: #fecaca; }
+.hm_Tip_Pill.is_Done { background: #334155; color: #cbd5e1; }
+.hm_Tip_Pill.is_Filtered { background: #475569; color: #e2e8f0; }
+
+.hm_Selected_Pin_Bar
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 6px;
+	padding: 7px 10px;
+	border-radius: 6px;
+	border: 1px solid #94a3b8;
+	background: #f1f5f9;
+	font-size: 0.85em;
+}
+body.dark_Mode .hm_Selected_Pin_Bar
+{
+	background: #0f172a;
+	border-color: #334155;
+	color: #e2e8f0;
+}
+.hm_Sel_Actions
+{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+}
+.hm_Map_Link_Btn
+{
+	text-decoration: none;
+	display: inline-flex;
+	align-items: center;
+}
+.hm_Warn_Badge_Inline { color: #b45309; font-weight: 700; }
+.hm_Skip_Badge_Inline { color: #b91c1c; font-weight: 700; }
+body.dark_Mode .hm_Warn_Badge_Inline { color: #fcd34d; }
+body.dark_Mode .hm_Skip_Badge_Inline { color: #fca5a5; }
+
+.hm_Legend_Strip
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+	margin-top: 6px;
+	font-size: 0.8em;
+	color: #475569;
+}
+body.dark_Mode .hm_Legend_Strip { color: #cbd5e1; }
+.hm_Attribution_Text
+{
+	margin-left: auto;
+	font-style: italic;
+	opacity: 0.78;
+}
+.hm_Dot
+{
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 15px;
+	height: 15px;
+	border-radius: 50%;
+	font-size: 10px;
+	font-weight: 800;
+	margin-right: 3px;
+	vertical-align: middle;
+	border: 1px solid #ffffff;
+}
+.hm_Dot_Rec { background: #22c55e; color: #0f172a; }
+.hm_Dot_Std { background: #0ea5e9; color: #0f172a; }
+.hm_Dot_Skip { background: #dc2626; color: #ffffff; }
+.hm_Dot_Warn { background: #f59e0b; color: #0f172a; border-radius: 3px; }
+.hm_Dot_Done { background: #64748b; color: #ffffff; }
+.hm_Dot_Portal { background: #0ea5e9; color: #ffffff; border-radius: 2px; transform: rotate(45deg); font-size: 9px; }
+
+@keyframes hm_Flash_Anim
+{
+	0% { background-color: rgba(56, 189, 248, 0.45); }
+	100% { background-color: transparent; }
+}
+tr.hm_Row_Flash { animation: hm_Flash_Anim 1.8s ease-out; }
+
+/* Zoomed-Out World Atlas SVG Map (Parchment Light Mode & Cartography Dark Mode) */
+.hm_Layer_Switch_Group
+{
+	display: inline-flex;
+	gap: 4px;
+	padding: 2px;
+	border-radius: 7px;
+	background: rgba(148, 163, 184, 0.16);
+	border: 1px solid rgba(148, 163, 184, 0.35);
+}
+.hm_World_Viewport
+{
+	position: relative;
+	width: 100%;
+	border: 1px solid #b49a6a;
+	border-radius: 8px;
+	overflow: hidden;
+	background: radial-gradient(circle at 46% 36%, #f6eed8 0%, #e7d8b5 62%, #d4be90 100%);
+	user-select: none;
+}
+body.dark_Mode .hm_World_Viewport
+{
+	border-color: #334155;
+	background: radial-gradient(circle at 46% 36%, #132037 0%, #0b1324 65%, #070d19 100%);
+}
+.hm_World_SVG
+{
+	display: block;
+	width: 100%;
+	height: auto;
+	max-height: 600px;
+}
+.hm_Atlas_Region
+{
+	fill: rgba(255, 250, 236, 0.38);
+	stroke: rgba(120, 92, 52, 0.42);
+	stroke-width: 1.4;
+}
+.hm_Reg_Stormreach { fill: rgba(254, 243, 199, 0.45); stroke: rgba(180, 120, 40, 0.58); stroke-width: 1.8; }
+.hm_Reg_Sea { fill: rgba(186, 230, 253, 0.34); stroke: rgba(14, 116, 144, 0.4); }
+.hm_Reg_Realms { fill: rgba(220, 252, 231, 0.30); stroke: rgba(21, 128, 61, 0.38); }
+.hm_Reg_Mists { fill: rgba(233, 213, 255, 0.28); stroke: rgba(107, 33, 168, 0.38); }
+body.dark_Mode .hm_Atlas_Region { fill: rgba(30, 41, 59, 0.42); stroke: rgba(100, 116, 139, 0.38); }
+body.dark_Mode .hm_Reg_Stormreach { fill: rgba(30, 58, 138, 0.22); stroke: rgba(96, 165, 250, 0.42); }
+body.dark_Mode .hm_Reg_Sea { fill: rgba(12, 74, 110, 0.25); stroke: rgba(56, 189, 248, 0.35); }
+body.dark_Mode .hm_Reg_Realms { fill: rgba(20, 83, 45, 0.22); stroke: rgba(74, 222, 128, 0.34); }
+body.dark_Mode .hm_Reg_Mists { fill: rgba(88, 28, 135, 0.22); stroke: rgba(192, 132, 252, 0.35); }
+
+.hm_Atlas_Region_Title
+{
+	font-size: 11px;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+	fill: rgba(92, 66, 34, 0.82);
+	pointer-events: none;
+}
+body.dark_Mode .hm_Atlas_Region_Title { fill: rgba(148, 163, 184, 0.82); }
+
+.hm_Atlas_Compass circle { fill: rgba(255, 248, 230, 0.65); stroke: #785a32; stroke-width: 1.2; }
+.hm_Atlas_Compass polygon { fill: #785a32; }
+.hm_Atlas_Compass .hm_Compass_N { fill: #b91c1c; }
+.hm_Atlas_Compass text { font-size: 10px; font-weight: 800; fill: #785a32; text-anchor: middle; }
+body.dark_Mode .hm_Atlas_Compass circle { fill: rgba(15, 23, 42, 0.75); stroke: #64748b; }
+body.dark_Mode .hm_Atlas_Compass polygon { fill: #94a3b8; }
+body.dark_Mode .hm_Atlas_Compass .hm_Compass_N { fill: #f87171; }
+body.dark_Mode .hm_Atlas_Compass text { fill: #cbd5e1; }
+
+.hm_Atlas_Edge
+{
+	stroke: rgba(113, 84, 46, 0.48);
+	stroke-width: 1.6;
+}
+.hm_Atlas_Edge.is_Cross_Region
+{
+	stroke: rgba(113, 84, 46, 0.34);
+	stroke-dasharray: 4 3;
+}
+body.dark_Mode .hm_Atlas_Edge { stroke: rgba(148, 163, 184, 0.36); }
+body.dark_Mode .hm_Atlas_Edge.is_Cross_Region { stroke: rgba(148, 163, 184, 0.25); }
+.hm_Atlas_Edge_Airship
+{
+	stroke: rgba(56, 189, 248, 0.38);
+	stroke-width: 1.3;
+	stroke-dasharray: 5 4;
+}
+.hm_Atlas_Route_Halo
+{
+	fill: none;
+	stroke: rgba(15, 23, 42, 0.78);
+	stroke-width: 5.5;
+	stroke-linecap: round;
+}
+.hm_Atlas_Route_Line
+{
+	fill: none;
+	stroke: #f59e0b;
+	stroke-width: 3.0;
+	stroke-linecap: round;
+	stroke-dasharray: 8 4;
+}
+
+.hm_Atlas_Node { cursor: pointer; }
+.hm_Atlas_Circle
+{
+	stroke: #334155;
+	stroke-width: 1.8;
+	transition: opacity 0.12s ease;
+}
+.hm_Atlas_Node.is_Hot .hm_Atlas_Circle { fill: #22c55e; stroke: #14532d; stroke-width: 2.2; }
+.hm_Atlas_Node.is_Warm .hm_Atlas_Circle { fill: #38bdf8; stroke: #0c4a6e; }
+.hm_Atlas_Node.is_Quiet .hm_Atlas_Circle { fill: #94a3b8; stroke: #475569; opacity: 0.78; }
+.hm_Atlas_Node.is_Airship .hm_Atlas_Circle { fill: #0284c7; stroke: #bae6fd; stroke-width: 2.0; }
+.hm_Atlas_Node.has_Detail_Map .hm_Atlas_Circle { stroke: #fef08a; stroke-width: 2.6; }
+.hm_Atlas_Node.is_Selected .hm_Atlas_Circle { stroke: #f97316; stroke-width: 3.2; }
+.hm_Atlas_Glyph
+{
+	fill: none;
+	stroke: #0f172a;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	pointer-events: none;
+}
+.hm_Atlas_Node.is_Airship .hm_Atlas_Glyph { stroke: #f8fafc; }
+.hm_Atlas_Current_Ring
+{
+	fill: none;
+	stroke: #ef4444;
+	stroke-width: 2.4;
+	stroke-dasharray: 5 3;
+}
+.hm_Atlas_LFM_Ring
+{
+	fill: none;
+	stroke: #a855f7;
+	stroke-width: 2.4;
+}
+.hm_Atlas_Step_Bg { fill: #f59e0b; stroke: #0f172a; stroke-width: 1.2; }
+.hm_Atlas_Step_Txt { font-size: 9.5px; font-weight: 900; fill: #0f172a; text-anchor: middle; pointer-events: none; }
+.hm_Atlas_LFM_Badge { fill: #9333ea; stroke: #ffffff; stroke-width: 1.2; }
+.hm_Atlas_WL_Badge { fill: #facc15; stroke: #0f172a; stroke-width: 1.1; }
+.hm_Atlas_Zoom_Badge { fill: #0ea5e9; stroke: #ffffff; stroke-width: 1.1; }
+.hm_Atlas_Badge_Txt { font-size: 9px; font-weight: 800; fill: #ffffff; text-anchor: middle; pointer-events: none; }
+.hm_Atlas_Badge_Txt_Dark { font-size: 9px; font-weight: 900; fill: #0f172a; text-anchor: middle; pointer-events: none; }
+.hm_Atlas_Label
+{
+	font-size: 9.8px;
+	font-weight: 700;
+	fill: #1e293b;
+	text-anchor: middle;
+	paint-order: stroke;
+	stroke: rgba(246, 238, 216, 0.92);
+	stroke-width: 3px;
+	pointer-events: none;
+}
+.hm_Atlas_Label.is_Major { font-size: 10.8px; font-weight: 800; }
+body.dark_Mode .hm_Atlas_Label
+{
+	fill: #e2e8f0;
+	stroke: rgba(11, 19, 36, 0.92);
+}
+.hm_Dot_LFM { background: #9333ea; color: #ffffff; }
+.hm_Dot_WL { background: #facc15; color: #0f172a; }
+.hm_Dot_Zoom { background: #0ea5e9; color: #ffffff; }
+
+/* Skip This Life Row Button & Visual Tint */
+.skip_This_Life_Toggle_Btn
+{
+	border: 1px solid rgba(148, 163, 184, 0.55);
+	background: transparent;
+	color: #64748b;
+	border-radius: 4px;
+	font-size: 0.78em;
+	line-height: 1;
+	padding: 2px 4px;
+	cursor: pointer;
+	opacity: 0.65;
+	transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+.skip_This_Life_Toggle_Btn:hover
+{
+	opacity: 1;
+	background: #fee2e2;
+	border-color: #ef4444;
+	color: #b91c1c;
+}
+.skip_This_Life_Toggle_Btn.is_Active
+{
+	opacity: 1;
+	background: #dc2626;
+	border-color: #991b1b;
+	color: #ffffff;
+}
+body.dark_Mode .skip_This_Life_Toggle_Btn { color: #94a3b8; border-color: #475569; }
+body.dark_Mode .skip_This_Life_Toggle_Btn:hover { background: #7f1d1d; color: #fecaca; border-color: #ef4444; }
+body.dark_Mode .skip_This_Life_Toggle_Btn.is_Active { background: #dc2626; color: #ffffff; border-color: #f87171; }
+tr.is_Skipped_This_Life { opacity: 0.62; }
+
+/* Hub Map Right-Click Context Menu */
+.hm_Context_Menu
+{
+	position: fixed;
+	z-index: 25000;
+	min-width: 245px;
+	max-width: 315px;
+	padding: 6px;
+	border-radius: 8px;
+	background: #ffffff;
+	color: #0f172a;
+	border: 1px solid #94a3b8;
+	box-shadow: 0 12px 28px rgba(15, 23, 42, 0.38);
+	font-size: 0.84em;
+}
+body.dark_Mode .hm_Context_Menu
+{
+	background: #0f172a;
+	color: #f1f5f9;
+	border-color: #475569;
+	box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+}
+.hm_Ctx_Header
+{
+	font-weight: 700;
+	padding: 4px 7px 6px 7px;
+	border-bottom: 1px solid #e2e8f0;
+	margin-bottom: 4px;
+}
+body.dark_Mode .hm_Ctx_Header { border-bottom-color: #334155; }
+.hm_Ctx_Sub, .hm_Ctx_Muted { font-weight: 400; font-size: 0.9em; opacity: 0.72; }
+.hm_Ctx_Section
+{
+	font-size: 0.82em;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	opacity: 0.78;
+	padding: 4px 7px 2px 7px;
+}
+.hm_Ctx_Item
+{
+	display: block;
+	width: 100%;
+	text-align: left;
+	padding: 5px 8px;
+	border: none;
+	border-radius: 5px;
+	background: transparent;
+	color: inherit;
+	font-size: 0.96em;
+	cursor: pointer;
+	text-decoration: none;
+	box-sizing: border-box;
+}
+.hm_Ctx_Item:hover { background: #e0f2fe; color: #0c4a6e; }
+body.dark_Mode .hm_Ctx_Item:hover { background: #1e3a8a; color: #f8fafc; }
+.hm_Ctx_Item.is_Accent { font-weight: 700; color: #b91c1c; }
+body.dark_Mode .hm_Ctx_Item.is_Accent { color: #fca5a5; }
+.hm_Ctx_Check
+{
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 8px;
+	border-radius: 5px;
+	cursor: pointer;
+}
+.hm_Ctx_Check:hover { background: rgba(148, 163, 184, 0.16); }
+.hm_Ctx_Preset_Row
+{
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 7px 5px 7px;
+	flex-wrap: wrap;
+}
+.hm_Ctx_Num
+{
+	width: 44px;
+	padding: 2px 4px;
+	border: 1px solid #94a3b8;
+	border-radius: 4px;
+	font-size: 0.95em;
+}
+body.dark_Mode .hm_Ctx_Num { background: #1e293b; color: #f8fafc; border-color: #475569; }
+.hm_Ctx_Sep
+{
+	height: 1px;
+	background: #e2e8f0;
+	margin: 4px 2px;
+}
+body.dark_Mode .hm_Ctx_Sep { background: #334155; }

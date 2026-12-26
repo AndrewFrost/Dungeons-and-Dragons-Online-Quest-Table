@@ -5,11 +5,109 @@ const USER_STATE_STORAGE_KEY = "ddo_quest_table_user_state_v1";
 const PROFILES_META_STORAGE_KEY = "ddo_quest_table_profiles_v1";
 const LEGACY_TABLE_STORAGE_KEY = "table_Body_Data";
 const THEME_STORAGE_KEY = "ddo_quest_table_theme";
+const AUTO_SAVE_STORAGE_KEY = "ddo_quest_table_auto_save_v1";
+const AUTO_SAVE_DEBOUNCE_MS = 1200;
 const IDB_NAME = "ddo_quest_table_db";
 const IDB_STORE = "app_state";
 const IDB_KEY = "user_state";
 const IDB_PROFILES_KEY = "profiles_meta";
 const LOCAL_STORAGE_MAX_BYTES = 1800000;
+
+let auto_Save_Enabled = false;
+let auto_Save_Debounce_Timer = null;
+let has_Unsaved_Changes = false;
+let last_Auto_Save_Time_Str = "";
+
+function is_Auto_Save_Enabled()
+{
+	return auto_Save_Enabled === true;
+}
+
+function sync_Auto_Save_UI()
+{
+	const cb = document.getElementById("auto_Save_Enabled_Checkbox");
+	const lbl = document.getElementById("auto_Save_Toggle_Label");
+	if(cb) { cb.checked = auto_Save_Enabled; }
+	if(lbl)
+	{
+		lbl.classList.toggle("is_Auto_Save_On", auto_Save_Enabled);
+		lbl.title = auto_Save_Enabled
+			? ("Auto-Save ON — saves ~1.2s after any edit" + (last_Auto_Save_Time_Str ? (" (last saved " + last_Auto_Save_Time_Str + ")") : ""))
+			: "Auto-Save OFF — click to automatically save changes ~1.2s after edits";
+	}
+}
+
+function init_Auto_Save_Preference()
+{
+	try
+	{
+		auto_Save_Enabled = window.localStorage.getItem(AUTO_SAVE_STORAGE_KEY) === "1";
+	}
+	catch(err)
+	{
+		auto_Save_Enabled = false;
+	}
+	sync_Auto_Save_UI();
+}
+
+function toggle_Auto_Save_Enabled(checked)
+{
+	auto_Save_Enabled = Boolean(checked);
+	try
+	{
+		window.localStorage.setItem(AUTO_SAVE_STORAGE_KEY, auto_Save_Enabled ? "1" : "0");
+	}
+	catch(err)
+	{
+		console.warn("Could not persist Auto-Save preference:", err);
+	}
+	sync_Auto_Save_UI();
+	if(auto_Save_Enabled)
+	{
+		if(has_Unsaved_Changes)
+		{
+			run_Auto_Save_Now();
+		}
+		else if(typeof show_Toast_Message === "function")
+		{
+			show_Toast_Message("Auto-Save enabled (~1.2s after edits)", 2200);
+		}
+	}
+	else
+	{
+		if(auto_Save_Debounce_Timer)
+		{
+			clearTimeout(auto_Save_Debounce_Timer);
+			auto_Save_Debounce_Timer = null;
+		}
+		if(typeof show_Toast_Message === "function")
+		{
+			show_Toast_Message("Auto-Save disabled (use Save Changes manually)", 2200);
+		}
+	}
+}
+
+function mark_State_Dirty()
+{
+	has_Unsaved_Changes = true;
+	window.onbeforeunload = function(){return true};
+	if(auto_Save_Enabled)
+	{
+		if(auto_Save_Debounce_Timer) { clearTimeout(auto_Save_Debounce_Timer); }
+		auto_Save_Debounce_Timer = setTimeout(run_Auto_Save_Now, AUTO_SAVE_DEBOUNCE_MS);
+	}
+}
+
+function run_Auto_Save_Now()
+{
+	if(auto_Save_Debounce_Timer)
+	{
+		clearTimeout(auto_Save_Debounce_Timer);
+		auto_Save_Debounce_Timer = null;
+	}
+	if(!auto_Save_Enabled) { return; }
+	save_User_State(true);
+}
 
 let profiles_List = [{ id: "default", name: "Default Character" }];
 let active_Profile_ID = "default";
@@ -707,6 +805,11 @@ function compute_Row_Override(row, base)
 		diff.wilderness_Time_Tracked = true;
 		has_Change = true;
 	}
+	if(Boolean(row.skip_This_Life) === true)
+	{
+		diff.skip_This_Life = true;
+		has_Change = true;
+	}
 	if(row.hub_Door_Time !== undefined && row.hub_Door_Time !== null && Number.isFinite(Number(row.hub_Door_Time)))
 	{
 		const def_Door = Number((base.travel_Time && base.travel_Time.Default) || 0);
@@ -808,6 +911,10 @@ function apply_Row_Override(row, ov)
 	if(ov.wilderness_Time_Tracked !== undefined)
 	{
 		row.wilderness_Time_Tracked = Boolean(ov.wilderness_Time_Tracked);
+	}
+	if(ov.skip_This_Life !== undefined)
+	{
+		row.skip_This_Life = Boolean(ov.skip_This_Life);
 	}
 	if(ov.hub_Door_Time !== undefined && Number.isFinite(Number(ov.hub_Door_Time)))
 	{
@@ -961,14 +1068,18 @@ function build_Current_User_State_Payload()
 			weight_Sentient: sentient_Experience_Weight_Input_Box_Element.value,
 			weight_Fragments: reaper_Fragment_Weight_Input_Box_Element.value,
 			weight_Custom: custom_Weight_Multiplier_Input_Box_Element.value,
-			proximity_Min_Per_Load: proximity_Min_Per_Load_Input_Box_Element ? proximity_Min_Per_Load_Input_Box_Element.value : "0.35",
+			proximity_Min_Per_Load: proximity_Min_Per_Load_Input_Box_Element ? proximity_Min_Per_Load_Input_Box_Element.value : "0.15",
 			proximity_Walk_Extra_Min: proximity_Walk_Extra_Min_Input_Box_Element ? proximity_Walk_Extra_Min_Input_Box_Element.value : "0.15",
+			proximity_Recall_Overhead_Sec: (document.getElementById("proximity_Recall_Overhead_Sec_Input") || {}).value || "6",
+			proximity_Teleport_Overhead_Sec: (document.getElementById("proximity_Teleport_Overhead_Sec_Input") || {}).value || "6",
+			proximity_HoH_Overhead_Sec: (document.getElementById("proximity_HoH_Overhead_Sec_Input") || {}).value || "25",
 			proximity_Amortize_Mode: proximity_Amortize_Mode_Select_Element ? proximity_Amortize_Mode_Select_Element.value : "soft",
 			travel_Time_Mode: travel_Time_Mode_Select_Element ? travel_Time_Mode_Select_Element.value : "hybrid",
 			weight_Cluster_Density: cluster_Density_Weight_Input_Box_Element ? cluster_Density_Weight_Input_Box_Element.value : "0.5",
 			min_Weight_Over_Time: weight_Over_Time_Lower_Limit_Input_Box_Element.value,
 			filter_Completed_Mode: filter_Completed_Mode_Select_Element ? filter_Completed_Mode_Select_Element.value : "none",
 			filter_Completed: filter_Completed_Mode_Select_Element ? (filter_Completed_Mode_Select_Element.value !== "none") : false,
+			hide_Skip_This_Life: (document.getElementById("filter_Skip_This_Life_Checkbox") || {}).checked !== false,
 			contains: contains_Phrases_Input_Box_Element.value,
 			not_Contains: does_Not_Contain_Phrases_Input_Box_Element.value,
 			search_Item_Modifiers: search_Item_Modifiers_Checkbox_Element ? search_Item_Modifiers_Checkbox_Element.checked : true,
@@ -1130,6 +1241,9 @@ function apply_User_State_To_App(state)
 		set_Val(custom_Weight_Multiplier_Input_Box_Element, f.weight_Custom);
 		set_Val(proximity_Min_Per_Load_Input_Box_Element, f.proximity_Min_Per_Load);
 		set_Val(proximity_Walk_Extra_Min_Input_Box_Element, f.proximity_Walk_Extra_Min);
+		set_Val(document.getElementById("proximity_Recall_Overhead_Sec_Input"), f.proximity_Recall_Overhead_Sec);
+		set_Val(document.getElementById("proximity_Teleport_Overhead_Sec_Input"), f.proximity_Teleport_Overhead_Sec);
+		set_Val(document.getElementById("proximity_HoH_Overhead_Sec_Input"), f.proximity_HoH_Overhead_Sec);
 		set_Val(proximity_Amortize_Mode_Select_Element, f.proximity_Amortize_Mode);
 		set_Val(travel_Time_Mode_Select_Element, f.travel_Time_Mode);
 		set_Val(cluster_Density_Weight_Input_Box_Element, f.weight_Cluster_Density);
@@ -1143,6 +1257,13 @@ function apply_User_State_To_App(state)
 		if(filter_Completed_Mode_Select_Element)
 		{
 			filter_Completed_Mode_Select_Element.value = f.filter_Completed_Mode || (f.filter_Completed ? "any" : "none");
+		}
+		const skip_Life_Cb = document.getElementById("filter_Skip_This_Life_Checkbox");
+		if(skip_Life_Cb && f.hide_Skip_This_Life !== undefined)
+		{
+			skip_Life_Cb.checked = Boolean(f.hide_Skip_This_Life);
+			const hm_Skip_Cb = document.getElementById("hm_Hide_Skip_Life_Cb");
+			if(hm_Skip_Cb) { hm_Skip_Cb.checked = skip_Life_Cb.checked; }
 		}
 		restore_Checkbox_Map_State(adventure_Tier_Name_To_Checkbox_Element_Map, f.tiers);
 		restore_Checkbox_Map_State(available_Adventure_Tiers_Name_To_Checkbox_Element_Map, f.available_Tiers);
@@ -1740,8 +1861,13 @@ function hydrate_From_IndexedDB_If_Newer()
 	});
 }
 
-function save_User_State()
+function save_User_State(is_Auto_Save = false)
 {
+	if(auto_Save_Debounce_Timer)
+	{
+		clearTimeout(auto_Save_Debounce_Timer);
+		auto_Save_Debounce_Timer = null;
+	}
 	const payload = build_Current_User_State_Payload();
 	const json = JSON.stringify(payload);
 	user_State = payload;
@@ -1768,12 +1894,24 @@ function save_User_State()
 		console.warn("localStorage write skipped (using IndexedDB):", err);
 	}
 
+	has_Unsaved_Changes = false;
+	window.onbeforeunload = null;
+
 	save_User_State_To_IDB(payload, active_Profile_ID).then(function()
 	{
 		const kb = (json.length / 1024).toFixed(1);
-		const msg = wrote_Local
-			? ("Saved to IndexedDB + localStorage (" + kb + " KB)")
-			: ("Saved to IndexedDB (" + kb + " KB)");
+		const now = new Date();
+		const time_Str = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+		if(is_Auto_Save)
+		{
+			last_Auto_Save_Time_Str = time_Str;
+			sync_Auto_Save_UI();
+		}
+		const msg = is_Auto_Save
+			? ("Auto-saved (" + kb + " KB · " + time_Str + ")")
+			: (wrote_Local
+				? ("Saved to IndexedDB + localStorage (" + kb + " KB)")
+				: ("Saved to IndexedDB (" + kb + " KB)"));
 		if(typeof set_Table_Load_Status === "function")
 		{
 			set_Table_Load_Status(msg, true, true);
@@ -1787,7 +1925,14 @@ function save_User_State()
 		if(!wrote_Local)
 		{
 			console.error("Failed to save user state:", err);
-			window.alert("Unable to save changes to IndexedDB or localStorage: " + err.message);
+			if(!is_Auto_Save)
+			{
+				window.alert("Unable to save changes to IndexedDB or localStorage: " + err.message);
+			}
+			else if(typeof show_Toast_Message === "function")
+			{
+				show_Toast_Message("Auto-Save warning: could not write to browser storage.", 3500);
+			}
 		}
 	});
 	return { ok: true, bytes: json.length, wrote_Local: wrote_Local };
@@ -1795,7 +1940,7 @@ function save_User_State()
 
 function save_To_Local_Storage()
 {
-	const result = save_User_State();
+	const result = save_User_State(false);
 	if(result.ok)
 	{
 		window.onbeforeunload = null;
@@ -1812,6 +1957,12 @@ function delete_Local_Storage()
 	const prof_Label = cur ? cur.name : "this profile";
 	if(window.confirm("This clears saved local edits, custom entries, presets, and preferences for \"" + prof_Label + "\" from IndexedDB and localStorage so the next page load starts cleanly from JSON_Table.js. Click 'OK' to reset saved data."))
 	{
+		if(auto_Save_Debounce_Timer)
+		{
+			clearTimeout(auto_Save_Debounce_Timer);
+			auto_Save_Debounce_Timer = null;
+		}
+		has_Unsaved_Changes = false;
 		try { window.localStorage.removeItem(get_Profile_LS_Key(active_Profile_ID)); } catch(err) {}
 		if(active_Profile_ID === "default")
 		{

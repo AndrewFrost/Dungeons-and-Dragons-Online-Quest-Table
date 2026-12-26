@@ -6,6 +6,7 @@ populate_Dynamic_Filter_Sections();
 populate_Filter_Preset_Dropdown();
 generate_Table_Headers();
 load_User_State();
+if(typeof init_Auto_Save_Preference === "function") { init_Auto_Save_Preference(); }
 build_Items_Registry();
 generate_Initial_Table();
 if(Object.keys(monster_Manual_Uniques_This_Life).length === 0 && (table_Body_Array.some(r => r.completed === true) || recent_Completions.length > 0))
@@ -31,9 +32,11 @@ if(typeof render_Guide_Filter_Controls === "function")
 	check_URL_For_Shared_Guide();
 }
 if(typeof init_Global_Keyboard_Shortcuts === "function") { init_Global_Keyboard_Shortcuts(); }
+if(typeof update_Undo_Button_UI === "function") { update_Undo_Button_UI(); }
 if(typeof update_XP_Weight_Mode_Control_Visibility === "function") { update_XP_Weight_Mode_Control_Visibility(); }
 if(typeof build_Set_Bonus_Index === "function") { build_Set_Bonus_Index(); }
 if(typeof populate_Proximity_Hub_Dropdown === "function") { populate_Proximity_Hub_Dropdown(); }
+if(typeof sync_Travel_Access_Status_Hint === "function") { sync_Travel_Access_Status_Hint(); }
 if(typeof sync_Travel_Map_Summary_Label === "function") { sync_Travel_Map_Summary_Label(); }
 if(typeof rebuild_Hub_Proximity_Cache === "function") { rebuild_Hub_Proximity_Cache(); }
 if(typeof init_View_Mode_UI === "function") { init_View_Mode_UI(); }

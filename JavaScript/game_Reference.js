@@ -686,26 +686,107 @@ function get_Location_Hub_Info(raw_Location)
 
 /* ---------- DDO Loading-Zone Travel Graph & Dijkstra Shortest-Path Engine ---------- */
 const DDO_TRAVEL_ACCESS_DEFAULTS = {
-	stormreach_Teleporters: true,
 	guild_Airship: true,
-	teleport_Spell: false,
-	greater_Teleport: false,
-	marketplace_D12: false,
-	key_Eveningstar: false,
-	hall_Of_Heroes_Passport: false,
-	bottle_Of_Mist: false,
-	sharn_Boarding_Pass: false,
-	feywild_Tuning_Fork: false,
-	saltmarsh_Teleport: false,
-	isle_Of_Dread_Teleport: false,
-	morgrave_Teleport: false,
-	myth_Drannor_Teleport: false,
-	lamordia_Teleport: false,
-	darklake_Teleport: false
+	marketplace_D12: true,
+	teleport_Spell: true,
+	royal_Guard_Mask: true,
+	greater_Teleport: true,
+	dragonmark_Passage: false,
+	key_Eveningstar: true,
+	hall_Of_Heroes_Passport: true,
+	bottle_Of_Mist: true,
+	sharn_Boarding_Pass: true,
+	feywild_Tuning_Fork: true,
+	saltmarsh_Teleport: true,
+	isle_Of_Dread_Teleport: true,
+	morgrave_Teleport: true,
+	myth_Drannor_Teleport: true,
+	lamordia_Teleport: true,
+	darklake_Teleport: true
 };
 
+function get_Character_Class_Teleport_Capabilities(classes_Arr)
+{
+	let wiz_Lvl = 0;
+	let sorc_Lvl = 0;
+	const parts = [];
+	if(Array.isArray(classes_Arr))
+	{
+		for(let i = 0; i < classes_Arr.length; i++)
+		{
+			const c = classes_Arr[i];
+			if(!c) { continue; }
+			const nm = String(c.name || c.class_name || c.class || "").trim();
+			const lv = Math.max(0, Number(c.level || 0));
+			if(!nm || lv <= 0) { continue; }
+			parts.push(nm + " " + lv);
+			if(/^wizard$/i.test(nm)) { wiz_Lvl = Math.max(wiz_Lvl, lv); }
+			else if(/^sorcerer$/i.test(nm)) { sorc_Lvl = Math.max(sorc_Lvl, lv); }
+		}
+	}
+	const can_TP = (wiz_Lvl >= 9) || (sorc_Lvl >= 10);
+	const can_GTP = (wiz_Lvl >= 13) || (sorc_Lvl >= 14);
+	return {
+		can_Cast_Teleport: can_TP,
+		can_Cast_Greater_Teleport: can_GTP,
+		wizard_Level: wiz_Lvl,
+		sorcerer_Level: sorc_Lvl,
+		class_Summary: parts.join(" / ")
+	};
+}
+
+function resolve_Effective_Travel_Access_Config(raw_Cfg, effective_Level = 1, char_Classes = [])
+{
+	const raw = Object.assign({}, DDO_TRAVEL_ACCESS_DEFAULTS, raw_Cfg || {});
+	const lvl = Math.max(1, Number(effective_Level || 1));
+	const cls = get_Character_Class_Teleport_Capabilities(char_Classes);
+	const eff = Object.assign({}, raw);
+
+	const locked_By_Level = [];
+	const auto_By_Class = [];
+
+	// Teleport (ML 7 default unlock via scrolls/UMD, or native Wizard 9+ / Sorcerer 10+)
+	if(cls.can_Cast_Teleport)
+	{
+		eff.teleport_Spell = true;
+		auto_By_Class.push("Teleport");
+	}
+	else if(raw.teleport_Spell && lvl < 7)
+	{
+		eff.teleport_Spell = false;
+		locked_By_Level.push("Teleport (L7)");
+	}
+
+	// Royal Guard Mask (ML 11)
+	if(raw.royal_Guard_Mask && lvl < 11)
+	{
+		eff.royal_Guard_Mask = false;
+		locked_By_Level.push("Royal Guard Mask (L11)");
+	}
+
+	// Greater Teleport (ML 11 default unlock, or native Wizard 13+ / Sorcerer 14+)
+	if(cls.can_Cast_Greater_Teleport)
+	{
+		eff.greater_Teleport = true;
+		auto_By_Class.push("Greater Teleport");
+	}
+	else if(raw.greater_Teleport && lvl < 11)
+	{
+		eff.greater_Teleport = false;
+		locked_By_Level.push("Greater Teleport (L11)");
+	}
+
+	eff._meta = {
+		effective_Level: lvl,
+		class_Cap: cls,
+		locked_By_Level: locked_By_Level,
+		auto_By_Class: auto_By_Class
+	};
+	return eff;
+}
+
 const DDO_STORMREACH_TELEPORTER_NODES = [
-	"Harbor", "Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
+	"Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
 	"House Deneith", "House Cannith", "The Twelve", "Hall of Heroes",
 	"Gatekeeper's Grove", "Lordsmarch Plaza"
 ];
@@ -747,15 +828,18 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["Harbor", "Lordsmarch Plaza"],
 	["Harbor", "Gatekeeper's Grove"],
 	["Harbor", "Korthos"],
-	["Harbor", "Saltmarsh"],
 	["Harbor", "Isle of Dread"],
+	["Harbor", "Sharn"],
+	["Harbor", "Sharn Cliffside Docks"],
 	["Korthos", "Korthos Island"],
 	["Marketplace", "Hall of Heroes"],
 	["Marketplace", "The Catacombs"],
+	["Marketplace", "House Cannith"],
 	["Marketplace", "Steam Tunnels"],
 	["Marketplace", "The Subterrane"],
 	["Marketplace", "Searing Heights"],
 	["Marketplace", "Lordsmarch Plaza"],
+	["Marketplace", "Lordsmarch Bank"],
 	["Marketplace", "The Twelve"],
 	["Marketplace", "House Phiarlan"],
 	["Marketplace", "House Jorasco"],
@@ -765,7 +849,6 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["Marketplace", "Sands of Menechtarun"],
 	["Marketplace", "Restless Isles"],
 	["Marketplace", "Reaver's Refuge"],
-	["Marketplace", "Sharn"],
 	["The Twelve", "Tower of the Twelve"],
 	["The Twelve", "Lordsmarch Plaza"],
 	["The Twelve", "Meridia"],
@@ -790,18 +873,21 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["Gatekeeper's Grove", "Keep on the Borderlands"],
 	["Gatekeeper's Grove", "Temple of Elemental Evil"],
 	["Gatekeeper's Grove", "Cerulean Hills"],
+	["Gatekeeper's Grove", "Saltmarsh"],
 	["Gatekeeper's Grove", "Myth Drannor"],
 	["Gatekeeper's Grove", "The Darklake"],
 	["Reaver's Refuge", "Aussircaex's Valley"],
 	["Reaver's Refuge", "Eerie Forest"],
 	["Reaver's Refuge", "Mount Reysalon"],
 	["Reaver's Refuge", "Soami Gardens"],
+	["Sharn", "Sharn Cliffside Docks"],
 	["Sharn", "The Cogs"],
 	["Sharn", "Morgrave University"],
 	["Hut from Beyond", "The Feywild"],
 	["Hut from Beyond", "Court of the Wild Hunt"],
 	["The Feywild", "Court of the Wild Hunt"],
 	["Hall of Heroes", "Eveningstar"],
+	["Hall of Heroes", "Eveningstar Cavern"],
 	["Spinner's Prison", "Eveningstar Cavern"],
 	["Eveningstar", "Eveningstar Cavern"],
 	["Eveningstar", "King's Forest"],
@@ -827,6 +913,7 @@ const DDO_TRAVEL_NODE_RULES = [
 	{ pattern: /reaver's refuge/i,                         node: "Reaver's Refuge" },
 	{ pattern: /morgrave/i,                                node: "Morgrave University" },
 	{ pattern: /cogs|alcorin/i,                            node: "The Cogs" },
+	{ pattern: /cliffside\s*docks/i,                       node: "Sharn Cliffside Docks" },
 	{ pattern: /sharn|clifftop|cliffside/i,                node: "Sharn" },
 	{ pattern: /myth drannor/i,                            node: "Myth Drannor" },
 	{ pattern: /darklake|gravenhollow/i,                   node: "The Darklake" },
@@ -870,6 +957,7 @@ const DDO_TRAVEL_NODE_RULES = [
 	{ pattern: /inspired quarter/i,                        node: "Inspired Quarter" },
 	{ pattern: /waterworks/i,                              node: "Waterworks" },
 	{ pattern: /cerulean hills/i,                          node: "Cerulean Hills" },
+	{ pattern: /lordsmarch\s*bank/i,                       node: "Lordsmarch Bank" },
 	{ pattern: /lordsmarch/i,                              node: "Lordsmarch Plaza" },
 	{ pattern: /gatekeeper/i,                              node: "Gatekeeper's Grove" },
 	{ pattern: /catacombs/i,                               node: "The Catacombs" },
@@ -932,19 +1020,24 @@ function get_Travel_Nodes_For_Location(raw_Location)
 }
 
 const DDO_PROXIMITY_TIME_DEFAULTS = {
-	min_Per_Load: 0.35,
-	walk_Extra_Min: 0.15
+	min_Per_Load: 0.15,
+	walk_Extra_Min: 0.15,
+	recall_Overhead_Sec: 6,
+	teleport_Overhead_Sec: 6,
+	hall_Of_Heroes_Overhead_Sec: 25
 };
 
 const DDO_TRAVEL_METHOD_LABELS = {
 	stormreach_Teleporter: "Stormreach Teleporter",
 	airship_Board: "Guild Airship (Board Tower)",
 	airship_Navigate: "Guild Airship (Navigator)",
-	teleport_Spell: "Teleport Spell / Scrolls",
-	greater_Teleport: "Greater Teleport",
-	marketplace_D12: "Marketplace D12",
+	teleport_Spell: "Teleport Spell / Scrolls (ML 7)",
+	royal_Guard_Mask: "Royal Guard Mask (ML 11)",
+	dragonmark_Passage: "Dragonmark of Passage (Teleport)",
+	greater_Teleport: "Greater Teleport (ML 11)",
+	marketplace_D12: "Marketplace D12 (ML 1)",
 	key_Eveningstar: "Key to Eveningstar",
-	hall_Of_Heroes_Passport: "Hall of Heroes Passport",
+	hall_Of_Heroes_Passport: "Hall of Heroes Passport (Logout)",
 	expansion_Teleport: "Expansion Teleport Items"
 };
 
@@ -1026,6 +1119,8 @@ function detect_Teleport_Method_For_Destination(dest_Node, access_Cfg)
 		{ key: "lamordia_Teleport", nodes: ["Lamordia"], label: "Lamordia Teleport" },
 		{ key: "darklake_Teleport", nodes: ["The Darklake"], label: "Darklake Teleport" },
 		{ key: "teleport_Spell", nodes: DDO_TELEPORT_SPELL_DESTINATIONS, label: "Teleport" },
+		{ key: "royal_Guard_Mask", nodes: DDO_TELEPORT_SPELL_DESTINATIONS, label: "Royal Guard Mask" },
+		{ key: "dragonmark_Passage", nodes: DDO_TELEPORT_SPELL_DESTINATIONS, label: "Dragonmark Teleport" },
 		{ key: "greater_Teleport", nodes: DDO_TELEPORT_SPELL_DESTINATIONS.concat(DDO_GREATER_TELEPORT_EXTRA_DESTINATIONS), label: "Greater Teleport" }
 	];
 	for(let i = 0; i < exp_Map.length; i++)
@@ -1087,8 +1182,8 @@ function find_Direct_Travel_Edge_Info(from_Node, to_Node, access_Cfg, time_Rules
 			bidir_Key: bidir_Key
 		};
 	}
-	// 3. Stormreach public teleporters (between two Stormreach wards when not adjacent walk/gate)
-	if(cfg.stormreach_Teleporters && DDO_STORMREACH_TELEPORTER_NODES.includes(from_Node) && DDO_STORMREACH_TELEPORTER_NODES.includes(to_Node))
+	// 3. Stormreach public teleporters (always available in-game between Stormreach wards)
+	if(DDO_STORMREACH_TELEPORTER_NODES.includes(from_Node) && DDO_STORMREACH_TELEPORTER_NODES.includes(to_Node))
 	{
 		return {
 			kind: "teleporter",
@@ -1223,7 +1318,7 @@ function get_All_Editable_Travel_Edges(access_Cfg, time_Rules, travel_Map)
 const DDO_BASE_RUN_SPEED_MPS = 25000 / 3600; // 25 km/h = 6.9444 m/s (matches empirical ~6.915 m/s)
 
 const DDO_INDOOR_NO_MOUNT_NODES = new Set([
-	"__Guild_Airship__", "Tower of the Twelve", "Hall of Heroes", "The Catacombs",
+	"__Guild_Airship__", "Tower of the Twelve", "Hall of Heroes", "Lordsmarch Bank", "The Catacombs",
 	"The Subterrane", "Steam Tunnels", "Waterworks", "Spinner's Prison",
 	"Hut from Beyond", "Eveningstar Cavern", "The Underdark", "The Demonweb",
 	"Sschindylryn", "Morgrave University", "The Cogs", "The Darklake"
@@ -1256,6 +1351,20 @@ const DDO_LEAP_CATALOG = [
 
 const DDO_LEAP_BY_ID = new Map(DDO_LEAP_CATALOG.map(l => [l.id, l]));
 
+const DDO_TUMBLE_CONFIG = {
+	base_Recharge_Sec: 8.0,
+	feat_Reduction_Sec: 0.5, // Defensive Tumble, Trick Shot, Legendary Trick Shot (min 6.5s with all 3)
+	min_Charges: 2,
+	max_Charges: 6,
+	roll_Min_Dist_M: 2.4,    // Estimated Tumble 1 roll extra displacement (pending exact /loc test)
+	roll_Max_Dist_M: 3.8,    // Estimated Tumble 35 roll extra displacement (pending exact /loc test)
+	roll_Anim_Sec: 0.65,
+	flip_Breakpoint: 36,     // 36+ Tumble unlocks front-flip/handspring (~5.7m over ~0.6s = +9.5 m/s; matches 99 Winter Wolf)
+	flip_Dist_M: 5.7,
+	flip_Anim_Sec: 0.60,
+	recovery_Sec: 0.15       // Ground recovery before chaining next tumble/leap
+};
+
 const DDO_MOBILITY_DEFAULTS = {
 	preset: "standard_mount",
 	sustained_Speed_Pct: 130,
@@ -1264,25 +1373,95 @@ const DDO_MOBILITY_DEFAULTS = {
 	mount_Speed_Pct: 200,
 	mount_Summon_Sec: 1.5,
 	pathing_Factor: 1.2,
-	leaps: []
+	leaps: [],
+	tumble_Skill: 0,
+	tumble_Charges: 2,
+	tumble_Feat_Defensive: false,
+	tumble_Feat_Trick_Shot: false,
+	tumble_Feat_Leg_Trick_Shot: false
 };
 
 const DDO_MOBILITY_PRESETS = {
-	standard_mount:   { label: "Standard (130% + 200% Mount)",                 sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [] },
-	standard_180:     { label: "Standard (130% + 180% Older Mount)",           sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 180, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [] },
-	standard_no_mount:{ label: "Standard On-Foot (130%, No Mount)",            sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [] },
-	fvs_ea_wings:     { label: "FvS / Exalted Angel (130% + Leap of Faith)",   sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["leap_Of_Faith"] },
-	monk_20:          { label: "Monk 20 (165% + Sprint + Abundant Step)",      sustained_Speed_Pct: 165, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["abundant_Step"] },
-	monk18_druid2:    { label: "Monk 18 / Druid 2 (175% + Sprint + Step)",     sustained_Speed_Pct: 175, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["abundant_Step"] },
-	druid_20:         { label: "Druid 20 (210% w/ Snowslide + Dash)",          sustained_Speed_Pct: 210, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["snowslide"] },
-	druid19_barb1:    { label: "Druid 19 / Barb 1 (219% w/ Snowslide + Dash)", sustained_Speed_Pct: 219, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["snowslide"] },
-	sorc_air_20:      { label: "Air Savant Sorc 20 (130% + Falconry + Wind)",  sustained_Speed_Pct: 130, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["wind_Dance"] },
-	alchemist_20:     { label: "Alchemist 20 (130% + Alch Sprint 20/24s)",     sustained_Speed_Pct: 130, sprint_Boost_Pct: 50, sprint_Uptime_Pct: 83, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [] },
-	low_level:        { label: "Low Level (100% No Striding, No Mount)",       sustained_Speed_Pct: 100, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [] }
+	standard_mount:   { label: "Standard (130% + 200% Mount)",                 sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2 },
+	standard_180:     { label: "Standard (130% + 180% Older Mount)",           sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 180, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2 },
+	standard_no_mount:{ label: "Standard On-Foot (130%, No Mount)",            sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2 },
+	fvs_ea_wings:     { label: "FvS / Exalted Angel (130% + Leap of Faith)",   sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["leap_Of_Faith"], tumble_Skill: 0,  tumble_Charges: 2 },
+	monk_20:          { label: "Monk 20 (165% + Sprint + Step + Tumble 36+)",  sustained_Speed_Pct: 165, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["abundant_Step"], tumble_Skill: 36, tumble_Charges: 2 },
+	monk18_druid2:    { label: "Monk 18 / Druid 2 (175% + Step + Tumble 36+)", sustained_Speed_Pct: 175, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["abundant_Step"], tumble_Skill: 36, tumble_Charges: 2 },
+	druid_20:         { label: "Druid 20 (210% w/ Snowslide + Tumble 36+)",    sustained_Speed_Pct: 210, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["snowslide"],     tumble_Skill: 36, tumble_Charges: 2 },
+	druid19_barb1:    { label: "Druid 19 / Barb 1 (219% + Snow + Tumble 36+)", sustained_Speed_Pct: 219, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["snowslide"],     tumble_Skill: 36, tumble_Charges: 2 },
+	sorc_air_20:      { label: "Air Savant Sorc 20 (130% + Falconry + Wind)",  sustained_Speed_Pct: 130, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["wind_Dance"],    tumble_Skill: 0,  tumble_Charges: 2 },
+	alchemist_20:     { label: "Alchemist 20 (130% + Alch Sprint 20/24s)",     sustained_Speed_Pct: 130, sprint_Boost_Pct: 50, sprint_Uptime_Pct: 83, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2 },
+	low_level:        { label: "Low Level (100% No Striding, No Mount)",       sustained_Speed_Pct: 100, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2 }
 };
 
+function get_Tumble_Mechanics_Profile(mobility_Cfg)
+{
+	const cfg = Object.assign({}, DDO_MOBILITY_DEFAULTS, mobility_Cfg || {});
+	const skill = Math.max(0, Math.floor(Number(cfg.tumble_Skill || 0)));
+	const charges = Math.max(DDO_TUMBLE_CONFIG.min_Charges, Math.min(DDO_TUMBLE_CONFIG.max_Charges, Math.round(Number(cfg.tumble_Charges || 2))));
+	const feat_Count = (cfg.tumble_Feat_Defensive ? 1 : 0)
+		+ (cfg.tumble_Feat_Trick_Shot ? 1 : 0)
+		+ (cfg.tumble_Feat_Leg_Trick_Shot ? 1 : 0);
+	const recharge_Sec = Number(Math.max(1.0, DDO_TUMBLE_CONFIG.base_Recharge_Sec - (feat_Count * DDO_TUMBLE_CONFIG.feat_Reduction_Sec)).toFixed(2));
+
+	if(skill < 1)
+	{
+		return {
+			enabled: false,
+			skill: skill,
+			tier: "none",
+			tier_Label: "<1 (Off)",
+			extra_Dist_M: 0,
+			anim_Sec: DDO_TUMBLE_CONFIG.roll_Anim_Sec,
+			burst_Bonus_MPS: 0,
+			sustained_Bonus_MPS: 0,
+			charges: charges,
+			recharge_Sec: recharge_Sec,
+			feat_Count: feat_Count,
+			is_Estimated_Tier: false
+		};
+	}
+	if(skill < DDO_TUMBLE_CONFIG.flip_Breakpoint)
+	{
+		const frac = (skill - 1) / Math.max(1, (DDO_TUMBLE_CONFIG.flip_Breakpoint - 2));
+		const extra_Dist = Number((DDO_TUMBLE_CONFIG.roll_Min_Dist_M + (frac * (DDO_TUMBLE_CONFIG.roll_Max_Dist_M - DDO_TUMBLE_CONFIG.roll_Min_Dist_M))).toFixed(2));
+		const anim = DDO_TUMBLE_CONFIG.roll_Anim_Sec;
+		return {
+			enabled: true,
+			skill: skill,
+			tier: "roll",
+			tier_Label: "1–35 Roll",
+			extra_Dist_M: extra_Dist,
+			anim_Sec: anim,
+			burst_Bonus_MPS: Number((extra_Dist / anim).toFixed(2)),
+			sustained_Bonus_MPS: Number((extra_Dist / recharge_Sec).toFixed(2)),
+			charges: charges,
+			recharge_Sec: recharge_Sec,
+			feat_Count: feat_Count,
+			is_Estimated_Tier: true
+		};
+	}
+	const extra_Dist = DDO_TUMBLE_CONFIG.flip_Dist_M;
+	const anim = DDO_TUMBLE_CONFIG.flip_Anim_Sec;
+	return {
+		enabled: true,
+		skill: skill,
+		tier: "flip",
+		tier_Label: "36+ Flip",
+		extra_Dist_M: extra_Dist,
+		anim_Sec: anim,
+		burst_Bonus_MPS: Number((extra_Dist / anim).toFixed(2)),
+		sustained_Bonus_MPS: Number((extra_Dist / recharge_Sec).toFixed(2)),
+		charges: charges,
+		recharge_Sec: recharge_Sec,
+		feat_Count: feat_Count,
+		is_Estimated_Tier: false
+	};
+}
+
 // Built-in hub portal coordinates in DDO global meters (populated via /loc imports; merged with user travel_Map.portal_Coords)
-const DDO_BUILTIN_PORTAL_COORDS = {};
+const DDO_BUILTIN_PORTAL_COORDS = {"Marketplace":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":72,"lx":365,"ly":1650,"ox":114.58,"oy":40.52,"oz":143.14,"x":7314.58,"y":33000.52,"z":143.14},"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":72,"lx":366,"ly":1654,"ox":125.17,"oy":120.67,"oz":143.44,"x":7325.17,"y":33080.67,"z":143.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":72,"lx":366,"ly":1654,"ox":131.1,"oy":138.22,"oz":143.44,"x":7331.1,"y":33098.22,"z":143.44},"Harbor":{"label":"Harbor","r":1,"area_I":72,"lx":366,"ly":1644,"ox":136.48,"oy":91.37,"oz":134.21,"x":7336.48,"y":32891.37,"z":134.21},"The Twelve":{"label":"The Twelve","r":1,"area_I":72,"lx":361,"ly":1645,"ox":25.44,"oy":106.99,"oz":138.12,"x":7225.44,"y":32906.99,"z":138.12},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":72,"lx":360,"ly":1646,"ox":17.9,"oy":136.36,"oz":131.02,"x":7217.9,"y":32936.36,"z":131.02},"Lordsmarch Bank":{"label":"Lordsmarch Bank","r":1,"area_I":72,"lx":361,"ly":1649,"ox":24.26,"oy":39.6,"oz":142.49,"x":7224.26,"y":32999.6,"z":142.49},"House Phiarlan":{"label":"House Phiarlan","r":1,"area_I":72,"lx":361,"ly":1654,"ox":30.79,"oy":125.3,"oz":132.12,"x":7230.79,"y":33085.3,"z":132.12},"House Jorasco":{"label":"House Jorasco","r":1,"area_I":72,"lx":368,"ly":1653,"ox":19.38,"oy":102.97,"oz":134.07,"x":7379.38,"y":33062.97,"z":134.07},"House Kundarak":{"label":"House Kundarak","r":1,"area_I":72,"lx":370,"ly":1651,"ox":57.43,"oy":79.06,"oz":134.07,"x":7417.43,"y":33039.06,"z":134.07},"House Deneith":{"label":"House Deneith","r":1,"area_I":72,"lx":364,"ly":1655,"ox":84.87,"oy":149.48,"oz":134.32,"x":7284.87,"y":33109.48,"z":134.32},"Hall of Heroes":{"label":"Hall of Heroes","r":1,"area_I":72,"lx":364,"ly":1650,"ox":80.31,"oy":43.93,"oz":126.2,"x":7280.31,"y":33003.93,"z":126.2},"The Catacombs":{"label":"The Catacombs","r":1,"area_I":72,"lx":373,"ly":1650,"ox":109.63,"oy":58.84,"oz":130.27,"x":7469.63,"y":33018.84,"z":130.27},"House Cannith":{"label":"House Cannith","r":1,"area_I":72,"lx":373,"ly":1649,"ox":110.73,"oy":28.37,"oz":130.27,"x":7470.73,"y":32988.37,"z":130.27},"Steam Tunnels":{"label":"Steam Tunnels","r":1,"area_I":72,"lx":370,"ly":1645,"ox":49.85,"oy":118.18,"oz":118.86,"x":7409.85,"y":32918.18,"z":118.86},"The Subterrane":{"label":"The Subterrane","r":1,"area_I":72,"lx":367,"ly":1650,"ox":149.13,"oy":40.36,"oz":139.5,"x":7349.13,"y":33000.36,"z":139.5},"Searing Heights":{"label":"Searing Heights","r":1,"area_I":72,"lx":362,"ly":1644,"ox":58.14,"oy":95.08,"oz":134.25,"x":7258.14,"y":32895.08,"z":134.25},"Gianthold":{"label":"Gianthold","r":1,"area_I":72,"lx":362,"ly":1648,"ox":43.48,"oy":13.51,"oz":138.25,"x":7243.48,"y":32973.51,"z":138.25},"Sands of Menechtarun":{"label":"Sands of Menechtarun","r":1,"area_I":72,"lx":364,"ly":1654,"ox":99.05,"oy":126.38,"oz":135.32,"x":7299.05,"y":33086.38,"z":135.32},"Restless Isles":{"label":"Restless Isles","r":1,"area_I":72,"lx":365,"ly":1652,"ox":116.04,"oy":98.74,"oz":134.22,"x":7316.04,"y":33058.74,"z":134.22},"Reaver\u0027s Refuge":{"label":"Reaver\u0027s Refuge","r":1,"area_I":72,"lx":366,"ly":1655,"ox":124.54,"oy":144.31,"oz":164.09,"x":7324.54,"y":33104.31,"z":164.09}},"Harbor":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":12,"lx":516,"ly":1559,"ox":98.67,"oy":152.57,"oz":178.33,"x":10338.67,"y":31192.57,"z":178.33},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":12,"lx":512,"ly":1554,"ox":13.92,"oy":54.8,"oz":181.56,"x":10253.92,"y":31094.8,"z":181.56},"Marketplace":{"label":"Marketplace","r":1,"area_I":12,"lx":512,"ly":1550,"ox":11.4,"oy":131.87,"oz":176.13,"x":10251.4,"y":31011.87,"z":176.13},"Korthos":{"label":"Korthos","r":1,"area_I":12,"lx":526,"ly":1551,"ox":121.53,"oy":149.98,"oz":143.9,"x":10521.53,"y":31029.98,"z":143.9},"Waterworks":{"label":"Waterworks","r":1,"area_I":12,"lx":516,"ly":1550,"ox":90.66,"oy":136.46,"oz":145.3,"x":10330.66,"y":31016.46,"z":145.3},"Inspired Quarter":{"label":"Inspired Quarter","r":1,"area_I":12,"lx":516,"ly":1559,"ox":99.21,"oy":158.37,"oz":178.32,"x":10339.21,"y":31198.37,"z":178.32},"Spinner\u0027s Prison":{"label":"Spinner\u0027s Prison","r":1,"area_I":12,"lx":517,"ly":1553,"ox":108.93,"oy":21.49,"oz":145.41,"x":10348.93,"y":31061.49,"z":145.41},"Hut from Beyond":{"label":"Hut from Beyond","r":1,"area_I":12,"lx":520,"ly":1559,"ox":12.42,"oy":147.1,"oz":144.91,"x":10412.42,"y":31187.1,"z":144.91},"Cerulean Hills":{"label":"Cerulean Hills","r":1,"area_I":12,"lx":520,"ly":1546,"ox":11.97,"oy":47.41,"oz":143.69,"x":10411.97,"y":30927.41,"z":143.69},"Three-Barrel Cove":{"label":"Three-Barrel Cove","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.78,"oy":130.85,"oz":143.42,"x":10405.78,"y":31010.85,"z":143.42},"Ataraxia\u0027s Haven":{"label":"Ataraxia\u0027s Haven","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.81,"oy":130.81,"oz":143.42,"x":10405.81,"y":31010.81,"z":143.42},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":12,"lx":514,"ly":1553,"ox":42.2,"oy":28.19,"oz":146.22,"x":10282.2,"y":31068.19,"z":146.22},"Gatekeeper\u0027s Grove":{"label":"Gatekeeper\u0027s Grove","r":1,"area_I":12,"lx":523,"ly":1548,"ox":63.85,"oy":85.91,"oz":143.43,"x":10463.85,"y":30965.91,"z":143.43},"Isle of Dread":{"label":"Isle of Dread","r":1,"area_I":12,"lx":525,"ly":1559,"ox":116.89,"oy":150.8,"oz":144.64,"x":10516.89,"y":31190.8,"z":144.64},"Isle of Dread::in":{"label":"Isle of Dread","r":1,"area_I":12,"lx":522,"ly":1559,"ox":50.69,"oy":151.36,"oz":144.69,"x":10450.69,"y":31191.36,"z":144.69},"Sharn":{"label":"Sharn","r":1,"area_I":12,"lx":522,"ly":1555,"ox":44.65,"oy":70.03,"oz":144.8,"x":10444.65,"y":31110.03,"z":144.8},"The Wayward Lobster":{"label":"The Wayward Lobster","r":1,"area_I":12,"lx":515,"ly":1548,"ox":66.7,"oy":98.13,"oz":163.27,"x":10306.7,"y":30978.13,"z":163.27},"The Leaky Dinghy":{"label":"The Leaky Dinghy","r":1,"area_I":12,"lx":522,"ly":1557,"ox":57.27,"oy":116.51,"oz":159.19,"x":10457.27,"y":31156.51,"z":159.19}},"Eveningstar":{"__Teleport__":{"label":"Teleport Spawn","r":2,"area_I":92,"lx":1007,"ly":1058,"ox":156.84,"oy":40.43,"oz":218.86,"x":20156.84,"y":21160.43,"z":218.86},"Eveningstar Cavern":{"label":"Eveningstar Cavern","r":2,"area_I":92,"lx":1008,"ly":1041,"ox":9.72,"oy":25.14,"oz":189.95,"x":20169.72,"y":20825.14,"z":189.95},"Hall of Heroes":{"label":"Hall of Heroes","r":2,"area_I":92,"lx":1008,"ly":1059,"ox":2.36,"oy":70.4,"oz":214.84,"x":20162.36,"y":21190.4,"z":214.84},"King\u0027s Forest":{"label":"King\u0027s Forest","r":2,"area_I":92,"lx":1001,"ly":1057,"ox":23.29,"oy":28.26,"oz":208.29,"x":20023.29,"y":21148.26,"z":208.29},"The High Road":{"label":"The High Road","r":2,"area_I":92,"lx":1000,"ly":1057,"ox":18.66,"oy":23.96,"oz":208.42,"x":20018.66,"y":21143.96,"z":208.42},"Wheloon":{"label":"Wheloon","r":2,"area_I":92,"lx":1003,"ly":1066,"ox":66.96,"oy":47.84,"oz":191.73,"x":20066.96,"y":21327.84,"z":191.73},"Storm Horns":{"label":"Storm Horns","r":2,"area_I":92,"lx":1021,"ly":1070,"ox":112.26,"oy":124.85,"oz":208.52,"x":20432.26,"y":21404.85,"z":208.52},"Tethyamar":{"label":"Tethyamar","r":2,"area_I":92,"lx":1005,"ly":1057,"ox":103.61,"oy":20.51,"oz":212.35,"x":20103.61,"y":21140.51,"z":212.35},"Thunderholme":{"label":"Thunderholme","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":122.75,"oy":119.19,"oz":208.01,"x":20442.75,"y":21399.19,"z":208.01},"Myth Drannor":{"label":"Myth Drannor","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":133.21,"oy":109.59,"oz":208.4,"x":20453.21,"y":21389.59,"z":208.4}},"Sharn":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"__Teleport_Alt__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1570,"ly":1882,"ox":44.09,"oy":42.32,"oz":632.9,"x":31404.09,"y":37642.32,"z":632.9},"__Guild_Airship__::in":{"label":"Airship Tower","r":1,"area_I":115,"lx":1583,"ly":1883,"ox":148.2,"oy":76.1,"oz":653.44,"x":31668.2,"y":37676.1,"z":653.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":115,"lx":1585,"ly":1883,"ox":22.86,"oy":79.31,"oz":652.36,"x":31702.86,"y":37679.31,"z":652.36},"The Cogs":{"label":"The Cogs","r":1,"area_I":115,"lx":1572,"ly":1882,"ox":84.23,"oy":57.4,"oz":620.98,"x":31444.23,"y":37657.4,"z":620.98},"Morgrave University":{"label":"Morgrave University","r":1,"area_I":115,"lx":1582,"ly":1882,"ox":139.37,"oy":45.66,"oz":653.44,"x":31659.37,"y":37645.66,"z":653.44},"Morgrave University::upper":{"label":"Morgrave University - Upper","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Harbor":{"label":"Harbor","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Sharn Cliffside Docks":{"label":"Sharn Cliffside Docks","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48}},"Eveningstar Cavern":{"Hall of Heroes":{"label":"Hall of Heroes","r":2,"area_I":2049,"lx":0,"ly":40,"ox":17.03,"oy":-8,"oz":-199.94,"x":17.03,"y":792,"z":-199.94}}};
 
 function make_Turn_Travel_Key(arr_Portal, through_Zone, exit_Node)
 {
@@ -1295,6 +1474,7 @@ function parse_DDO_Loc_String(raw_Str)
 	if(!s) { return null; }
 	const m_Lx = s.match(/\blx(-?\d+)/i);
 	const m_Ly = s.match(/\bly(-?\d+)/i);
+	const m_I  = s.match(/\bi(\d+)/i);
 	const m_Ox = s.match(/\box(-?\d+(?:\.\d+)?)/i);
 	const m_Oy = s.match(/\boy(-?\d+(?:\.\d+)?)/i);
 	const m_Oz = s.match(/\boz(-?\d+(?:\.\d+)?)/i);
@@ -1306,49 +1486,74 @@ function parse_DDO_Loc_String(raw_Str)
 	const oy = Number(m_Oy[1]);
 	const oz = m_Oz ? Number(m_Oz[1]) : 0;
 	if(!Number.isFinite(ox) || !Number.isFinite(oy)) { return null; }
+	// DDO/Turbine landblocks are 160m x 160m (8 x 8 cells of 20m); ox/oy are already 0..160m offsets inside the landblock!
+	const block_X = Math.floor(lx / 8) * 160;
+	const block_Y = Math.floor(ly / 8) * 160;
 	return {
 		r: m_R ? Number(m_R[1]) : 1,
+		area_I: m_I ? Number(m_I[1]) : null,
 		lx: lx,
 		ly: ly,
 		ox: ox,
 		oy: oy,
 		oz: oz,
-		x: Number(((lx * 20) + ox).toFixed(2)),
-		y: Number(((ly * 20) + oy).toFixed(2)),
+		x: Number((block_X + ox).toFixed(2)),
+		y: Number((block_Y + oy).toFixed(2)),
 		z: Number(oz.toFixed(2))
 	};
 }
 
 function normalize_Portal_Label_Key(raw_Label)
 {
-	const clean = String(raw_Label || "").trim();
+	const raw = String(raw_Label || "").trim();
+	const paren_M = raw.match(/\(([^)]*)\)\s*$/);
+	const note = paren_M ? paren_M[1].toLowerCase() : "";
+	const clean = raw.replace(/\s*\([^)]*\)\s*$/g, "").trim();
 	if(!clean) { return ""; }
-	if(/^(teleport(\s*spawn|\s*arrival)?|d12|bind)$/i.test(clean)) { return "__Teleport__"; }
+
+	const is_Arrival = /\b(arrival|after exiting|exiting from|coming in|arriving)\b/i.test(note);
+	const is_Alt_Tp = /\b(drunken dragon|alt|secondary|tavern)\b/i.test(note);
+
+	if(/^(teleport(\s*spawn|\s*arrival)?|d12|bind)$/i.test(clean))
+	{
+		return is_Alt_Tp ? "__Teleport_Alt__" : "__Teleport__";
+	}
 	if(/^(stormreach\s*)?teleporter$/i.test(clean)) { return "__Teleporter__"; }
-	if(/^(guild\s*)?airship(\s*tower|\s*dock|\s*portal)?$/i.test(clean)) { return "__Guild_Airship__"; }
+	if(/^(guild\s*)?airship(\s*tower|\s*dock|\s*portal)?$/i.test(clean))
+	{
+		return is_Arrival ? "__Guild_Airship__::in" : "__Guild_Airship__";
+	}
 	if(/^(default|center|main(\s*entrance|\s*spawn)?)$/i.test(clean)) { return "__Default__"; }
+	if(/morgrave.*upper/i.test(clean)) { return "Morgrave University::upper"; }
 	const stripped = clean.replace(/\s+(gate|entrance|door|portal|npc|guide|ferry|ramp|exit)$/i, "").trim();
 	const mapped = map_Single_Segment_To_Travel_Node(stripped) || map_Single_Segment_To_Travel_Node(clean);
-	return mapped || clean;
+	const base_Key = mapped || clean;
+	return is_Arrival ? (base_Key + "::in") : base_Key;
 }
 
 function format_Portal_Key_Display_Name(portal_Key)
 {
-	if(portal_Key === "__Teleport__") { return "Teleport Spawn"; }
-	if(portal_Key === "__Teleporter__") { return "Stormreach Teleporter"; }
-	if(portal_Key === "__Guild_Airship__") { return "Airship Tower"; }
-	if(portal_Key === "__Default__") { return "Hub Center / Default"; }
-	if(portal_Key === "__Start__") { return "Current Spot"; }
-	return format_Travel_Node_Display_Name(portal_Key);
+	const pk = String(portal_Key || "");
+	if(pk === "__Teleport__") { return "Teleport Spawn"; }
+	if(pk === "__Teleport_Alt__") { return "Teleport Spawn (Alt)"; }
+	if(pk === "__Teleporter__") { return "Stormreach Teleporter"; }
+	if(pk === "__Guild_Airship__") { return "Airship Tower"; }
+	if(pk === "__Guild_Airship__::in") { return "Airship Arrival"; }
+	if(pk === "__Default__") { return "Hub Center / Default"; }
+	if(pk === "__Start__") { return "Current Spot"; }
+	if(pk.endsWith("::in")) { return format_Travel_Node_Display_Name(pk.slice(0, -4)) + " (Arrival)"; }
+	if(pk.endsWith("::out")) { return format_Travel_Node_Display_Name(pk.slice(0, -5)) + " (Entrance)"; }
+	if(pk.endsWith("::upper")) { return format_Travel_Node_Display_Name(pk.slice(0, -7)) + " (Upper)"; }
+	return format_Travel_Node_Display_Name(pk);
 }
 
 function parse_Portal_Locs_Text_Block(raw_Text)
 {
 	const lines = String(raw_Text || "").split(/\r?\n/);
 	let current_Zone = "";
-	const parsed = {};
-	let count = 0;
+	const raw_Zones = {};
 	const skipped = [];
+	const warnings = [];
 
 	for(let i = 0; i < lines.length; i++)
 	{
@@ -1356,7 +1561,7 @@ function parse_Portal_Locs_Text_Block(raw_Text)
 		if(!line || line.startsWith("//")) { continue; }
 		if(line.startsWith("#") || (line.startsWith("[") && line.endsWith("]")))
 		{
-			const z_Raw = line.replace(/^#+\s*/, "").replace(/^\[|\]$/g, "").trim();
+			const z_Raw = line.replace(/^#+\s*/, "").replace(/^\[|\]$/g, "").replace(/\s*\([^)]*\)\s*$/g, "").trim();
 			current_Zone = map_Single_Segment_To_Travel_Node(z_Raw) || z_Raw;
 			continue;
 		}
@@ -1365,14 +1570,36 @@ function parse_Portal_Locs_Text_Block(raw_Text)
 			skipped.push("Line " + (i + 1) + ": missing # Zone header");
 			continue;
 		}
-		const colon_Idx = line.indexOf(":");
-		if(colon_Idx <= 0)
+		let colon_Idx = line.indexOf(":");
+		let label_Raw = "";
+		let loc_Part = "";
+		if(colon_Idx > 0)
 		{
-			skipped.push("Line " + (i + 1) + ": expected 'Portal Name: /loc ...'");
+			label_Raw = line.slice(0, colon_Idx).trim();
+			loc_Part = line.slice(colon_Idx + 1).trim();
+		}
+		else
+		{
+			const fallback_M = line.match(/^(.*?)\s*((?:You|ou)\s+are\s+(?:on\s+server|at)\b.*)$/i);
+			if(fallback_M && fallback_M[1].trim())
+			{
+				label_Raw = fallback_M[1].trim();
+				loc_Part = fallback_M[2].trim();
+			}
+			else
+			{
+				skipped.push("Line " + (i + 1) + ": expected 'Portal Name: /loc ...'");
+				continue;
+			}
+		}
+		if(!loc_Part || /^(no\s+known|does\s+not\s+exist|none|n\/a|skip|-)/i.test(loc_Part))
+		{
 			continue;
 		}
-		const label_Raw = line.slice(0, colon_Idx).trim();
-		const loc_Part = line.slice(colon_Idx + 1).trim();
+		if(!/\box-?\d/i.test(loc_Part))
+		{
+			continue;
+		}
 		const coords = parse_DDO_Loc_String(loc_Part);
 		if(!coords)
 		{
@@ -1380,11 +1607,53 @@ function parse_Portal_Locs_Text_Block(raw_Text)
 			continue;
 		}
 		const p_Key = normalize_Portal_Label_Key(label_Raw);
-		if(!parsed[current_Zone]) { parsed[current_Zone] = {}; }
-		parsed[current_Zone][p_Key] = Object.assign({ label: label_Raw }, coords);
-		count++;
+		if(!raw_Zones[current_Zone]) { raw_Zones[current_Zone] = {}; }
+		raw_Zones[current_Zone][p_Key] = Object.assign({ label: label_Raw.replace(/\s*\([^)]*\)\s*$/g, "").trim() }, coords);
 	}
-	return { zones: parsed, count: count, skipped: skipped };
+
+	// Validate each zone for accidental wrong-side-of-door /loc entries (mismatched area i### or >2500m outlier)
+	const parsed = {};
+	let count = 0;
+	for(const z of Object.keys(raw_Zones))
+	{
+		const entries = Object.entries(raw_Zones[z]);
+		const area_Counts = new Map();
+		for(let e = 0; e < entries.length; e++)
+		{
+			const ai = entries[e][1].area_I;
+			if(ai !== null && ai !== undefined)
+			{
+				area_Counts.set(ai, (area_Counts.get(ai) || 0) + 1);
+			}
+		}
+		let major_Area_I = null;
+		let major_Count = 0;
+		area_Counts.forEach((cnt, ai) => { if(cnt > major_Count) { major_Count = cnt; major_Area_I = ai; } });
+
+		const xs = entries.map(e => e[1].x).sort((a, b) => a - b);
+		const ys = entries.map(e => e[1].y).sort((a, b) => a - b);
+		const med_X = xs[Math.floor(xs.length / 2)];
+		const med_Y = ys[Math.floor(ys.length / 2)];
+
+		for(let e = 0; e < entries.length; e++)
+		{
+			const [p_Key, pt] = entries[e];
+			if(major_Area_I !== null && major_Count >= 2 && pt.area_I !== null && pt.area_I !== undefined && pt.area_I !== major_Area_I)
+			{
+				warnings.push(z + " -> " + pt.label + " skipped: area i" + pt.area_I + " != zone i" + major_Area_I + " (wrong side of door?)");
+				continue;
+			}
+			if(entries.length >= 3 && Math.hypot(pt.x - med_X, pt.y - med_Y) > 2500)
+			{
+				warnings.push(z + " -> " + pt.label + " skipped: >2500m from zone median (wrong zone?)");
+				continue;
+			}
+			if(!parsed[z]) { parsed[z] = {}; }
+			parsed[z][p_Key] = pt;
+			count++;
+		}
+	}
+	return { zones: parsed, count: count, skipped: skipped, warnings: warnings };
 }
 
 function get_Merged_Portal_Coords_For_Zone(zone_Node, travel_Map)
@@ -1433,15 +1702,18 @@ function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg)
 	const sprint_Up = Math.max(0, Math.min(100, Number(cfg.sprint_Uptime_Pct || 0))) / 100;
 	const foot_MPS = Math.max(1.0, DDO_BASE_RUN_SPEED_MPS * ((sust_Pct + (sprint_Pct * sprint_Up)) / 100));
 
-	const active_Leaps = [];
+	const active_Moves = [];
 	const leap_Ids = Array.isArray(cfg.leaps) ? cfg.leaps : [];
 	for(let i = 0; i < leap_Ids.length; i++)
 	{
 		const def = DDO_LEAP_BY_ID.get(leap_Ids[i]);
 		if(!def) { continue; }
 		const eff_Recharge = (def.public_Fast && !is_Wilderness) ? def.cd : def.recharge;
-		active_Leaps.push({
+		active_Moves.push({
+			kind: "leap",
+			is_Additive: false,
 			dist: def.dist,
+			anim_Sec: 0.55,
 			cd: def.cd,
 			max_Charges: def.charges,
 			charges: def.charges,
@@ -1450,39 +1722,57 @@ function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg)
 			recharge_Queue: []
 		});
 	}
+	const tumble_Prof = get_Tumble_Mechanics_Profile(cfg);
+	if(tumble_Prof.enabled && tumble_Prof.extra_Dist_M > 0)
+	{
+		active_Moves.push({
+			kind: "tumble",
+			is_Additive: true,
+			dist: tumble_Prof.extra_Dist_M,
+			anim_Sec: tumble_Prof.anim_Sec,
+			cd: tumble_Prof.anim_Sec + DDO_TUMBLE_CONFIG.recovery_Sec,
+			max_Charges: tumble_Prof.charges,
+			charges: tumble_Prof.charges,
+			recharge: tumble_Prof.recharge_Sec,
+			next_CD: 0,
+			recharge_Queue: []
+		});
+	}
 
 	let foot_Sec = eff_Dist / foot_MPS;
 	let used_Leap = false;
-	if(active_Leaps.length > 0)
+	let used_Tumble = false;
+	if(active_Moves.length > 0)
 	{
-		const LEAP_ANIM_SEC = 0.55;
 		let t = 0;
 		let pos = 0;
-		let global_Lock_Until = 0;
-		for(let step = 0; step < 80 && pos < eff_Dist - 0.05; step++)
+		let global_Lock_Until = 0; // Enforces landing on ground before chaining another leap or tumble
+		for(let step = 0; step < 120 && pos < eff_Dist - 0.05; step++)
 		{
-			// Find earliest time any leap is available (only use leaps that beat raw running speed!)
+			// Find earliest time any move is available (tie-break toward higher net distance gain)
 			let best_Idx = -1;
 			let best_Ready_T = Infinity;
-			for(let k = 0; k < active_Leaps.length; k++)
+			let best_Net_Gain = -Infinity;
+			for(let k = 0; k < active_Moves.length; k++)
 			{
-				const lp = active_Leaps[k];
-				if(lp.dist <= foot_MPS * LEAP_ANIM_SEC) { continue; }
-				// Replenish any charges recharged by current time t
-				while(lp.recharge_Queue.length > 0 && lp.recharge_Queue[0] <= t + 1e-6)
+				const mv = active_Moves[k];
+				const net_Gain = mv.is_Additive ? mv.dist : (mv.dist - (foot_MPS * mv.anim_Sec));
+				if(net_Gain <= 0.05) { continue; }
+				while(mv.recharge_Queue.length > 0 && mv.recharge_Queue[0] <= t + 1e-6)
 				{
-					lp.recharge_Queue.shift();
-					lp.charges = Math.min(lp.max_Charges, lp.charges + 1);
+					mv.recharge_Queue.shift();
+					mv.charges = Math.min(mv.max_Charges, mv.charges + 1);
 				}
-				let ready_T = Math.max(t, global_Lock_Until, lp.next_CD);
-				if(lp.charges <= 0)
+				let ready_T = Math.max(t, global_Lock_Until, mv.next_CD);
+				if(mv.charges <= 0)
 				{
-					if(lp.recharge_Queue.length > 0) { ready_T = Math.max(ready_T, lp.recharge_Queue[0]); }
+					if(mv.recharge_Queue.length > 0) { ready_T = Math.max(ready_T, mv.recharge_Queue[0]); }
 					else { continue; }
 				}
-				if(ready_T < best_Ready_T)
+				if(ready_T < best_Ready_T - 1e-6 || (Math.abs(ready_T - best_Ready_T) <= 1e-6 && net_Gain > best_Net_Gain))
 				{
 					best_Ready_T = ready_T;
+					best_Net_Gain = net_Gain;
 					best_Idx = k;
 				}
 			}
@@ -1493,36 +1783,38 @@ function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg)
 				pos = eff_Dist;
 				break;
 			}
-			// Run until leap is ready
+			// Run until next move is ready
 			if(best_Ready_T > t)
 			{
 				pos += (best_Ready_T - t) * foot_MPS;
 				t = best_Ready_T;
 			}
 			if(pos >= eff_Dist - 0.05) { break; }
-			const lp = active_Leaps[best_Idx];
-			while(lp.recharge_Queue.length > 0 && lp.recharge_Queue[0] <= t + 1e-6)
+			const mv = active_Moves[best_Idx];
+			while(mv.recharge_Queue.length > 0 && mv.recharge_Queue[0] <= t + 1e-6)
 			{
-				lp.recharge_Queue.shift();
-				lp.charges = Math.min(lp.max_Charges, lp.charges + 1);
+				mv.recharge_Queue.shift();
+				mv.charges = Math.min(mv.max_Charges, mv.charges + 1);
 			}
-			used_Leap = true;
+			if(mv.kind === "tumble") { used_Tumble = true; } else { used_Leap = true; }
+			const step_Dist = mv.is_Additive ? ((foot_MPS * mv.anim_Sec) + mv.dist) : mv.dist;
 			const rem = eff_Dist - pos;
-			if(rem <= lp.dist)
+			if(rem <= step_Dist)
 			{
-				t += LEAP_ANIM_SEC * (rem / lp.dist);
+				t += mv.anim_Sec * (rem / step_Dist);
 				pos = eff_Dist;
 				break;
 			}
-			pos += lp.dist;
-			t += LEAP_ANIM_SEC;
+			const t_Start = t;
+			pos += step_Dist;
+			t += mv.anim_Sec;
 			global_Lock_Until = t + 0.15;
-			lp.next_CD = t - LEAP_ANIM_SEC + lp.cd;
-			if(lp.max_Charges < 50)
+			mv.next_CD = t_Start + mv.cd;
+			if(mv.max_Charges < 50)
 			{
-				lp.charges = Math.max(0, lp.charges - 1);
-				const last_Q = lp.recharge_Queue.length > 0 ? lp.recharge_Queue[lp.recharge_Queue.length - 1] : (t - LEAP_ANIM_SEC);
-				lp.recharge_Queue.push(Math.max(t - LEAP_ANIM_SEC, last_Q) + lp.recharge);
+				mv.charges = Math.max(0, mv.charges - 1);
+				const last_Q = mv.recharge_Queue.length > 0 ? mv.recharge_Queue[mv.recharge_Queue.length - 1] : t_Start;
+				mv.recharge_Queue.push(Math.max(t_Start, last_Q) + mv.recharge);
 			}
 		}
 		if(pos < eff_Dist) { t += (eff_Dist - pos) / foot_MPS; }
@@ -1531,10 +1823,11 @@ function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg)
 
 	const mount_Wins = Number.isFinite(mount_Sec) && mount_Sec < foot_Sec;
 	const best_Sec = mount_Wins ? mount_Sec : foot_Sec;
+	const foot_Mode = (used_Leap && used_Tumble) ? "foot+leap+tumble" : (used_Leap ? "foot+leap" : (used_Tumble ? "foot+tumble" : "foot"));
 	return {
 		seconds: Number(best_Sec.toFixed(1)),
 		minutes: Number((best_Sec / 60).toFixed(2)),
-		mode: mount_Wins ? "mount" : (used_Leap ? "foot+leap" : "foot"),
+		mode: mount_Wins ? "mount" : foot_Mode,
 		effective_MPS: best_Sec > 0 ? Number((eff_Dist / best_Sec).toFixed(2)) : 0,
 		eff_Meters: Math.round(eff_Dist),
 		foot_Sec: Number(foot_Sec.toFixed(1)),
@@ -1549,15 +1842,21 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 	const mob = Object.assign({}, DDO_MOBILITY_DEFAULTS, mobility_Cfg || {});
 	const min_Per_Load = Math.max(0, Number(rules.min_Per_Load));
 	const walk_Extra_Min = Math.max(0, Number(rules.walk_Extra_Min));
+	const tp_Over_Min = Math.max(0, Number(rules.teleport_Overhead_Sec !== undefined ? rules.teleport_Overhead_Sec : DDO_PROXIMITY_TIME_DEFAULTS.teleport_Overhead_Sec)) / 60.0;
+	const hoh_Over_Min = Math.max(0, Number(rules.hall_Of_Heroes_Overhead_Sec !== undefined ? rules.hall_Of_Heroes_Overhead_Sec : DDO_PROXIMITY_TIME_DEFAULTS.hall_Of_Heroes_Overhead_Sec)) / 60.0;
+	const std_TP_Def = Number((min_Per_Load + tp_Over_Min).toFixed(3));
+	const hoh_TP_Def = Number((min_Per_Load + hoh_Over_Min).toFixed(3));
 	const tp_Cost = get_Effective_Method_Cost("stormreach_Teleporter", min_Per_Load, travel_Map);
 	const ship_Board_Cost = get_Effective_Method_Cost("airship_Board", min_Per_Load, travel_Map);
 	const ship_Nav_Cost = get_Effective_Method_Cost("airship_Navigate", min_Per_Load, travel_Map);
-	const spell_Tp_Cost = get_Effective_Method_Cost("teleport_Spell", min_Per_Load, travel_Map);
-	const spell_Gtp_Cost = get_Effective_Method_Cost("greater_Teleport", min_Per_Load, travel_Map);
-	const d12_Cost = get_Effective_Method_Cost("marketplace_D12", min_Per_Load, travel_Map);
-	const est_Key_Cost = get_Effective_Method_Cost("key_Eveningstar", min_Per_Load, travel_Map);
-	const hoh_Cost = get_Effective_Method_Cost("hall_Of_Heroes_Passport", min_Per_Load, travel_Map);
-	const exp_Cost = get_Effective_Method_Cost("expansion_Teleport", min_Per_Load, travel_Map);
+	const spell_Tp_Cost = get_Effective_Method_Cost("teleport_Spell", std_TP_Def, travel_Map);
+	const mask_Tp_Cost = get_Effective_Method_Cost("royal_Guard_Mask", std_TP_Def, travel_Map);
+	const dm_Tp_Cost = get_Effective_Method_Cost("dragonmark_Passage", std_TP_Def, travel_Map);
+	const spell_Gtp_Cost = get_Effective_Method_Cost("greater_Teleport", std_TP_Def, travel_Map);
+	const d12_Cost = get_Effective_Method_Cost("marketplace_D12", std_TP_Def, travel_Map);
+	const est_Key_Cost = get_Effective_Method_Cost("key_Eveningstar", std_TP_Def, travel_Map);
+	const hoh_Cost = get_Effective_Method_Cost("hall_Of_Heroes_Passport", hoh_TP_Def, travel_Map);
+	const exp_Cost = get_Effective_Method_Cost("expansion_Teleport", std_TP_Def, travel_Map);
 	const has_Any_Override = Boolean(travel_Map && (
 		(travel_Map.edge_Overrides && Object.keys(travel_Map.edge_Overrides).length > 0)
 		|| (travel_Map.turn_Overrides && Object.keys(travel_Map.turn_Overrides).length > 0)
@@ -1603,17 +1902,14 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 		add_Edge(a, b, 1, base_Walk_Min, min_Per_Load, "walk/gate", false, true, b, a, a, b);
 	}
 
-	// 2. Stormreach public teleporters (walk to __Teleporter__ in u, arrive at __Teleporter__ in v)
-	if(cfg.stormreach_Teleporters)
+	// 2. Stormreach public teleporters (always available in-game; walk to __Teleporter__ in u, arrive at __Teleporter__ in v)
+	for(let i = 0; i < DDO_STORMREACH_TELEPORTER_NODES.length; i++)
 	{
-		for(let i = 0; i < DDO_STORMREACH_TELEPORTER_NODES.length; i++)
+		for(let j = i + 1; j < DDO_STORMREACH_TELEPORTER_NODES.length; j++)
 		{
-			for(let j = i + 1; j < DDO_STORMREACH_TELEPORTER_NODES.length; j++)
-			{
-				const a = DDO_STORMREACH_TELEPORTER_NODES[i];
-				const b = DDO_STORMREACH_TELEPORTER_NODES[j];
-				add_Edge(a, b, 1, tp_Cost, tp_Cost, "Stormreach Teleporter", false, false, "__Teleporter__", "__Teleporter__", "__Teleporter__", "__Teleporter__");
-			}
+			const a = DDO_STORMREACH_TELEPORTER_NODES[i];
+			const b = DDO_STORMREACH_TELEPORTER_NODES[j];
+			add_Edge(a, b, 1, tp_Cost, tp_Cost, "Stormreach Teleporter", false, false, "__Teleporter__", "__Teleporter__", "__Teleporter__", "__Teleporter__");
 		}
 	}
 
@@ -1657,6 +1953,8 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 		}
 	};
 	if(cfg.teleport_Spell) { add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Teleport", spell_Tp_Cost); }
+	if(cfg.royal_Guard_Mask) { add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Royal Guard Mask", mask_Tp_Cost); }
+	if(cfg.dragonmark_Passage) { add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Dragonmark Teleport", dm_Tp_Cost); }
 	if(cfg.greater_Teleport)
 	{
 		add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Greater Teleport", spell_Gtp_Cost);
@@ -1695,12 +1993,12 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 				return { minutes: Number(turn_Ov[tk].minutes), is_Custom: true, used_Portal: false };
 			}
 		}
-		// Priority 2: Portal /loc 3D metric coordinates + Character Mobility Physics!
+		// Priority 2: Portal /loc 3D metric coordinates + Character Mobility Physics (with split ::in arrival / ::out entrance support)!
 		const p_Map = get_Portals(u);
-		if(p_Map && e.exit_Portal && p_Map[e.exit_Portal])
+		if(p_Map && e.exit_Portal)
 		{
-			const start_Pt = p_Map[arr_Portal] || p_Map["__Default__"] || p_Map["__Teleport__"];
-			const end_Pt = p_Map[e.exit_Portal];
+			const start_Pt = p_Map[arr_Portal + "::in"] || p_Map[arr_Portal] || p_Map["__Default__"] || p_Map["__Teleport__"];
+			const end_Pt = p_Map[e.exit_Portal + "::out"] || p_Map[e.exit_Portal];
 			if(start_Pt && end_Pt)
 			{
 				const dist_M = compute_Portal_Distance_Meters(start_Pt, end_Pt);
@@ -1787,7 +2085,7 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 			}
 		}
 
-		// Relax global 1-load teleports from starting position (arrives at __Teleport__ spawn!)
+		// Relax global 1-load teleports from starting position (arrives at __Teleport__ or __Teleport_Alt__ spawn!)
 		if(u_Loads === 0)
 		{
 			for(let i = 0; i < global_Jumps.length; i++)
@@ -1795,17 +2093,22 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 				const g = global_Jumps[i];
 				if(g.dest === u) { continue; }
 				const jump_Cost = use_Time_Cost ? g.minutes : 1;
-				const v_State = make_State(g.dest, "__Teleport__");
-				const prev_Best = cost_Map.has(v_State) ? cost_Map.get(v_State) : Infinity;
-				if(jump_Cost < prev_Best - 1e-9)
+				const dst_Portals = get_Portals(g.dest);
+				const tp_Arrivals = (dst_Portals && dst_Portals["__Teleport_Alt__"]) ? ["__Teleport__", "__Teleport_Alt__"] : ["__Teleport__"];
+				for(let ta = 0; ta < tp_Arrivals.length; ta++)
 				{
-					cost_Map.set(v_State, jump_Cost);
-					min_Map.set(v_State, g.minutes);
-					loads_Map.set(v_State, 1);
-					walks_Map.set(v_State, 0);
-					custom_Used_Map.set(v_State, false);
-					portal_Used_Map.set(v_State, false);
-					prev.set(v_State, { from_State: u_State, from_Zone: u, label: g.label });
+					const v_State = make_State(g.dest, tp_Arrivals[ta]);
+					const prev_Best = cost_Map.has(v_State) ? cost_Map.get(v_State) : Infinity;
+					if(jump_Cost < prev_Best - 1e-9)
+					{
+						cost_Map.set(v_State, jump_Cost);
+						min_Map.set(v_State, g.minutes);
+						loads_Map.set(v_State, 1);
+						walks_Map.set(v_State, 0);
+						custom_Used_Map.set(v_State, false);
+						portal_Used_Map.set(v_State, false);
+						prev.set(v_State, { from_State: u_State, from_Zone: u, label: g.label });
+					}
 				}
 			}
 		}
@@ -1890,4 +2193,126 @@ function convert_Loading_Zones_To_Proximity_Score(loads, same_Exact_Zone = false
 	if(loads === 3) { return 1.2; }
 	if(loads === 4) { return 0.5; }
 	return 0.0;
+}
+
+/* ---------- Modern Percentage-Based Damage Reduction (DR) Knowledge Base ---------- */
+// Modern DDO DR rules:
+// - Physical type (Bludgeon / Slashing / Piercing): 25% physical DR unless bypassed (may scale in Epic/Leg)
+// - Material or Alignment (Silver, Cold Iron, Adamantine, Byeshk, Good, Lawful, Chaotic, Magic): 50% physical DR unless bypassed
+// - Unbypassable (DR/-): 25% flat physical DR (most spells & elemental weapon damage still bypass)
+// - Incorporeal (Ghost Touch): 50% miss chance unless bypassed by Ghost Touch / Ethereal
+const MONSTER_TYPE_DR_TABLE = {
+	"Skeleton":          { bypass: "Bludgeon",             pct: 25, kind: "phys",     note: "25% physical DR (bypass: Bludgeon)" },
+	"Zombie":            { bypass: "Slashing",             pct: 25, kind: "phys",     note: "25% physical DR (bypass: Slashing)" },
+	"Mummy":             { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR (elemental/fire & spells bypass)" },
+	"Lich":              { bypass: "Bludgeon + Magic",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Bludgeon + Magic)" },
+	"Wraith":            { bypass: "Ghost Touch",          pct: 50, kind: "incorp",   note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
+	"Shadow":            { bypass: "Ghost Touch",          pct: 50, kind: "incorp",   note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
+	"Forgewraith":       { bypass: "Ghost Touch",          pct: 50, kind: "incorp",   note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
+	"Quell":             { bypass: "Ghost Touch",          pct: 50, kind: "incorp",   note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
+	"Wheep":             { bypass: "Good",                 pct: 50, kind: "mat",      note: "50% physical DR (bypass: Good)" },
+	"Iron Golem":        { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine)" },
+	"Stone Golem":       { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine)" },
+	"Flesh Golem":       { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine)" },
+	"Clay Golem":        { bypass: "Adamantine + Bludgeon",pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine + Bludgeon)" },
+	"Warforged Titan":   { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine)" },
+	"Iron Defender":     { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR on elites/higher (bypass: Adamantine)" },
+	"Magefire Cannon":   { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine)" },
+	"Animated Object":   { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR / Hardness (bypass: Adamantine)" },
+	"Gargoyle":          { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine / Magic)" },
+	"Bearded Devil":     { bypass: "Silver + Good",        pct: 50, kind: "mat",      note: "50% physical DR (bypass: Silver + Good)" },
+	"Horned Devil":      { bypass: "Silver + Good",        pct: 50, kind: "mat",      note: "50% physical DR (bypass: Silver + Good)" },
+	"Orthon":            { bypass: "Silver + Good",        pct: 50, kind: "mat",      note: "50% physical DR (bypass: Silver + Good)" },
+	"Abishai":           { bypass: "Silver + Good",        pct: 50, kind: "mat",      note: "50% physical DR (bypass: Silver or Good / Silver + Good)" },
+	"Hellcat":           { bypass: "Good",                 pct: 50, kind: "mat",      note: "50% physical DR (bypass: Good)" },
+	"Dretch":            { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron or Good)" },
+	"Hezrou":            { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
+	"Glabrezu":          { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
+	"Marilith":          { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
+	"Succubus":          { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron or Good)" },
+	"Flesh Render":      { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
+	"Ice Flenser":       { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
+	"Fire Reaver":       { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
+	"Draegloth":         { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
+	"Rakshasa":          { bypass: "Piercing + Good",      pct: 50, kind: "mat",      note: "50% physical DR (bypass: Piercing + Good)" },
+	"Yugoloth":          { bypass: "Good",                 pct: 50, kind: "mat",      note: "50% physical DR (bypass: Good)" },
+	"Quori":             { bypass: "Good",                 pct: 50, kind: "mat",      note: "50% physical DR (bypass: Good)" },
+	"Eladrin":           { bypass: "Cold Iron + Evil",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Evil)" },
+	"Mind Flayer":       { bypass: "Byeshk",               pct: 50, kind: "mat",      note: "50% physical DR on Daelkyr/Taken flayers (bypass: Byeshk)" },
+	"Werewolf":          { bypass: "Silver",               pct: 50, kind: "mat",      note: "50% physical DR (bypass: Silver)" },
+	"Satyr":             { bypass: "Cold Iron",            pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron)" },
+	"Mephit":            { bypass: "Magic",                pct: 50, kind: "mat",      note: "50% physical DR (bypass: Magic)" },
+	"Earth Elemental":   { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR on larger elementals (spells/elemental bypass)" },
+	"Fire Elemental":    { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR on larger elementals (spells/elemental bypass)" },
+	"Air Elemental":     { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR on larger elementals (spells/elemental bypass)" },
+	"Water Elemental":   { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR on larger elementals (spells/elemental bypass)" },
+	"Dragon":            { bypass: "Magic",                pct: 50, kind: "mat",      note: "50% physical DR (bypass: Magic; raid bosses often also DR/-)" }
+};
+
+const QUEST_BOSS_DR_OVERRIDES = {
+	"The Curse of Strahd":           [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Vampires / Strahd: 50% DR (bypass: Silver + Good)" }],
+	"An Invitation to Dinner":       [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Vampires / Strahd: 50% DR (bypass: Silver + Good)" }],
+	"Old Baba's Hut":                [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "50% DR (bypass: Cold Iron + Good)" }],
+	"The Shroud":                    [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Arraetrikos (Pit Fiend): 50% DR (Silver + Good)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Portals/Trash: 25% flat physical DR" }],
+	"The Legendary Shroud":          [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Arraetrikos: 50% DR (Silver + Good)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "25% flat physical DR" }],
+	"Tower of Despair":              [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Horoth / Suulomades: 50% DR (Silver + Good)" }],
+	"A Vision of Destruction":       [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Suulomades: 50% DR (Silver + Good)" }],
+	"Legendary Vision of Destruction":[{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Suulomades: 50% DR (Silver + Good)" }],
+	"The Lord Of Blades":            [{ bypass: "Adamantine", pct: 50, kind: "mat", note: "50% DR (Adamantine)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Lord of Blades: 25% flat physical DR" }],
+	"Legendary Lord of Blades":      [{ bypass: "Adamantine", pct: 50, kind: "mat", note: "50% DR (Adamantine)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Lord of Blades: 25% flat physical DR" }],
+	"The Jungle of Khyber":          [{ bypass: "Chaotic", pct: 50, kind: "mat", note: "Marut boss: 50% DR (bypass: Chaotic)" }],
+	"Plane of Night":                [{ bypass: "Magic", pct: 50, kind: "mat", note: "Velah: 50% DR (Magic)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "25% flat physical DR" }],
+	"In The Flesh":                  [{ bypass: "Byeshk", pct: 50, kind: "mat", note: "Yaulthoon / Daelkyr: 50% DR (Byeshk)" }],
+	"The Enemy Within":              [{ bypass: "Byeshk", pct: 50, kind: "mat", note: "Mind Flayer boss: 50% DR (Byeshk)" }],
+	"Mad Tea Party":                 [{ bypass: "Good", pct: 50, kind: "mat", note: "Boss: 50% DR (Good)" }],
+	"The Devil's Details":           [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Devils/Boss: 50% DR (Silver + Good)" }],
+	"Defiler of the Just":           [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Archons/Devils: 50% DR (Silver + Good)" }],
+	"The Mark of Death":             [{ bypass: "Bludgeon + Magic", pct: 50, kind: "mat", note: "Abbot (Lich): 50% DR (Bludgeon + Magic)" }, { bypass: "Silver + Good", pct: 50, kind: "mat", note: "Inferno/Vampires: 50% DR (Silver + Good)" }],
+	"Zawabi's Revenge":              [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Queen Lailat (Marilith): 50% DR (Cold Iron + Good)" }],
+	"Caught in the Web":             [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demons/Lolth: 50% DR (Cold Iron + Good)" }],
+	"Killing Time":                  [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Devils: 50% DR (Silver + Good)" }, { bypass: "Adamantine", pct: 50, kind: "mat", note: "Constructs: 50% DR (Adamantine)" }],
+	"A Sharn Welcome":               [{ bypass: "DR/-", pct: 25, kind: "unbypass", note: "Boss: 25% flat physical DR" }],
+	"And the Dead Shall Rise...":    [{ bypass: "DR/-", pct: 25, kind: "unbypass", note: "25% flat physical DR" }],
+	"Terror of the Demon Lords":     [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demon Lords: 50% DR (Cold Iron + Good)" }]
+};
+
+function get_Quest_Modern_DR_Entries(row)
+{
+	if(!row) { return []; }
+	const by_Bypass = new Map();
+	const add_Entry = (entry, source_Name) =>
+	{
+		if(!entry || !entry.bypass) { return; }
+		let cur = by_Bypass.get(entry.bypass);
+		if(!cur)
+		{
+			cur = { bypass: entry.bypass, pct: entry.pct, kind: entry.kind, sources: [], note: entry.note || "" };
+			by_Bypass.set(entry.bypass, cur);
+		}
+		if(source_Name && !cur.sources.includes(source_Name)) { cur.sources.push(source_Name); }
+	};
+	const boss_List = QUEST_BOSS_DR_OVERRIDES[row.adventure_Name];
+	if(Array.isArray(boss_List))
+	{
+		for(let i = 0; i < boss_List.length; i++)
+		{
+			add_Entry(boss_List[i], "Boss / Special");
+		}
+	}
+	const mk = (typeof get_Effective_Quest_Monster_Kills === "function") ? get_Effective_Quest_Monster_Kills(row) : (row.monster_Kills || {});
+	for(const m_Name of Object.keys(mk))
+	{
+		if(Number(mk[m_Name] || 0) <= 0) { continue; }
+		const dr = MONSTER_TYPE_DR_TABLE[m_Name];
+		if(dr) { add_Entry(dr, m_Name); }
+	}
+	const order = { mat: 0, incorp: 1, unbypass: 2, phys: 3 };
+	return Array.from(by_Bypass.values()).sort((a, b) => (order[a.kind] ?? 9) - (order[b.kind] ?? 9) || b.pct - a.pct || a.bypass.localeCompare(b.bypass));
+}
+
+function get_Quest_Modern_DR_Summary_Text(row)
+{
+	const list = get_Quest_Modern_DR_Entries(row);
+	if(list.length === 0) { return "-"; }
+	return list.map(e => e.bypass + " (" + e.pct + "%)").join(", ");
 }

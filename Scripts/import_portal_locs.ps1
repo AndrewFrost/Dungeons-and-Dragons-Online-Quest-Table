@@ -1,4 +1,4 @@
-# Imports raw DDO /loc portal coordinates from wiki_exports\portal_locs.txt
+﻿# Imports raw DDO /loc portal coordinates from wiki_exports\portal_locs.txt
 # into DDO_BUILTIN_PORTAL_COORDS in JavaScript\game_Reference.js.
 #
 # Usage:
@@ -43,40 +43,62 @@ function Resolve-TravelNode([string]$raw) {
 }
 
 function Normalize-PortalKey([string]$rawLabel) {
-    $c = $rawLabel.Trim()
-    if ($c -imatch '^(teleport(\s*spawn|\s*arrival)?|d12|bind)$') { return '__Teleport__' }
+    $raw = $rawLabel.Trim()
+    $note = ""
+    if ($raw -match '\(([^)]*)\)\s*$') { $note = $Matches[1].ToLower() }
+    $c = ($raw -replace '\s*\([^)]*\)\s*$', '').Trim()
+    if (-not $c) { return "" }
+
+    $isArrival = ($note -imatch '\b(arrival|after exiting|exiting from|coming in|arriving)\b')
+    $isAltTp   = ($note -imatch '\b(drunken dragon|alt|secondary|tavern)\b')
+
+    if ($c -imatch '^(teleport(\s*spawn|\s*arrival)?|d12|bind)$') {
+        return $(if ($isAltTp) { '__Teleport_Alt__' } else { '__Teleport__' })
+    }
     if ($c -imatch '^(stormreach\s*)?teleporter$') { return '__Teleporter__' }
-    if ($c -imatch '^(guild\s*)?airship(\s*tower|\s*dock|\s*portal)?$') { return '__Guild_Airship__' }
+    if ($c -imatch '^(guild\s*)?airship(\s*tower|\s*dock|\s*portal)?$') {
+        return $(if ($isArrival) { '__Guild_Airship__::in' } else { '__Guild_Airship__' })
+    }
     if ($c -imatch '^(default|center|main(\s*entrance|\s*spawn)?)$') { return '__Default__' }
+    if ($c -imatch 'morgrave.*upper') { return 'Morgrave University::upper' }
     $stripped = ($c -ireplace '\s+(gate|entrance|door|portal|npc|guide|ferry|ramp|exit)$', '').Trim()
     $mapped = Resolve-TravelNode $stripped
-    if ($mapped -and $mapped -ne $stripped) { return $mapped }
-    return (Resolve-TravelNode $c)
+    $baseKey = if ($mapped -and $mapped -ne $stripped) { $mapped } else { (Resolve-TravelNode $c) }
+    return $(if ($isArrival) { "$baseKey::in" } else { $baseKey })
 }
 
 $lines = [System.IO.File]::ReadAllLines($inFull, [System.Text.Encoding]::UTF8)
-$zones = [ordered]@{}
+$rawZones = [ordered]@{}
 $curZone = ""
-$parsedCount = 0
 $skipped = 0
+$warnings = @()
 
 for ($i = 0; $i -lt $lines.Count; $i++) {
     $line = $lines[$i].Trim()
     if (-not $line -or $line.StartsWith('//')) { continue }
     if ($line.StartsWith('#') -or ($line.StartsWith('[') -and $line.EndsWith(']'))) {
-        $zRaw = ($line -replace '^#+\s*', '') -replace '^\[|\]$', ''
+        $zRaw = (($line -replace '^#+\s*', '') -replace '^\[|\]$', '') -replace '\s*\([^)]*\)\s*$', ''
         $curZone = Resolve-TravelNode $zRaw
         continue
     }
     if (-not $curZone) { $skipped++; continue }
     $ci = $line.IndexOf(':')
-    if ($ci -le 0) { $skipped++; continue }
-    $label = $line.Substring(0, $ci).Trim()
-    $locPart = $line.Substring($ci + 1).Trim()
-    if (-not $locPart -or $locPart -notmatch 'ox-?\d') { continue } # blank template slot
+    $rawLabel = ""; $locPart = ""
+    if ($ci -gt 0) {
+        $rawLabel = $line.Substring(0, $ci).Trim()
+        $locPart = $line.Substring($ci + 1).Trim()
+    } elseif ($line -imatch '^(.*?)\s*((?:You|ou)\s+are\s+(?:on\s+server|at)\b.*)$') {
+        $rawLabel = $Matches[1].Trim()
+        $locPart = $Matches[2].Trim()
+    } else {
+        $skipped++; continue
+    }
+    $label = ($rawLabel -replace '\s*\([^)]*\)\s*$', '').Trim()
+    if (-not $locPart -or $locPart -imatch '^(no\s+known|does\s+not\s+exist|none|n/a|skip|-)' -or $locPart -notmatch '\box-?\d') { continue }
 
     $lx = if ($locPart -match '\blx(-?\d+)') { [double]$Matches[1] } else { 0 }
     $ly = if ($locPart -match '\bly(-?\d+)') { [double]$Matches[1] } else { 0 }
+    $areaI = if ($locPart -match '\bi(\d+)') { [int]$Matches[1] } else { $null }
     if ($locPart -notmatch '\box(-?\d+(?:\.\d+)?)') { $skipped++; continue }
     $ox = [double]$Matches[1]
     if ($locPart -notmatch '\boy(-?\d+(?:\.\d+)?)') { $skipped++; continue }
@@ -84,24 +106,70 @@ for ($i = 0; $i -lt $lines.Count; $i++) {
     $oz = if ($locPart -match '\boz(-?\d+(?:\.\d+)?)') { [double]$Matches[1] } else { 0 }
     $rNum = if ($locPart -match '\br(\d+)') { [int]$Matches[1] } else { 1 }
 
-    $pKey = Normalize-PortalKey $label
-    if (-not $zones.Contains($curZone)) { $zones[$curZone] = [ordered]@{} }
-    $zones[$curZone][$pKey] = [ordered]@{
-        label = $label
-        r     = $rNum
-        lx    = [int]$lx
-        ly    = [int]$ly
-        ox    = $ox
-        oy    = $oy
-        oz    = $oz
-        x     = [math]::Round(($lx * 20.0) + $ox, 2)
-        y     = [math]::Round(($ly * 20.0) + $oy, 2)
-        z     = [math]::Round($oz, 2)
+    # DDO/Turbine landblocks are 160m x 160m (8 x 8 cells of 20m); ox/oy are already 0..160m offsets inside the landblock
+    $gx = [math]::Round(([math]::Floor($lx / 8.0) * 160.0) + $ox, 2)
+    $gy = [math]::Round(([math]::Floor($ly / 8.0) * 160.0) + $oy, 2)
+    $gz = [math]::Round($oz, 2)
+
+    $pKey = Normalize-PortalKey $rawLabel
+    if (-not $rawZones.Contains($curZone)) { $rawZones[$curZone] = [ordered]@{} }
+    $rawZones[$curZone][$pKey] = [ordered]@{
+        label  = $label
+        r      = $rNum
+        area_I = $areaI
+        lx     = [int]$lx
+        ly     = [int]$ly
+        ox     = $ox
+        oy     = $oy
+        oz     = $oz
+        x      = $gx
+        y      = $gy
+        z      = $gz
     }
-    $parsedCount++
 }
 
-Write-Host "Parsed $parsedCount portal /loc coordinates across $($zones.Count) zone(s) (skipped $skipped)."
+# Validate each zone for wrong-side-of-door /loc entries (mismatched area i### or >2500m outlier)
+$zones = [ordered]@{}
+$parsedCount = 0
+foreach ($zk in $rawZones.Keys) {
+    $pm = $rawZones[$zk]
+    $pKeys = @($pm.Keys)
+    $areaCounts = @{}
+    foreach ($pk in $pKeys) {
+        $ai = $pm[$pk].area_I
+        if ($null -ne $ai) {
+            if (-not $areaCounts.ContainsKey($ai)) { $areaCounts[$ai] = 0 }
+            $areaCounts[$ai]++
+        }
+    }
+    $majorArea = $null; $majorCount = 0
+    foreach ($ak in $areaCounts.Keys) {
+        if ($areaCounts[$ak] -gt $majorCount) { $majorCount = $areaCounts[$ak]; $majorArea = $ak }
+    }
+    $xs = @($pKeys | ForEach-Object { [double]$pm[$_].x } | Sort-Object)
+    $ys = @($pKeys | ForEach-Object { [double]$pm[$_].y } | Sort-Object)
+    $medX = $xs[[math]::Floor($xs.Count / 2)]
+    $medY = $ys[[math]::Floor($ys.Count / 2)]
+
+    foreach ($pk in $pKeys) {
+        $pt = $pm[$pk]
+        if ($null -ne $majorArea -and $majorCount -ge 2 -and $null -ne $pt.area_I -and $pt.area_I -ne $majorArea) {
+            $warnings += "WARNING: Skipped $zk -> $($pt.label) (area i$($pt.area_I) != zone majority i$majorArea — wrong side of door?)"
+            continue
+        }
+        $distMed = [math]::Sqrt([math]::Pow($pt.x - $medX, 2) + [math]::Pow($pt.y - $medY, 2))
+        if ($pKeys.Count -ge 3 -and $distMed -gt 2500.0) {
+            $warnings += "WARNING: Skipped $zk -> $($pt.label) ($([math]::Round($distMed,0))m from zone median — wrong zone?)"
+            continue
+        }
+        if (-not $zones.Contains($zk)) { $zones[$zk] = [ordered]@{} }
+        $zones[$zk][$pk] = $pt
+        $parsedCount++
+    }
+}
+
+Write-Host "Parsed $parsedCount portal /loc coordinates across $($zones.Count) zone(s) (skipped $skipped, warnings $($warnings.Count))."
+foreach ($w in $warnings) { Write-Host "  $w" }
 foreach ($zk in $zones.Keys) {
     $pm = $zones[$zk]
     $pKeys = @($pm.Keys)

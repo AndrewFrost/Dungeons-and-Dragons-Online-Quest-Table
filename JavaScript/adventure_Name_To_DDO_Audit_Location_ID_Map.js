@@ -654,7 +654,22 @@ let adventure_Name_To_DDO_Audit_Location_ID_Map = new Map([
 ["Order in the Court!", 1879282200],
 ["Three Paths to Battle", 1879282183],
 ["Vecna Unleashed", 1879283302],
-["Grand Theft Aureon", 1879283304]
+["Grand Theft Aureon", 1879283304],
+["A Blood Pact", 1879303592],
+["Demon in the Rough", 1879303595],
+["The Price of an Egg", 1879303599],
+["Hideous to Behold", 1879303606],
+["Tower of Vengeance", 1879303609],
+["Flocked Together", 1879303624],
+["Stealing from Sorcere", 1879303628],
+["Back to the Abyss", 1879303629],
+["For Want of a Heart", 1879303634],
+["The Fetid Wedding", 1879303643],
+["A Long Way to Mushrooms", 1879303668],
+["If It Wasn't For Bad Luck", 1879303677],
+["Raiding the Raiders", 1879303678],
+["Terror of the Demon Lords", 1879303679],
+["The Darklake", 1879305549]
 ]);
 
 let map_Array_String = "";	//Use when updating adventure name mapping in DDO_Audit_Location_Id_To_Adventure_Name_Map.js
