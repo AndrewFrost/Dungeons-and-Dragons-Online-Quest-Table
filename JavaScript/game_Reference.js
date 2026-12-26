@@ -521,3 +521,1373 @@ for(let i = 0; i < QUEST_CHAINS.length; i++)
 		}
 	}
 }
+
+/* ---------- Quest Tags Catalog ("What to Expect") ---------- */
+const QUEST_TAG_CATALOG = [
+	{ name: "Extreme Challenge", cls: "tag_Extreme",    tip: "Official DDO Extreme Challenge warning — significantly tougher enemies, mechanics, or damage spikes for its level" },
+	{ name: "Often Skipped",     cls: "tag_Skip",       tip: "Commonly skipped in fast TR/leveling routes due to length, mechanics, or XP/effort ratio" },
+	{ name: "Dual Entrance",     cls: "tag_Dual",       tip: "Can be started from two drastically different zone entrances / either end (pathfinding checks whichever entrance is closer)" },
+	{ name: "Tile Puzzle",       cls: "tag_Puzzle",     tip: "Contains a floor tile, rune wheel, valve, or light-up puzzle" },
+	{ name: "Puzzle",            cls: "tag_Puzzle",     tip: "Contains a non-tile puzzle, riddle, cipher, or matching sequence" },
+	{ name: "Heavy Swim",        cls: "tag_Swim",       tip: "Mandatory underwater swimming, submerged corridors, or swim checks (bring Underwater Action / Swim)" },
+	{ name: "Heavy Traps",       cls: "tag_Traps",      tip: "High density of deadly or random traps (Evasion / Rogue / Artificer strongly helpful)" },
+	{ name: "Escort / Protect",  cls: "tag_Escort",     tip: "Requires protecting or escorting an NPC who must survive" },
+	{ name: "Auto-Fail",         cls: "tag_Danger",     tip: "Contains an instant quest-failure condition (NPC death, killing forbidden mobs, or trigger fail)" },
+	{ name: "Stealth / No-Kill", cls: "tag_Stealth",    tip: "Involves stealth sections, detection avoidance, or no-kill constraints" },
+	{ name: "Platforming",       cls: "tag_Platform",   tip: "Significant jumping, climbing, collapsible floors, or air-jet platforming (Feather Fall helpful)" },
+	{ name: "Multi-Player",      cls: "tag_Multi",      tip: "Requires multiple players, hirelings, or pets for simultaneous levers, pressure plates, or split paths" },
+	{ name: "Maze / Long",       cls: "tag_Maze",       tip: "Very Long dungeon or complex labyrinth/maze layout" },
+	{ name: "Timed",             cls: "tag_Timed",      tip: "Strict quest timer or Challenge countdown" },
+	{ name: "Darkness",          cls: "tag_Darkness",   tip: "Pitch-black or heavy darkness zones requiring light sources / torches" }
+];
+const QUEST_TAG_META_BY_NAME = new Map(QUEST_TAG_CATALOG.map(t => [t.name, t]));
+
+/* ---------- DDO Past Lives Reference Catalog (Heroic, Racial, Iconic, Epic) ---------- */
+const PAST_LIVES_CATALOG = {
+	heroic: [
+		{ id: "h_alchemist",    name: "Alchemist",    max: 3, bonus: "+1 Transmutation DC & +20 Spell Points / stack" },
+		{ id: "h_artificer",    name: "Artificer",    max: 3, bonus: "+1 Intelligence Skills & +1 UMD / stack" },
+		{ id: "h_barbarian",    name: "Barbarian",    max: 3, bonus: "+10 Hit Points / stack" },
+		{ id: "h_bard",         name: "Bard",         max: 3, bonus: "+2 Saves vs. Enchantments & Illusions, +1 Bard Song / stack" },
+		{ id: "h_cleric",       name: "Cleric",       max: 3, bonus: "+1 Conjuration DC & +1 Turn Undead / stack" },
+		{ id: "h_druid",        name: "Druid",        max: 3, bonus: "+2 to Ability Scores of Summons & Hirelings / stack" },
+		{ id: "h_favored_soul", name: "Favored Soul", max: 3, bonus: "+1 Spell Penetration & +20 Spell Points / stack" },
+		{ id: "h_fighter",      name: "Fighter",      max: 3, bonus: "+1 Attack Rolls & +1 Tactical Feat DCs / stack" },
+		{ id: "h_monk",         name: "Monk",         max: 3, bonus: "+1 Damage Rolls / stack" },
+		{ id: "h_paladin",      name: "Paladin",      max: 3, bonus: "+10% Healing Amplification / stack" },
+		{ id: "h_ranger",       name: "Ranger",       max: 3, bonus: "+2 Ranged Damage & +2 Elemental Resistance / stack" },
+		{ id: "h_rogue",        name: "Rogue",        max: 3, bonus: "+2 Saves vs. Traps & +1 Sneak Attack Damage / stack" },
+		{ id: "h_sorcerer",     name: "Sorcerer",     max: 3, bonus: "+1 Evocation DC & +20 Spell Points / stack" },
+		{ id: "h_warlock",      name: "Warlock",      max: 3, bonus: "+3 Magical Resistance Rating / stack" },
+		{ id: "h_wizard",       name: "Wizard",       max: 3, bonus: "+2 Spell Penetration & +1 Wand/Scroll DC / stack" }
+	],
+	racial: [
+		{ id: "r_aasimar",    name: "Aasimar",    max: 3, bonus: "1: +1 Heal · 2: +1 WIS · 3: +1 Racial AP" },
+		{ id: "r_dhampir",    name: "Dhampir",    max: 3, bonus: "1: +1 Hide · 2: +1 STR · 3: +1 Racial AP" },
+		{ id: "r_dragonborn", name: "Dragonborn", max: 3, bonus: "1: +1 Spellcraft · 2: +1 CHA · 3: +1 Racial AP" },
+		{ id: "r_drow",       name: "Drow",       max: 3, bonus: "1: +1 Search · 2: +1 INT · 3: +1 Racial AP" },
+		{ id: "r_dwarf",      name: "Dwarf",      max: 3, bonus: "1: +1 Balance · 2: +1 CON · 3: +1 Racial AP" },
+		{ id: "r_eladrin",    name: "Eladrin",    max: 3, bonus: "1: +1 Spellcraft · 2: +1 DEX · 3: +1 Racial AP" },
+		{ id: "r_elf",        name: "Elf",        max: 3, bonus: "1: +1 Spot · 2: +1 DEX · 3: +1 Racial AP" },
+		{ id: "r_gnome",      name: "Gnome",      max: 3, bonus: "1: +1 UMD · 2: +1 INT · 3: +1 Racial AP" },
+		{ id: "r_half_elf",   name: "Half-Elf",   max: 3, bonus: "1: +1 Diplomacy · 2: +1 CHA · 3: +1 Racial AP" },
+		{ id: "r_half_orc",   name: "Half-Orc",   max: 3, bonus: "1: +1 Intimidate · 2: +1 STR · 3: +1 Racial AP" },
+		{ id: "r_halfling",   name: "Halfling",   max: 3, bonus: "1: +1 Move Silently · 2: +1 DEX · 3: +1 Racial AP" },
+		{ id: "r_human",      name: "Human",      max: 3, bonus: "1: +1 Haggle · 2: +1 WIS · 3: +1 Racial AP" },
+		{ id: "r_shifter",    name: "Shifter",    max: 3, bonus: "1: +1 Spot · 2: +1 DEX · 3: +1 Racial AP" },
+		{ id: "r_tabaxi",     name: "Tabaxi",     max: 3, bonus: "1: +1 Tumble · 2: +1 DEX · 3: +1 Racial AP" },
+		{ id: "r_tiefling",   name: "Tiefling",   max: 3, bonus: "1: +1 Spellcraft · 2: +1 CHA · 3: +1 Racial AP" },
+		{ id: "r_warforged",  name: "Warforged",  max: 3, bonus: "1: +1 Repair · 2: +1 CON · 3: +1 Racial AP" },
+		{ id: "r_wood_elf",   name: "Wood Elf",   max: 3, bonus: "1: +1 Hide · 2: +1 DEX · 3: +1 Racial AP" }
+	],
+	iconic: [
+		{ id: "i_aasimar_scourge",  name: "Aasimar Scourge",      linked_Class: "h_ranger",   max: 3, bonus: "+2% Doublestrike & Stance (+10% Ghost Touch / Undead dmg)" },
+		{ id: "i_bladeforged",      name: "Bladeforged",          linked_Class: "h_paladin",  max: 3, bonus: "+5% Fortification & Stance (+10% Repair Amp)" },
+		{ id: "i_deep_gnome",       name: "Deep Gnome",           linked_Class: "h_wizard",   max: 3, bonus: "+3 MRR & Stance (+1 Illusion DC / +3 Acid Spell Power)" },
+		{ id: "i_dhampir_bargainer",name: "Dhampir Dark Bargainer", linked_Class: "h_warlock", max: 3, bonus: "Dark Pact / Negative passive & Iconic Stance (+1 Warlock PL)" },
+		{ id: "i_eladrin_chaos",    name: "Eladrin Chaosmancer",  linked_Class: "h_sorcerer", max: 3, bonus: "Chaos / Wild Magic passive & Iconic Stance (+1 Sorcerer PL)" },
+		{ id: "i_morninglord",      name: "Morninglord",          linked_Class: "h_cleric",   max: 3, bonus: "+3 Positive Spell Power & Stance (+5% Light/Positive)" },
+		{ id: "i_pdk",              name: "Purple Dragon Knight", linked_Class: "h_fighter",  max: 3, bonus: "+3 PRR & Stance (Sprint Boost)" },
+		{ id: "i_razorclaw",        name: "Razorclaw Shifter",    linked_Class: "h_barbarian",max: 3, bonus: "+1 Attack/Damage & Stance (+5% Melee Alacrity)" },
+		{ id: "i_shadar_kai",       name: "Shadar-kai",           linked_Class: "h_rogue",    max: 3, bonus: "+1% Dodge & Stance (Incorporeality on low HP)" },
+		{ id: "i_tabaxi_trail",     name: "Tabaxi Trailblazer",   linked_Class: "h_monk",     max: 3, bonus: "+1 Reflex Save & Stance (+5% Movement Speed / Trip)" },
+		{ id: "i_tiefling_scoundrel", name: "Tiefling Scoundrel", linked_Class: "h_bard",     max: 3, bonus: "+1 Reflex Save & Stance (+10% Movement Speed / Sonic)" }
+	],
+	epic: [
+		{ id: "e_arcane_alacrity",   sphere: "Arcane",  name: "Arcane Alacrity",   max: 3, bonus: "+1 AC & Stance (-3% Spell Cooldown / stack)" },
+		{ id: "e_enchant_weapon",    sphere: "Arcane",  name: "Enchant Weapon",    max: 3, bonus: "+1 AC & Stance (+1 Weapon Enchantment / stack)" },
+		{ id: "e_energy_criticals",  sphere: "Arcane",  name: "Energy Criticals",  max: 3, bonus: "+1 AC & Stance (+3% Spell Crit Chance / stack)" },
+		{ id: "e_eclipse_power",     sphere: "Arcane",  name: "Eclipse Power",     max: 3, bonus: "+1 AC & Stance (+10% Light/Alignment/Void Spell Power / stack)" },
+		{ id: "e_power_life_death",  sphere: "Divine",  name: "Power Over Life & Death", max: 3, bonus: "+3 PRR & Stance (+10 Positive/Negative/Repair SP / stack)" },
+		{ id: "e_brace",             sphere: "Divine",  name: "Brace",             max: 3, bonus: "+3 PRR & Stance (+1 All Saves / stack)" },
+		{ id: "e_block_energy",      sphere: "Divine",  name: "Block Energy",      max: 3, bonus: "+3 PRR & Stance (+10% Elemental Absorption while blocking / stack)" },
+		{ id: "e_ancient_blessings", sphere: "Divine",  name: "Ancient Blessings", max: 3, bonus: "+3 PRR & Stance (+5% Healing/Repair/Neg Amp / stack)" },
+		{ id: "e_doublestrike",      sphere: "Martial", name: "Doublestrike",      max: 3, bonus: "+2 AC & Stance (+3% Doublestrike / stack)" },
+		{ id: "e_skill_mastery",     sphere: "Martial", name: "Skill Mastery",     max: 3, bonus: "+2 AC & Stance (+1 All Skills / stack)" },
+		{ id: "e_fortification",     sphere: "Martial", name: "Fortification",     max: 3, bonus: "+2 AC & Stance (+15% Fortification / stack)" },
+		{ id: "e_ancient_tactics",   sphere: "Martial", name: "Ancient Tactics",   max: 3, bonus: "+2 AC & Stance (+2 Tactical DCs & +4% Assassinate / stack)" },
+		{ id: "e_fast_healing",      sphere: "Primal",  name: "Fast Healing",      max: 3, bonus: "+3 HP (+1/2 lvls) & Stance (Periodic Healing)" },
+		{ id: "e_colors_queen",      sphere: "Primal",  name: "Colors of the Queen", max: 3, bonus: "+3 HP (+1/2 lvls) & Stance (Random prismatic proc)" },
+		{ id: "e_doubleshot",        sphere: "Primal",  name: "Doubleshot",        max: 3, bonus: "+3 HP (+1/2 lvls) & Stance (+3% Doubleshot / stack)" },
+		{ id: "e_ancient_power",     sphere: "Primal",  name: "Ancient Power",     max: 3, bonus: "+3 HP (+1/2 lvls) & Stance (+2 Attack & +2/+4/+6 Dmg)" }
+	]
+};
+
+/* ---------- DDO Travel Hub / Proximity Mapper ---------- */
+const DDO_TRAVEL_HUB_RULES = [
+	{ pattern: /sharn|cogs|clifftop|cliffside|alcorin/i,                   hub: "Sharn",                  realm: "Sharn",        overhead: 0.5 },
+	{ pattern: /morgrave/i,                                                hub: "Morgrave University",    realm: "Sharn",        overhead: 0.6 },
+	{ pattern: /myth drannor/i,                                            hub: "Myth Drannor",           realm: "Forgotten Realms", overhead: 0.6 },
+	{ pattern: /darklake|gravenhollow/i,                                   hub: "The Darklake",           realm: "Underdark",    overhead: 0.7 },
+	{ pattern: /lamordia/i,                                                hub: "Lamordia",               realm: "Ravenloft",    overhead: 0.6 },
+	{ pattern: /barovia/i,                                                 hub: "Barovia (Ravenloft)",    realm: "Ravenloft",    overhead: 0.6 },
+	{ pattern: /feywild|wynwood|wild hunt|hut from beyond/i,               hub: "The Feywild",            realm: "Feywild",      overhead: 0.6 },
+	{ pattern: /saltmarsh/i,                                               hub: "Saltmarsh",              realm: "Greyhawk",     overhead: 0.6 },
+	{ pattern: /isle of dread|tanaroa/i,                                   hub: "Isle of Dread",          realm: "Isle of Dread", overhead: 0.6 },
+	{ pattern: /borderlands/i,                                             hub: "Keep on the Borderlands",realm: "Greyhawk",     overhead: 0.5 },
+	{ pattern: /temple of elemental evil/i,                                hub: "Temple of Elemental Evil", realm: "Greyhawk",   overhead: 1.0 },
+	{ pattern: /gianthold/i,                                               hub: "Gianthold",              realm: "Stormreach",   overhead: 0.7 },
+	{ pattern: /orchard|necropolis/i,                                      hub: "Necropolis / Orchard",   realm: "Stormreach",   overhead: 0.6 },
+	{ pattern: /delera/i,                                                  hub: "Delera's Graveyard",     realm: "Stormreach",   overhead: 0.5 },
+	{ pattern: /three-barrel|smuggler's rest/i,                            hub: "Three-Barrel Cove",      realm: "Stormreach",   overhead: 0.7 },
+	{ pattern: /menechtarun|sands/i,                                       hub: "Sands of Menechtarun",   realm: "Stormreach",   overhead: 1.0 },
+	{ pattern: /tangleroot/i,                                              hub: "Tangleroot Gorge",       realm: "Stormreach",   overhead: 1.0 },
+	{ pattern: /sorrowdusk|black anvil/i,                                  hub: "Sorrowdusk Isle",        realm: "Stormreach",   overhead: 1.1 },
+	{ pattern: /red fens/i,                                                hub: "The Red Fens",           realm: "Stormreach",   overhead: 0.9 },
+	{ pattern: /threnal/i,                                                 hub: "Ruins of Threnal",       realm: "Stormreach",   overhead: 1.1 },
+	{ pattern: /restless isles/i,                                          hub: "Restless Isles",         realm: "Stormreach",   overhead: 1.5 },
+	{ pattern: /ataraxia/i,                                                hub: "Ataraxia's Haven",       realm: "Stormreach",   overhead: 1.0 },
+	{ pattern: /meridia|vale of twilight/i,                                hub: "Meridia / Vale",         realm: "Stormreach",   overhead: 0.7 },
+	{ pattern: /shavarath|amrath|devil battlefield/i,                      hub: "Shavarath (Amrath)",     realm: "Planes",       overhead: 0.8 },
+	{ pattern: /reaver's refuge|aussircaex|reynalon|reysalon|eerie forest|soami/i, hub: "Reaver's Refuge", realm: "Stormreach",  overhead: 0.9 },
+	{ pattern: /wheloon/i,                                                 hub: "Wheloon",                realm: "Forgotten Realms", overhead: 0.7 },
+	{ pattern: /storm horns/i,                                             hub: "Storm Horns",            realm: "Forgotten Realms", overhead: 0.9 },
+	{ pattern: /tethyamar/i,                                               hub: "Tethyamar",              realm: "Forgotten Realms", overhead: 0.8 },
+	{ pattern: /thunderholme|thunder peaks/i,                              hub: "Thunderholme",           realm: "Forgotten Realms", overhead: 1.0 },
+	{ pattern: /underdark|sschindylryn|demonweb/i,                         hub: "Underdark / Demonweb",   realm: "Forgotten Realms", overhead: 1.2 },
+	{ pattern: /eveningstar|king's forest|high road/i,                     hub: "Eveningstar",            realm: "Forgotten Realms", overhead: 0.6 },
+	{ pattern: /korthos|shipwreck shore/i,                                 hub: "Korthos",                realm: "Korthos",      overhead: 0.5 },
+	{ pattern: /inspired quarter|spinner's prison/i,                       hub: "Inspired Quarter",       realm: "Stormreach",   overhead: 0.6 },
+	{ pattern: /lordsmarch/i,                                              hub: "Lordsmarch Plaza",       realm: "Stormreach",   overhead: 0.5 },
+	{ pattern: /gatekeeper/i,                                              hub: "Gatekeeper's Grove",     realm: "Stormreach",   overhead: 0.5 },
+	{ pattern: /catacombs/i,                                               hub: "Marketplace / Catacombs",realm: "Stormreach",   overhead: 0.5 },
+	{ pattern: /subterrane/i,                                              hub: "The Subterrane",         realm: "Stormreach",   overhead: 0.9 },
+	{ pattern: /steam tunnels|searing heights/i,                           hub: "Marketplace",            realm: "Stormreach",   overhead: 0.5 },
+	{ pattern: /cerulean hills|waterworks|harbor|leaky dinghy|wayward lobster/i, hub: "Harbor",           realm: "Stormreach",   overhead: 0.4 },
+	{ pattern: /marketplace|hall of heroes|phoenix tavern/i,               hub: "Marketplace",            realm: "Stormreach",   overhead: 0.4 },
+	{ pattern: /the twelve/i,                                              hub: "The Twelve",             realm: "Stormreach",   overhead: 0.5 },
+	{ pattern: /house cannith|artificer workshops|manufactury|research facility/i, hub: "House Cannith",  realm: "Stormreach",   overhead: 0.5 },
+	{ pattern: /house kundarak/i,                                          hub: "House Kundarak",         realm: "Stormreach",   overhead: 0.5 },
+	{ pattern: /house jorasco/i,                                           hub: "House Jorasco",          realm: "Stormreach",   overhead: 0.5 },
+	{ pattern: /house phiarlan/i,                                          hub: "House Phiarlan",         realm: "Stormreach",   overhead: 0.5 },
+	{ pattern: /house deneith/i,                                           hub: "House Deneith",          realm: "Stormreach",   overhead: 0.5 }
+];
+
+function get_Location_Hub_Info(raw_Location)
+{
+	const loc = String(raw_Location || "").trim();
+	if(!loc || loc === "-" || loc === "Unknown Location")
+	{
+		return { hub: "Other", realm: "Other", overhead: 0.8 };
+	}
+	for(let i = 0; i < DDO_TRAVEL_HUB_RULES.length; i++)
+	{
+		if(DDO_TRAVEL_HUB_RULES[i].pattern.test(loc))
+		{
+			return {
+				hub: DDO_TRAVEL_HUB_RULES[i].hub,
+				realm: DDO_TRAVEL_HUB_RULES[i].realm,
+				overhead: DDO_TRAVEL_HUB_RULES[i].overhead
+			};
+		}
+	}
+	return { hub: loc, realm: "Other", overhead: 0.8 };
+}
+
+/* ---------- DDO Loading-Zone Travel Graph & Dijkstra Shortest-Path Engine ---------- */
+const DDO_TRAVEL_ACCESS_DEFAULTS = {
+	stormreach_Teleporters: true,
+	guild_Airship: true,
+	teleport_Spell: false,
+	greater_Teleport: false,
+	marketplace_D12: false,
+	key_Eveningstar: false,
+	hall_Of_Heroes_Passport: false,
+	bottle_Of_Mist: false,
+	sharn_Boarding_Pass: false,
+	feywild_Tuning_Fork: false,
+	saltmarsh_Teleport: false,
+	isle_Of_Dread_Teleport: false,
+	morgrave_Teleport: false,
+	myth_Drannor_Teleport: false,
+	lamordia_Teleport: false,
+	darklake_Teleport: false
+};
+
+const DDO_STORMREACH_TELEPORTER_NODES = [
+	"Harbor", "Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
+	"House Deneith", "House Cannith", "The Twelve", "Hall of Heroes",
+	"Gatekeeper's Grove", "Lordsmarch Plaza"
+];
+
+const DDO_AIRSHIP_TOWER_DEPARTURE_NODES = [
+	"Harbor", "Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
+	"House Deneith", "House Cannith", "The Twelve", "Korthos", "Sharn",
+	"Gianthold", "Sands of Menechtarun", "Meridia", "The Necropolis",
+	"Three-Barrel Cove", "Ataraxia's Haven", "Shavarath (Amrath)"
+];
+
+const DDO_AIRSHIP_DESTINATION_NODES = [
+	"Harbor", "Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
+	"House Deneith", "House Cannith", "The Twelve", "Gianthold", "Sands of Menechtarun",
+	"Meridia", "Shavarath (Amrath)", "Three-Barrel Cove", "Ataraxia's Haven",
+	"The Necropolis", "Korthos", "Sharn", "Restless Isles", "Reaver's Refuge"
+];
+
+const DDO_TELEPORT_SPELL_DESTINATIONS = [
+	"Harbor", "Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
+	"House Deneith", "House Cannith", "The Twelve", "The Necropolis", "Meridia"
+];
+
+const DDO_GREATER_TELEPORT_EXTRA_DESTINATIONS = [
+	"Gianthold", "Sands of Menechtarun", "Orchard of the Macabre",
+	"Three-Barrel Cove", "Ataraxia's Haven", "Restless Isles", "Reaver's Refuge"
+];
+
+// Base walking/gate loading-zone connections (bidirectional unless directed: true)
+const DDO_TRAVEL_BASE_EDGES = [
+	["Harbor", "Marketplace"],
+	["Harbor", "Waterworks"],
+	["Harbor", "Inspired Quarter"],
+	["Harbor", "Spinner's Prison"],
+	["Harbor", "Hut from Beyond"],
+	["Harbor", "Cerulean Hills"],
+	["Harbor", "Three-Barrel Cove"],
+	["Harbor", "Ataraxia's Haven"],
+	["Harbor", "Lordsmarch Plaza"],
+	["Harbor", "Gatekeeper's Grove"],
+	["Harbor", "Korthos"],
+	["Harbor", "Saltmarsh"],
+	["Harbor", "Isle of Dread"],
+	["Korthos", "Korthos Island"],
+	["Marketplace", "Hall of Heroes"],
+	["Marketplace", "The Catacombs"],
+	["Marketplace", "Steam Tunnels"],
+	["Marketplace", "The Subterrane"],
+	["Marketplace", "Searing Heights"],
+	["Marketplace", "Lordsmarch Plaza"],
+	["Marketplace", "The Twelve"],
+	["Marketplace", "House Phiarlan"],
+	["Marketplace", "House Jorasco"],
+	["Marketplace", "House Kundarak"],
+	["Marketplace", "House Deneith"],
+	["Marketplace", "Gianthold"],
+	["Marketplace", "Sands of Menechtarun"],
+	["Marketplace", "Restless Isles"],
+	["Marketplace", "Reaver's Refuge"],
+	["Marketplace", "Sharn"],
+	["The Twelve", "Tower of the Twelve"],
+	["The Twelve", "Lordsmarch Plaza"],
+	["The Twelve", "Meridia"],
+	["The Twelve", "Shavarath (Amrath)"],
+	["The Twelve", "Sharn"],
+	["Meridia", "Vale of Twilight"],
+	["House Phiarlan", "The Necropolis"],
+	["The Necropolis", "Orchard of the Macabre"],
+	["House Phiarlan", "Tangleroot Gorge"],
+	["House Phiarlan", "Ruins of Threnal"],
+	["House Jorasco", "Delera's Graveyard"],
+	["House Jorasco", "Barovia"],
+	["House Jorasco", "Lamordia"],
+	["House Kundarak", "House Cannith"],
+	["House Kundarak", "The Red Fens"],
+	["House Kundarak", "Black Anvil Forest"],
+	["House Kundarak", "Ataraxia's Haven"],
+	["House Deneith", "Sorrowdusk Isle"],
+	["House Deneith", "Searing Heights"],
+	["House Deneith", "Ataraxia's Haven"],
+	["House Deneith", "Three-Barrel Cove"],
+	["Gatekeeper's Grove", "Keep on the Borderlands"],
+	["Gatekeeper's Grove", "Temple of Elemental Evil"],
+	["Gatekeeper's Grove", "Cerulean Hills"],
+	["Gatekeeper's Grove", "Myth Drannor"],
+	["Gatekeeper's Grove", "The Darklake"],
+	["Reaver's Refuge", "Aussircaex's Valley"],
+	["Reaver's Refuge", "Eerie Forest"],
+	["Reaver's Refuge", "Mount Reysalon"],
+	["Reaver's Refuge", "Soami Gardens"],
+	["Sharn", "The Cogs"],
+	["Sharn", "Morgrave University"],
+	["Hut from Beyond", "The Feywild"],
+	["Hut from Beyond", "Court of the Wild Hunt"],
+	["The Feywild", "Court of the Wild Hunt"],
+	["Hall of Heroes", "Eveningstar"],
+	["Spinner's Prison", "Eveningstar Cavern"],
+	["Eveningstar", "Eveningstar Cavern"],
+	["Eveningstar", "King's Forest"],
+	["Eveningstar", "The High Road"],
+	["Eveningstar", "Wheloon"],
+	["Eveningstar", "Storm Horns"],
+	["Eveningstar", "Tethyamar"],
+	["Eveningstar", "Thunderholme"],
+	["Eveningstar", "Myth Drannor"],
+	["Eveningstar Cavern", "The Underdark"],
+	["Eveningstar Cavern", "The Demonweb"],
+	["The Underdark", "Sschindylryn"],
+	["Sschindylryn", "The Demonweb"],
+	["The Underdark", "The Darklake"]
+];
+
+const DDO_TRAVEL_NODE_RULES = [
+	{ pattern: /\b(daedalean|stormglory|windspyre|volant)\b|guild airship/i, node: "__Guild_Airship__" },
+	{ pattern: /aussircaex/i,                              node: "Aussircaex's Valley" },
+	{ pattern: /eerie forest/i,                            node: "Eerie Forest" },
+	{ pattern: /mount reysalon/i,                          node: "Mount Reysalon" },
+	{ pattern: /soami gardens/i,                           node: "Soami Gardens" },
+	{ pattern: /reaver's refuge/i,                         node: "Reaver's Refuge" },
+	{ pattern: /morgrave/i,                                node: "Morgrave University" },
+	{ pattern: /cogs|alcorin/i,                            node: "The Cogs" },
+	{ pattern: /sharn|clifftop|cliffside/i,                node: "Sharn" },
+	{ pattern: /myth drannor/i,                            node: "Myth Drannor" },
+	{ pattern: /darklake|gravenhollow/i,                   node: "The Darklake" },
+	{ pattern: /lamordia/i,                                node: "Lamordia" },
+	{ pattern: /barovia/i,                                 node: "Barovia" },
+	{ pattern: /court of the wild hunt/i,                  node: "Court of the Wild Hunt" },
+	{ pattern: /feywild|wynwood/i,                         node: "The Feywild" },
+	{ pattern: /hut from beyond/i,                         node: "Hut from Beyond" },
+	{ pattern: /saltmarsh/i,                               node: "Saltmarsh" },
+	{ pattern: /isle of dread|tanaroa/i,                   node: "Isle of Dread" },
+	{ pattern: /borderlands/i,                             node: "Keep on the Borderlands" },
+	{ pattern: /temple of elemental evil/i,                node: "Temple of Elemental Evil" },
+	{ pattern: /gianthold/i,                               node: "Gianthold" },
+	{ pattern: /orchard/i,                                 node: "Orchard of the Macabre" },
+	{ pattern: /necropolis/i,                              node: "The Necropolis" },
+	{ pattern: /delera/i,                                  node: "Delera's Graveyard" },
+	{ pattern: /three-barrel|smuggler's rest/i,            node: "Three-Barrel Cove" },
+	{ pattern: /menechtarun|sands/i,                       node: "Sands of Menechtarun" },
+	{ pattern: /tangleroot/i,                              node: "Tangleroot Gorge" },
+	{ pattern: /sorrowdusk/i,                              node: "Sorrowdusk Isle" },
+	{ pattern: /black anvil/i,                             node: "Black Anvil Forest" },
+	{ pattern: /red fens/i,                                node: "The Red Fens" },
+	{ pattern: /threnal/i,                                 node: "Ruins of Threnal" },
+	{ pattern: /restless isles/i,                          node: "Restless Isles" },
+	{ pattern: /ataraxia/i,                                node: "Ataraxia's Haven" },
+	{ pattern: /vale of twilight/i,                        node: "Vale of Twilight" },
+	{ pattern: /meridia/i,                                 node: "Meridia" },
+	{ pattern: /shavarath|amrath|devil battlefield/i,      node: "Shavarath (Amrath)" },
+	{ pattern: /sschindylryn/i,                            node: "Sschindylryn" },
+	{ pattern: /demonweb/i,                                node: "The Demonweb" },
+	{ pattern: /underdark/i,                               node: "The Underdark" },
+	{ pattern: /wheloon/i,                                 node: "Wheloon" },
+	{ pattern: /storm horns/i,                             node: "Storm Horns" },
+	{ pattern: /tethyamar/i,                               node: "Tethyamar" },
+	{ pattern: /thunderholme|thunder peaks/i,              node: "Thunderholme" },
+	{ pattern: /king's forest/i,                           node: "King's Forest" },
+	{ pattern: /high road/i,                               node: "The High Road" },
+	{ pattern: /eveningstar.*cavern|cavern/i,              node: "Eveningstar Cavern" },
+	{ pattern: /eveningstar/i,                             node: "Eveningstar" },
+	{ pattern: /spinner's prison/i,                        node: "Spinner's Prison" },
+	{ pattern: /inspired quarter/i,                        node: "Inspired Quarter" },
+	{ pattern: /waterworks/i,                              node: "Waterworks" },
+	{ pattern: /cerulean hills/i,                          node: "Cerulean Hills" },
+	{ pattern: /lordsmarch/i,                              node: "Lordsmarch Plaza" },
+	{ pattern: /gatekeeper/i,                              node: "Gatekeeper's Grove" },
+	{ pattern: /catacombs/i,                               node: "The Catacombs" },
+	{ pattern: /subterrane/i,                              node: "The Subterrane" },
+	{ pattern: /steam tunnels/i,                           node: "Steam Tunnels" },
+	{ pattern: /searing heights/i,                         node: "Searing Heights" },
+	{ pattern: /hall of heroes/i,                          node: "Hall of Heroes" },
+	{ pattern: /tower of the twelve|the twelve.*tower/i,   node: "Tower of the Twelve" },
+	{ pattern: /the twelve/i,                              node: "The Twelve" },
+	{ pattern: /korthos island|shipwreck shore/i,          node: "Korthos Island" },
+	{ pattern: /korthos/i,                                 node: "Korthos" },
+	{ pattern: /house cannith|artificer workshops|manufactury|research facility/i, node: "House Cannith" },
+	{ pattern: /house kundarak/i,                          node: "House Kundarak" },
+	{ pattern: /house jorasco/i,                           node: "House Jorasco" },
+	{ pattern: /house phiarlan/i,                          node: "House Phiarlan" },
+	{ pattern: /house deneith/i,                           node: "House Deneith" },
+	{ pattern: /harbor/i,                                  node: "Harbor" },
+	{ pattern: /marketplace/i,                             node: "Marketplace" }
+];
+
+function map_Single_Segment_To_Travel_Node(seg_Str)
+{
+	const clean = String(seg_Str || "").trim();
+	if(!clean || clean === "-" || clean === "Unknown Location") { return ""; }
+	for(let i = 0; i < DDO_TRAVEL_NODE_RULES.length; i++)
+	{
+		if(DDO_TRAVEL_NODE_RULES[i].pattern.test(clean))
+		{
+			return DDO_TRAVEL_NODE_RULES[i].node;
+		}
+	}
+	return "";
+}
+
+function get_Travel_Nodes_For_Location(raw_Location)
+{
+	const loc = String(raw_Location || "").trim();
+	if(!loc || loc === "-" || loc === "Unknown Location") { return []; }
+	// If this is a dual-entrance location (has '/' outside parenthesized multi-hub prefixes), return BOTH destination nodes
+	if(loc.includes("/") && !loc.startsWith("("))
+	{
+		const parts = loc.split("/");
+		const nodes = [];
+		for(let i = 0; i < parts.length; i++)
+		{
+			const n = map_Single_Segment_To_Travel_Node(parts[i]);
+			if(n && !nodes.includes(n)) { nodes.push(n); }
+		}
+		if(nodes.length > 0) { return nodes; }
+	}
+	// Otherwise resolve the destination zone (last segment after ' - ' if present, else whole string)
+	const segs = loc.split(" - ");
+	for(let i = segs.length - 1; i >= 0; i--)
+	{
+		const n = map_Single_Segment_To_Travel_Node(segs[i]);
+		if(n) { return [n]; }
+	}
+	const fallback = map_Single_Segment_To_Travel_Node(loc);
+	return fallback ? [fallback] : [];
+}
+
+const DDO_PROXIMITY_TIME_DEFAULTS = {
+	min_Per_Load: 0.35,
+	walk_Extra_Min: 0.15
+};
+
+const DDO_TRAVEL_METHOD_LABELS = {
+	stormreach_Teleporter: "Stormreach Teleporter",
+	airship_Board: "Guild Airship (Board Tower)",
+	airship_Navigate: "Guild Airship (Navigator)",
+	teleport_Spell: "Teleport Spell / Scrolls",
+	greater_Teleport: "Greater Teleport",
+	marketplace_D12: "Marketplace D12",
+	key_Eveningstar: "Key to Eveningstar",
+	hall_Of_Heroes_Passport: "Hall of Heroes Passport",
+	expansion_Teleport: "Expansion Teleport Items"
+};
+
+function format_Travel_Node_Display_Name(node)
+{
+	if(node === "__Guild_Airship__") { return "Guild Airship"; }
+	return String(node || "");
+}
+
+function make_Directed_Travel_Edge_Key(from_Node, to_Node)
+{
+	return "dir::" + from_Node + "->" + to_Node;
+}
+
+function make_Undirected_Travel_Edge_Key(a, b)
+{
+	return "bidir::" + (String(a) < String(b) ? (a + "<->" + b) : (b + "<->" + a));
+}
+
+function get_All_Known_Travel_Nodes()
+{
+	const set = new Set(["__Guild_Airship__"]);
+	for(let i = 0; i < DDO_TRAVEL_BASE_EDGES.length; i++)
+	{
+		set.add(DDO_TRAVEL_BASE_EDGES[i][0]);
+		set.add(DDO_TRAVEL_BASE_EDGES[i][1]);
+	}
+	for(let i = 0; i < DDO_TRAVEL_NODE_RULES.length; i++)
+	{
+		set.add(DDO_TRAVEL_NODE_RULES[i].node);
+	}
+	return Array.from(set).sort((a, b) => format_Travel_Node_Display_Name(a).localeCompare(format_Travel_Node_Display_Name(b)));
+}
+
+function get_Effective_Method_Cost(method_Key, default_Val, travel_Map)
+{
+	const mc = travel_Map && travel_Map.method_Costs ? travel_Map.method_Costs : null;
+	if(mc && mc[method_Key] !== undefined && mc[method_Key] !== null && mc[method_Key] !== "")
+	{
+		const v = Number(mc[method_Key]);
+		if(Number.isFinite(v) && v >= 0) { return v; }
+	}
+	return default_Val;
+}
+
+function get_Override_Minutes_For_Edge(from_Node, to_Node, travel_Map)
+{
+	const ov = travel_Map && travel_Map.edge_Overrides ? travel_Map.edge_Overrides : null;
+	if(!ov) { return null; }
+	const dir_K = make_Directed_Travel_Edge_Key(from_Node, to_Node);
+	if(ov[dir_K] && Number.isFinite(Number(ov[dir_K].minutes)) && Number(ov[dir_K].minutes) >= 0)
+	{
+		return { minutes: Number(ov[dir_K].minutes), entry: ov[dir_K], key: dir_K, is_Directed: true };
+	}
+	const bi_K = make_Undirected_Travel_Edge_Key(from_Node, to_Node);
+	if(ov[bi_K] && Number.isFinite(Number(ov[bi_K].minutes)) && Number(ov[bi_K].minutes) >= 0)
+	{
+		return { minutes: Number(ov[bi_K].minutes), entry: ov[bi_K], key: bi_K, is_Directed: false };
+	}
+	return null;
+}
+
+function detect_Teleport_Method_For_Destination(dest_Node, access_Cfg)
+{
+	if(!dest_Node || dest_Node === "__Guild_Airship__") { return null; }
+	const cfg = Object.assign({}, DDO_TRAVEL_ACCESS_DEFAULTS, access_Cfg || {});
+	const candidates = [];
+	const exp_Map = [
+		{ key: "marketplace_D12", nodes: ["Marketplace"], label: "Marketplace D12" },
+		{ key: "key_Eveningstar", nodes: ["Eveningstar"], label: "Key to Eveningstar" },
+		{ key: "hall_Of_Heroes_Passport", nodes: ["Hall of Heroes"], label: "Hall of Heroes Passport" },
+		{ key: "bottle_Of_Mist", nodes: ["Barovia"], label: "Bottle of Mist" },
+		{ key: "sharn_Boarding_Pass", nodes: ["Sharn"], label: "Sharn Boarding Pass" },
+		{ key: "feywild_Tuning_Fork", nodes: ["The Feywild"], label: "Feywild Tuning Fork" },
+		{ key: "saltmarsh_Teleport", nodes: ["Saltmarsh"], label: "Saltmarsh Teleport" },
+		{ key: "isle_Of_Dread_Teleport", nodes: ["Isle of Dread"], label: "Isle of Dread Teleport" },
+		{ key: "morgrave_Teleport", nodes: ["Morgrave University"], label: "Morgrave Teleport" },
+		{ key: "myth_Drannor_Teleport", nodes: ["Myth Drannor"], label: "Myth Drannor Teleport" },
+		{ key: "lamordia_Teleport", nodes: ["Lamordia"], label: "Lamordia Teleport" },
+		{ key: "darklake_Teleport", nodes: ["The Darklake"], label: "Darklake Teleport" },
+		{ key: "teleport_Spell", nodes: DDO_TELEPORT_SPELL_DESTINATIONS, label: "Teleport" },
+		{ key: "greater_Teleport", nodes: DDO_TELEPORT_SPELL_DESTINATIONS.concat(DDO_GREATER_TELEPORT_EXTRA_DESTINATIONS), label: "Greater Teleport" }
+	];
+	for(let i = 0; i < exp_Map.length; i++)
+	{
+		if(exp_Map[i].nodes.includes(dest_Node))
+		{
+			candidates.push({ label: exp_Map[i].label, enabled: Boolean(cfg[exp_Map[i].key]) });
+		}
+	}
+	if(candidates.length === 0) { return null; }
+	const enabled_Match = candidates.find(c => c.enabled);
+	return enabled_Match ? enabled_Match.label : candidates[0].label;
+}
+
+function find_Direct_Travel_Edge_Info(from_Node, to_Node, access_Cfg, time_Rules, travel_Map)
+{
+	if(!from_Node || !to_Node || from_Node === to_Node) { return null; }
+	const cfg = Object.assign({}, DDO_TRAVEL_ACCESS_DEFAULTS, access_Cfg || {});
+	const rules = Object.assign({}, DDO_PROXIMITY_TIME_DEFAULTS, time_Rules || {});
+	const min_Per_Load = Math.max(0, Number(rules.min_Per_Load));
+	const walk_Extra_Min = Math.max(0, Number(rules.walk_Extra_Min));
+	const dir_Key = make_Directed_Travel_Edge_Key(from_Node, to_Node);
+	const bidir_Key = make_Undirected_Travel_Edge_Key(from_Node, to_Node);
+
+	// 1. Base walk/gate edges
+	for(let i = 0; i < DDO_TRAVEL_BASE_EDGES.length; i++)
+	{
+		const a = DDO_TRAVEL_BASE_EDGES[i][0];
+		const b = DDO_TRAVEL_BASE_EDGES[i][1];
+		if((a === from_Node && b === to_Node) || (b === from_Node && a === to_Node))
+		{
+			return {
+				kind: "walk",
+				label: "walk/gate",
+				default_Min: Number((min_Per_Load + walk_Extra_Min).toFixed(2)),
+				dir_Key: dir_Key,
+				bidir_Key: bidir_Key
+			};
+		}
+	}
+	// 2. Guild Airship boarding / disembarking
+	if(to_Node === "__Guild_Airship__" && DDO_AIRSHIP_TOWER_DEPARTURE_NODES.includes(from_Node))
+	{
+		return {
+			kind: "airship_board",
+			label: "Airship Tower",
+			default_Min: Number(get_Effective_Method_Cost("airship_Board", min_Per_Load, travel_Map).toFixed(2)),
+			dir_Key: dir_Key,
+			bidir_Key: bidir_Key
+		};
+	}
+	if(from_Node === "__Guild_Airship__" && DDO_AIRSHIP_DESTINATION_NODES.includes(to_Node))
+	{
+		return {
+			kind: "airship_nav",
+			label: "Guild Airship",
+			default_Min: Number(get_Effective_Method_Cost("airship_Navigate", min_Per_Load, travel_Map).toFixed(2)),
+			dir_Key: dir_Key,
+			bidir_Key: bidir_Key
+		};
+	}
+	// 3. Stormreach public teleporters (between two Stormreach wards when not adjacent walk/gate)
+	if(cfg.stormreach_Teleporters && DDO_STORMREACH_TELEPORTER_NODES.includes(from_Node) && DDO_STORMREACH_TELEPORTER_NODES.includes(to_Node))
+	{
+		return {
+			kind: "teleporter",
+			label: "Stormreach Teleporter",
+			default_Min: Number(get_Effective_Method_Cost("stormreach_Teleporter", min_Per_Load, travel_Map).toFixed(2)),
+			dir_Key: dir_Key,
+			bidir_Key: bidir_Key
+		};
+	}
+	// 4. Custom user edges
+	const custom_List = travel_Map && Array.isArray(travel_Map.custom_Edges) ? travel_Map.custom_Edges : [];
+	for(let i = 0; i < custom_List.length; i++)
+	{
+		const ce = custom_List[i];
+		if((ce.from === from_Node && ce.to === to_Node) || (ce.bidirectional !== false && ce.to === from_Node && ce.from === to_Node))
+		{
+			return {
+				kind: "custom",
+				label: ce.label || "Custom",
+				default_Min: Number(Math.max(0, Number(ce.minutes || 0)).toFixed(2)),
+				dir_Key: dir_Key,
+				bidir_Key: bidir_Key,
+				custom_Index: i
+			};
+		}
+	}
+	return null;
+}
+
+function get_All_Editable_Travel_Edges(access_Cfg, time_Rules, travel_Map)
+{
+	const rules = Object.assign({}, DDO_PROXIMITY_TIME_DEFAULTS, time_Rules || {});
+	const min_Per_Load = Math.max(0, Number(rules.min_Per_Load));
+	const walk_Extra_Min = Math.max(0, Number(rules.walk_Extra_Min));
+	const ov = (travel_Map && travel_Map.edge_Overrides) ? travel_Map.edge_Overrides : {};
+	const rows = [];
+	const seen_Keys = new Set();
+
+	const push_Pair = (from, to, kind, default_Min, directed_Only = false, custom_Idx = -1, label = "") =>
+	{
+		const bi_K = make_Undirected_Travel_Edge_Key(from, to);
+		const dir_Fwd = make_Directed_Travel_Edge_Key(from, to);
+		const dir_Rev = make_Directed_Travel_Edge_Key(to, from);
+		const has_Split = directed_Only || Boolean(ov[dir_Fwd] || ov[dir_Rev]);
+		if(has_Split)
+		{
+			const add_One_Dir = (u, v, dk) =>
+			{
+				if(seen_Keys.has(dk)) { return; }
+				seen_Keys.add(dk);
+				const rec = ov[dk] || (!directed_Only ? ov[bi_K] : null);
+				rows.push({
+					key: dk,
+					bidir_Key: bi_K,
+					from: u,
+					to: v,
+					directed: true,
+					kind: kind,
+					label: label,
+					custom_Index: custom_Idx,
+					default_Min: Number(default_Min.toFixed(2)),
+					minutes: rec ? Number(rec.minutes) : Number(default_Min.toFixed(2)),
+					source: rec ? (rec.source || "manual") : "default",
+					samples: rec ? Number(rec.samples || 0) : 0,
+					locked: Boolean(rec && rec.locked)
+				});
+			};
+			add_One_Dir(from, to, dir_Fwd);
+			if(!directed_Only) { add_One_Dir(to, from, dir_Rev); }
+		}
+		else
+		{
+			if(seen_Keys.has(bi_K)) { return; }
+			seen_Keys.add(bi_K);
+			const rec = ov[bi_K];
+			rows.push({
+				key: bi_K,
+				bidir_Key: bi_K,
+				from: from,
+				to: to,
+				directed: false,
+				kind: kind,
+				label: label,
+				custom_Index: custom_Idx,
+				default_Min: Number(default_Min.toFixed(2)),
+				minutes: rec ? Number(rec.minutes) : Number(default_Min.toFixed(2)),
+				source: rec ? (rec.source || "manual") : "default",
+				samples: rec ? Number(rec.samples || 0) : 0,
+				locked: Boolean(rec && rec.locked)
+			});
+		}
+	};
+
+	const walk_Default = min_Per_Load + walk_Extra_Min;
+	for(let i = 0; i < DDO_TRAVEL_BASE_EDGES.length; i++)
+	{
+		push_Pair(DDO_TRAVEL_BASE_EDGES[i][0], DDO_TRAVEL_BASE_EDGES[i][1], "walk", walk_Default, false, -1, "walk/gate");
+	}
+	const board_Default = get_Effective_Method_Cost("airship_Board", min_Per_Load, travel_Map);
+	for(let i = 0; i < DDO_AIRSHIP_TOWER_DEPARTURE_NODES.length; i++)
+	{
+		push_Pair(DDO_AIRSHIP_TOWER_DEPARTURE_NODES[i], "__Guild_Airship__", "airship", board_Default, true, -1, "Airship Tower");
+	}
+	const nav_Default = get_Effective_Method_Cost("airship_Navigate", min_Per_Load, travel_Map);
+	for(let i = 0; i < DDO_AIRSHIP_DESTINATION_NODES.length; i++)
+	{
+		push_Pair("__Guild_Airship__", DDO_AIRSHIP_DESTINATION_NODES[i], "airship", nav_Default, true, -1, "Guild Airship");
+	}
+	// Any auto-learned or manual directed overrides on Stormreach teleporters or extra pairs
+	for(const k of Object.keys(ov))
+	{
+		if(seen_Keys.has(k)) { continue; }
+		if(k.startsWith("dir::") && k.includes("->"))
+		{
+			const parts = k.slice(5).split("->");
+			if(parts.length === 2)
+			{
+				const def_M = get_Effective_Method_Cost("stormreach_Teleporter", min_Per_Load, travel_Map);
+				push_Pair(parts[0], parts[1], "teleporter", def_M, true, -1, "Teleporter / Transit");
+			}
+		}
+	}
+	const custom_List = travel_Map && Array.isArray(travel_Map.custom_Edges) ? travel_Map.custom_Edges : [];
+	for(let i = 0; i < custom_List.length; i++)
+	{
+		const ce = custom_List[i];
+		push_Pair(ce.from, ce.to, "custom", Math.max(0, Number(ce.minutes || 0)), ce.bidirectional === false, i, ce.label || "Custom");
+	}
+	return rows;
+}
+
+const DDO_BASE_RUN_SPEED_MPS = 25000 / 3600; // 25 km/h = 6.9444 m/s (matches empirical ~6.915 m/s)
+
+const DDO_INDOOR_NO_MOUNT_NODES = new Set([
+	"__Guild_Airship__", "Tower of the Twelve", "Hall of Heroes", "The Catacombs",
+	"The Subterrane", "Steam Tunnels", "Waterworks", "Spinner's Prison",
+	"Hut from Beyond", "Eveningstar Cavern", "The Underdark", "The Demonweb",
+	"Sschindylryn", "Morgrave University", "The Cogs", "The Darklake"
+]);
+
+const DDO_WILDERNESS_COMBAT_NODES = new Set([
+	"Cerulean Hills", "Waterworks", "Searing Heights", "Tangleroot Gorge",
+	"Sorrowdusk Isle", "Three-Barrel Cove", "Ataraxia's Haven", "The Red Fens",
+	"Restless Isles", "Ruins of Threnal", "Gianthold", "Sands of Menechtarun",
+	"Orchard of the Macabre", "Vale of Twilight", "Reaver's Refuge",
+	"Aussircaex's Valley", "Eerie Forest", "Mount Reysalon", "Soami Gardens",
+	"King's Forest", "The High Road", "The Underdark", "The Demonweb",
+	"Wheloon", "Storm Horns", "Thunderholme", "Barovia", "The Feywild",
+	"Saltmarsh", "Isle of Dread", "Myth Drannor", "Lamordia", "The Darklake",
+	"Keep on the Borderlands", "Korthos Island", "The Subterrane", "The Cogs"
+]);
+
+const DDO_LEAP_CATALOG = [
+	{ id: "abundant_Step",     name: "Abundant Step (Monk 12)",           dist: 15, cd: 3,  charges: 99, recharge: 3,  public_Fast: true,  note: "15m, 3s CD (10 Ki; +~5 m/s)" },
+	{ id: "leap_Of_Faith",     name: "Leap of Faith (FvS 17 / EA Core 3)", dist: 15, cd: 3,  charges: 5,  recharge: 15, public_Fast: true,  note: "15m, 5 charges, 3s CD / 15s recharge (3s in public hubs)" },
+	{ id: "leap_Of_Faith_Both",name: "Leap of Faith (FvS + EA Both)",      dist: 15, cd: 3,  charges: 5,  recharge: 12, public_Fast: true,  note: "15m, 5 charges, 3s CD / 12s recharge (3s in public hubs)" },
+	{ id: "wind_Dance",        name: "Wind Dance (Air Savant T5)",         dist: 15, cd: 3,  charges: 5,  recharge: 15, public_Fast: true,  note: "15m, 5 charges, 3s CD / 15s recharge (3s in public hubs)" },
+	{ id: "snowslide",         name: "Snowslide (Druid L9 Spell)",         dist: 15, cd: 15, charges: 1,  recharge: 15, public_Fast: false, note: "15m dash, 15s CD (+50% 10s haste if not in sustained %)" },
+	{ id: "misty_Step",        name: "Misty Step (Horizon Walker T5)",     dist: 15, cd: 12, charges: 1,  recharge: 12, public_Fast: false, note: "15m, 12s CD (+1.25 m/s)" },
+	{ id: "spread_Wings",      name: "Spread Your Wings (Draconic T5)",    dist: 15, cd: 15, charges: 1,  recharge: 15, public_Fast: false, note: "15m, 15s CD (+1.0 m/s)" },
+	{ id: "vault",             name: "Vault (Thief-Acrobat T5)",           dist: 15, cd: 15, charges: 1,  recharge: 15, public_Fast: false, note: "15m, 15s CD (+1.0 m/s)" },
+	{ id: "spring_Attack",     name: "Spring Attack (Feat)",               dist: 15, cd: 20, charges: 1,  recharge: 20, public_Fast: false, note: "15m, 20s CD (+0.75 m/s)" },
+	{ id: "misty_Escape",      name: "Misty Escape (Fey Warlock 15)",      dist: 15, cd: 25, charges: 1,  recharge: 25, public_Fast: false, note: "15m, 25s CD (+0.6 m/s)" }
+];
+
+const DDO_LEAP_BY_ID = new Map(DDO_LEAP_CATALOG.map(l => [l.id, l]));
+
+const DDO_MOBILITY_DEFAULTS = {
+	preset: "standard_mount",
+	sustained_Speed_Pct: 130,
+	sprint_Boost_Pct: 0,
+	sprint_Uptime_Pct: 50,
+	mount_Speed_Pct: 200,
+	mount_Summon_Sec: 1.5,
+	pathing_Factor: 1.2,
+	leaps: []
+};
+
+const DDO_MOBILITY_PRESETS = {
+	standard_mount:   { label: "Standard (130% + 200% Mount)",                 sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [] },
+	standard_180:     { label: "Standard (130% + 180% Older Mount)",           sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 180, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [] },
+	standard_no_mount:{ label: "Standard On-Foot (130%, No Mount)",            sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [] },
+	fvs_ea_wings:     { label: "FvS / Exalted Angel (130% + Leap of Faith)",   sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["leap_Of_Faith"] },
+	monk_20:          { label: "Monk 20 (165% + Sprint + Abundant Step)",      sustained_Speed_Pct: 165, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["abundant_Step"] },
+	monk18_druid2:    { label: "Monk 18 / Druid 2 (175% + Sprint + Step)",     sustained_Speed_Pct: 175, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["abundant_Step"] },
+	druid_20:         { label: "Druid 20 (210% w/ Snowslide + Dash)",          sustained_Speed_Pct: 210, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["snowslide"] },
+	druid19_barb1:    { label: "Druid 19 / Barb 1 (219% w/ Snowslide + Dash)", sustained_Speed_Pct: 219, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["snowslide"] },
+	sorc_air_20:      { label: "Air Savant Sorc 20 (130% + Falconry + Wind)",  sustained_Speed_Pct: 130, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["wind_Dance"] },
+	alchemist_20:     { label: "Alchemist 20 (130% + Alch Sprint 20/24s)",     sustained_Speed_Pct: 130, sprint_Boost_Pct: 50, sprint_Uptime_Pct: 83, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [] },
+	low_level:        { label: "Low Level (100% No Striding, No Mount)",       sustained_Speed_Pct: 100, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [] }
+};
+
+// Built-in hub portal coordinates in DDO global meters (populated via /loc imports; merged with user travel_Map.portal_Coords)
+const DDO_BUILTIN_PORTAL_COORDS = {};
+
+function make_Turn_Travel_Key(arr_Portal, through_Zone, exit_Node)
+{
+	return "turn::" + String(arr_Portal || "__Default__") + "->" + String(through_Zone) + "->" + String(exit_Node);
+}
+
+function parse_DDO_Loc_String(raw_Str)
+{
+	const s = String(raw_Str || "").trim();
+	if(!s) { return null; }
+	const m_Lx = s.match(/\blx(-?\d+)/i);
+	const m_Ly = s.match(/\bly(-?\d+)/i);
+	const m_Ox = s.match(/\box(-?\d+(?:\.\d+)?)/i);
+	const m_Oy = s.match(/\boy(-?\d+(?:\.\d+)?)/i);
+	const m_Oz = s.match(/\boz(-?\d+(?:\.\d+)?)/i);
+	const m_R  = s.match(/\br(\d+)/i);
+	if(!m_Ox || !m_Oy) { return null; }
+	const lx = m_Lx ? Number(m_Lx[1]) : 0;
+	const ly = m_Ly ? Number(m_Ly[1]) : 0;
+	const ox = Number(m_Ox[1]);
+	const oy = Number(m_Oy[1]);
+	const oz = m_Oz ? Number(m_Oz[1]) : 0;
+	if(!Number.isFinite(ox) || !Number.isFinite(oy)) { return null; }
+	return {
+		r: m_R ? Number(m_R[1]) : 1,
+		lx: lx,
+		ly: ly,
+		ox: ox,
+		oy: oy,
+		oz: oz,
+		x: Number(((lx * 20) + ox).toFixed(2)),
+		y: Number(((ly * 20) + oy).toFixed(2)),
+		z: Number(oz.toFixed(2))
+	};
+}
+
+function normalize_Portal_Label_Key(raw_Label)
+{
+	const clean = String(raw_Label || "").trim();
+	if(!clean) { return ""; }
+	if(/^(teleport(\s*spawn|\s*arrival)?|d12|bind)$/i.test(clean)) { return "__Teleport__"; }
+	if(/^(stormreach\s*)?teleporter$/i.test(clean)) { return "__Teleporter__"; }
+	if(/^(guild\s*)?airship(\s*tower|\s*dock|\s*portal)?$/i.test(clean)) { return "__Guild_Airship__"; }
+	if(/^(default|center|main(\s*entrance|\s*spawn)?)$/i.test(clean)) { return "__Default__"; }
+	const stripped = clean.replace(/\s+(gate|entrance|door|portal|npc|guide|ferry|ramp|exit)$/i, "").trim();
+	const mapped = map_Single_Segment_To_Travel_Node(stripped) || map_Single_Segment_To_Travel_Node(clean);
+	return mapped || clean;
+}
+
+function format_Portal_Key_Display_Name(portal_Key)
+{
+	if(portal_Key === "__Teleport__") { return "Teleport Spawn"; }
+	if(portal_Key === "__Teleporter__") { return "Stormreach Teleporter"; }
+	if(portal_Key === "__Guild_Airship__") { return "Airship Tower"; }
+	if(portal_Key === "__Default__") { return "Hub Center / Default"; }
+	if(portal_Key === "__Start__") { return "Current Spot"; }
+	return format_Travel_Node_Display_Name(portal_Key);
+}
+
+function parse_Portal_Locs_Text_Block(raw_Text)
+{
+	const lines = String(raw_Text || "").split(/\r?\n/);
+	let current_Zone = "";
+	const parsed = {};
+	let count = 0;
+	const skipped = [];
+
+	for(let i = 0; i < lines.length; i++)
+	{
+		const line = lines[i].trim();
+		if(!line || line.startsWith("//")) { continue; }
+		if(line.startsWith("#") || (line.startsWith("[") && line.endsWith("]")))
+		{
+			const z_Raw = line.replace(/^#+\s*/, "").replace(/^\[|\]$/g, "").trim();
+			current_Zone = map_Single_Segment_To_Travel_Node(z_Raw) || z_Raw;
+			continue;
+		}
+		if(!current_Zone)
+		{
+			skipped.push("Line " + (i + 1) + ": missing # Zone header");
+			continue;
+		}
+		const colon_Idx = line.indexOf(":");
+		if(colon_Idx <= 0)
+		{
+			skipped.push("Line " + (i + 1) + ": expected 'Portal Name: /loc ...'");
+			continue;
+		}
+		const label_Raw = line.slice(0, colon_Idx).trim();
+		const loc_Part = line.slice(colon_Idx + 1).trim();
+		const coords = parse_DDO_Loc_String(loc_Part);
+		if(!coords)
+		{
+			skipped.push("Line " + (i + 1) + " (" + label_Raw + "): could not parse ox/oy coordinates");
+			continue;
+		}
+		const p_Key = normalize_Portal_Label_Key(label_Raw);
+		if(!parsed[current_Zone]) { parsed[current_Zone] = {}; }
+		parsed[current_Zone][p_Key] = Object.assign({ label: label_Raw }, coords);
+		count++;
+	}
+	return { zones: parsed, count: count, skipped: skipped };
+}
+
+function get_Merged_Portal_Coords_For_Zone(zone_Node, travel_Map)
+{
+	const base_Z = DDO_BUILTIN_PORTAL_COORDS[zone_Node] || null;
+	const user_Z = (travel_Map && travel_Map.portal_Coords && travel_Map.portal_Coords[zone_Node]) ? travel_Map.portal_Coords[zone_Node] : null;
+	if(!base_Z && !user_Z) { return null; }
+	return Object.assign({}, base_Z || {}, user_Z || {});
+}
+
+function compute_Portal_Distance_Meters(pt_A, pt_B)
+{
+	if(!pt_A || !pt_B) { return null; }
+	const dx = Number(pt_B.x || 0) - Number(pt_A.x || 0);
+	const dy = Number(pt_B.y || 0) - Number(pt_A.y || 0);
+	const dz = Math.abs(Number(pt_B.z || 0) - Number(pt_A.z || 0));
+	// 2D horizontal distance + 0.5x vertical elevation penalty for stairs/ramps
+	return Number((Math.hypot(dx, dy) + (0.5 * dz)).toFixed(1));
+}
+
+function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg)
+{
+	const cfg = Object.assign({}, DDO_MOBILITY_DEFAULTS, mobility_Cfg || {});
+	const path_Mult = Math.max(1.0, Number(cfg.pathing_Factor || 1.2));
+	const eff_Dist = Math.max(0, Number(raw_Meters || 0)) * path_Mult;
+	if(eff_Dist <= 0.1)
+	{
+		return { seconds: 0, minutes: 0, mode: "foot", effective_MPS: 0, eff_Meters: 0, foot_Sec: 0, mount_Sec: null };
+	}
+
+	const is_Indoor = DDO_INDOOR_NO_MOUNT_NODES.has(zone_Node);
+	const is_Wilderness = DDO_WILDERNESS_COMBAT_NODES.has(zone_Node);
+
+	// 1. Mount time (outdoor hubs & wilderness only; sets speed to 180% or 200%, no leaps/sprints)
+	let mount_Sec = Infinity;
+	const mount_Pct = Math.max(0, Number(cfg.mount_Speed_Pct || 0));
+	if(mount_Pct > 0 && !is_Indoor)
+	{
+		const mount_MPS = DDO_BASE_RUN_SPEED_MPS * (mount_Pct / 100);
+		mount_Sec = Math.max(0, Number(cfg.mount_Summon_Sec || 0)) + (eff_Dist / mount_MPS);
+	}
+
+	// 2. On-Foot (+ Sprint Boost + Leaps) simulation
+	const sust_Pct = Math.max(40, Number(cfg.sustained_Speed_Pct || 130));
+	const sprint_Pct = Math.max(0, Number(cfg.sprint_Boost_Pct || 0));
+	const sprint_Up = Math.max(0, Math.min(100, Number(cfg.sprint_Uptime_Pct || 0))) / 100;
+	const foot_MPS = Math.max(1.0, DDO_BASE_RUN_SPEED_MPS * ((sust_Pct + (sprint_Pct * sprint_Up)) / 100));
+
+	const active_Leaps = [];
+	const leap_Ids = Array.isArray(cfg.leaps) ? cfg.leaps : [];
+	for(let i = 0; i < leap_Ids.length; i++)
+	{
+		const def = DDO_LEAP_BY_ID.get(leap_Ids[i]);
+		if(!def) { continue; }
+		const eff_Recharge = (def.public_Fast && !is_Wilderness) ? def.cd : def.recharge;
+		active_Leaps.push({
+			dist: def.dist,
+			cd: def.cd,
+			max_Charges: def.charges,
+			charges: def.charges,
+			recharge: eff_Recharge,
+			next_CD: 0,
+			recharge_Queue: []
+		});
+	}
+
+	let foot_Sec = eff_Dist / foot_MPS;
+	let used_Leap = false;
+	if(active_Leaps.length > 0)
+	{
+		const LEAP_ANIM_SEC = 0.55;
+		let t = 0;
+		let pos = 0;
+		let global_Lock_Until = 0;
+		for(let step = 0; step < 80 && pos < eff_Dist - 0.05; step++)
+		{
+			// Find earliest time any leap is available (only use leaps that beat raw running speed!)
+			let best_Idx = -1;
+			let best_Ready_T = Infinity;
+			for(let k = 0; k < active_Leaps.length; k++)
+			{
+				const lp = active_Leaps[k];
+				if(lp.dist <= foot_MPS * LEAP_ANIM_SEC) { continue; }
+				// Replenish any charges recharged by current time t
+				while(lp.recharge_Queue.length > 0 && lp.recharge_Queue[0] <= t + 1e-6)
+				{
+					lp.recharge_Queue.shift();
+					lp.charges = Math.min(lp.max_Charges, lp.charges + 1);
+				}
+				let ready_T = Math.max(t, global_Lock_Until, lp.next_CD);
+				if(lp.charges <= 0)
+				{
+					if(lp.recharge_Queue.length > 0) { ready_T = Math.max(ready_T, lp.recharge_Queue[0]); }
+					else { continue; }
+				}
+				if(ready_T < best_Ready_T)
+				{
+					best_Ready_T = ready_T;
+					best_Idx = k;
+				}
+			}
+			const run_Rem_T = (eff_Dist - pos) / foot_MPS;
+			if(best_Idx === -1 || (t + run_Rem_T) <= best_Ready_T + 1e-6)
+			{
+				t += run_Rem_T;
+				pos = eff_Dist;
+				break;
+			}
+			// Run until leap is ready
+			if(best_Ready_T > t)
+			{
+				pos += (best_Ready_T - t) * foot_MPS;
+				t = best_Ready_T;
+			}
+			if(pos >= eff_Dist - 0.05) { break; }
+			const lp = active_Leaps[best_Idx];
+			while(lp.recharge_Queue.length > 0 && lp.recharge_Queue[0] <= t + 1e-6)
+			{
+				lp.recharge_Queue.shift();
+				lp.charges = Math.min(lp.max_Charges, lp.charges + 1);
+			}
+			used_Leap = true;
+			const rem = eff_Dist - pos;
+			if(rem <= lp.dist)
+			{
+				t += LEAP_ANIM_SEC * (rem / lp.dist);
+				pos = eff_Dist;
+				break;
+			}
+			pos += lp.dist;
+			t += LEAP_ANIM_SEC;
+			global_Lock_Until = t + 0.15;
+			lp.next_CD = t - LEAP_ANIM_SEC + lp.cd;
+			if(lp.max_Charges < 50)
+			{
+				lp.charges = Math.max(0, lp.charges - 1);
+				const last_Q = lp.recharge_Queue.length > 0 ? lp.recharge_Queue[lp.recharge_Queue.length - 1] : (t - LEAP_ANIM_SEC);
+				lp.recharge_Queue.push(Math.max(t - LEAP_ANIM_SEC, last_Q) + lp.recharge);
+			}
+		}
+		if(pos < eff_Dist) { t += (eff_Dist - pos) / foot_MPS; }
+		foot_Sec = Math.min(foot_Sec, t);
+	}
+
+	const mount_Wins = Number.isFinite(mount_Sec) && mount_Sec < foot_Sec;
+	const best_Sec = mount_Wins ? mount_Sec : foot_Sec;
+	return {
+		seconds: Number(best_Sec.toFixed(1)),
+		minutes: Number((best_Sec / 60).toFixed(2)),
+		mode: mount_Wins ? "mount" : (used_Leap ? "foot+leap" : "foot"),
+		effective_MPS: best_Sec > 0 ? Number((eff_Dist / best_Sec).toFixed(2)) : 0,
+		eff_Meters: Math.round(eff_Dist),
+		foot_Sec: Number(foot_Sec.toFixed(1)),
+		mount_Sec: Number.isFinite(mount_Sec) ? Number(mount_Sec.toFixed(1)) : null
+	};
+}
+
+function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules, travel_Map, mobility_Cfg, start_Entry_Portal = "")
+{
+	const cfg = Object.assign({}, DDO_TRAVEL_ACCESS_DEFAULTS, access_Cfg || {});
+	const rules = Object.assign({}, DDO_PROXIMITY_TIME_DEFAULTS, time_Rules || {});
+	const mob = Object.assign({}, DDO_MOBILITY_DEFAULTS, mobility_Cfg || {});
+	const min_Per_Load = Math.max(0, Number(rules.min_Per_Load));
+	const walk_Extra_Min = Math.max(0, Number(rules.walk_Extra_Min));
+	const tp_Cost = get_Effective_Method_Cost("stormreach_Teleporter", min_Per_Load, travel_Map);
+	const ship_Board_Cost = get_Effective_Method_Cost("airship_Board", min_Per_Load, travel_Map);
+	const ship_Nav_Cost = get_Effective_Method_Cost("airship_Navigate", min_Per_Load, travel_Map);
+	const spell_Tp_Cost = get_Effective_Method_Cost("teleport_Spell", min_Per_Load, travel_Map);
+	const spell_Gtp_Cost = get_Effective_Method_Cost("greater_Teleport", min_Per_Load, travel_Map);
+	const d12_Cost = get_Effective_Method_Cost("marketplace_D12", min_Per_Load, travel_Map);
+	const est_Key_Cost = get_Effective_Method_Cost("key_Eveningstar", min_Per_Load, travel_Map);
+	const hoh_Cost = get_Effective_Method_Cost("hall_Of_Heroes_Passport", min_Per_Load, travel_Map);
+	const exp_Cost = get_Effective_Method_Cost("expansion_Teleport", min_Per_Load, travel_Map);
+	const has_Any_Override = Boolean(travel_Map && (
+		(travel_Map.edge_Overrides && Object.keys(travel_Map.edge_Overrides).length > 0)
+		|| (travel_Map.turn_Overrides && Object.keys(travel_Map.turn_Overrides).length > 0)
+		|| (travel_Map.portal_Coords && Object.keys(travel_Map.portal_Coords).length > 0)
+	));
+	const use_Time_Cost = (min_Per_Load > 0 || walk_Extra_Min > 0 || tp_Cost > 0 || ship_Board_Cost > 0 || ship_Nav_Cost > 0 || has_Any_Override);
+
+	const adj = new Map();
+	const push_Directed = (u, v, loads, default_Min, load_Min, label, is_Walk, exit_Portal, next_Arr_Portal, check_Override = true) =>
+	{
+		if(!u || !v || u === v) { return; }
+		let ov_Min = null;
+		if(check_Override && travel_Map)
+		{
+			const ov = get_Override_Minutes_For_Edge(u, v, travel_Map);
+			if(ov) { ov_Min = ov.minutes; }
+		}
+		if(!adj.has(u)) { adj.set(u, []); }
+		adj.get(u).push({
+			to: v,
+			loads: loads,
+			default_Min: default_Min,
+			load_Min: load_Min,
+			ov_Min: ov_Min,
+			label: label,
+			is_Walk: is_Walk,
+			exit_Portal: exit_Portal,
+			next_Arr_Portal: next_Arr_Portal
+		});
+	};
+	const add_Edge = (u, v, loads, default_Min, load_Min, label, directed, is_Walk, exit_U, next_V, exit_V, next_U) =>
+	{
+		push_Directed(u, v, loads, default_Min, load_Min, label, is_Walk, exit_U, next_V, true);
+		if(!directed) { push_Directed(v, u, loads, default_Min, load_Min, label, is_Walk, exit_V, next_U, true); }
+	};
+
+	// 1. Base world walk/gate transitions (arriving in v through u's gate!)
+	const base_Walk_Min = min_Per_Load + walk_Extra_Min;
+	for(let i = 0; i < DDO_TRAVEL_BASE_EDGES.length; i++)
+	{
+		const a = DDO_TRAVEL_BASE_EDGES[i][0];
+		const b = DDO_TRAVEL_BASE_EDGES[i][1];
+		add_Edge(a, b, 1, base_Walk_Min, min_Per_Load, "walk/gate", false, true, b, a, a, b);
+	}
+
+	// 2. Stormreach public teleporters (walk to __Teleporter__ in u, arrive at __Teleporter__ in v)
+	if(cfg.stormreach_Teleporters)
+	{
+		for(let i = 0; i < DDO_STORMREACH_TELEPORTER_NODES.length; i++)
+		{
+			for(let j = i + 1; j < DDO_STORMREACH_TELEPORTER_NODES.length; j++)
+			{
+				const a = DDO_STORMREACH_TELEPORTER_NODES[i];
+				const b = DDO_STORMREACH_TELEPORTER_NODES[j];
+				add_Edge(a, b, 1, tp_Cost, tp_Cost, "Stormreach Teleporter", false, false, "__Teleporter__", "__Teleporter__", "__Teleporter__", "__Teleporter__");
+			}
+		}
+	}
+
+	// 3. Guild Airship (walk to __Guild_Airship__ tower in u -> Airship -> arrive at __Guild_Airship__ in v)
+	const valid_Starts = (Array.isArray(start_Nodes) ? start_Nodes : [start_Nodes]).filter(Boolean);
+	const starts_On_Airship = valid_Starts.includes("__Guild_Airship__");
+	if(cfg.guild_Airship || starts_On_Airship)
+	{
+		const airship_Node = "__Guild_Airship__";
+		if(cfg.guild_Airship)
+		{
+			for(let i = 0; i < DDO_AIRSHIP_TOWER_DEPARTURE_NODES.length; i++)
+			{
+				const dep = DDO_AIRSHIP_TOWER_DEPARTURE_NODES[i];
+				push_Directed(dep, airship_Node, 1, ship_Board_Cost, ship_Board_Cost, "Airship Tower", false, "__Guild_Airship__", "__Default__", true);
+			}
+		}
+		for(let i = 0; i < DDO_AIRSHIP_DESTINATION_NODES.length; i++)
+		{
+			const dst = DDO_AIRSHIP_DESTINATION_NODES[i];
+			push_Directed(airship_Node, dst, 1, ship_Nav_Cost, ship_Nav_Cost, "Guild Airship", false, dst, "__Guild_Airship__", true);
+		}
+	}
+
+	// 4. User custom connections
+	const custom_Edges = (travel_Map && Array.isArray(travel_Map.custom_Edges)) ? travel_Map.custom_Edges : [];
+	for(let i = 0; i < custom_Edges.length; i++)
+	{
+		const ce = custom_Edges[i];
+		if(!ce || !ce.from || !ce.to) { continue; }
+		const cm = Math.max(0, Number(ce.minutes || 0));
+		add_Edge(ce.from, ce.to, 1, cm, cm, ce.label || "Custom", ce.bidirectional === false, false, ce.to, ce.from, ce.from, ce.to);
+	}
+
+	const global_Jumps = [];
+	const add_Global = (dest_List, label, jump_Min) =>
+	{
+		for(let i = 0; i < dest_List.length; i++)
+		{
+			global_Jumps.push({ dest: dest_List[i], label: label, minutes: jump_Min });
+		}
+	};
+	if(cfg.teleport_Spell) { add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Teleport", spell_Tp_Cost); }
+	if(cfg.greater_Teleport)
+	{
+		add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Greater Teleport", spell_Gtp_Cost);
+		add_Global(DDO_GREATER_TELEPORT_EXTRA_DESTINATIONS, "Greater Teleport", spell_Gtp_Cost);
+	}
+	if(cfg.marketplace_D12) { add_Global(["Marketplace"], "Marketplace D12", d12_Cost); }
+	if(cfg.key_Eveningstar) { add_Global(["Eveningstar"], "Key to Eveningstar", est_Key_Cost); }
+	if(cfg.hall_Of_Heroes_Passport) { add_Global(["Hall of Heroes"], "Hall of Heroes Passport", hoh_Cost); }
+	if(cfg.bottle_Of_Mist) { add_Global(["Barovia"], "Bottle of Mist", exp_Cost); }
+	if(cfg.sharn_Boarding_Pass) { add_Global(["Sharn"], "Sharn Boarding Pass", exp_Cost); }
+	if(cfg.feywild_Tuning_Fork) { add_Global(["The Feywild"], "Feywild Tuning Fork", exp_Cost); }
+	if(cfg.saltmarsh_Teleport) { add_Global(["Saltmarsh"], "Saltmarsh Teleport", exp_Cost); }
+	if(cfg.isle_Of_Dread_Teleport) { add_Global(["Isle of Dread"], "Isle of Dread Teleport", exp_Cost); }
+	if(cfg.morgrave_Teleport) { add_Global(["Morgrave University"], "Morgrave Teleport", exp_Cost); }
+	if(cfg.myth_Drannor_Teleport) { add_Global(["Myth Drannor"], "Myth Drannor Teleport", exp_Cost); }
+	if(cfg.lamordia_Teleport) { add_Global(["Lamordia"], "Lamordia Teleport", exp_Cost); }
+	if(cfg.darklake_Teleport) { add_Global(["The Darklake"], "Darklake Teleport", exp_Cost); }
+
+	// Precompute merged portal maps & resolve leg minutes given (arr_Portal -> u -> e)
+	const portal_Cache = new Map();
+	const get_Portals = (z) =>
+	{
+		if(!portal_Cache.has(z)) { portal_Cache.set(z, get_Merged_Portal_Coords_For_Zone(z, travel_Map)); }
+		return portal_Cache.get(z);
+	};
+	const turn_Ov = (travel_Map && travel_Map.turn_Overrides) ? travel_Map.turn_Overrides : null;
+
+	const resolve_Leg_Minutes = (u, arr_Portal, e) =>
+	{
+		// Priority 1: Exact turn override turn::A->B->C (manual or DDO Audit auto-learned)
+		if(turn_Ov && arr_Portal)
+		{
+			const tk = make_Turn_Travel_Key(arr_Portal, u, e.to);
+			if(turn_Ov[tk] && Number.isFinite(Number(turn_Ov[tk].minutes)) && Number(turn_Ov[tk].minutes) >= 0)
+			{
+				return { minutes: Number(turn_Ov[tk].minutes), is_Custom: true, used_Portal: false };
+			}
+		}
+		// Priority 2: Portal /loc 3D metric coordinates + Character Mobility Physics!
+		const p_Map = get_Portals(u);
+		if(p_Map && e.exit_Portal && p_Map[e.exit_Portal])
+		{
+			const start_Pt = p_Map[arr_Portal] || p_Map["__Default__"] || p_Map["__Teleport__"];
+			const end_Pt = p_Map[e.exit_Portal];
+			if(start_Pt && end_Pt)
+			{
+				const dist_M = compute_Portal_Distance_Meters(start_Pt, end_Pt);
+				const sim = simulate_Distance_Transit_Seconds(dist_M, u, mob);
+				const leg_Min = Number((e.load_Min + sim.minutes).toFixed(2));
+				return { minutes: leg_Min, is_Custom: true, used_Portal: true };
+			}
+		}
+		// Priority 3: Directed / bidirectional edge override
+		if(e.ov_Min !== null)
+		{
+			return { minutes: e.ov_Min, is_Custom: true, used_Portal: false };
+		}
+		// Priority 4: Formula default
+		return { minutes: e.default_Min, is_Custom: false, used_Portal: false };
+	};
+
+	// Turn-Aware State-Space Dijkstra over (zone || arrival_Portal)
+	const make_State = (z, arr) => z + "||" + arr;
+	const cost_Map = new Map();
+	const min_Map = new Map();
+	const loads_Map = new Map();
+	const walks_Map = new Map();
+	const custom_Used_Map = new Map();
+	const portal_Used_Map = new Map();
+	const prev = new Map();
+	const visited = new Set();
+
+	const init_Arr = start_Entry_Portal || "__Default__";
+	for(let i = 0; i < valid_Starts.length; i++)
+	{
+		const sk = make_State(valid_Starts[i], init_Arr);
+		cost_Map.set(sk, 0);
+		min_Map.set(sk, 0);
+		loads_Map.set(sk, 0);
+		walks_Map.set(sk, 0);
+		custom_Used_Map.set(sk, false);
+		portal_Used_Map.set(sk, false);
+	}
+
+	while(true)
+	{
+		let u_State = null;
+		let best_C = Infinity;
+		for(const [st, c] of cost_Map.entries())
+		{
+			if(!visited.has(st) && c < best_C)
+			{
+				best_C = c;
+				u_State = st;
+			}
+		}
+		if(u_State === null) { break; }
+		visited.add(u_State);
+
+		const sep = u_State.indexOf("||");
+		const u = u_State.slice(0, sep);
+		const arr_Portal = u_State.slice(sep + 2);
+		const u_Loads = loads_Map.get(u_State) || 0;
+		const u_Walks = walks_Map.get(u_State) || 0;
+		const u_Min = min_Map.get(u_State) || 0;
+		const u_Custom = Boolean(custom_Used_Map.get(u_State));
+		const u_Portal = Boolean(portal_Used_Map.get(u_State));
+
+		// Relax standard + custom edges
+		const edges = adj.get(u) || [];
+		for(let i = 0; i < edges.length; i++)
+		{
+			const e = edges[i];
+			const leg = resolve_Leg_Minutes(u, arr_Portal, e);
+			const step_Cost = use_Time_Cost ? leg.minutes : e.loads;
+			const nc = best_C + step_Cost;
+			const v_State = make_State(e.to, e.next_Arr_Portal || "__Default__");
+			const prev_Best = cost_Map.has(v_State) ? cost_Map.get(v_State) : Infinity;
+			if(nc < prev_Best - 1e-9)
+			{
+				cost_Map.set(v_State, nc);
+				min_Map.set(v_State, u_Min + leg.minutes);
+				loads_Map.set(v_State, u_Loads + e.loads);
+				walks_Map.set(v_State, u_Walks + (e.is_Walk ? 1 : 0));
+				custom_Used_Map.set(v_State, u_Custom || leg.is_Custom);
+				portal_Used_Map.set(v_State, u_Portal || leg.used_Portal);
+				prev.set(v_State, { from_State: u_State, from_Zone: u, label: e.label });
+			}
+		}
+
+		// Relax global 1-load teleports from starting position (arrives at __Teleport__ spawn!)
+		if(u_Loads === 0)
+		{
+			for(let i = 0; i < global_Jumps.length; i++)
+			{
+				const g = global_Jumps[i];
+				if(g.dest === u) { continue; }
+				const jump_Cost = use_Time_Cost ? g.minutes : 1;
+				const v_State = make_State(g.dest, "__Teleport__");
+				const prev_Best = cost_Map.has(v_State) ? cost_Map.get(v_State) : Infinity;
+				if(jump_Cost < prev_Best - 1e-9)
+				{
+					cost_Map.set(v_State, jump_Cost);
+					min_Map.set(v_State, g.minutes);
+					loads_Map.set(v_State, 1);
+					walks_Map.set(v_State, 0);
+					custom_Used_Map.set(v_State, false);
+					portal_Used_Map.set(v_State, false);
+					prev.set(v_State, { from_State: u_State, from_Zone: u, label: g.label });
+				}
+			}
+		}
+	}
+
+	// Pick best arrival state for each destination zone
+	const best_State_By_Zone = new Map();
+	for(const [st, c] of cost_Map.entries())
+	{
+		const z = st.slice(0, st.indexOf("||"));
+		if(z === "__Guild_Airship__") { continue; }
+		const prev_Best = best_State_By_Zone.get(z);
+		if(!prev_Best || c < prev_Best.cost - 1e-9)
+		{
+			best_State_By_Zone.set(z, { state: st, cost: c });
+		}
+	}
+
+	// Reconstruct concise route descriptions and computed transit minutes
+	const result = new Map();
+	for(const [node, rec] of best_State_By_Zone.entries())
+	{
+		const st = rec.state;
+		const loads = loads_Map.get(st) || 0;
+		const walk_Hops = walks_Map.get(st) || 0;
+		const est_Min = Number(Math.max(0, Number(min_Map.get(st) || 0)).toFixed(2));
+		const used_Custom = Boolean(custom_Used_Map.get(st));
+		const used_Portal = Boolean(portal_Used_Map.get(st));
+		if(loads === 0)
+		{
+			result.set(node, { loads: 0, walk_Hops: 0, minutes: 0, used_Custom: false, used_Portal: false, via_Label: "Here", route_Text: "0 loads (Already here)" });
+			continue;
+		}
+		const steps = [];
+		let cur_St = st;
+		let guard = 0;
+		let first_Method = "";
+		let used_Airship = false;
+		while(prev.has(cur_St) && guard < 12)
+		{
+			const p = prev.get(cur_St);
+			const z = cur_St.slice(0, cur_St.indexOf("||"));
+			if(z === "__Guild_Airship__")
+			{
+				steps.unshift("Airship");
+				used_Airship = true;
+			}
+			else
+			{
+				steps.unshift(z);
+			}
+			first_Method = p.label;
+			cur_St = p.from_State;
+			guard++;
+		}
+		const via_Label = (first_Method === "Airship Tower" || (used_Airship && first_Method === "Guild Airship"))
+			? "Guild Airship"
+			: (first_Method || "walk/gate");
+		const via_Prefix = (first_Method && first_Method !== "walk/gate" && first_Method !== "Airship Tower")
+			? (first_Method + " → ")
+			: "";
+		const route_Str = loads + (loads === 1 ? " load (" : " loads (") + via_Prefix + steps.join(" → ") + ")";
+		result.set(node, {
+			loads: loads,
+			walk_Hops: walk_Hops,
+			minutes: est_Min,
+			used_Custom: used_Custom,
+			used_Portal: used_Portal,
+			via_Label: via_Label,
+			route_Text: route_Str
+		});
+	}
+	return result;
+}
+
+function convert_Loading_Zones_To_Proximity_Score(loads, same_Exact_Zone = false)
+{
+	if(loads === null || loads === undefined || !Number.isFinite(loads)) { return 0.0; }
+	if(loads <= 0) { return same_Exact_Zone ? 5.0 : 4.5; }
+	if(loads === 1) { return 3.5; }
+	if(loads === 2) { return 2.2; }
+	if(loads === 3) { return 1.2; }
+	if(loads === 4) { return 0.5; }
+	return 0.0;
+}

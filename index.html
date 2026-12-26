@@ -24,6 +24,19 @@
 			<button type = "button" class = "inline_Small_Button" onclick = "perform_Undo()" title = "Undo last action (Ctrl+Z)">↶ Undo</button>
 			<button type = "button" class = "inline_Small_Button help_Legend_Btn" onclick = "open_Help_Legend_Modal()">? Help / Legend</button>
 		</div>
+		<div id = "view_Mode_Bar" class = "view_Mode_Bar">
+			<span class = "vm_Label has_Tooltip" title = "Quick View Mode lets you switch between your Default/Custom column layout (Full View) and streamlined workspaces that temporarily override Column Options to show only essential columns plus synced quick-controls.">Quick View Mode:</span>
+			<div class = "vm_Button_Group">
+				<button type = "button" id = "vm_Btn_full" class = "inline_Small_Button vm_Mode_Btn is_Active_Mode" onclick = "apply_View_Mode('full', true)" title = "Default / Custom view — restores your saved Column Options layout (additional hidden columns like Tier, Base Exp, DR, and Links can still be toggled on under Show Filters → Show Column Options)">Full View</button>
+				<button type = "button" id = "vm_Btn_tracker" class = "inline_Small_Button vm_Mode_Btn" onclick = "apply_View_Mode('tracker', true)" title = "Overrides visible columns to a streamlined 10-column completion &amp; speed tracker (with synced DDO Audit, Timing Profile &amp; History controls)">Tracker</button>
+				<button type = "button" id = "vm_Btn_best_now" class = "inline_Small_Button vm_Mode_Btn" onclick = "apply_View_Mode('best_now', true)" title = "Overrides visible columns to highlight the highest-value &amp; highest-proximity quests for your current level, XP weight mode, and live LFMs">Best Quests</button>
+				<button type = "button" id = "vm_Btn_route_builder" class = "inline_Small_Button vm_Mode_Btn" onclick = "apply_View_Mode('route_builder', true)" title = "Overrides visible columns for building, editing, simulating, and sharing ordered quest routes, Sagas, and quest hazard tags">Route Builder</button>
+				<button type = "button" id = "vm_Btn_loot_finder" class = "inline_Small_Button vm_Mode_Btn" onclick = "apply_View_Mode('loot_finder', true)" title = "Overrides visible columns for finding named items by name/stat, ML range, Item Slot, Set Bonus, SXP, Reaper Fragments, and 7-day Ransack">Loot Finder</button>
+				<button type = "button" id = "vm_Btn_favor_reaper" class = "inline_Small_Button vm_Mode_Btn" onclick = "apply_View_Mode('favor_reaper', true)" title = "Overrides visible columns for Patron Favor milestones, Heroic-Only (no Epic/Leg) sweeps, and first-time Reaper XP completions">Favor &amp; Reaper</button>
+			</div>
+			<span id = "vm_Mode_Hint" class = "vm_Mode_Hint">Default / Custom columns</span>
+		</div>
+		<div id = "view_Mode_Quick_Bar" class = "view_Mode_Quick_Bar" style = "display: none;"></div>
 		<div id = "data_Update_Banner" class = "data_Update_Banner" style = "display: none;">
 			<span id = "data_Update_Banner_Text"></span>
 			<button type = "button" class = "inline_Small_Button" onclick = "dismiss_Data_Update_Banner()">Got it</button>
@@ -47,36 +60,36 @@
 				<div id = "filters_Section" class = "expandable_Element">
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">Filter &amp; Weight Presets</div>
-					<div class = "option_Row">
-						<span class = "option_Label_Short">Apply Preset: </span>
+					<div class = "option_Row" title = "Quick-load built-in presets (Heroic TR, Epic Leveling, Legendary Loot, Favor Run) or your own saved filter and weight setups">
+						<span class = "option_Label_Short has_Tooltip">Apply Preset: </span>
 						<select id = "filter_Preset_Dropdown" onchange = "apply_Selected_Filter_Preset()"></select>
 						<button type = "button" class = "inline_Small_Button" onclick = "delete_Selected_Filter_Preset()">Delete</button>
 					</div>
-					<div class = "option_Row">
-						<span class = "option_Label_Short">Save Current As Preset: </span>
+					<div class = "option_Row" title = "Snapshot all current filters, weights, patron bonuses, and difficulty rules under a reusable preset name">
+						<span class = "option_Label_Short has_Tooltip">Save Current As Preset: </span>
 						<input type = "text" id = "new_Preset_Name_Input_Box" class = "filter_Text_Input" placeholder = "Preset name…">
 						<button type = "button" class = "inline_Small_Button" onclick = "save_Current_As_Filter_Preset()">Save Preset</button>
 					</div>
 				</div>
 				<div class = "option_Subgroup" style = "margin-top: 6px;">
 					<div class = "option_Section_Heading">Quest Guide (Order, Repeats &amp; Sharing)</div>
-					<div class = "option_Row">
-						<span class = "option_Label_Short">Active Guide: </span>
+					<div class = "option_Row" title = "Select an ordered leveling route or custom quest guide to badge, filter, and sort the table by step order">
+						<span class = "option_Label_Short has_Tooltip">Active Guide: </span>
 						<select id = "active_Guide_Select" onchange = "select_Active_Quest_Guide(this.value, false)"></select>
 						<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "open_Quest_Guides_Modal('generate')">Generate / Manage / Share</button>
 					</div>
 					<div id = "active_Guide_Options_Wrap" style = "display: none;">
 						<div class = "option_Row">
-							<label class = "inline_Check_Label"><input type = "checkbox" id = "guide_Filter_Only_Checkbox" onchange = "toggle_Guide_Only_Filter(this.checked)"> Show only quests in active guide</label>
-							<label class = "inline_Check_Label"><input type = "checkbox" id = "guide_Hide_Done_Steps_Checkbox" onchange = "toggle_Guide_Hide_Done_Filter(this.checked)"> Hide completed guide steps</label>
+							<label class = "inline_Check_Label" title = "Hide all quests that are not part of the currently selected Quest Guide"><input type = "checkbox" id = "guide_Filter_Only_Checkbox" onchange = "toggle_Guide_Only_Filter(this.checked)"> Show only quests in active guide</label>
+							<label class = "inline_Check_Label" title = "Hide quests whose steps in the active guide are all marked done"><input type = "checkbox" id = "guide_Hide_Done_Steps_Checkbox" onchange = "toggle_Guide_Hide_Done_Filter(this.checked)"> Hide completed guide steps</label>
 						</div>
 						<div class = "option_Row">
-							<span class = "option_Label_Short">Step Range: </span>
+							<span class = "option_Label_Short has_Tooltip" title = "Show only quests that appear within this step number window in the active guide">Step Range: </span>
 							<input type = "number" id = "guide_Filter_Step_Min_Input" class = "filter_Number_Input" min = "1" placeholder = "Min" oninput = "on_Guide_Step_Range_Changed()">
 							<span> to </span>
 							<input type = "number" id = "guide_Filter_Step_Max_Input" class = "filter_Number_Input" min = "1" placeholder = "Max" oninput = "on_Guide_Step_Range_Changed()">
-							<span class = "option_Inline_Hint">Sort Repeats By:</span>
-							<select id = "guide_Sort_Mode_Select" onchange = "set_Guide_Sort_Mode(this.value)">
+							<span class = "option_Inline_Hint has_Tooltip" title = "For quests repeated multiple times in a guide, sort by either their next uncompleted step or their earliest step number">Sort Repeats By:</span>
+							<select id = "guide_Sort_Mode_Select" onchange = "set_Guide_Sort_Mode(this.value)" title = "For repeated quests: Next Uncompleted Step keeps upcoming repeats in order; First Step Order sorts by first appearance">
 								<option value = "next_step">Next Uncompleted Step</option>
 								<option value = "first_step">First Step Order</option>
 							</select>
@@ -91,7 +104,7 @@
 					</div>
 				</div>
 				<br>
-				<span class = "filter_Title">Completed Filter: </span><select onchange = "filter_Table_Rows()" id = "filter_Completed_Mode_Select">
+				<span class = "filter_Title has_Tooltip" title = "Filter quests by logged completion difficulties on this life (any difficulty, Elite/Reaper or max available, Reaper or max, or completed-only)">Completed Filter: </span><select onchange = "filter_Table_Rows()" id = "filter_Completed_Mode_Select" title = "Choose which quests to hide based on completed difficulties">
 					<option value = "none">Show all (no completion filter)</option>
 					<option value = "any">Hide completed on any difficulty</option>
 					<option value = "elite_plus">Hide completed on Elite or higher (or max difficulty)</option>
@@ -107,21 +120,61 @@
 				<span class = "indented_Filter_Title">Total Favor: </span><input type = "number" onchange = "filter_Table_Rows()" class = "filter_Number_Input" id = "total_Favor_Lower_Limit_Input_Box" value = "0" min = "0"> to <input type = "number" onchange = "filter_Table_Rows()" class = "filter_Number_Input" id = "total_Favor_Upper_Limit_Input_Box" value = "42" min = "0"><br>
 				<br>
 				Weight:<br>
-				<span class = "filter_Title">1 / Experience Weight: </span><input type = "number" value = 5000 step = "1000" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "experience_Weight_Input_Box"><br>
-				<span class = "filter_Title">1 / Reaper Experience Weight: </span><input type = "number" value = 500 step = "100" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "reaper_Experience_Weight_Input_Box"><br>
-				<span class = "filter_Title">1 / Favor Weight: </span><input type = "number" value = 4 step = "1" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "favor_Weight_Input_Box"><br>
-				<span class = "filter_Title">1 / Collectable Weight: </span><input type = "number" value = 7.5 step = ".5" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "collectable_Weight_Input_Box"><br>
-				<span class = "filter_Title">1 / Sentient Experience Weight: </span><input type = "number" value = 500 step = "100" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "sentient_Experience_Weight_Input_Box"><br>
-				<span class = "filter_Title">Reaper Fragment Weight: </span><input type = "number" value = 10 step = "1" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "reaper_Fragment_Weight_Input_Box"><br>
-				<span class = "filter_Title">Custom Weight Multiplier: </span><input type = "number" value = 1 step = ".1" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "custom_Weight_Multiplier_Input_Box"><br>
-				<span class = "filter_Title">Minimum Weight / Time: </span><input type = "number" value = 0 step = ".05" onchange = "filter_Table_Rows()" class = "filter_Number_Input" id = "weight_Over_Time_Lower_Limit_Input_Box"><br>
+				<span class = "filter_Title has_Tooltip" title = "Controls how Total Experience contributes to Weight:&#10;• Flat: Total Exp ÷ Divisor (favors higher-level raw XP).&#10;• Level-Scaled: Scores XP as % of the XP needed to gain that quest's level (fair across L1–L36).&#10;• Level-Bracket XP/min: Compares each quest's XP/min to the median XP/min of quests within ±N levels (highlights top speed-XP quests at every level).">Experience Weight Mode: </span><select id = "xp_Weight_Mode_Select" onchange = "on_XP_Weight_Mode_Changed()" title = "Flat divides raw XP; Level-Scaled normalizes by % of level XP; Level-Bracket compares XP/min against peers within ±N levels">
+					<option value = "flat">Flat (Exp / Weight Divisor)</option>
+					<option value = "level_relative">Level-Scaled (% of Quest Level XP)</option>
+					<option value = "bracket_median">Level-Bracket XP/min (vs. Level ±N Median)</option>
+				</select> <button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('brackets')" title = "Inspect median and top XP/min benchmarks across every level bracket">View Level Brackets</button><br>
+				<div id = "xp_Weight_Flat_Row" title = "Divisor for Total Experience (Total Exp ÷ this number). Smaller values give Experience MORE weight; set to 0 to exclude Experience from Weight."><span class = "filter_Title has_Tooltip">1 / Experience Weight: </span><input type = "number" value = 5000 step = "1000" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "experience_Weight_Input_Box"></div>
+				<div id = "xp_Weight_Level_Rel_Row" style = "display: none;" title = "Weight points awarded for earning 100% of one full character level at the quest's level (higher = Experience matters more relative to Favor/Reaper/Loot)."><span class = "filter_Title has_Tooltip">Weight per Full Level (100% of Level XP): </span><input type = "number" value = "25" min = "0" step = "5" onchange = "on_XP_Weight_Mode_Changed()" class = "filter_Number_Input" id = "xp_Weight_Per_Level_Input"><span class = "option_Inline_Hint">Uses Life Type in Favor &amp; Leveling Goals</span></div>
+				<div id = "xp_Weight_Bracket_Row" style = "display: none;" title = "Weight/Time contribution for a quest matching 1.0× the median XP/min of its level bracket. Window (± levels) sets how many neighboring levels form the comparison pool."><span class = "filter_Title has_Tooltip">Bracket Median XP/min Weight (W/T at 1× median): </span><input type = "number" value = "1" min = "0" step = "0.25" onchange = "on_XP_Weight_Mode_Changed()" class = "filter_Number_Input" id = "xp_Bracket_Median_Weight_Input"><span class = "option_Inline_Hint has_Tooltip" title = "Number of levels above and below each quest's level included when computing the bracket median XP/min (0 = exact level only, 1 = L-1 to L+1)">Window (± levels): </span><input type = "number" value = "1" min = "0" max = "5" step = "1" onchange = "on_XP_Weight_Mode_Changed()" class = "filter_Number_Input" id = "xp_Bracket_Window_Input"></div>
+				<span class = "filter_Title has_Tooltip" title = "Divisor for Reaper Experience (Reaper Exp ÷ this number). Smaller values give Reaper Exp MORE weight; 0 disables it.">1 / Reaper Experience Weight: </span><input type = "number" value = 500 step = "100" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "reaper_Experience_Weight_Input_Box" title = "Divisor: smaller = more weight; 0 = ignore Reaper Exp"><br>
+				<span class = "filter_Title has_Tooltip" title = "Divisor for Available Favor (Available Favor ÷ this number). Smaller values give Favor MORE weight; 0 disables it. Extra per-patron favor weights can also be added under Show Patron Filters.">1 / Favor Weight: </span><input type = "number" value = 4 step = "1" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "favor_Weight_Input_Box" title = "Divisor: smaller = more weight; 0 = ignore Favor"><br>
+				<span class = "filter_Title has_Tooltip" title = "Divisor for Collectable nodes (Collectables ÷ this number). Smaller values give Collectables MORE weight; 0 disables it.">1 / Collectable Weight: </span><input type = "number" value = 7.5 step = ".5" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "collectable_Weight_Input_Box" title = "Divisor: smaller = more weight; 0 = ignore Collectables"><br>
+				<span class = "filter_Title has_Tooltip" title = "Divisor for expected Sentient Exp per run (Sentient Exp ÷ this number). Smaller values give Sentient Exp MORE weight; 0 disables it.">1 / Sentient Experience Weight: </span><input type = "number" value = 500 step = "100" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "sentient_Experience_Weight_Input_Box" title = "Divisor: smaller = more weight; 0 = ignore Sentient Exp"><br>
+				<span class = "filter_Title has_Tooltip" title = "Direct multiplier per expected Reaper Fragment (Fragments × this number). Larger values give Reaper Fragments MORE weight; 0 disables it.">Reaper Fragment Weight: </span><input type = "number" value = 10 step = "1" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "reaper_Fragment_Weight_Input_Box" title = "Multiplier: larger = more weight; 0 = ignore Reaper Fragments"><br>
+				<span class = "filter_Title has_Tooltip" title = "Scales every quest's Custom Weight column (including extra value added to unobtained items via the + button on Available Items)">Custom Weight Multiplier: </span><input type = "number" value = 1 step = ".1" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "custom_Weight_Multiplier_Input_Box" title = "Multiplies Custom Weight and per-item custom values"><br>
+				<span class = "filter_Title has_Tooltip" title = "Estimated transit minutes added to Travel Time for each loading screen in the optimal Dijkstra route from your Current Location (using your enabled Teleports &amp; Airship plus any custom/auto-learned Travel Map edge times). Set both to 0 to disable Proximity time additions. Always 0 when logged out or Current Hub = None.">Proximity Time (min / load): </span><input type = "number" value = "0.35" min = "0" max = "10" step = "0.05" onchange = "on_Travel_Access_Settings_Changed()" class = "filter_Number_Input" id = "proximity_Min_Per_Load_Input_Box" title = "Default minutes per loading screen (0.35m = 21s; 0 = disable)"><span class = "option_Inline_Hint has_Tooltip" title = "Default extra minutes added per non-teleport walk/gate transition (can also be tuned or auto-learned per connection in Travel Map)"> + Walk/Gate: </span><input type = "number" value = "0.15" min = "0" max = "10" step = "0.05" onchange = "on_Travel_Access_Settings_Changed()" class = "filter_Number_Input" id = "proximity_Walk_Extra_Min_Input_Box" title = "Default extra minutes per non-teleport walk/gate hop (0.15m)"> <button type = "button" class = "inline_Small_Button" onclick = "open_Travel_Access_Settings()" title = "Configure Stormreach Teleporters, Guild Airship, Teleport spells, Marketplace D12, and Expansion Teleport items">Teleports</button> <button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('travel_map')" title = "View and edit individual zone connection travel times, custom shortcuts, and DDO Audit auto-learning">Travel Map</button><br>
+				<span class = "filter_Title has_Tooltip" title = "Hybrid mode: spreads a hub's arrival transit time across the N qualifying visible quests in that hub so multi-quest clusters share their trip cost while isolated quests pay full transit time.&#10;• Soft (÷ √N): balanced default assuming you run several quests per hub visit.&#10;• Full (÷ N): splits arrival time equally across all qualifying quests in the hub.&#10;• Off: every quest pays the full unamortized trip time.">Amortize Proximity by Hub Cluster: </span><select id = "proximity_Amortize_Mode_Select" onchange = "on_Travel_Access_Settings_Changed()" title = "Spreads hub arrival time across qualifying quests in the same hub">
+					<option value = "soft" selected>Soft (÷ √N hub quests)</option>
+					<option value = "full">Full (÷ N hub quests)</option>
+					<option value = "off">Off (full trip per quest)</option>
+				</select><br>
+				<span class = "filter_Title has_Tooltip" title = "Chooses how Travel Time and Proximity combine into Total Time:&#10;• Hybrid: Saved Measured Travel + Proximity (default).&#10;• Dynamic Estimate: Hub-Door Estimate + Proximity (keeps ad-hoc estimates separate from recorded speedrun route timings; editing Travel Time edits Hub-Door Estimate).&#10;• Exact Measured Route: uses your saved route Travel Time directly without adding Proximity on top (ideal for fixed Quest Guides and timed profiles).">Travel Time Mode: </span><select id = "travel_Time_Mode_Select" onchange = "on_Travel_Time_Mode_Changed()" title = "Switch between Hybrid, Dynamic Hub-Door Estimate, or Exact Measured Route travel">
+					<option value = "hybrid" selected>Hybrid (Measured Travel + Proximity)</option>
+					<option value = "dynamic">Dynamic Estimate (Hub-Door + Proximity)</option>
+					<option value = "exact">Exact Measured Route Only (No Proximity Added)</option>
+				</select><br>
+				<span class = "filter_Title has_Tooltip" title = "Multiplies each quest's Cluster Density score (0–5, based on how many visible quests in that hub meet your Min W/T Cutoff) into Total Weight. Works even when logged out / not tracking so dense hubs float to the top; set to 0 to disable.">Cluster Density Weight: </span><input type = "number" value = "0.5" min = "0" step = "0.25" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "cluster_Density_Weight_Input_Box" title = "Multiplier for Hub Cluster Density (0 = disable cluster density weighting)"><br>
+				<span class = "filter_Title has_Tooltip" title = "Hide any quest whose Weight / Total Time score falls below this threshold">Minimum Weight / Time: </span><input type = "number" value = 0 step = ".05" onchange = "filter_Table_Rows()" class = "filter_Number_Input" id = "weight_Over_Time_Lower_Limit_Input_Box" title = "Minimum Weight / Time cutoff to display a quest"><br>
 				<br>
-				<span class = "filter_Title">Show only if contains phrases: </span><input type = "text" oninput = "schedule_Debounced_Filter_Rows()" onchange = "filter_Table_Rows()" class = "filter_Text_Input filter_Search_Wide" id = "contains_Phrases_Input_Box" placeholder = "Quest, pack, item, or stat (double-space separates terms)…"><br>
-				<span class = "filter_Title">Show only if does not contain: </span><input type = "text" oninput = "schedule_Debounced_Filter_Rows()" onchange = "filter_Table_Rows()" class = "filter_Text_Input filter_Search_Wide" id = "does_Not_Contain_Phrases_Input_Box" placeholder = "Exclude phrases…"><br>
-				<span class = "filter_Title">Search item names &amp; modifiers: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "search_Item_Modifiers_Checkbox" checked><br>
-				<span class = "filter_Title">Set Bonus Filter: </span><select id = "set_Bonus_Filter_Select" onchange = "on_Set_Bonus_Filter_Changed(this.value)" style = "max-width: 280px;"><option value = "">All Set Bonuses</option></select> <button type = "button" class = "inline_Small_Button" onclick = "clear_Set_Bonus_Filter()">Clear</button><br>
-				<span class = "filter_Title">Loot Wishlist Quests Only: </span><input type = "checkbox" id = "wishlist_Filter_Only_Checkbox" onchange = "toggle_Wishlist_Only_Filter(this.checked)"> <button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('wishlist')">Open Wishlist &amp; Ransack</button><br>
-				<span class = "filter_Title">Open Live LFMs Only: </span><input type = "checkbox" id = "live_LFM_Filter_Only_Checkbox" onchange = "toggle_Live_LFM_Only_Filter(this.checked)"><br>
+				<span class = "filter_Title has_Tooltip" title = "Matches quest name, pack, location, patron, saga, notes, and (when enabled below) item names &amp; stats. Separate multiple required terms with TWO spaces (e.g. 'sharn  ring').">Show only if contains phrases: </span><input type = "text" oninput = "schedule_Debounced_Filter_Rows()" onchange = "filter_Table_Rows()" class = "filter_Text_Input filter_Search_Wide" id = "contains_Phrases_Input_Box" placeholder = "Quest, pack, item, or stat (double-space separates terms)…"><br>
+				<span class = "filter_Title has_Tooltip" title = "Hides any quest matching these phrases. Separate multiple excluded terms with TWO spaces.">Show only if does not contain: </span><input type = "text" oninput = "schedule_Debounced_Filter_Rows()" onchange = "filter_Table_Rows()" class = "filter_Text_Input filter_Search_Wide" id = "does_Not_Contain_Phrases_Input_Box" placeholder = "Exclude phrases…"><br>
+				<span class = "filter_Title has_Tooltip" title = "When checked, phrase searches also scan every quest's named items and decoded item stats/modifiers (e.g. 'ghostly', 'insightful constitution', 'profane')">Search item names &amp; modifiers: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "search_Item_Modifiers_Checkbox" checked><br>
+				<span class = "filter_Title has_Tooltip" title = "Show only quests that drop at least one item belonging to the selected named equipment Set Bonus">Set Bonus Filter: </span><select id = "set_Bonus_Filter_Select" onchange = "on_Set_Bonus_Filter_Changed(this.value)" style = "max-width: 280px;"><option value = "">All Set Bonuses</option></select> <button type = "button" class = "inline_Small_Button" onclick = "clear_Set_Bonus_Filter()">Clear</button><br>
+				<span class = "filter_Title has_Tooltip" title = "Show only quests that drop at least one item within this Minimum Level range (and matching the Item Slot below, if chosen) — ideal for L7/L10/L15/L21/L29 gear checkpoints">Item ML Filter: </span><input type = "number" id = "loot_ML_Min_Input" class = "filter_Number_Input" min = "1" max = "36" placeholder = "Min" onchange = "filter_Table_Rows()"> to <input type = "number" id = "loot_ML_Max_Input" class = "filter_Number_Input" min = "1" max = "36" placeholder = "Max" onchange = "filter_Table_Rows()"> <span class = "option_Inline_Hint has_Tooltip" title = "Filter quests to those dropping at least one item for the chosen equipment slot (combined with Item ML Filter above)">Item Slot: </span><select id = "loot_Slot_Filter_Select" onchange = "filter_Table_Rows()">
+					<option value = "">All Slots</option>
+					<option value = "Head">Head</option>
+					<option value = "Eye">Eye / Goggles</option>
+					<option value = "Neck">Neck</option>
+					<option value = "Trinket">Trinket</option>
+					<option value = "Back">Back / Cloak</option>
+					<option value = "Wrist">Wrist / Bracers</option>
+					<option value = "Hand">Hand / Gloves</option>
+					<option value = "Waist">Waist / Belt</option>
+					<option value = "Feet">Feet / Boots</option>
+					<option value = "Finger">Finger / Ring</option>
+					<option value = "Armor">Armor / Outfit / Docent</option>
+					<option value = "Off Hand">Shield / Orb / Off Hand</option>
+					<option value = "One-Handed">One-Handed Weapon</option>
+					<option value = "Two-Handed">Two-Handed Weapon</option>
+					<option value = "Ranged / Thrown">Ranged / Thrown Weapon</option>
+					<option value = "Quiver">Quiver</option>
+					<option value = "Augment">Augment</option>
+					<option value = "Other">Filigree / Ingredient / Other</option>
+				</select> <button type = "button" class = "inline_Small_Button" onclick = "clear_Loot_ML_Slot_Filter()">Clear</button><br>
+				<span class = "filter_Title has_Tooltip" title = "Show only quests that drop items you pinned to your Loot Wishlist (excluding items already marked Obtained)">Loot Wishlist Quests Only: </span><input type = "checkbox" id = "wishlist_Filter_Only_Checkbox" onchange = "toggle_Wishlist_Only_Filter(this.checked)"> <button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('wishlist')">Open Wishlist, Ransack &amp; Raid Timers</button><br>
+				<span class = "filter_Title has_Tooltip" title = "Show only quests that currently have an open public LFM on your selected DDO server (auto-fetches from DDO Audit)">Open Live LFMs Only: </span><input type = "checkbox" id = "live_LFM_Filter_Only_Checkbox" onchange = "toggle_Live_LFM_Only_Filter(this.checked)"><br>
 				<br>
 				<button onclick = "toggle_Collapse_Target_Element(this, 'adventure_Tiers_Selection_Section')" class = "collapse_Toggle_Button">Show Adventure Tiers</button><br>
 				<div onchange = "filter_Table_Rows()" id = "adventure_Tiers_Selection_Section" class = "expandable_Element">
@@ -197,10 +250,23 @@
 					</div>
 				</div>
 				<br>
+				<button onclick = "toggle_Collapse_Target_Element(this, 'quest_Tags_Selection_Section')" class = "collapse_Toggle_Button">Show Quest Tag Filters</button><br>
+				<div onchange = "filter_Table_Rows()" id = "quest_Tags_Selection_Section" class = "expandable_Element">
+					<div class = "option_Subgroup">
+						<div class = "option_Section_Heading">Quest Tag Filters (Checked = Hide Quests With Tag)</div>
+						<div class = "filter_Group_Action"><button onclick = "invert_Checkboxes('quest_Tag_Checkbox')" class = "invert_Group_Button">Invert all Quest Tags</button></div>
+						<div class = "dynamic_Filter_List"></div>
+					</div>
+				</div>
+				<br>
 				<button onclick = "toggle_Collapse_Target_Element(this, 'column_Display_Options')" class = "collapse_Toggle_Button">Show Column Options</button><br>
 				<div id = "column_Display_Options" class = "expandable_Element">
 					<div class = "option_Subgroup">
 						<div class = "option_Section_Heading">Column Display Options</div><!--Update the following from the supporting code in generate_Static_HTML.js-->
+						<div id = "column_Options_Override_Banner" class = "vm_Override_Notice" style = "display: none;">
+							<span id = "column_Options_Override_Text"></span>
+							<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "apply_View_Mode('full', true)">Switch to Full View</button>
+						</div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Completed: </span><input type = "checkbox" onchange = "set_Column_Visibility(0, this.checked)" id = "filter_Column_0" checked></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Level: </span><input type = "checkbox" onchange = "set_Column_Visibility(1, this.checked)" id = "filter_Column_1" checked></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Tier: </span><input type = "checkbox" onchange = "set_Column_Visibility(2, this.checked)" id = "filter_Column_2"></div>
@@ -231,13 +297,16 @@
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Sentient Experience: </span><input type = "checkbox" onchange = "set_Column_Visibility(27, this.checked)" id = "filter_Column_27" checked></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Reaper Fragments: </span><input type = "checkbox" onchange = "set_Column_Visibility(28, this.checked)" id = "filter_Column_28" checked></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Custom Weight: </span><input type = "checkbox" onchange = "set_Column_Visibility(29, this.checked)" id = "filter_Column_29" checked></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Total Weight: </span><input type = "checkbox" onchange = "set_Column_Visibility(30, this.checked)" id = "filter_Column_30" checked></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Base Time: </span><input type = "checkbox" onchange = "set_Column_Visibility(31, this.checked)" id = "filter_Column_31" checked></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Travel Time: </span><input type = "checkbox" onchange = "set_Column_Visibility(32, this.checked)" id = "filter_Column_32" checked></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Total Time: </span><input type = "checkbox" onchange = "set_Column_Visibility(33, this.checked)" id = "filter_Column_33" checked></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Weight / Time: </span><input type = "checkbox" onchange = "set_Column_Visibility(34, this.checked)" id = "filter_Column_34" checked></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Damage Reduction Information: </span><input type = "checkbox" onchange = "set_Column_Visibility(35, this.checked)" id = "filter_Column_35"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Notes: </span><input type = "checkbox" onchange = "set_Column_Visibility(36, this.checked)" id = "filter_Column_36" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Cluster Density: </span><input type = "checkbox" onchange = "set_Column_Visibility(30, this.checked)" id = "filter_Column_30" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Total Weight: </span><input type = "checkbox" onchange = "set_Column_Visibility(31, this.checked)" id = "filter_Column_31" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Base Time: </span><input type = "checkbox" onchange = "set_Column_Visibility(32, this.checked)" id = "filter_Column_32" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Proximity: </span><input type = "checkbox" onchange = "set_Column_Visibility(33, this.checked)" id = "filter_Column_33" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Travel Time: </span><input type = "checkbox" onchange = "set_Column_Visibility(34, this.checked)" id = "filter_Column_34" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Total Time: </span><input type = "checkbox" onchange = "set_Column_Visibility(35, this.checked)" id = "filter_Column_35" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Weight / Time: </span><input type = "checkbox" onchange = "set_Column_Visibility(36, this.checked)" id = "filter_Column_36" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Damage Reduction Information: </span><input type = "checkbox" onchange = "set_Column_Visibility(37, this.checked)" id = "filter_Column_37"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Notes: </span><input type = "checkbox" onchange = "set_Column_Visibility(38, this.checked)" id = "filter_Column_38" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Tags: </span><input type = "checkbox" onchange = "set_Column_Visibility(39, this.checked)" id = "filter_Column_39" checked></div>
 					</div>
 				</div>
 				<br>
@@ -250,9 +319,9 @@
 			<div id = "global_Modifiers_Section" class = "expandable_Element">
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">Experience, Difficulty &amp; Monster Manual</div>
-					<div class = "option_Row"><span class = "option_Label">Personal Experience Multiplier: </span><input type = "number" onblur = "update_Table_Columns('optional_Objectives, total_Experience, reaper_Experience, total_Weight, total_Weight_Over_Time')" onkeydown = "if(event.key === 'Enter' || event.key === ' '){update_Table_Columns('optional_Objectives, total_Experience, reaper_Experience, total_Weight, total_Weight_Over_Time')}" id = "personal_Experience_Multiplier_Input_Box" class = "filter_Number_Input" value = "1.15" min = "0" step = "0.05"></div>
-					<div class = "option_Row"><span class = "option_Label">Server Bonus: </span><input type = "number" onblur = "update_Table_Columns('optional_Objectives, total_Experience, reaper_Experience, total_Weight, total_Weight_Over_Time')" onkeydown = "if(event.key === 'Enter' || event.key === ' '){update_Table_Columns('optional_Objectives, total_Experience, reaper_Experience, total_Weight, total_Weight_Over_Time')}" id = "server_Modifier_Input_Box" class = "filter_Number_Input" value = "0" min = "0" step = "0.05"></div>
-					<div class = "option_Row"><span class = "option_Label">Difficulty Selection Rule: </span><select id = "difficulty_Rule_Dropdown" onchange = "on_Difficulty_Settings_Changed()">
+					<div class = "option_Row" title = "Your character's ongoing XP multiplier (e.g. 1.15 = +15% from Voice of the Master +5%, Guild Ship +5%, +5% extra; add VIP +0.10 or XP Elixir +0.20/+0.30/+0.50 as needed)"><span class = "option_Label has_Tooltip">Personal Experience Multiplier: </span><input type = "number" onblur = "update_Table_Columns('optional_Objectives, total_Experience, reaper_Experience, total_Weight, total_Weight_Over_Time')" onkeydown = "if(event.key === 'Enter' || event.key === ' '){update_Table_Columns('optional_Objectives, total_Experience, reaper_Experience, total_Weight, total_Weight_Over_Time')}" id = "personal_Experience_Multiplier_Input_Box" class = "filter_Number_Input" value = "1.15" min = "0" step = "0.05"></div>
+					<div class = "option_Row" title = "Server-wide weekend/event XP bonus as a decimal (e.g. 0.25 for +25% Buddy Bonus or Weekend XP event; 0 when no event is active)"><span class = "option_Label has_Tooltip">Server Bonus: </span><input type = "number" onblur = "update_Table_Columns('optional_Objectives, total_Experience, reaper_Experience, total_Weight, total_Weight_Over_Time')" onkeydown = "if(event.key === 'Enter' || event.key === ' '){update_Table_Columns('optional_Objectives, total_Experience, reaper_Experience, total_Weight, total_Weight_Over_Time')}" id = "server_Modifier_Input_Box" class = "filter_Number_Input" value = "0" min = "0" step = "0.05"></div>
+					<div class = "option_Row" title = "Determines which difficulty each quest assumes for XP, Favor, Reaper Exp, and Drop Rates before you override it individually on a row"><span class = "option_Label has_Tooltip">Difficulty Selection Rule: </span><select id = "difficulty_Rule_Dropdown" onchange = "on_Difficulty_Settings_Changed()">
 						<button><selectedcontent></selectedcontent></button>
 						<option value = "highest_incomplete_reaper">Reaper or highest incomplete difficulty available</option>
 						<option value = "highest_incomplete_elite">Elite or highest incomplete difficulty below Elite</option>
@@ -262,7 +331,7 @@
 						<option value = "always_normal">Always Normal</option>
 						<option value = "always_casual">Always Casual</option>
 					</select></div>
-					<div class = "option_Row"><span class = "option_Label">Subsequent Completions Estimation: </span><select id = "subsequent_Completion_Rule_Dropdown" onchange = "on_Difficulty_Settings_Changed()">
+					<div class = "option_Row" title = "After a quest is completed on your target difficulty, decides whether to estimate the next lower incomplete difficulty (for remaining first-time bonuses) or repeat a chosen difficulty"><span class = "option_Label has_Tooltip">Subsequent Completions Estimation: </span><select id = "subsequent_Completion_Rule_Dropdown" onchange = "on_Difficulty_Settings_Changed()">
 						<button><selectedcontent></selectedcontent></button>
 						<option value = "step_down">Next highest incomplete difficulty</option>
 						<option value = "repeat_reaper">Repeat Reaper (if available)</option>
@@ -271,36 +340,63 @@
 						<option value = "repeat_normal">Repeat Normal</option>
 						<option value = "repeat_casual">Repeat Casual</option>
 					</select></div>
-					<div class = "option_Row"><span class = "option_Label">Repeat Reaper on Legendary quests after first completion: </span><input type = "checkbox" onchange = "on_Difficulty_Settings_Changed()" id = "legendary_Repeat_Reaper_Checkbox" checked></div>
-					<div class = "option_Row"><span class = "option_Label">Preferred Reaper Level (Heroic / Epic): </span><input type = "number" onchange = "on_Difficulty_Settings_Changed()" id = "assumed_Reaper_Level_Input_Box" class = "filter_Number_Input" value = "1" min = "1" max = "10" step = "1"><span class = "option_Inline_Hint">Legendary Reaper: </span><input type = "number" onchange = "on_Difficulty_Settings_Changed()" id = "legendary_Reaper_Level_Input_Box" class = "filter_Number_Input" value = "1" min = "1" max = "10" step = "1"></div>
-					<div class = "option_Row"><span class = "option_Label">Default Challenge Level Offset (levels above char, capped at max): </span><input type = "number" onchange = "on_Difficulty_Settings_Changed()" id = "default_Challenge_Level_Input_Box" class = "filter_Number_Input" value = "5" min = "-10" max = "20" step = "1"></div>
-					<div class = "option_Row"><span class = "option_Label">Include Saga Experience portion in each adventure: </span><input type = "checkbox" onchange = "update_Table_Columns('total_Experience, total_Weight, total_Weight_Over_Time')" id = "include_Saga_Experience_In_Total_Experience_Checkbox" checked></div>
-					<div class = "option_Row"><span class = "option_Label">Include Monster Manual XP in Total Experience: </span><input type = "checkbox" onchange = "on_Monster_Manual_Settings_Changed()" id = "include_Monster_Manual_XP_Checkbox" checked><span class = "option_Inline_Hint">(set owned volumes under Show Monster Manual)</span></div>
-					<div class = "option_Row"><span class = "option_Label">Auto-increment Monster Manual kills on quest completion: </span><input type = "checkbox" id = "auto_Track_MM_Kills_Checkbox" checked></div>
-					<div class = "option_Row"><span class = "option_Label">Estimated Monster Kills Scale (1.0 = default; skips Exact): </span><input type = "number" onchange = "on_Monster_Manual_Settings_Changed()" id = "mm_Kill_Scale_Input_Box" class = "filter_Number_Input" value = "1" min = "0" max = "5" step = "0.1"></div>
+					<div class = "option_Row" title = "Keeps Legendary (L30+) quests estimating Reaper difficulty after their first completion (ideal for RXP and Reaper Fragment farming even when Heroic/Epic quests step down)"><span class = "option_Label has_Tooltip">Repeat Reaper on Legendary quests after first completion: </span><input type = "checkbox" onchange = "on_Difficulty_Settings_Changed()" id = "legendary_Repeat_Reaper_Checkbox" checked></div>
+					<div class = "option_Row" title = "Assumed Reaper skull count (R1–R10) used for Reaper Exp, Reaper Fragment drop odds, and the +1%/skull named item drop bonus (set Heroic/Epic and Legendary separately)"><span class = "option_Label has_Tooltip">Preferred Reaper Level (Heroic / Epic): </span><input type = "number" onchange = "on_Difficulty_Settings_Changed()" id = "assumed_Reaper_Level_Input_Box" class = "filter_Number_Input" value = "1" min = "1" max = "10" step = "1"><span class = "option_Inline_Hint">Legendary Reaper: </span><input type = "number" onchange = "on_Difficulty_Settings_Changed()" id = "legendary_Reaper_Level_Input_Box" class = "filter_Number_Input" value = "1" min = "1" max = "10" step = "1"></div>
+					<div class = "option_Row" title = "Calculates Challenges at (Effective Level + Offset), capped at each challenge's maximum level. Running below max level automatically excludes the 6th-star bonus XP and favor."><span class = "option_Label has_Tooltip">Default Challenge Level Offset (levels above char, capped at max): </span><input type = "number" onchange = "on_Difficulty_Settings_Changed()" id = "default_Challenge_Level_Input_Box" class = "filter_Number_Input" value = "5" min = "-10" max = "20" step = "1"></div>
+					<div class = "option_Row" title = "Adds each Saga's prorated completion XP reward to its member quests so Saga quests reflect their full leveling value"><span class = "option_Label has_Tooltip">Include Saga Experience portion in each adventure: </span><input type = "checkbox" onchange = "update_Table_Columns('total_Experience, total_Weight, total_Weight_Over_Time')" id = "include_Saga_Experience_In_Total_Experience_Checkbox" checked></div>
+					<div class = "option_Row" title = "Adds estimated Monster Manual kill &amp; unique-type milestone XP (shown as + ~Y in orange) based on your owned volumes and kills this life"><span class = "option_Label has_Tooltip">Include Monster Manual XP in Total Experience: </span><input type = "checkbox" onchange = "on_Monster_Manual_Settings_Changed()" id = "include_Monster_Manual_XP_Checkbox" checked><span class = "option_Inline_Hint">(set owned volumes under Show Monster Manual)</span></div>
+					<div class = "option_Row" title = "Displays Quest Exp + estimated Monster Manual Exp as one combined single number instead of X + ~Y (hover the Total Experience cell anytime to see the separate breakdown)"><span class = "option_Label has_Tooltip">Combine Monster Manual XP into a single Total Experience number: </span><input type = "checkbox" onchange = "on_Combine_MM_XP_Display_Changed()" id = "combine_Monster_Manual_XP_Display_Checkbox"></div>
+					<div class = "option_Row" title = "Automatically adds a quest's estimated monster kills and unique enemy types to your current life's Monster Manual progress whenever you complete it"><span class = "option_Label has_Tooltip">Auto-increment Monster Manual kills on quest completion: </span><input type = "checkbox" id = "auto_Track_MM_Kills_Checkbox" checked></div>
+					<div class = "option_Row" title = "Global multiplier for estimated quest kill counts (e.g. 0.7 if you run past/invis trash, 1.3 if you full-clear). Quests where you entered Exact manual kill counts are untouched."><span class = "option_Label has_Tooltip">Estimated Monster Kills Scale (1.0 = default; skips Exact): </span><input type = "number" onchange = "on_Monster_Manual_Settings_Changed()" id = "mm_Kill_Scale_Input_Box" class = "filter_Number_Input" value = "1" min = "0" max = "5" step = "0.1"></div>
 				</div>
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">Character Level &amp; Estimated Time</div>
-					<div class = "option_Row"><span class = "option_Label">Use Level Override for calculations: </span><input type = "checkbox" onchange = "on_Level_Settings_Changed()" id = "use_Level_Override_Checkbox"><input type = "number" onchange = "on_Level_Settings_Changed()" id = "level_Override_Input_Box" class = "filter_Number_Input" value = "1" min = "1" max = "36" step = "1" title = "Effective character level override (1-36)"></div>
-					<div class = "option_Row"><span class = "option_Label">Use Personal Level instead of Highest Group Level: </span><input type = "checkbox" onchange = "on_Level_Settings_Changed()" id = "use_Personal_Level_Only_Checkbox"></div>
-					<div class = "option_Row"><span class = "option_Label">Underlevel Base Time Slowdown (% per level below quest): </span><input type = "number" onchange = "refresh_Timing_Columns_For_All_Rows()" id = "underlevel_Time_Slowdown_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "200" step = "5"></div>
+					<div class = "option_Row" title = "Ignores live DDO Audit character/group level and uses this fixed level (1–36) for overlevel XP penalties, Challenge levels, and Best Quests matching"><span class = "option_Label has_Tooltip">Use Level Override for calculations: </span><input type = "checkbox" onchange = "on_Level_Settings_Changed()" id = "use_Level_Override_Checkbox"><input type = "number" onchange = "on_Level_Settings_Changed()" id = "level_Override_Input_Box" class = "filter_Number_Input" value = "1" min = "1" max = "36" step = "1" title = "Effective character level override (1-36)"></div>
+					<div class = "option_Row" title = "Calculates XP penalties and Challenge levels from your own character level instead of the highest-level member in your live DDO party"><span class = "option_Label has_Tooltip">Use Personal Level instead of Highest Group Level: </span><input type = "checkbox" onchange = "on_Level_Settings_Changed()" id = "use_Personal_Level_Only_Checkbox"></div>
+					<div class = "option_Row" title = "Adds X% extra estimated Base Time for each level your effective character level is below a quest's level (models slower clears when running underlevel)"><span class = "option_Label has_Tooltip">Underlevel Base Time Slowdown (% per level below quest): </span><input type = "number" onchange = "refresh_Timing_Columns_For_All_Rows()" id = "underlevel_Time_Slowdown_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "200" step = "5"></div>
 				</div>
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">Named Item Drop Rate Bonuses</div>
-					<div class = "option_Row"><span class = "option_Label">VIP Bonus (0–2%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "vip_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "2" step = "1"><span>%</span></div>
-					<div class = "option_Row"><span class = "option_Label">Elixir of Discovery (0–15%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "elixir_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "15" step = "5"><span>%</span></div>
-					<div class = "option_Row"><span class = "option_Label">Anniversary Djinn Discovery Boost (0–10%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "djinn_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "10" step = "10"><span>%</span></div>
-					<div class = "option_Row"><span class = "option_Label">Auto +1% per Assumed Reaper Skull (Reaper-eligible): </span><input type = "checkbox" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "auto_Reaper_Drop_Bonus_Checkbox" checked></div>
-					<div class = "option_Row"><span class = "option_Label">Additional Named Item Chance Increase (decimal, e.g. 0.05): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "named_Item_Chance_Increase_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "1" step = ".01"></div>
-					<div class = "option_Row"><span class = "option_Label">Zero out Sentient Exp &amp; Fragments when Chest Ransacked (7+ runs in 7d): </span><input type = "checkbox" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "zero_Loot_When_Ransacked_Checkbox"></div>
+					<div class = "option_Row" title = "Additive VIP named-loot drop bonus (+1% or +2% depending on VIP loyalty tier)"><span class = "option_Label has_Tooltip">VIP Bonus (0–2%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "vip_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "2" step = "1"><span>%</span></div>
+					<div class = "option_Row" title = "Additive named-loot drop bonus from an active Elixir of Discovery (+5%, +10%, or +15%)"><span class = "option_Label has_Tooltip">Elixir of Discovery (0–15%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "elixir_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "15" step = "5"><span>%</span></div>
+					<div class = "option_Row" title = "Additive +10% named-loot drop bonus during the Anniversary Djinn Discovery Boost event"><span class = "option_Label has_Tooltip">Anniversary Djinn Discovery Boost (0–10%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "djinn_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "10" step = "10"><span>%</span></div>
+					<div class = "option_Row" title = "Automatically adds +1% named-item drop chance per assumed Reaper skull (R1 = +1%, R10 = +10%) on Reaper-eligible quests"><span class = "option_Label has_Tooltip">Auto +1% per Assumed Reaper Skull (Reaper-eligible): </span><input type = "checkbox" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "auto_Reaper_Drop_Bonus_Checkbox" checked></div>
+					<div class = "option_Row" title = "Any extra additive named-item drop rate bonus as a decimal (e.g. 0.05 = +5% from Treasure Hunter weekend or special buffs)"><span class = "option_Label has_Tooltip">Additional Named Item Chance Increase (decimal, e.g. 0.05): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "named_Item_Chance_Increase_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "1" step = ".01"></div>
+					<div class = "option_Row" title = "Sets expected Sentient Exp and Reaper Fragments to 0 on quests you have logged 7+ times in the last 7 days in Completion History"><span class = "option_Label has_Tooltip">Zero out Sentient Exp &amp; Fragments when Chest Ransacked (7+ runs in 7d): </span><input type = "checkbox" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "zero_Loot_When_Ransacked_Checkbox"></div>
+				</div>
+				<div class = "option_Subgroup" id = "travel_Access_Subgroup">
+					<div class = "option_Section_Heading">Travel &amp; Teleport Access (Optimal Loading-Zone Pathing)</div>
+					<div class = "option_Row" style = "margin-bottom: 4px; gap: 6px;">
+						<span class = "option_Inline_Hint" style = "margin-left: 0;">Check what transport options your character has to compute minimum loading zones in the Proximity column:</span>
+						<button type = "button" class = "inline_Small_Button" onclick = "set_All_Expansion_Teleports(true)">All Expansion Teleports</button>
+						<button type = "button" class = "inline_Small_Button" onclick = "set_All_Expansion_Teleports(false)">Clear Expansion Teleports</button>
+					</div>
+					<div class = "travel_Access_Grid">
+						<label class = "inline_Check_Label" title = "1-load transit between Stormreach public wards (Harbor, Marketplace, Houses, Twelve, Hall of Heroes, Gatekeeper's Grove, Lordsmarch)"><input type = "checkbox" id = "ta_Stormreach_Teleporters" onchange = "on_Travel_Access_Settings_Changed()" checked> Stormreach Teleporters</label>
+						<label class = "inline_Check_Label" title = "2-load transit from any public Airship Tower to Airship Navigator destinations (Houses, Gianthold, Sands, Meridia, Amrath, Sharn, 3BC, Necropolis, Korthos, etc.)"><input type = "checkbox" id = "ta_Guild_Airship" onchange = "on_Travel_Access_Settings_Changed()" checked> Guild Airship</label>
+						<label class = "inline_Check_Label" title = "1-load direct jump from anywhere to Harbor, Marketplace, Houses, Twelve, Necropolis, and Meridia"><input type = "checkbox" id = "ta_Teleport_Spell" onchange = "on_Travel_Access_Settings_Changed()"> Teleport Spell / Scrolls / Mask</label>
+						<label class = "inline_Check_Label" title = "1-load direct jump from anywhere to all Teleport destinations plus Gianthold, Sands of Menechtarun, Orchard, 3BC, Ataraxia, Restless Isles, and Reaver's Refuge"><input type = "checkbox" id = "ta_Greater_Teleport" onchange = "on_Travel_Access_Settings_Changed()"> Greater Teleport</label>
+						<label class = "inline_Check_Label" title = "Commemorative Stormreach D12 (Anniversary clicky): 1-load direct jump to Marketplace from anywhere"><input type = "checkbox" id = "ta_Marketplace_D12" onchange = "on_Travel_Access_Settings_Changed()"> Marketplace D12</label>
+						<label class = "inline_Check_Label" title = "Key to the City - Eveningstar: 1-load direct jump to Eveningstar from anywhere"><input type = "checkbox" id = "ta_Key_Eveningstar" onchange = "on_Travel_Access_Settings_Changed()"> Key to Eveningstar</label>
+						<label class = "inline_Check_Label" title = "Hall of Heroes Passport: 1-load jump to Hall of Heroes (1 load from both Marketplace and Eveningstar)"><input type = "checkbox" id = "ta_Hall_Of_Heroes_Passport" onchange = "on_Travel_Access_Settings_Changed()"> Hall of Heroes Passport</label>
+						<label class = "inline_Check_Label" title = "Ravenloft expansion item: 1-load jump to Barovia"><input type = "checkbox" id = "ta_Bottle_Of_Mist" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()"> Bottle of Mist (Barovia)</label>
+						<label class = "inline_Check_Label" title = "Masterminds of Sharn item: 1-load jump to Sharn"><input type = "checkbox" id = "ta_Sharn_Boarding_Pass" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()"> Sharn Boarding Pass</label>
+						<label class = "inline_Check_Label" title = "Fables of the Feywild item: 1-load jump to The Feywild"><input type = "checkbox" id = "ta_Feywild_Tuning_Fork" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()"> Feywild Tuning Fork</label>
+						<label class = "inline_Check_Label" title = "Sinister Secret of Saltmarsh item: 1-load jump to Saltmarsh"><input type = "checkbox" id = "ta_Saltmarsh_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()"> Saltmarsh Teleport</label>
+						<label class = "inline_Check_Label" title = "Isle of Dread item: 1-load jump to Village of Tanaroa / Isle of Dread"><input type = "checkbox" id = "ta_Isle_Of_Dread_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()"> Isle of Dread Teleport</label>
+						<label class = "inline_Check_Label" title = "Vecna Unleashed item: 1-load jump to Morgrave University"><input type = "checkbox" id = "ta_Morgrave_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()"> Morgrave / Vecna Teleport</label>
+						<label class = "inline_Check_Label" title = "Magic of Myth Drannor item: 1-load jump to Ruins of Myth Drannor"><input type = "checkbox" id = "ta_Myth_Drannor_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()"> Myth Drannor Teleport</label>
+						<label class = "inline_Check_Label" title = "Chill of Ravenloft item: 1-load jump to Lamordia"><input type = "checkbox" id = "ta_Lamordia_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()"> Lamordia Teleport</label>
+						<label class = "inline_Check_Label" title = "Terror of Demogorgon item: 1-load jump to The Darklake"><input type = "checkbox" id = "ta_Darklake_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()"> Darklake Teleport</label>
+					</div>
 				</div>
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">Smart Defaults &amp; Optional Rules</div>
-					<div class = "option_Row">
-						<span class = "option_Label">Auto-include optionals worth &ge; (% Base XP): </span>
+					<div class = "option_Row" title = "Bulk-toggles optional objectives across all quests based on their % Base XP reward, named-loot optional chests, and wilderness optionals">
+						<span class = "option_Label has_Tooltip">Auto-include optionals worth &ge; (% Base XP): </span>
 						<input type = "number" id = "smart_Optional_XP_Threshold_Input" class = "filter_Number_Input" value = "15" min = "0" max = "100" step = "5"><span>%</span>
-						<label class = "inline_Check_Label"><input type = "checkbox" id = "smart_Optional_Named_Chests_Checkbox" checked> + Named-loot optional chests</label>
-						<label class = "inline_Check_Label"><input type = "checkbox" id = "smart_Optional_Wilderness_Checkbox"> + Wilderness optionals</label>
+						<label class = "inline_Check_Label" title = "Also include optional objectives that guard chests with named item drops"><input type = "checkbox" id = "smart_Optional_Named_Chests_Checkbox" checked> + Named-loot optional chests</label>
+						<label class = "inline_Check_Label" title = "Also apply this rule to Explorer/Rare/Slayer optionals inside Wilderness areas"><input type = "checkbox" id = "smart_Optional_Wilderness_Checkbox"> + Wilderness optionals</label>
 					</div>
 					<div class = "equally_Spaced_Buttons">
 						<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "apply_Smart_Optional_Rule()">Apply Smart Optional Rule</button>
@@ -312,25 +408,25 @@
 			<div class = "options_Section_Row"><button onclick = "toggle_Collapse_Target_Element(this, 'timing_Profiles_Section')" class = "collapse_Toggle_Button">Show Timing Profiles</button></div>
 			<div id = "timing_Profiles_Section" class = "expandable_Element">
 				<br>
-				<span>Active Timing Profile: </span><select id = "active_Timing_Profile_Dropdown" onchange = "switch_Active_Timing_Profile()">
+				<span class = "has_Tooltip" title = "Switch between separate sets of saved Base &amp; Travel times (e.g. Solo, Zerg Group, High Reaper)">Active Timing Profile: </span><select id = "active_Timing_Profile_Dropdown" onchange = "switch_Active_Timing_Profile()">
 					<button><selectedcontent></selectedcontent></button>
 					<option value = "Default">Default</option>
 				</select><br>
 				<br>
-				Create New Timing Profile:<br>
+				<span class = "has_Tooltip" title = "Clones an existing timing profile using the formula: clamp(oldTime × Multiplier + Addition, Minimum, Maximum)">Create New Timing Profile:</span><br>
 				<span class = "indented_Filter_Title">Name: </span><input type = "text" id = "new_Timing_Profile_Name_Input_Box" class = "filter_Text_Input"><br>
 				<span class = "indented_Filter_Title">Copy From: </span><select id = "new_Timing_Profile_Source_Dropdown">
 					<button><selectedcontent></selectedcontent></button>
 					<option value = "Default">Default</option>
 				</select><br>
-				<span class = "indented_Filter_Title">Base Time Multiplier: </span><input type = "number" id = "new_Timing_Profile_Base_Time_Multiplier_Input_Box" class = "filter_Number_Input" value = "1" step = "0.05"><br>
-				<span class = "indented_Filter_Title">Base Time Addition: </span><input type = "number" id = "new_Timing_Profile_Base_Time_Addition_Input_Box" class = "filter_Number_Input" value = "0" step = "0.05"><br>
-				<span class = "indented_Filter_Title">Base Time Minimum: </span><input type = "number" id = "new_Timing_Profile_Base_Time_Minimum_Input_Box" class = "filter_Number_Input" value = "0" step = "0.05" min = "0"><br>
-				<span class = "indented_Filter_Title">Base Time Maximum: </span><input type = "number" id = "new_Timing_Profile_Base_Time_Maximum_Input_Box" class = "filter_Number_Input" value = "120" step = "0.05" min = "0"><br>
-				<span class = "indented_Filter_Title">Travel Time Multiplier: </span><input type = "number" id = "new_Timing_Profile_Travel_Time_Multiplier_Input_Box" class = "filter_Number_Input" value = "1" step = "0.05"><br>
-				<span class = "indented_Filter_Title">Travel Time Addition: </span><input type = "number" id = "new_Timing_Profile_Travel_Time_Addition_Input_Box" class = "filter_Number_Input" value = "0" step = "0.05"><br>
-				<span class = "indented_Filter_Title">Travel Time Minimum: </span><input type = "number" id = "new_Timing_Profile_Travel_Time_Minimum_Input_Box" class = "filter_Number_Input" value = "0" step = "0.05" min = "0"><br>
-				<span class = "indented_Filter_Title">Travel Time Maximum: </span><input type = "number" id = "new_Timing_Profile_Travel_Time_Maximum_Input_Box" class = "filter_Number_Input" value = "120" step = "0.05" min = "0"><br>
+				<span class = "indented_Filter_Title has_Tooltip" title = "Multiplies every copied quest's Base Time (e.g. 0.75 for 25% faster group runs, 1.4 for slower solo/high-skull runs)">Base Time Multiplier: </span><input type = "number" id = "new_Timing_Profile_Base_Time_Multiplier_Input_Box" class = "filter_Number_Input" value = "1" step = "0.05"><br>
+				<span class = "indented_Filter_Title has_Tooltip" title = "Flat minutes added to (or subtracted from) each copied quest's Base Time after multiplying">Base Time Addition: </span><input type = "number" id = "new_Timing_Profile_Base_Time_Addition_Input_Box" class = "filter_Number_Input" value = "0" step = "0.05"><br>
+				<span class = "indented_Filter_Title has_Tooltip" title = "Lower clamp (in minutes) for copied Base Times">Base Time Minimum: </span><input type = "number" id = "new_Timing_Profile_Base_Time_Minimum_Input_Box" class = "filter_Number_Input" value = "0" step = "0.05" min = "0"><br>
+				<span class = "indented_Filter_Title has_Tooltip" title = "Upper clamp (in minutes) for copied Base Times">Base Time Maximum: </span><input type = "number" id = "new_Timing_Profile_Base_Time_Maximum_Input_Box" class = "filter_Number_Input" value = "120" step = "0.05" min = "0"><br>
+				<span class = "indented_Filter_Title has_Tooltip" title = "Multiplies every copied quest's Travel Time">Travel Time Multiplier: </span><input type = "number" id = "new_Timing_Profile_Travel_Time_Multiplier_Input_Box" class = "filter_Number_Input" value = "1" step = "0.05"><br>
+				<span class = "indented_Filter_Title has_Tooltip" title = "Flat minutes added to (or subtracted from) each copied quest's Travel Time after multiplying">Travel Time Addition: </span><input type = "number" id = "new_Timing_Profile_Travel_Time_Addition_Input_Box" class = "filter_Number_Input" value = "0" step = "0.05"><br>
+				<span class = "indented_Filter_Title has_Tooltip" title = "Lower clamp (in minutes) for copied Travel Times">Travel Time Minimum: </span><input type = "number" id = "new_Timing_Profile_Travel_Time_Minimum_Input_Box" class = "filter_Number_Input" value = "0" step = "0.05" min = "0"><br>
+				<span class = "indented_Filter_Title has_Tooltip" title = "Upper clamp (in minutes) for copied Travel Times">Travel Time Maximum: </span><input type = "number" id = "new_Timing_Profile_Travel_Time_Maximum_Input_Box" class = "filter_Number_Input" value = "120" step = "0.05" min = "0"><br>
 				<button onclick = "create_Timing_Profile()">Create Timing Profile</button><br>
 				<br>
 				Rename Active Timing Profile:<br>
@@ -408,24 +504,27 @@
 			<div class = "options_Section_Row"><button onclick = "toggle_Collapse_Target_Element(this, 'autocomplete_Section')" class = "collapse_Toggle_Button">Hide Autocomplete Options</button></div>
 			<div id = "autocomplete_Section" class = "expandable_Element expanded_Element">
 				<div class = "option_Subgroup">
-					<div class = "option_Row"><span class = "option_Label_Short">Character Name: </span><input type = "text" id = "character_Name_Input_Box" class = "filter_Text_Input"></div>
-					<div class = "option_Row"><span class = "option_Label_Short">Character Server: </span><select id = "server_Dropdown_Menu">
+					<div class = "option_Row" title = "Your in-game DDO character name (must not be set to Anonymous in DDO for live tracking)"><span class = "option_Label_Short has_Tooltip">Character Name: </span><input type = "text" id = "character_Name_Input_Box" class = "filter_Text_Input"></div>
+					<div class = "option_Row" title = "DDO game server your character is logged into (also used for Live LFM highlighting)"><span class = "option_Label_Short has_Tooltip">Character Server: </span><select id = "server_Dropdown_Menu">
 						<button><selectedcontent></selectedcontent></button>
 						<option value = "Cormyr">Cormyr</option>
 						<option value = "Moonsea">Moonsea</option>
 						<option value = "Shadowdale">Shadowdale</option>
 						<option value = "Thrane">Thrane</option>
 					</select></div>
-					<div class = "option_Row"><span class = "option_Label_Short">Autocomplete Adventures On Exit: </span><input type = "checkbox" onclick = "toggle_Location_Retrieval()" id = "autocomplete_Adventures_On_Exit_Checkbox"><span id = "autocomplete_Adventures_Error_Message"></span></div>
-					<div class = "option_Row"><span class = "option_Label_Short">Highlight Live LFMs on Server: </span><input type = "checkbox" id = "track_Live_LFMs_Checkbox" onchange = "toggle_Live_LFM_Polling(this.checked)"> <button type = "button" class = "inline_Small_Button" onclick = "poll_Live_LFMs_Now(true)">Refresh LFMs</button> <span id = "live_LFM_Status_Text" class = "option_Inline_Hint">Off</span></div>
-					<div class = "option_Row"><span class = "option_Label_Short">Auto-track Travel Time: </span><input type = "checkbox" id = "auto_Track_Travel_Time_Checkbox"></div>
-					<div class = "option_Row"><span class = "option_Label_Short">Time Update Rule: </span><select id = "time_Update_Mode_Dropdown">
+					<div class = "option_Row" title = "Polls live character and party locations every 4 seconds. Automatically marks quests completed on exit and measures quest time from when the first party member entered the quest until you exit."><span class = "option_Label_Short has_Tooltip">Autocomplete Adventures On Exit: </span><input type = "checkbox" onclick = "toggle_Location_Retrieval()" id = "autocomplete_Adventures_On_Exit_Checkbox"><span id = "autocomplete_Adventures_Error_Message"></span></div>
+					<div class = "option_Row" title = "Polls live public LFMs on your server every 30 seconds and adds green/gold LFM badges beside matching quests in the table"><span class = "option_Label_Short has_Tooltip">Highlight Live LFMs on Server: </span><input type = "checkbox" id = "track_Live_LFMs_Checkbox" onchange = "toggle_Live_LFM_Polling(this.checked)"> <button type = "button" class = "inline_Small_Button" onclick = "poll_Live_LFMs_Now(true)">Refresh LFMs</button> <span id = "live_LFM_Status_Text" class = "option_Inline_Hint">Off</span></div>
+					<div class = "option_Row" title = "Measures elapsed time from exiting your previous quest to entering the next quest (between 0.05 and 30 min) and updates Travel Time if it satisfies the Time Update Rule"><span class = "option_Label_Short has_Tooltip">Auto-track Travel Time: </span><input type = "checkbox" id = "auto_Track_Travel_Time_Checkbox"></div>
+					<div class = "option_Row" title = "Automatically detects live zone-to-zone runs, Guild Airship hops, and post-Teleport transits via DDO Audit and refines per-connection weights on your character's Travel Map"><span class = "option_Label_Short has_Tooltip">Dynamic Travel Map Learning: </span><span id = "autocomplete_Travel_Learn_Summary" class = "option_Inline_Hint" style = "margin-left: 0;">Smart Average (per character)</span> <button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('travel_map')">Edit Travel Map &amp; Rules</button></div>
+					<div class = "option_Row" title = "When On, automatically lowers a quest's saved Base Time (and Travel Time if enabled) whenever a completed run is faster than stored, meets Minimum Time, and isn't more than Within (%) faster"><span class = "option_Label_Short has_Tooltip">Time Update Rule: </span><select id = "time_Update_Mode_Dropdown">
 						<button><selectedcontent></selectedcontent></button>
 						<option value = "on">On (faster, &ge; min time, &amp; within X%)</option>
 						<option value = "off">Off (don't update times)</option>
 					</select></div>
-					<div class = "option_Row"><span class = "option_Label_Short">Minimum Time (minutes): </span><input type = "number" id = "time_Update_Min_Minutes_Input_Box" class = "filter_Number_Input" value = "0.5" min = "0" step = "0.1"><span class = "option_Inline_Hint">Within (%): </span><input type = "number" id = "time_Update_Within_Pct_Input_Box" class = "filter_Number_Input" value = "100" min = "1" max = "500" step = "5"></div>
-					<div class = "option_Row"><span class = "option_Label_Short">Require min time to autocomplete: </span><input type = "checkbox" id = "check_Min_Time_For_Completion_Checkbox"></div>
+					<div class = "option_Row">
+						<span class = "option_Label_Short has_Tooltip" title = "Minimum quest duration (measured from when the first party member enters until you exit) required to autocomplete and update times. Leaving earlier starts the 5-minute Party-Held watcher instead. Set to 0 to disable the minimum-time guard.">Minimum Time (minutes): </span><input type = "number" id = "time_Update_Min_Minutes_Input_Box" class = "filter_Number_Input" value = "0.5" min = "0" step = "0.1" title = "Default 0.5 min prevents accidental completions from stepping in and out; set to 0 to allow any duration">
+						<span class = "option_Inline_Hint has_Tooltip" title = "Maximum percentage faster than your stored Base Time allowed before overwriting it (e.g. 100% allows any faster time; 50% ignores anomalous runs more than 2× faster than stored)">Within (%): </span><input type = "number" id = "time_Update_Within_Pct_Input_Box" class = "filter_Number_Input" value = "100" min = "0" max = "500" step = "5" title = "Max % faster than stored time allowed for auto-updates (steps by 5%: 95, 100, 105…)">
+					</div>
 				</div>
 				<div class = "option_Subgroup autocomplete_Status_Grid">
 					<div><span>Current Character: </span><strong id = "current_Character_Name">-</strong></div>
@@ -435,7 +534,7 @@
 					<div><span>Current Adventure: </span><strong id = "current_Adventure">None</strong></div>
 					<div><span>Current Location: </span><strong id = "current_Location">Unknown Location</strong></div>
 					<div><span>Last Completed: </span><strong id = "last_Completed_Adventure_Name">None</strong> (<span id = "last_Completed_Adventure_Duration">None</span> min) <button type = "button" class = "inline_Small_Button" onclick = "show_Last_Completed_Bar()">Show Snapshot Bar</button> <button type = "button" class = "inline_Small_Button" onclick = "open_Completion_History_Modal()">Open Full History</button></div>
-					<div style = "grid-column: 1 / -1;"><span>Party-Held Quests: </span><strong id = "held_Party_Quests_Status">None</strong> <button type = "button" class = "inline_Small_Button" onclick = "show_Active_Party_Quests_Bar()">Show Active Party Bar</button></div>
+					<div style = "grid-column: 1 / -1;" title = "Tracks quests exited before Minimum Time for 5 minutes. If a party member holds the quest and you return, it logs Elite/max completion on exit with full timing from the first party member's entry."><span class = "has_Tooltip">Party-Held Quests: </span><strong id = "held_Party_Quests_Status">None</strong> <button type = "button" class = "inline_Small_Button" onclick = "show_Active_Party_Quests_Bar()">Show Active Party Bar</button></div>
 				</div>
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">Quick Session Resets</div>
@@ -503,10 +602,10 @@
 		<table><!--Columns and initial entries are overwritten in the generate_Table_Headers and generate_Initial_Table functions, but are copied here to give a smoother page start. Update by copying the initial landing page table elements from the browser into these sections-->
 			<caption></caption><!--Update the following from the supporting code in generate_Static_HTML.js-->
 						<thead>
-				<tr id="table_Header_Row"><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(0);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(0);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Completed" tabindex="0" class="ascending_Column" style="width: 120px; min-width: 120px;">Completed</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(1);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(1);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Level" tabindex="0" class="numerical_Column ascending_Column last_Sorted_Header">Level</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(2);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(2);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Tier" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Tier</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(3);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(3);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Tiers" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Available Tiers</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(4);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(4);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Name" tabindex="0" class="alphabetical_Column ascending_Column">Adventure Name</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(5);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(5);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Adventure Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(6);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(6);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Type" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Type</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(7);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(7);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Length" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Length</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(8);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(8);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Location" tabindex="0" class="alphabetical_Column ascending_Column">Location</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(9);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(9);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Location Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Location Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(10);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(10);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Pack" tabindex="0" class="alphabetical_Column ascending_Column">Adventure Pack</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(11);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(11);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Pack Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Adventure Pack Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(12);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(12);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Patron" tabindex="0" class="alphabetical_Column ascending_Column">Patron</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(13);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(13);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Chest Properties" tabindex="0" class="object_List_Column ascending_Column">Chest Properties</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(14);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(14);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Items" tabindex="0" class="object_List_Column ascending_Column">Available Items</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(15);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(15);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga" tabindex="0" class="alphabetical_Column ascending_Column">Saga</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(16);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(16);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Saga Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(17);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(17);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga Experience" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Saga Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(18);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(18);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Base Experience" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Base Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(19);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(19);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Experience Modifiers" tabindex="0" class="object_List_Column ascending_Column">Experience Modifiers</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(20);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(20);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Optionals" tabindex="0" class="object_List_Column ascending_Column" style="width: 440px; min-width: 440px;">Optionals</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(21);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(21);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Monster Kills" tabindex="0" class="object_List_Column descending_Column">Monster Kills</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(22);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(22);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Experience" tabindex="0" class="numerical_Column descending_Column">Total Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(23);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(23);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Reaper Experience" tabindex="0" class="numerical_Column descending_Column">Reaper Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(24);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(24);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Favor" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Total Favor</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(25);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(25);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Favor" tabindex="0" class="numerical_Column descending_Column">Available Favor</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(26);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(26);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Collectables" tabindex="0" class="numerical_Column descending_Column">Collectables</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(27);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(27);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Sentient Experience" tabindex="0" class="numerical_Column descending_Column">Sentient Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(28);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(28);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Reaper Fragments" tabindex="0" class="numerical_Column descending_Column">Reaper Fragments</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(29);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(29);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Custom Weight" tabindex="0" class="numerical_Column descending_Column">Custom Weight</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(30);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(30);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Weight" tabindex="0" class="numerical_Column descending_Column">Total Weight</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(31);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(31);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Base Time" tabindex="0" class="numerical_Column ascending_Column">Base Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(32);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(32);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Travel Time" tabindex="0" class="numerical_Column ascending_Column">Travel Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(33);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(33);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Time" tabindex="0" class="numerical_Column ascending_Column">Total Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(34);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(34);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Weight / Time" tabindex="0" class="numerical_Column descending_Column">Weight / Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(35);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(35);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Damage Reduction Information" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Damage Reduction Information</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(36);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(36);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Notes" tabindex="0" class="alphabetical_Column ascending_Column">Notes</th></tr>
+				<tr id="table_Header_Row"><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(0);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(0);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Completed" tabindex="0" class="ascending_Column" style="width: 120px; min-width: 120px;">Completed</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(1);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(1);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Level" tabindex="0" class="numerical_Column ascending_Column last_Sorted_Header">Level</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(2);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(2);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Tier" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Tier</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(3);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(3);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Tiers" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Available Tiers</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(4);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(4);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Name" tabindex="0" class="alphabetical_Column ascending_Column">Adventure Name</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(5);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(5);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Adventure Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(6);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(6);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Type" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Type</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(7);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(7);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Length" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Length</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(8);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(8);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Location" tabindex="0" class="alphabetical_Column ascending_Column">Location</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(9);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(9);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Location Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Location Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(10);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(10);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Pack" tabindex="0" class="alphabetical_Column ascending_Column">Adventure Pack</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(11);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(11);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Pack Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Adventure Pack Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(12);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(12);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Patron" tabindex="0" class="alphabetical_Column ascending_Column">Patron</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(13);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(13);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Chest Properties" tabindex="0" class="object_List_Column ascending_Column">Chest Properties</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(14);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(14);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Items" tabindex="0" class="object_List_Column ascending_Column">Available Items</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(15);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(15);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga" tabindex="0" class="alphabetical_Column ascending_Column">Saga</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(16);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(16);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Saga Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(17);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(17);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga Experience" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Saga Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(18);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(18);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Base Experience" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Base Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(19);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(19);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Experience Modifiers" tabindex="0" class="object_List_Column ascending_Column">Experience Modifiers</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(20);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(20);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Optionals" tabindex="0" class="object_List_Column ascending_Column" style="width: 440px; min-width: 440px;">Optionals</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(21);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(21);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Monster Kills" tabindex="0" class="object_List_Column descending_Column">Monster Kills</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(22);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(22);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Experience" tabindex="0" class="numerical_Column descending_Column">Total Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(23);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(23);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Reaper Experience" tabindex="0" class="numerical_Column descending_Column">Reaper Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(24);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(24);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Favor" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Total Favor</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(25);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(25);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Favor" tabindex="0" class="numerical_Column descending_Column">Available Favor</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(26);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(26);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Collectables" tabindex="0" class="numerical_Column descending_Column">Collectables</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(27);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(27);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Sentient Experience" tabindex="0" class="numerical_Column descending_Column">Sentient Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(28);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(28);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Reaper Fragments" tabindex="0" class="numerical_Column descending_Column">Reaper Fragments</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(29);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(29);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Custom Weight" tabindex="0" class="numerical_Column descending_Column">Custom Weight</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(30);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(30);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Cluster Density" tabindex="0" class="numerical_Column descending_Column">Cluster Density</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(31);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(31);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Weight" tabindex="0" class="numerical_Column descending_Column">Total Weight</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(32);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(32);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Base Time" tabindex="0" class="numerical_Column ascending_Column">Base Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(33);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(33);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Proximity" tabindex="0" class="numerical_Column ascending_Column">Proximity</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(34);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(34);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Travel Time" tabindex="0" class="numerical_Column ascending_Column">Travel Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(35);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(35);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Time" tabindex="0" class="numerical_Column ascending_Column">Total Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(36);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(36);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Weight / Time" tabindex="0" class="numerical_Column descending_Column">Weight / Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(37);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(37);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Damage Reduction Information" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Damage Reduction Information</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(38);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(38);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Notes" tabindex="0" class="alphabetical_Column ascending_Column">Notes</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(39);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(39);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Tags" tabindex="0" class="alphabetical_Column ascending_Column">Tags</th></tr>
 			</thead>
 			<tbody id="table_Body" style="display: table-row-group">
-				<tr><td colspan="37" style="padding: 12px; text-align: left;">Loading quests…</td></tr>
+				<tr><td colspan="40" style="padding: 12px; text-align: left;">Loading quests…</td></tr>
 			</tbody>
 		</table>
 		<div id = "custom_Entry_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this){close_Custom_Entry_Modal();}">
@@ -639,6 +738,13 @@
 						<span class = "option_Label_Short">Set Level Override after reset (0 = unchanged):</span>
 						<input type = "number" id = "nl_Target_Level_Override" class = "filter_Number_Input" value = "1" min = "0" max = "36" step = "1">
 					</div>
+					<div class = "option_Row">
+						<span class = "option_Label_Short">Record Completed Past Life (optional):</span>
+						<select id = "nl_Past_Life_Select" onchange = "on_New_Life_Past_Life_Selected()" style = "max-width: 280px;"><option value = "">(Don't record a past life)</option></select>
+					</div>
+					<div id = "nl_Iconic_Linked_Row" class = "option_Row" style = "display: none;">
+						<label class = "inline_Check_Label"><input type = "checkbox" id = "nl_Also_Grant_Iconic_Class_Cb" checked> Also grant +1 linked Heroic Class Past Life (<span id = "nl_Iconic_Linked_Class_Name"></span>)</label>
+					</div>
 					<div class = "popover_Item_Hint">Always preserved: your custom base/travel times, timing profiles, obtained item flags, custom item weights, owned Monster Manual volumes, custom entries, and saved presets.</div>
 				</div>
 				<div class = "modal_Footer">
@@ -655,7 +761,7 @@
 				</div>
 				<div class = "help_Quick_Start_Strip">
 					<div class = "help_QS_Step"><span class = "help_QS_Num">1</span><div><strong>Set Your Character</strong><br>Enter your DDO character name &amp; server (or set a <em>Level Override</em> in Options).</div></div>
-					<div class = "help_QS_Step"><span class = "help_QS_Num">2</span><div><strong>Pick a Route or Filter</strong><br>Activate a built-in <strong>Quest Guide</strong>, choose a Filter Preset, or sort by <strong>Weight / Time</strong>.</div></div>
+					<div class = "help_QS_Step"><span class = "help_QS_Num">2</span><div><strong>Pick a View Mode or Route</strong><br>Use the <strong>View Mode</strong> bar (<em>Tracker</em>, <em>Best Quests</em>, <em>Route Builder</em>, <em>Loot Finder</em>, <em>Favor &amp; Reaper</em>) or activate a <strong>Quest Guide</strong>.</div></div>
 					<div class = "help_QS_Step"><span class = "help_QS_Num">3</span><div><strong>Track &amp; Optimize</strong><br>Click checkboxes to log runs, use <strong>Planners</strong> for Sagas/Wishlist/Pace, and click <strong>Save Changes</strong>.</div></div>
 				</div>
 				<div class = "help_Legend_Grid">
@@ -702,7 +808,7 @@
 					<div class = "help_Card">
 						<h4>DDO Audit, Live LFMs &amp; Shortcuts</h4>
 						<ul>
-							<li><strong>Live Tracking &amp; LFMs:</strong> Auto-completes quests on exit, tracks travel/wilderness time &amp; party-held quests, and highlights <span class = "live_LFM_Badge">LFM R1 3/6</span> groups.</li>
+							<li><strong>Live Tracking &amp; LFMs:</strong> Auto-completes quests on exit (timed from the first party member's entry), tracks travel/wilderness time &amp; party-held quests, and highlights <span class = "live_LFM_Badge">LFM R1 3/6</span> groups.</li>
 							<li><strong>Profiles &amp; TR/ETR:</strong> Switch characters or Timing Profiles (shareable via <code>DDO-TIMING-PROFILE-V1:</code>), or run <em>Start New Life</em> while preserving times &amp; items.</li>
 							<li><strong>Keyboard Shortcuts:</strong> <kbd>/</kbd> Focus Search · <kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo · <kbd>Esc</kbd> Close Modal/Popover.</li>
 						</ul>
@@ -830,7 +936,11 @@
 				<div class = "qg_Tabs">
 					<button type = "button" id = "pl_Tab_Btn_sagas" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('sagas')">Sagas &amp; Banking</button>
 					<button type = "button" id = "pl_Tab_Btn_xp_curve" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('xp_curve')">XP Curve Simulator</button>
-					<button type = "button" id = "pl_Tab_Btn_wishlist" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('wishlist')">Loot Wishlist &amp; 7-Day Ransack</button>
+					<button type = "button" id = "pl_Tab_Btn_brackets" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('brackets')">Level-Bracket XP/min</button>
+					<button type = "button" id = "pl_Tab_Btn_proximity" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('proximity')">Hub Proximity &amp; Clusters</button>
+					<button type = "button" id = "pl_Tab_Btn_travel_map" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('travel_map')">Travel Map</button>
+					<button type = "button" id = "pl_Tab_Btn_wishlist" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('wishlist')">Wishlist, Ransack &amp; Raid Timers</button>
+					<button type = "button" id = "pl_Tab_Btn_past_lives" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('past_lives')">Past Lives</button>
 					<button type = "button" id = "pl_Tab_Btn_pace" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('pace')">Session Pace &amp; TR ETA</button>
 				</div>
 				<div id = "pl_Panel_sagas" class = "qg_Tab_Panel" style = "display: none;">
@@ -889,6 +999,183 @@
 					<div id = "pl_XP_Chart" class = "pl_Curve_Chart"></div>
 					<div id = "pl_XP_Gaps" class = "pl_Gaps_Wrap"></div>
 				</div>
+				<div id = "pl_Panel_brackets" class = "qg_Tab_Panel" style = "display: none;">
+					<div class = "option_Row" style = "gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+						<span class = "option_Label_Short">Tier:</span>
+						<select id = "pl_Bracket_Tier_Filter" onchange = "render_Level_Brackets_Tab()">
+							<option value = "ALL">All Tiers (L1–L36)</option>
+							<option value = "Heroic">Heroic (L1–L19)</option>
+							<option value = "Epic">Epic (L20–L29)</option>
+							<option value = "Legendary">Legendary (L30–L37)</option>
+						</select>
+						<span class = "option_Inline_Hint">Window (± levels):</span>
+						<input type = "number" id = "pl_Bracket_Window_Preview" class = "filter_Number_Input" value = "1" min = "0" max = "5" step = "1" onchange = "render_Level_Brackets_Tab()">
+						<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "apply_Bracket_Median_Weight_Mode()">Use Bracket-Normalized XP Weight</button>
+						<button type = "button" class = "inline_Small_Button" onclick = "apply_Level_Relative_Weight_Mode()">Use % of Level XP Weight</button>
+					</div>
+					<div id = "pl_Brackets_Summary" class = "history_Summary_Bar"></div>
+					<div class = "history_Table_Wrap">
+						<table class = "history_Table">
+							<thead>
+								<tr>
+									<th>Level</th>
+									<th>Quests in Bracket</th>
+									<th>XP for Level</th>
+									<th>Median XP/min</th>
+									<th>Median % Lvl/min</th>
+									<th>Top XP/min Quest</th>
+									<th>Actions</th>
+								</tr>
+							</thead>
+							<tbody id = "pl_Brackets_Body"></tbody>
+						</table>
+					</div>
+				</div>
+				<div id = "pl_Panel_proximity" class = "qg_Tab_Panel" style = "display: none;">
+					<div class = "option_Row" style = "gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+						<span class = "option_Label_Short has_Tooltip" title = "Sets your starting hub for proximity bonuses. 'Auto' follows your live DDO Audit Current Location automatically.">Current Hub:</span>
+						<select id = "pl_Prox_Current_Hub_Select" onchange = "on_Proximity_Settings_Changed()" style = "max-width: 220px;"><option value = "auto">Auto (Live DDO Audit Location)</option><option value = "none">None (Pure Area Density)</option></select>
+						<span class = "option_Inline_Hint has_Tooltip" title = "Only currently visible quests at or above this Weight / Time score count toward a hub's qualifying cluster">Min W/T Cutoff:</span>
+						<input type = "number" id = "pl_Prox_Min_WT_Input" class = "filter_Number_Input" value = "0.5" min = "0" max = "20" step = "0.1" onchange = "on_Proximity_Settings_Changed()">
+						<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "sort_Table_By_Proximity_Score()">Sort by Closest / Dense</button>
+						<button type = "button" class = "inline_Small_Button" onclick = "switch_Planners_Tab('travel_map')" title = "Inspect and edit connection weights, custom shortcuts, and DDO Audit auto-learning">Travel Map &amp; Weights</button>
+						<button type = "button" class = "inline_Small_Button" onclick = "open_Travel_Access_Settings()" title = "Configure Teleport, Greater Teleport, Marketplace D12, Guild Airship, and Expansion Teleport items">Configure Teleports &amp; Airship</button>
+					</div>
+					<div id = "pl_Prox_Summary" class = "history_Summary_Bar"></div>
+					<div class = "history_Table_Wrap">
+						<table class = "history_Table">
+							<thead>
+								<tr>
+									<th>Travel Hub (Realm)</th>
+									<th>Proximity</th>
+									<th>Quests &ge; Cutoff</th>
+									<th>Cluster XP</th>
+									<th>Amortized Time</th>
+									<th>Cluster W/T</th>
+									<th>Density Score</th>
+									<th>Actions</th>
+								</tr>
+							</thead>
+							<tbody id = "pl_Prox_Body"></tbody>
+						</table>
+					</div>
+				</div>
+				<div id = "pl_Panel_travel_map" class = "qg_Tab_Panel" style = "display: none;">
+					<div class = "option_Row" style = "gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+						<span class = "option_Label_Short has_Tooltip" title = "Controls how live DDO Audit zone transitions (including post-Teleport and Guild Airship hops) automatically refine connection times for this character profile">Auto-Learn (DDO Audit):</span>
+						<select id = "tm_Auto_Learn_Mode_Select" onchange = "on_Travel_Map_Settings_Changed()">
+							<option value = "smart_avg" selected>Smart Average (EMA — learns faster &amp; slower)</option>
+							<option value = "faster_only">Faster Only (only lowers times)</option>
+							<option value = "overwrite">Overwrite Latest (under max cap)</option>
+							<option value = "off">Off (Manual Only)</option>
+						</select>
+						<span class = "option_Inline_Hint has_Tooltip" title = "Ignore inter-zone waits longer than this many minutes so banking, buffing, or going AFK never skews travel weights">Max Transit Cap (min):</span>
+						<input type = "number" id = "tm_Max_Learn_Min_Input" class = "filter_Number_Input" value = "3.5" min = "0.25" max = "15" step = "0.25" onchange = "on_Travel_Map_Settings_Changed()">
+						<label class = "inline_Check_Label has_Tooltip" title = "Only auto-learn when crossing a hub from a known entrance (A → B → C with A ≠ C, Airship, or Post-Teleport). Bounce-backs (A → B → A) are always ignored."><input type = "checkbox" id = "tm_Strict_Transit_Cb" checked onchange = "on_Travel_Map_Settings_Changed()"> Strict A→B→C / Post-TP only</label>
+						<button type = "button" class = "inline_Small_Button" onclick = "open_Travel_Access_Settings()">Teleports &amp; Airship</button>
+						<button type = "button" class = "inline_Small_Button" onclick = "reset_Auto_Learned_Travel_Edges()">Reset Auto-Learned</button>
+						<button type = "button" class = "inline_Small_Button" onclick = "reset_All_Travel_Map_Weights()">Reset All Weights</button>
+					</div>
+					<div id = "tm_Summary_Bar" class = "history_Summary_Bar"></div>
+					<div class = "option_Subgroup" id = "tm_Mobility_Section" style = "margin: 6px 0;">
+						<div class = "option_Section_Heading">Character Mobility Profile (Used with Portal /loc Distances — Auto-Compares Mount vs. On-Foot + Leaps)</div>
+						<div class = "option_Row" style = "gap: 8px; flex-wrap: wrap; margin-bottom: 5px;">
+							<span class = "option_Label_Short">Build Preset:</span>
+							<select id = "tm_Mob_Preset_Select" onchange = "apply_Mobility_Preset(this.value)" style = "max-width: 280px;"></select>
+							<span class = "option_Inline_Hint has_Tooltip" title = "Sustained on-foot running speed % of 6.94 m/s base (e.g. 130% = Striding 30%, 165% = Monk 20, 219% = Druid 19/Barb 1 w/ Snowslide)">Sustained %:</span>
+							<input type = "number" id = "tm_Mob_Sustained_Pct" class = "tm_Min_Input" value = "130" min = "50" max = "350" step = "5" onchange = "on_Mobility_Profile_Changed()">
+							<span class = "option_Inline_Hint has_Tooltip" title = "Action Boost sprint bonus % (45% Falconry, 50% Class/Alch, 15% GoF)">Sprint +%:</span>
+							<input type = "number" id = "tm_Mob_Sprint_Pct" class = "tm_Min_Input" value = "0" min = "0" max = "100" step = "5" onchange = "on_Mobility_Profile_Changed()">
+							<span class = "option_Inline_Hint has_Tooltip" title = "Average uptime % of your Sprint Boost across hub runs (e.g. Alchemist 20/24s = 83%, Falconry ~45%)">Uptime %:</span>
+							<input type = "number" id = "tm_Mob_Sprint_Uptime" class = "tm_Min_Input" value = "0" min = "0" max = "100" step = "5" onchange = "on_Mobility_Profile_Changed()">
+						</div>
+						<div class = "option_Row" style = "gap: 8px; flex-wrap: wrap; margin-bottom: 5px;">
+							<span class = "option_Label_Short has_Tooltip" title = "Mount sets outdoor speed strictly to 180% or 200% (no sprints/leaps while mounted; disabled indoors). Engine automatically picks Mount or On-Foot+Leaps per leg, whichever is faster!">Mount:</span>
+							<select id = "tm_Mob_Mount_Select" onchange = "on_Mobility_Profile_Changed()">
+								<option value = "200" selected>200% Fast Mount (13.89 m/s)</option>
+								<option value = "180">180% Older Mount (12.50 m/s)</option>
+								<option value = "0">No Mount (On-Foot Only)</option>
+							</select>
+							<span class = "option_Inline_Hint has_Tooltip" title = "Seconds to summon your mount after zoning into an outdoor hub">Mount Cast (s):</span>
+							<input type = "number" id = "tm_Mob_Mount_Cast" class = "tm_Min_Input" value = "1.5" min = "0" max = "5" step = "0.25" onchange = "on_Mobility_Profile_Changed()">
+							<span class = "option_Inline_Hint has_Tooltip" title = "Multiplier on straight-line /loc distance to account for city walls, plazas, and stairs (default 1.20×)">Pathing ×:</span>
+							<input type = "number" id = "tm_Mob_Pathing_Factor" class = "tm_Min_Input" value = "1.2" min = "1" max = "2" step = "0.05" onchange = "on_Mobility_Profile_Changed()">
+						</div>
+						<div id = "tm_Mob_Leaps_Grid" class = "travel_Access_Grid" style = "margin-bottom: 5px;"></div>
+						<div id = "tm_Mob_Preview_Bar" class = "history_Summary_Bar" style = "margin: 0; font-size: 0.84em;"></div>
+					</div>
+					<div class = "option_Subgroup" id = "tm_Portal_Locs_Section" style = "margin: 6px 0;">
+						<div class = "option_Section_Heading">Hub Portal /loc Coordinates (Paste raw DDO /loc chat lines for turn-aware A → B → C routing)</div>
+						<textarea id = "tm_Portal_Loc_Textarea" class = "qg_Textarea" style = "min-height: 62px;" placeholder = "# Marketplace&#10;Harbor: You are at: r1 lx... ly... ox... oy... oz...&#10;Teleport Spawn: You are at: r1 lx... ly... ox... oy... oz...&#10;House Deneith: You are at: r1 lx... ly... ox... oy... oz..."></textarea>
+						<div class = "option_Row" style = "gap: 6px; flex-wrap: wrap; margin-top: 4px;">
+							<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "import_Portal_Locs_From_Textarea()">Import / Merge /loc Coords</button>
+							<button type = "button" class = "inline_Small_Button" onclick = "export_Portal_Locs_JSON()">Copy Portal Coords JSON</button>
+							<button type = "button" class = "inline_Small_Button" onclick = "clear_User_Portal_Locs()">Clear User /loc Coords</button>
+							<span id = "tm_Portal_Import_Status" class = "option_Inline_Hint"></span>
+						</div>
+						<div id = "tm_Portal_Preview_Wrap" style = "margin-top: 6px;"></div>
+					</div>
+					<div class = "option_Section_Heading" style = "margin-top: 6px;">Transport Method Costs (min — leave blank to use default Min / Load)</div>
+					<div id = "tm_Method_Costs_Grid" class = "tm_Method_Grid"></div>
+					<div class = "option_Row" style = "gap: 6px; flex-wrap: wrap; margin: 8px 0 4px 0;">
+						<input type = "text" id = "tm_Search_Input" class = "filter_Text_Input" style = "flex: 1; min-width: 180px;" placeholder = "Search zone or connection (e.g. Marketplace, Gianthold, Airship)…" oninput = "render_Travel_Map_Edges_Table()">
+						<select id = "tm_Kind_Filter_Select" onchange = "render_Travel_Map_Edges_Table()">
+							<option value = "all">All Connections</option>
+							<option value = "modified">Modified / Auto-Learned Only</option>
+							<option value = "turn">Turn-Specific (A → B → C)</option>
+							<option value = "walk">Walk / Gate Connections</option>
+							<option value = "airship">Guild Airship Towers &amp; Navigator</option>
+							<option value = "teleporter">Teleporter Overrides</option>
+							<option value = "custom">Custom Connections</option>
+						</select>
+					</div>
+					<div class = "history_Table_Wrap" style = "max-height: 240px; margin-bottom: 8px;">
+						<table class = "history_Table">
+							<thead>
+								<tr>
+									<th>Connection</th>
+									<th>Type</th>
+									<th>Default</th>
+									<th>Minutes</th>
+									<th>Status</th>
+									<th>Lock</th>
+									<th>Actions</th>
+								</tr>
+							</thead>
+							<tbody id = "tm_Edges_Body"></tbody>
+						</table>
+					</div>
+					<div class = "option_Subgroup" style = "margin-bottom: 8px;">
+						<div class = "option_Section_Heading">Add Custom Connection / Shortcut</div>
+						<div class = "option_Row" style = "gap: 6px; flex-wrap: wrap;">
+							<select id = "tm_Custom_From_Select" style = "max-width: 165px;"></select>
+							<span>→</span>
+							<select id = "tm_Custom_To_Select" style = "max-width: 165px;"></select>
+							<input type = "number" id = "tm_Custom_Min_Input" class = "filter_Number_Input" value = "0.5" min = "0" max = "20" step = "0.05" title = "Transit minutes">
+							<span>min</span>
+							<label class = "inline_Check_Label"><input type = "checkbox" id = "tm_Custom_Bidir_Cb" checked> Both ways</label>
+							<input type = "text" id = "tm_Custom_Label_Input" class = "filter_Text_Input" style = "width: 120px;" placeholder = "Label (optional)">
+							<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "add_Custom_Travel_Edge_From_UI()">+ Add</button>
+						</div>
+					</div>
+					<div class = "option_Row" style = "justify-content: space-between; margin-bottom: 4px;">
+						<span class = "option_Section_Heading" style = "margin: 0;">Recent Live Transits &amp; Detected Teleports (DDO Audit)</span>
+						<button type = "button" class = "inline_Small_Button" onclick = "clear_Travel_Observations_Log()">Clear Log</button>
+					</div>
+					<div class = "history_Table_Wrap" style = "max-height: 145px;">
+						<table class = "history_Table">
+							<thead>
+								<tr>
+									<th>Time</th>
+									<th>Transition</th>
+									<th>Measured</th>
+									<th>Action / Result</th>
+								</tr>
+							</thead>
+							<tbody id = "tm_Obs_Body"></tbody>
+						</table>
+					</div>
+				</div>
 				<div id = "pl_Panel_wishlist" class = "qg_Tab_Panel" style = "display: none;">
 					<div id = "pl_Wishlist_Summary" class = "history_Summary_Bar"></div>
 					<div class = "qg_Add_Step_Bar">
@@ -897,7 +1184,7 @@
 						<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "add_Wishlist_Item_From_Search()">★ Pin to Wishlist</button>
 						<label class = "inline_Check_Label"><input type = "checkbox" id = "pl_Wishlist_Filter_Cb" onchange = "toggle_Wishlist_Only_Filter(this.checked)"> Filter table to Wishlist</label>
 					</div>
-					<div class = "history_Table_Wrap" style = "max-height: 230px; margin-bottom: 10px;">
+					<div class = "history_Table_Wrap" style = "max-height: 200px; margin-bottom: 10px;">
 						<table class = "history_Table">
 							<thead>
 								<tr>
@@ -912,8 +1199,23 @@
 							<tbody id = "pl_Wishlist_Body"></tbody>
 						</table>
 					</div>
+					<div class = "option_Section_Heading">Live 66-Hour Raid Lockout Timers (2d 18h)</div>
+					<div class = "history_Table_Wrap" style = "max-height: 170px; margin-bottom: 10px;">
+						<table class = "history_Table">
+							<thead>
+								<tr>
+									<th>Raid</th>
+									<th>Last Run</th>
+									<th>Remaining Lockout</th>
+									<th>Unlocks At</th>
+									<th>Action</th>
+								</tr>
+							</thead>
+							<tbody id = "pl_Raid_Timers_Body"></tbody>
+						</table>
+					</div>
 					<div class = "option_Section_Heading">Live 7-Day Chest Ransack Monitor</div>
-					<div class = "history_Table_Wrap" style = "max-height: 200px;">
+					<div class = "history_Table_Wrap" style = "max-height: 170px;">
 						<table class = "history_Table">
 							<thead>
 								<tr>
@@ -926,6 +1228,18 @@
 							<tbody id = "pl_Ransack_Body"></tbody>
 						</table>
 					</div>
+				</div>
+				<div id = "pl_Panel_past_lives" class = "qg_Tab_Panel" style = "display: none;">
+					<div id = "pl_Past_Lives_Summary" class = "history_Summary_Bar"></div>
+					<div class = "option_Row" style = "gap: 6px; margin-bottom: 6px; flex-wrap: wrap;">
+						<button type = "button" id = "pl_PL_Cat_heroic" class = "inline_Small_Button primary_Action_Btn" onclick = "switch_Past_Lives_Category('heroic')">Heroic (Classes)</button>
+						<button type = "button" id = "pl_PL_Cat_racial" class = "inline_Small_Button" onclick = "switch_Past_Lives_Category('racial')">Racial</button>
+						<button type = "button" id = "pl_PL_Cat_iconic" class = "inline_Small_Button" onclick = "switch_Past_Lives_Category('iconic')">Iconic</button>
+						<button type = "button" id = "pl_PL_Cat_epic" class = "inline_Small_Button" onclick = "switch_Past_Lives_Category('epic')">Epic Spheres</button>
+						<button type = "button" id = "pl_PL_Cat_log" class = "inline_Small_Button" onclick = "switch_Past_Lives_Category('log')">Life History Log</button>
+						<span class = "option_Inline_Hint">Click + / − to adjust stacks (0–3); Start New Life (TR/ETR) can also log lives automatically.</span>
+					</div>
+					<div id = "pl_Past_Lives_Grid" class = "pl_Past_Lives_Grid"></div>
 				</div>
 				<div id = "pl_Panel_pace" class = "qg_Tab_Panel" style = "display: none;">
 					<div class = "option_Row" style = "margin-bottom: 8px; gap: 8px;">
@@ -947,6 +1261,7 @@
 		<script type = "text/javascript" src = "JavaScript/difficulty_XP.js"></script>
 		<script type = "text/javascript" src = "JavaScript/monster_Manual.js"></script>
 		<script type = "text/javascript" src = "JavaScript/game_Reference.js"></script>
+		<script type = "text/javascript" src = "JavaScript/quest_Meta.js"></script>
 		<script type = "text/javascript" src = "JavaScript/DDO_Audit_Location_ID_To_Adventure_Name_Map.js">//Creates a global variable DDO_Audit_Location_ID_To_Adventure_Name_Map for converting DDO Audit's Location ID into properly tracked Adventures
 		</script>
 		<script type = "text/javascript" src = "JavaScript/DDO_Audit_Location_ID_To_Area_Name_Map.js">//Creates a global variable DDO_Audit_Location_ID_To_Area_Name_Map for converting DDO Audit's Location ID into a location name

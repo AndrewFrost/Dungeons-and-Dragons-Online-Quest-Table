@@ -8,7 +8,7 @@ A fast, zero-backend, single-page interactive quest optimizer and tracker for **
 
 ## Key Features
 
-- **Full Difficulty, Reaper & Challenge Engine:** Casual through Reaper 10 plus relative-level Challenges (`+5` default offset capped at challenge max, automatic 6th-star tracking, and first-time / delving / daily / tome / overlevel modifiers).
+- **Full Difficulty, Reaper, Challenge & Level-Range XP Engine:** Casual through Reaper 10 plus relative-level Challenges (`+5` default offset capped at challenge max, automatic 6th-star tracking, first-time / delving / daily / tome / overlevel modifiers), and selectable **Experience Weight Modes** (`Flat`, `Level-Scaled % of Level XP`, or `Level-Bracket XP/min Normalized`) with per-row bracket rank tooltips and a `Level-Bracket XP/min` evaluator tab.
 - **Loot, Chest Drop Rates & Item Tooltips:** Named, Rare, Extra, Ingredient, Filigree, and Pet chest channels with integer drop weights, VIP/Elixir of Discovery/Djinn/Reaper bonuses, Average Sentient Experience & Reaper Fragment estimates, **4,394 decoded item tooltips**, **Set Bonus filtering**, **Loot Wishlist ("Expected Runs to Drop")**, and a **rolling 7-day Chest Ransack monitor**.
 - **Monster Manual Estimation (Levels 1–36):** Tracks all 95 Monster Manual entries across owned volumes, per-quest Exterminator kills, and unique monster kill milestones (tied to selected optionals and life history).
 - **Suggested Quest Guides (with Repeats & Sharing):** Generate routes from the table or Completion History, edit steps and repeats, auto-include chain flagging prerequisites, sort/filter the table by guide order, track step progress, share via `DDOGUIDE1:` codes / `#guide=` URLs / `.json` / Markdown, or start immediately with **5 built-in community leveling sample guides** (Heroic 1–20 R1 TR, Epic 20–30 ETR, Iconic 15–30, Legendary 30–36 Cap/RXP, and 100% Free-to-Play 1–20).
@@ -32,6 +32,7 @@ A fast, zero-backend, single-page interactive quest optimizer and tracker for **
 
 ## Updating Quest & Item Data (`Scripts/`)
 
+- `Scripts/verify_project.ps1` — Full repository integrity suite checking all JS/HTML/CSS files, `JSON_Table.js` drop weights & chests, `item_Tooltips.js` markup cleanliness, `QUEST_CHAINS`, and built-in Sample Guides.
 - `Scripts/fetch_wiki_update.js` — Small browser DevTools helper for grabbing new updates from DDO Wiki's *Quests by update*.
 - `Scripts/import_wiki_update.ps1` — Merges new quest/item JSON into `JavaScript/JSON_Table.js` and validates all rows (`-ValidateOnly`).
 - `Scripts/build_item_tooltips.ps1`, `Scripts/build_difficulty_xp.ps1`, `Scripts/build_monster_manual.ps1` — Rebuilds the lookup tables from local `wiki_exports/` dumps (excluded via `.gitignore`).

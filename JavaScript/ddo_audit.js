@@ -3,13 +3,71 @@ let location_Retrieval_Interval_ID = "";
 const PARTY_HOLD_WINDOW_MS = 5 * 60 * 1000;
 let held_Party_Quests = new Map();
 let active_Party_Quests = new Map();
+let party_Quest_Start_Times = new Map();
 let party_Member_Last_Location = new Map();
 let active_Party_Quests_Bar_Hidden = false;
 let active_Party_Bar_Ticker_ID = "";
 let current_Adventure_Location_ID = "";
+let current_Adventure_Start_Ms = 0;
+let current_Adventure_Started_By = "";
 let active_Held_Return_Location_ID = "";
 let current_Wilderness_Row_ID = "";
 let last_Wilderness_Time_Entered_String = "";
+
+function parse_DDO_Timestamp_Ms(ts_Value, fallback_Ms)
+{
+	if(ts_Value !== null && ts_Value !== undefined && ts_Value !== "")
+	{
+		const parsed = Date.parse(ts_Value);
+		if(Number.isFinite(parsed))
+		{
+			return parsed;
+		}
+	}
+	return Number.isFinite(fallback_Ms) ? fallback_Ms : Date.now();
+}
+
+function get_Min_Completion_Time_Minutes()
+{
+	if(!time_Update_Min_Minutes_Input_Box_Element)
+	{
+		return 0.5;
+	}
+	const raw = String(time_Update_Min_Minutes_Input_Box_Element.value ?? "").trim();
+	if(raw === "")
+	{
+		return 0.5;
+	}
+	const val = Number(raw);
+	return (Number.isFinite(val) && val >= 0) ? val : 0.5;
+}
+
+function get_Time_Update_Within_Pct()
+{
+	if(!time_Update_Within_Pct_Input_Box_Element)
+	{
+		return 100;
+	}
+	const raw = String(time_Update_Within_Pct_Input_Box_Element.value ?? "").trim();
+	if(raw === "")
+	{
+		return 100;
+	}
+	const val = Number(raw);
+	return (Number.isFinite(val) && val >= 0) ? val : 100;
+}
+
+function is_Any_Other_Party_Member_In_Location(loc_Key)
+{
+	for(const entry of party_Member_Last_Location.values())
+	{
+		if(entry && entry.loc_Key === loc_Key)
+		{
+			return true;
+		}
+	}
+	return false;
+}
 
 const DDO_AUDIT_WILDERNESS_ALIASES = {
 	"Lamordia": "Land of Lamordia",
@@ -126,6 +184,10 @@ function sync_Active_Party_Bar_Ticker()
 				if(entry.status === "waiting" && now_Ms >= entry.expires_At_Ms)
 				{
 					active_Party_Quests.delete(loc_Key);
+					if(current_Adventure_Location_ID !== loc_Key && !held_Party_Quests.has(loc_Key) && !is_Any_Other_Party_Member_In_Location(loc_Key))
+					{
+						party_Quest_Start_Times.delete(loc_Key);
+					}
 				}
 			}
 			for(const [loc_Key, entry] of Array.from(held_Party_Quests.entries()))
@@ -133,6 +195,10 @@ function sync_Active_Party_Bar_Ticker()
 				if(entry.status === "waiting_for_party" && (now_Ms - entry.left_At_Ms) > PARTY_HOLD_WINDOW_MS)
 				{
 					held_Party_Quests.delete(loc_Key);
+					if(current_Adventure_Location_ID !== loc_Key && !active_Party_Quests.has(loc_Key) && !is_Any_Other_Party_Member_In_Location(loc_Key))
+					{
+						party_Quest_Start_Times.delete(loc_Key);
+					}
 				}
 			}
 			update_Held_Party_Quests_Status_UI();
@@ -236,6 +302,10 @@ function dismiss_Active_Party_Quest(loc_Key)
 {
 	active_Party_Quests.delete(loc_Key);
 	held_Party_Quests.delete(loc_Key);
+	if(current_Adventure_Location_ID !== loc_Key)
+	{
+		party_Quest_Start_Times.delete(loc_Key);
+	}
 	if(active_Held_Return_Location_ID === loc_Key)
 	{
 		active_Held_Return_Location_ID = "";
@@ -260,6 +330,13 @@ function clear_All_Active_Party_Quests()
 {
 	active_Party_Quests.clear();
 	held_Party_Quests.clear();
+	for(const loc_Key of Array.from(party_Quest_Start_Times.keys()))
+	{
+		if(loc_Key !== current_Adventure_Location_ID)
+		{
+			party_Quest_Start_Times.delete(loc_Key);
+		}
+	}
 	active_Held_Return_Location_ID = "";
 	update_Held_Party_Quests_Status_UI();
 	render_Active_Party_Quests_Bar();
@@ -276,6 +353,10 @@ function clear_Active_Party_Quest_For_Row(row)
 		if((entry.row_ID && entry.row_ID === target_ID) || (target_Name && entry.adventure_Name === target_Name))
 		{
 			active_Party_Quests.delete(loc_Key);
+			if(loc_Key !== current_Adventure_Location_ID)
+			{
+				party_Quest_Start_Times.delete(loc_Key);
+			}
 			removed = true;
 		}
 	}
@@ -285,12 +366,13 @@ function clear_Active_Party_Quest_For_Row(row)
 	}
 }
 
-function update_Party_Member_Quest_Tracking(group, group_Fetch_Succeeded, self_Name, self_ID, new_Loc_Key, poll_Now_Ms)
+function update_Party_Member_Quest_Tracking(group, group_Fetch_Succeeded, self_Name, self_ID, new_Loc_Key, poll_Now_Ms, server_Now_Ms)
 {
 	if(!group_Fetch_Succeeded)
 	{
 		return;
 	}
+	const effective_Server_Ms = Number.isFinite(server_Now_Ms) ? server_Now_Ms : poll_Now_Ms;
 	const self_Lower = String(self_Name || "").toLowerCase();
 	const self_ID_Str = (self_ID !== null && self_ID !== undefined) ? String(self_ID) : "";
 	const current_Others = new Map();
@@ -317,7 +399,7 @@ function update_Party_Member_Quest_Tracking(group, group_Fetch_Succeeded, self_N
 		}
 	}
 
-	const min_Time_Threshold = Math.max(0, Number((time_Update_Min_Minutes_Input_Box_Element && time_Update_Min_Minutes_Input_Box_Element.value) || 0.5));
+	const min_Time_Threshold = get_Min_Completion_Time_Minutes();
 	const refreshed_On_This_Tick = new Set();
 
 	// 1. Check previous party member locations for quest exits
@@ -327,7 +409,7 @@ function update_Party_Member_Quest_Tracking(group, group_Fetch_Succeeded, self_N
 		if(prev.is_Quest && (!curr || curr.loc_Key !== prev.loc_Key))
 		{
 			const stay_Min = (poll_Now_Ms - prev.entered_At_Ms) / 60000;
-			if(stay_Min < min_Time_Threshold)
+			if(min_Time_Threshold > 0 && stay_Min < min_Time_Threshold)
 			{
 				// Party member entered and left before minimum completion time -> flag quest active for 5 minutes
 				const existing = active_Party_Quests.get(prev.loc_Key);
@@ -369,12 +451,20 @@ function update_Party_Member_Quest_Tracking(group, group_Fetch_Succeeded, self_N
 		}
 	}
 
-	// 2. Check current party members for quest entries (refreshes timer on any active quest)
+	// 2. Check current party members for quest entries (anchors first-party start timer & refreshes active quest timers)
 	for(const [m_Key, curr] of current_Others.entries())
 	{
 		const prev = party_Member_Last_Location.get(m_Key);
 		if(curr.is_Quest && (!prev || prev.loc_Key !== curr.loc_Key))
 		{
+			if(!party_Quest_Start_Times.has(curr.loc_Key))
+			{
+				party_Quest_Start_Times.set(curr.loc_Key, {
+					start_Ms: effective_Server_Ms,
+					started_By: curr.name,
+					adventure_Name: curr.adventure_Name
+				});
+			}
 			if(active_Party_Quests.has(curr.loc_Key))
 			{
 				const entry = active_Party_Quests.get(curr.loc_Key);
@@ -393,6 +483,14 @@ function update_Party_Member_Quest_Tracking(group, group_Fetch_Succeeded, self_N
 	}
 
 	// 3. Reconcile occupancy & expiration for all flagged active party quests
+	const occupied_Quest_Locs = new Set();
+	for(const curr of current_Others.values())
+	{
+		if(curr.is_Quest)
+		{
+			occupied_Quest_Locs.add(curr.loc_Key);
+		}
+	}
 	for(const [loc_Key, entry] of Array.from(active_Party_Quests.entries()))
 	{
 		const inside_Names = [];
@@ -435,6 +533,15 @@ function update_Party_Member_Quest_Tracking(group, group_Fetch_Succeeded, self_N
 			{
 				active_Party_Quests.delete(loc_Key);
 			}
+		}
+	}
+
+	// 4. Clean up party_Quest_Start_Times once everyone has left and quest is neither active nor held
+	for(const loc_Key of Array.from(party_Quest_Start_Times.keys()))
+	{
+		if(!occupied_Quest_Locs.has(loc_Key) && new_Loc_Key !== loc_Key && !active_Party_Quests.has(loc_Key) && !held_Party_Quests.has(loc_Key))
+		{
+			party_Quest_Start_Times.delete(loc_Key);
 		}
 	}
 }
@@ -503,8 +610,11 @@ function failed_Location_Retrieval(error_Message, disable_Checks)
 		autocomplete_Adventures_On_Exit_Checkbox_Element.checked = false;
 		held_Party_Quests.clear();
 		active_Party_Quests.clear();
+		party_Quest_Start_Times.clear();
 		party_Member_Last_Location.clear();
 		current_Adventure_Location_ID = "";
+		current_Adventure_Start_Ms = 0;
+		current_Adventure_Started_By = "";
 		active_Held_Return_Location_ID = "";
 		current_Wilderness_Row_ID = "";
 		last_Wilderness_Time_Entered_String = "";
@@ -525,6 +635,18 @@ function failed_Location_Retrieval(error_Message, disable_Checks)
 //		current_Group_Size_Element.textContent = "-";
 	current_Adventure_Element.textContent = "None";
 	current_Location_Element.textContent = "Unknown Location";
+	const had_Live_Loc = (last_Location_Entered_String !== "" || is_Tracked_Character_Online === true);
+	last_Location_Entered_String = "";
+	is_Tracked_Character_Online = false;
+	last_Public_Travel_Node = "";
+	prev_Public_Entry_Portal = "";
+	last_Public_Node_Arrived_Ms = 0;
+	last_Public_Node_Arrival_Kind = "";
+	if(had_Live_Loc && typeof rebuild_Hub_Proximity_Cache === "function" && typeof proximity_Current_Hub !== "undefined" && proximity_Current_Hub === "auto")
+	{
+		filter_Table_Rows();
+	}
+	if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
 }
 
 function toggle_Location_Retrieval()
@@ -543,6 +665,16 @@ function toggle_Location_Retrieval()
 
 let last_Location_ID_Entered = "";
 let last_Location_Entered_String = "";
+let is_Tracked_Character_Online = false;
+let last_Public_Travel_Node = "";
+let prev_Public_Entry_Portal = "";
+let last_Public_Node_Arrived_Ms = 0;
+let last_Public_Node_Arrival_Kind = "";
+
+function get_Current_Live_Entry_Portal()
+{
+	return prev_Public_Entry_Portal || "";
+}
 let current_Adventure_Entered_String = "";
 let last_Adventure_Time_Entered_String = "";
 let last_Quest_Exit_Timestamp = null;
@@ -592,8 +724,8 @@ function should_Update_Time(existing_Min, measured_Min, is_Travel = false)
 	}
 	else
 	{
-		const min_Min = Math.max(0, Number((time_Update_Min_Minutes_Input_Box_Element && time_Update_Min_Minutes_Input_Box_Element.value) || 0.5));
-		if(meas < min_Min)
+		const min_Min = get_Min_Completion_Time_Minutes();
+		if(min_Min > 0 && meas < min_Min)
 		{
 			return false;
 		}
@@ -606,7 +738,7 @@ function should_Update_Time(existing_Min, measured_Min, is_Travel = false)
 	{
 		return false;
 	}
-	const within_Pct = Math.max(0, Number((time_Update_Within_Pct_Input_Box_Element && time_Update_Within_Pct_Input_Box_Element.value) || 100));
+	const within_Pct = get_Time_Update_Within_Pct();
 	return ((exist - meas) / exist) <= (within_Pct / 100);
 }
 
@@ -644,6 +776,7 @@ async function retrieve_Character_Location()
 			}
 			const other_Party_Locs = get_Other_Party_Location_IDs(group, result.data.name, result.data.id);
 			const poll_Now_Ms = Date.now();
+			const server_Now_Ms = parse_DDO_Timestamp_Ms(result.data.last_update, poll_Now_Ms);
 			const prev_Character_Level = current_Character_Level;
 			current_Character_Name_Element.innerText = result.data.name;
 			current_Character_Level = result.data.total_level;
@@ -664,6 +797,10 @@ async function retrieve_Character_Location()
 					else if((poll_Now_Ms - h_Entry.left_At_Ms) > PARTY_HOLD_WINDOW_MS)
 					{
 						held_Party_Quests.delete(h_Loc_Key);
+						if(new_Loc_Key !== h_Loc_Key && !active_Party_Quests.has(h_Loc_Key) && !other_Party_Locs.has(h_Loc_Key))
+						{
+							party_Quest_Start_Times.delete(h_Loc_Key);
+						}
 					}
 				}
 			}
@@ -676,15 +813,18 @@ async function retrieve_Character_Location()
 				}
 				if(last_Adventure_Time_Entered_String !== "" && current_Adventure_Entered_String !== "")
 				{
-					const measured_Minutes = Number(((new Date(result.data.last_update) - new Date(last_Adventure_Time_Entered_String)) / 60000).toFixed(3));
+					const quest_Start_Ms = (current_Adventure_Start_Ms > 0)
+						? current_Adventure_Start_Ms
+						: parse_DDO_Timestamp_Ms(last_Adventure_Time_Entered_String, server_Now_Ms);
+					const measured_Minutes = Number(Math.max(0, (server_Now_Ms - quest_Start_Ms) / 60000).toFixed(3));
 					last_Adventure_Time_In_Minutes = measured_Minutes.toFixed(3);
 					const is_Returned_Held_Quest = (active_Held_Return_Location_ID !== "" && active_Held_Return_Location_ID === prev_Loc_Key);
 					const held_Exit_Entry = is_Returned_Held_Quest ? held_Party_Quests.get(prev_Loc_Key) : null;
 					let row_Index = (held_Exit_Entry && held_Exit_Entry.row_ID && row_ID_To_Index_Map.has(held_Exit_Entry.row_ID))
 						? row_ID_To_Index_Map.get(held_Exit_Entry.row_ID)
 						: resolve_Tracked_Adventure_Row_Index(current_Adventure_Entered_String);
-					const min_Time_Threshold = Math.max(0, Number((time_Update_Min_Minutes_Input_Box_Element && time_Update_Min_Minutes_Input_Box_Element.value) || 0.5));
-					const meets_Min_Completion_Time = !(check_Min_Time_For_Completion_Checkbox_Element && check_Min_Time_For_Completion_Checkbox_Element.checked && measured_Minutes < min_Time_Threshold);
+					const min_Time_Threshold = get_Min_Completion_Time_Minutes();
+					const meets_Min_Completion_Time = (min_Time_Threshold <= 0) || (measured_Minutes >= min_Time_Threshold);
 
 					if(row_Index !== undefined && table_Body_Array[row_Index] && is_Returned_Held_Quest)
 					{
@@ -703,6 +843,7 @@ async function retrieve_Character_Location()
 						adventure_Completion_Order = adventure_Completion_Order + 1;
 						held_Party_Quests.delete(prev_Loc_Key);
 						active_Party_Quests.delete(prev_Loc_Key);
+						party_Quest_Start_Times.delete(prev_Loc_Key);
 						clear_Active_Party_Quest_For_Row(table_Body_Array[row_Index]);
 						active_Held_Return_Location_ID = "";
 					}
@@ -736,6 +877,7 @@ async function retrieve_Character_Location()
 						adventure_Completion_Order = adventure_Completion_Order + 1;
 						held_Party_Quests.delete(prev_Loc_Key);
 						active_Party_Quests.delete(prev_Loc_Key);
+						party_Quest_Start_Times.delete(prev_Loc_Key);
 						clear_Active_Party_Quest_For_Row(table_Body_Array[row_Index]);
 					}
 					else if(row_Index !== undefined && table_Body_Array[row_Index] && !meets_Min_Completion_Time && prev_Loc_Key !== "")
@@ -748,6 +890,8 @@ async function retrieve_Character_Location()
 							adventure_Tier: table_Body_Array[row_Index].adventure_Tier,
 							adventure_Name: current_Adventure_Entered_String,
 							left_At_Ms: poll_Now_Ms,
+							quest_Start_Ms: quest_Start_Ms,
+							started_By: current_Adventure_Started_By || String(result.data.name || "You"),
 							status: party_Already_Inside ? "party_holding" : "waiting_for_party",
 							party_Entered_At_Ms: party_Already_Inside ? poll_Now_Ms : null
 						});
@@ -757,16 +901,27 @@ async function retrieve_Character_Location()
 					last_Adventure_Time_Entered_String = "";
 					current_Adventure_Entered_String = "";
 					current_Adventure_Location_ID = "";
+					current_Adventure_Start_Ms = 0;
+					current_Adventure_Started_By = "";
 					active_Held_Return_Location_ID = "";
 				}
 				const held_Entry_On_Enter = held_Party_Quests.get(new_Loc_Key);
 				if(held_Entry_On_Enter && held_Entry_On_Enter.status === "party_holding")
 				{
-					// Returning to a quest actively held by a party member
+					// Returning to a quest actively held by a party member — preserve first-party-member start timestamp
+					const existing_Party_Start = party_Quest_Start_Times.get(new_Loc_Key);
+					const preserved_Start_Ms = (existing_Party_Start && existing_Party_Start.start_Ms > 0)
+						? existing_Party_Start.start_Ms
+						: ((held_Entry_On_Enter.quest_Start_Ms > 0) ? held_Entry_On_Enter.quest_Start_Ms : server_Now_Ms);
+					const preserved_Starter = (existing_Party_Start && existing_Party_Start.started_By)
+						|| held_Entry_On_Enter.started_By
+						|| String(result.data.name || "You");
 					held_Entry_On_Enter.status = "returned_ready";
 					active_Held_Return_Location_ID = new_Loc_Key;
 					current_Adventure_Location_ID = new_Loc_Key;
 					current_Adventure_Entered_String = held_Entry_On_Enter.adventure_Name;
+					current_Adventure_Start_Ms = preserved_Start_Ms;
+					current_Adventure_Started_By = preserved_Starter;
 					current_Adventure_Element.innerText = current_Adventure_Entered_String + " (Party-Held Return)";
 					last_Adventure_Time_Entered_String = result.data.last_update;
 					last_Quest_Exit_Timestamp = null;
@@ -777,6 +932,10 @@ async function retrieve_Character_Location()
 					{
 						// Returned before any party member entered -> start fresh as a normal quest
 						held_Party_Quests.delete(new_Loc_Key);
+						if(!other_Party_Locs.has(new_Loc_Key) && !active_Party_Quests.has(new_Loc_Key))
+						{
+							party_Quest_Start_Times.delete(new_Loc_Key);
+						}
 					}
 					current_Adventure_Location_ID = new_Loc_Key;
 					current_Adventure_Entered_String = DDO_Audit_Location_ID_To_Adventure_Name_Map.get(result.data.location_id);
@@ -1092,7 +1251,25 @@ async function retrieve_Character_Location()
 					}
 					if(current_Adventure_Entered_String !== "")
 					{
-						current_Adventure_Element.innerText = current_Adventure_Entered_String;
+						const existing_Party_Start = party_Quest_Start_Times.get(new_Loc_Key);
+						const self_Name_Str = String(result.data.name || "You");
+						if(existing_Party_Start && existing_Party_Start.start_Ms > 0)
+						{
+							current_Adventure_Start_Ms = existing_Party_Start.start_Ms;
+							current_Adventure_Started_By = existing_Party_Start.started_By || self_Name_Str;
+						}
+						else
+						{
+							current_Adventure_Start_Ms = server_Now_Ms;
+							current_Adventure_Started_By = self_Name_Str;
+							party_Quest_Start_Times.set(new_Loc_Key, {
+								start_Ms: server_Now_Ms,
+								started_By: self_Name_Str,
+								adventure_Name: current_Adventure_Entered_String
+							});
+						}
+						const started_By_Other = current_Adventure_Started_By && current_Adventure_Started_By.toLowerCase() !== self_Name_Str.toLowerCase();
+						current_Adventure_Element.innerText = current_Adventure_Entered_String + (started_By_Other ? (" (started by " + current_Adventure_Started_By + ")") : "");
 						last_Adventure_Time_Entered_String = result.data.last_update;
 						if(auto_Track_Travel_Time_Checkbox_Element && auto_Track_Travel_Time_Checkbox_Element.checked && last_Quest_Exit_Timestamp !== null)
 						{
@@ -1106,8 +1283,18 @@ async function retrieve_Character_Location()
 									const travel_Text = travel_Minutes.toFixed(3);
 									table_Row_Elements[entered_Row_Index].children[column_Name_To_Array_Index.notes].textContent = table_Row_Elements[entered_Row_Index].children[column_Name_To_Array_Index.notes].textContent + " Travel time changed from " + existing_Travel + " to " + travel_Text + ".";
 									table_Data_Changed(entered_Row_Index, column_Name_To_Array_Index.notes);
-									table_Row_Elements[entered_Row_Index].children[column_Name_To_Array_Index.travel_Time].textContent = travel_Text;
-									table_Data_Changed(entered_Row_Index, column_Name_To_Array_Index.travel_Time);
+									table_Body_Array[entered_Row_Index].travel_Time[active_Timing_Profile_Name] = Number(travel_Text);
+									const prev_Q_Name = last_Completed_Adventure_Name_Element ? String(last_Completed_Adventure_Name_Element.textContent || "").trim() : "";
+									if(prev_Q_Name && prev_Q_Name !== "None")
+									{
+										table_Body_Array[entered_Row_Index].travel_Measured_From = prev_Q_Name;
+									}
+									update_Travel_Time_To_Active_Timing_Profile(entered_Row_Index);
+									set_Total_Time(entered_Row_Index);
+									set_Total_Weight_Over_Time(entered_Row_Index);
+									refresh_Row_Action_Buttons(entered_Row_Index);
+									filter_Table_Rows();
+									window.onbeforeunload = function(){return true};
 								}
 							}
 							last_Quest_Exit_Timestamp = null;
@@ -1141,13 +1328,20 @@ async function retrieve_Character_Location()
 					if(group_Fetch_Succeeded && !other_Party_Locs.has(h_Loc_Key) && new_Loc_Key !== h_Loc_Key)
 					{
 						held_Party_Quests.delete(h_Loc_Key);
+						if(!active_Party_Quests.has(h_Loc_Key))
+						{
+							party_Quest_Start_Times.delete(h_Loc_Key);
+						}
 					}
 				}
 			}
-			update_Party_Member_Quest_Tracking(group, group_Fetch_Succeeded, result.data.name, result.data.id, new_Loc_Key, poll_Now_Ms);
+			update_Party_Member_Quest_Tracking(group, group_Fetch_Succeeded, result.data.name, result.data.id, new_Loc_Key, poll_Now_Ms, server_Now_Ms);
 			update_Held_Party_Quests_Status_UI();
 			render_Active_Party_Quests_Bar();
 
+			const prev_Area_Str = last_Location_Entered_String;
+			const prev_Online = is_Tracked_Character_Online;
+			is_Tracked_Character_Online = (result.data.is_online !== false);
 			last_Location_ID_Entered = result.data.location_id;
 			if(DDO_Audit_Location_ID_To_Area_Name_Map.has(last_Location_ID_Entered))
 			{
@@ -1157,6 +1351,86 @@ async function retrieve_Character_Location()
 			else
 			{
 				current_Location_Element.innerText = "Unknown Location";
+			}
+			let learned_Travel_Edge = false;
+			if(!is_Tracked_Character_Online)
+			{
+				last_Public_Travel_Node = "";
+				prev_Public_Entry_Portal = "";
+				last_Public_Node_Arrived_Ms = 0;
+				last_Public_Node_Arrival_Kind = "";
+			}
+			else if(current_Adventure_Entered_String !== "")
+			{
+				last_Public_Travel_Node = "";
+				prev_Public_Entry_Portal = "";
+				last_Public_Node_Arrived_Ms = 0;
+				last_Public_Node_Arrival_Kind = "in_quest";
+			}
+			else if(last_Location_Entered_String !== "" && typeof map_Single_Segment_To_Travel_Node === "function")
+			{
+				const cur_Travel_Node = map_Single_Segment_To_Travel_Node(last_Location_Entered_String);
+				if(cur_Travel_Node)
+				{
+					if(last_Public_Travel_Node === "")
+					{
+						last_Public_Travel_Node = cur_Travel_Node;
+						prev_Public_Entry_Portal = "";
+						last_Public_Node_Arrived_Ms = server_Now_Ms;
+						last_Public_Node_Arrival_Kind = (last_Public_Node_Arrival_Kind === "in_quest") ? "quest_exit" : "initial";
+					}
+					else if(cur_Travel_Node !== last_Public_Travel_Node)
+					{
+						const transit_Min = Math.max(0, (server_Now_Ms - last_Public_Node_Arrived_Ms) / 60000);
+						const from_Node_Before = last_Public_Travel_Node;
+						const obs_Res = typeof record_Live_Travel_Observation === "function"
+							? record_Live_Travel_Observation(from_Node_Before, cur_Travel_Node, transit_Min, last_Public_Node_Arrival_Kind, prev_Public_Entry_Portal)
+							: null;
+						if(obs_Res && obs_Res.kind === "auto_updated")
+						{
+							learned_Travel_Edge = true;
+						}
+						last_Public_Travel_Node = cur_Travel_Node;
+						last_Public_Node_Arrived_Ms = server_Now_Ms;
+						if(obs_Res && obs_Res.kind === "teleport_detected")
+						{
+							last_Public_Node_Arrival_Kind = "teleport";
+							prev_Public_Entry_Portal = "__Teleport__";
+						}
+						else if(cur_Travel_Node === "__Guild_Airship__")
+						{
+							last_Public_Node_Arrival_Kind = "airship";
+							prev_Public_Entry_Portal = "__Default__";
+						}
+						else if(from_Node_Before === "__Guild_Airship__")
+						{
+							last_Public_Node_Arrival_Kind = "airship";
+							prev_Public_Entry_Portal = "__Guild_Airship__";
+						}
+						else if(obs_Res && (obs_Res.kind === "auto_updated" || obs_Res.kind === "direct_observed" || obs_Res.kind === "direct_locked" || obs_Res.kind === "direct_skipped" || obs_Res.kind === "bounce_back_ignored"))
+						{
+							last_Public_Node_Arrival_Kind = "walk";
+							prev_Public_Entry_Portal = from_Node_Before;
+						}
+						else
+						{
+							last_Public_Node_Arrival_Kind = "jump";
+							prev_Public_Entry_Portal = "";
+						}
+					}
+				}
+				else
+				{
+					// Entered an interior/tavern/bank not on the travel map -> reset transit timer so detours don't skew walk times
+					last_Public_Travel_Node = "";
+					prev_Public_Entry_Portal = "";
+					last_Public_Node_Arrived_Ms = 0;
+					last_Public_Node_Arrival_Kind = "";
+				}
+			}
+			if((learned_Travel_Edge || ((prev_Area_Str !== last_Location_Entered_String || prev_Online !== is_Tracked_Character_Online) && typeof proximity_Current_Hub !== "undefined" && proximity_Current_Hub === "auto")) && typeof rebuild_Hub_Proximity_Cache === "function")
+			{
+				filter_Table_Rows();
 			}
 			if(current_Character_Level < 20)
 			{
@@ -1209,6 +1483,7 @@ async function retrieve_Character_Location()
 			{
 				on_Level_Settings_Changed();
 			}
+			if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
 		}
 		catch(DDO_Audit_Error_Response)
 		{

@@ -1,5 +1,5 @@
 /* State management, multi-character profiles, sparse IndexedDB + localStorage overlay, item registry, presets, theme, and JSON export/import */
-const USER_STATE_SCHEMA_VERSION = 3;
+const USER_STATE_SCHEMA_VERSION = 5;
 const APP_DATA_VERSION = "2026.12-U82-cap36";
 const USER_STATE_STORAGE_KEY = "ddo_quest_table_user_state_v1";
 const PROFILES_META_STORAGE_KEY = "ddo_quest_table_profiles_v1";
@@ -272,6 +272,7 @@ let adventure_Pack_Name_To_Checkbox_Element_Map = new Map();
 let saga_Name_To_Checkbox_Element_Map = new Map();
 let patron_Name_To_Checkbox_Element_Map = new Map();
 let location_Name_To_Checkbox_Element_Map = new Map();
+let quest_Tag_Name_To_Checkbox_Element_Map = new Map();
 
 let level_Lower_Limit_Input_Box_Element = document.getElementById("level_Lower_Limit_Input_Box");
 let level_Upper_Limit_Input_Box_Element = document.getElementById("level_Upper_Limit_Input_Box");
@@ -295,6 +296,11 @@ let collectable_Weight_Input_Box_Element = document.getElementById("collectable_
 let sentient_Experience_Weight_Input_Box_Element = document.getElementById("sentient_Experience_Weight_Input_Box");
 let reaper_Fragment_Weight_Input_Box_Element = document.getElementById("reaper_Fragment_Weight_Input_Box");
 let custom_Weight_Multiplier_Input_Box_Element = document.getElementById("custom_Weight_Multiplier_Input_Box");
+let proximity_Min_Per_Load_Input_Box_Element = document.getElementById("proximity_Min_Per_Load_Input_Box");
+let proximity_Walk_Extra_Min_Input_Box_Element = document.getElementById("proximity_Walk_Extra_Min_Input_Box");
+let proximity_Amortize_Mode_Select_Element = document.getElementById("proximity_Amortize_Mode_Select");
+let travel_Time_Mode_Select_Element = document.getElementById("travel_Time_Mode_Select");
+let cluster_Density_Weight_Input_Box_Element = document.getElementById("cluster_Density_Weight_Input_Box");
 let weight_Over_Time_Lower_Limit_Input_Box_Element = document.getElementById("weight_Over_Time_Lower_Limit_Input_Box");
 
 let contains_Phrases_Input_Box_Element = document.getElementById("contains_Phrases_Input_Box");
@@ -333,6 +339,7 @@ let goal_Target_Level_Select_Element = document.getElementById("goal_Target_Leve
 let goal_Current_XP_Input_Element = document.getElementById("goal_Current_XP_Input");
 let include_Saga_Experience_In_Total_Experience_Checkbox_Element = document.getElementById("include_Saga_Experience_In_Total_Experience_Checkbox");
 let include_Monster_Manual_XP_Checkbox_Element = document.getElementById("include_Monster_Manual_XP_Checkbox");
+let combine_Monster_Manual_XP_Display_Checkbox_Element = document.getElementById("combine_Monster_Manual_XP_Display_Checkbox");
 let auto_Track_MM_Kills_Checkbox_Element = document.getElementById("auto_Track_MM_Kills_Checkbox");
 let mm_Kill_Scale_Input_Box_Element = document.getElementById("mm_Kill_Scale_Input_Box");
 let mm_Volumes_Container_Element = document.getElementById("mm_Volumes_Container");
@@ -372,7 +379,6 @@ let auto_Track_Travel_Time_Checkbox_Element = document.getElementById("auto_Trac
 let time_Update_Mode_Dropdown_Element = document.getElementById("time_Update_Mode_Dropdown");
 let time_Update_Min_Minutes_Input_Box_Element = document.getElementById("time_Update_Min_Minutes_Input_Box");
 let time_Update_Within_Pct_Input_Box_Element = document.getElementById("time_Update_Within_Pct_Input_Box");
-let check_Min_Time_For_Completion_Checkbox_Element = document.getElementById("check_Min_Time_For_Completion_Checkbox");
 let sticky_Top_Bars_Wrapper_Element = document.getElementById("sticky_Top_Bars_Wrapper");
 let active_Party_Quests_Bar_Element = document.getElementById("active_Party_Quests_Bar");
 let active_Party_Quests_List_Element = document.getElementById("active_Party_Quests_List");
@@ -524,6 +530,7 @@ function capture_Base_Snapshot()
 			collectables: row.collectables,
 			custom_Weight: row.custom_Weight,
 			notes: row.notes,
+			quest_Tags: Array.isArray(row.quest_Tags) ? row.quest_Tags.slice() : [],
 			damage_Reduction_Information: row.damage_Reduction_Information,
 			difficulty_Override: row.difficulty_Override || "Global",
 			reaper_Level_Override: Number(row.reaper_Level_Override || 0),
@@ -700,6 +707,27 @@ function compute_Row_Override(row, base)
 		diff.wilderness_Time_Tracked = true;
 		has_Change = true;
 	}
+	if(row.hub_Door_Time !== undefined && row.hub_Door_Time !== null && Number.isFinite(Number(row.hub_Door_Time)))
+	{
+		const def_Door = Number((base.travel_Time && base.travel_Time.Default) || 0);
+		if(Math.abs(Number(row.hub_Door_Time) - def_Door) > 0.0005)
+		{
+			diff.hub_Door_Time = Number(row.hub_Door_Time);
+			has_Change = true;
+		}
+	}
+	if(row.travel_Measured_From)
+	{
+		diff.travel_Measured_From = String(row.travel_Measured_From);
+		has_Change = true;
+	}
+	const curr_Tags = Array.isArray(row.quest_Tags) ? row.quest_Tags : [];
+	const base_Tags = Array.isArray(base.quest_Tags) ? base.quest_Tags : [];
+	if(!arrays_Equal(curr_Tags, base_Tags))
+	{
+		diff.quest_Tags = curr_Tags.slice();
+		has_Change = true;
+	}
 	return has_Change ? diff : null;
 }
 
@@ -780,6 +808,18 @@ function apply_Row_Override(row, ov)
 	if(ov.wilderness_Time_Tracked !== undefined)
 	{
 		row.wilderness_Time_Tracked = Boolean(ov.wilderness_Time_Tracked);
+	}
+	if(ov.hub_Door_Time !== undefined && Number.isFinite(Number(ov.hub_Door_Time)))
+	{
+		row.hub_Door_Time = Number(ov.hub_Door_Time);
+	}
+	if(typeof ov.travel_Measured_From === "string")
+	{
+		row.travel_Measured_From = ov.travel_Measured_From;
+	}
+	if(Array.isArray(ov.quest_Tags))
+	{
+		row.quest_Tags = ov.quest_Tags.map(String);
 	}
 }
 
@@ -866,6 +906,7 @@ function build_Current_User_State_Payload()
 			uniques_This_Life: Object.assign({}, monster_Manual_Uniques_This_Life),
 			current_Life_Started_At: Number(current_Life_Started_At || 0),
 			include_MM_XP: include_Monster_Manual_XP_Checkbox_Element ? include_Monster_Manual_XP_Checkbox_Element.checked : true,
+			combine_MM_XP_Display: Boolean(combine_Monster_Manual_XP_Display_Checkbox_Element && combine_Monster_Manual_XP_Display_Checkbox_Element.checked),
 			auto_Track_MM_Kills: auto_Track_MM_Kills_Checkbox_Element ? auto_Track_MM_Kills_Checkbox_Element.checked : true,
 			kill_Scale: mm_Kill_Scale_Input_Box_Element ? mm_Kill_Scale_Input_Box_Element.value : "1"
 		},
@@ -910,12 +951,21 @@ function build_Current_User_State_Payload()
 			total_Favor_Min: total_Favor_Lower_Limit_Input_Box_Element.value,
 			total_Favor_Max: total_Favor_Upper_Limit_Input_Box_Element.value,
 			weight_XP: experience_Weight_Input_Box_Element.value,
+			xp_Weight_Mode: (document.getElementById("xp_Weight_Mode_Select") || {}).value || "flat",
+			xp_Weight_Per_Level: (document.getElementById("xp_Weight_Per_Level_Input") || {}).value || "25",
+			xp_Bracket_Window: (document.getElementById("xp_Bracket_Window_Input") || {}).value || "1",
+			xp_Bracket_Median_Weight: (document.getElementById("xp_Bracket_Median_Weight_Input") || {}).value || "1",
 			weight_Reaper: reaper_Experience_Weight_Input_Box_Element.value,
 			weight_Favor: favor_Weight_Input_Box_Element.value,
 			weight_Collectable: collectable_Weight_Input_Box_Element.value,
 			weight_Sentient: sentient_Experience_Weight_Input_Box_Element.value,
 			weight_Fragments: reaper_Fragment_Weight_Input_Box_Element.value,
 			weight_Custom: custom_Weight_Multiplier_Input_Box_Element.value,
+			proximity_Min_Per_Load: proximity_Min_Per_Load_Input_Box_Element ? proximity_Min_Per_Load_Input_Box_Element.value : "0.35",
+			proximity_Walk_Extra_Min: proximity_Walk_Extra_Min_Input_Box_Element ? proximity_Walk_Extra_Min_Input_Box_Element.value : "0.15",
+			proximity_Amortize_Mode: proximity_Amortize_Mode_Select_Element ? proximity_Amortize_Mode_Select_Element.value : "soft",
+			travel_Time_Mode: travel_Time_Mode_Select_Element ? travel_Time_Mode_Select_Element.value : "hybrid",
+			weight_Cluster_Density: cluster_Density_Weight_Input_Box_Element ? cluster_Density_Weight_Input_Box_Element.value : "0.5",
 			min_Weight_Over_Time: weight_Over_Time_Lower_Limit_Input_Box_Element.value,
 			filter_Completed_Mode: filter_Completed_Mode_Select_Element ? filter_Completed_Mode_Select_Element.value : "none",
 			filter_Completed: filter_Completed_Mode_Select_Element ? (filter_Completed_Mode_Select_Element.value !== "none") : false,
@@ -928,7 +978,11 @@ function build_Current_User_State_Payload()
 			packs: collect_Checkbox_Map_State(adventure_Pack_Name_To_Checkbox_Element_Map),
 			sagas: collect_Checkbox_Map_State(saga_Name_To_Checkbox_Element_Map),
 			patrons: collect_Checkbox_Map_State(patron_Name_To_Checkbox_Element_Map),
-			locations: collect_Checkbox_Map_State(location_Name_To_Checkbox_Element_Map)
+			locations: collect_Checkbox_Map_State(location_Name_To_Checkbox_Element_Map),
+			quest_Tags: collect_Checkbox_Map_State(quest_Tag_Name_To_Checkbox_Element_Map),
+			loot_ML_Min: (document.getElementById("loot_ML_Min_Input") || {}).value || "",
+			loot_ML_Max: (document.getElementById("loot_ML_Max_Input") || {}).value || "",
+			loot_Slot: (document.getElementById("loot_Slot_Filter_Select") || {}).value || ""
 		},
 		sort: {
 			column: current_Sort_Selection,
@@ -953,7 +1007,12 @@ function build_Current_User_State_Payload()
 		} : null,
 		planners: typeof claimed_Sagas_This_Life !== "undefined" ? {
 			claimed_Sagas: JSON.parse(JSON.stringify(claimed_Sagas_This_Life || {})),
-			wishlisted_Items: Array.isArray(wishlisted_Item_Keys) ? wishlisted_Item_Keys.slice() : []
+			wishlisted_Items: Array.isArray(wishlisted_Item_Keys) ? wishlisted_Item_Keys.slice() : [],
+			raid_Timer_Bypasses: typeof raid_Timer_Bypasses !== "undefined" ? Object.assign({}, raid_Timer_Bypasses) : {},
+			past_Lives: typeof get_Past_Lives_State_For_Save === "function" ? get_Past_Lives_State_For_Save() : null,
+			proximity: typeof get_Proximity_Settings_For_Save === "function" ? get_Proximity_Settings_For_Save() : null,
+			travel_Access: typeof get_Travel_Access_State_For_Save === "function" ? get_Travel_Access_State_For_Save() : null,
+			travel_Map: typeof get_Travel_Map_State_For_Save === "function" ? get_Travel_Map_State_For_Save() : null
 		} : null,
 		autocomplete: {
 			character_Name: character_Name_Input_Box_Element.value,
@@ -962,9 +1021,9 @@ function build_Current_User_State_Payload()
 			auto_Track_Travel_Time: Boolean(auto_Track_Travel_Time_Checkbox_Element && auto_Track_Travel_Time_Checkbox_Element.checked),
 			time_Update_Mode: time_Update_Mode_Dropdown_Element ? time_Update_Mode_Dropdown_Element.value : "on",
 			min_Time_Minutes: time_Update_Min_Minutes_Input_Box_Element ? time_Update_Min_Minutes_Input_Box_Element.value : "0.5",
-			within_Pct: time_Update_Within_Pct_Input_Box_Element ? time_Update_Within_Pct_Input_Box_Element.value : "100",
-			check_Min_Time_For_Completion: Boolean(check_Min_Time_For_Completion_Checkbox_Element && check_Min_Time_For_Completion_Checkbox_Element.checked)
-		}
+			within_Pct: time_Update_Within_Pct_Input_Box_Element ? time_Update_Within_Pct_Input_Box_Element.value : "100"
+		},
+		view_Mode: typeof get_View_Mode_State_For_Save === "function" ? get_View_Mode_State_For_Save() : null
 	};
 }
 
@@ -1058,12 +1117,22 @@ function apply_User_State_To_App(state)
 		set_Val(total_Favor_Lower_Limit_Input_Box_Element, f.total_Favor_Min);
 		set_Val(total_Favor_Upper_Limit_Input_Box_Element, f.total_Favor_Max);
 		set_Val(experience_Weight_Input_Box_Element, f.weight_XP);
+		set_Val(document.getElementById("xp_Weight_Mode_Select"), f.xp_Weight_Mode);
+		set_Val(document.getElementById("xp_Weight_Per_Level_Input"), f.xp_Weight_Per_Level);
+		set_Val(document.getElementById("xp_Bracket_Window_Input"), f.xp_Bracket_Window);
+		set_Val(document.getElementById("xp_Bracket_Median_Weight_Input"), f.xp_Bracket_Median_Weight);
+		if(typeof update_XP_Weight_Mode_Control_Visibility === "function") { update_XP_Weight_Mode_Control_Visibility(); }
 		set_Val(reaper_Experience_Weight_Input_Box_Element, f.weight_Reaper);
 		set_Val(favor_Weight_Input_Box_Element, f.weight_Favor);
 		set_Val(collectable_Weight_Input_Box_Element, f.weight_Collectable);
 		set_Val(sentient_Experience_Weight_Input_Box_Element, f.weight_Sentient);
 		set_Val(reaper_Fragment_Weight_Input_Box_Element, f.weight_Fragments);
 		set_Val(custom_Weight_Multiplier_Input_Box_Element, f.weight_Custom);
+		set_Val(proximity_Min_Per_Load_Input_Box_Element, f.proximity_Min_Per_Load);
+		set_Val(proximity_Walk_Extra_Min_Input_Box_Element, f.proximity_Walk_Extra_Min);
+		set_Val(proximity_Amortize_Mode_Select_Element, f.proximity_Amortize_Mode);
+		set_Val(travel_Time_Mode_Select_Element, f.travel_Time_Mode);
+		set_Val(cluster_Density_Weight_Input_Box_Element, f.weight_Cluster_Density);
 		set_Val(weight_Over_Time_Lower_Limit_Input_Box_Element, f.min_Weight_Over_Time);
 		set_Val(contains_Phrases_Input_Box_Element, f.contains);
 		set_Val(does_Not_Contain_Phrases_Input_Box_Element, f.not_Contains);
@@ -1082,6 +1151,10 @@ function apply_User_State_To_App(state)
 		restore_Checkbox_Map_State(saga_Name_To_Checkbox_Element_Map, f.sagas);
 		restore_Checkbox_Map_State(patron_Name_To_Checkbox_Element_Map, f.patrons);
 		restore_Checkbox_Map_State(location_Name_To_Checkbox_Element_Map, f.locations);
+		restore_Checkbox_Map_State(quest_Tag_Name_To_Checkbox_Element_Map, f.quest_Tags);
+		set_Val(document.getElementById("loot_ML_Min_Input"), f.loot_ML_Min);
+		set_Val(document.getElementById("loot_ML_Max_Input"), f.loot_ML_Max);
+		set_Val(document.getElementById("loot_Slot_Filter_Select"), f.loot_Slot);
 	}
 
 	// Migrate pre-v3 column indices (when Monster Kills moved from col 36 -> col 21 before Total Experience)
@@ -1114,6 +1187,74 @@ function apply_User_State_To_App(state)
 				for(let c = 0; c < 37; c++) { new_Arr[remap_Col(c)] = old_Arr[c]; }
 				user_State.sort.ascending_States = new_Arr;
 			}
+		}
+	}
+
+	// Migrate pre-v4 column indices (when Proximity was inserted at col 30 before Total Weight)
+	if(Number(state.schema_Version || 0) < 4)
+	{
+		const remap_V4 = (idx) => (idx >= 30 ? idx + 1 : idx);
+		if(user_State.column_Widths && typeof user_State.column_Widths === "object")
+		{
+			const remapped_W4 = {};
+			for(const k of Object.keys(user_State.column_Widths))
+			{
+				remapped_W4[remap_V4(Number(k))] = user_State.column_Widths[k];
+			}
+			user_State.column_Widths = remapped_W4;
+		}
+		if(user_State.sort)
+		{
+			if(typeof user_State.sort.column === "number")
+			{
+				user_State.sort.column = remap_V4(user_State.sort.column);
+			}
+			if(Array.isArray(user_State.sort.ascending_States) && user_State.sort.ascending_States.length >= 30 && user_State.sort.ascending_States.length < column_Properties.length)
+			{
+				const arr = user_State.sort.ascending_States.slice();
+				arr.splice(30, 0, -1);
+				user_State.sort.ascending_States = arr;
+			}
+		}
+		if(user_State.view_Mode && Array.isArray(user_State.view_Mode.full_Columns) && user_State.view_Mode.full_Columns.length >= 30 && user_State.view_Mode.full_Columns.length < column_Properties.length)
+		{
+			const fc = user_State.view_Mode.full_Columns.slice();
+			fc.splice(30, 0, true);
+			user_State.view_Mode.full_Columns = fc;
+		}
+	}
+
+	// Migrate pre-v5 column indices (Cluster Density at col 30, Proximity inserted at col 33 before Travel Time)
+	if(Number(state.schema_Version || 0) < 5)
+	{
+		const remap_V5 = (idx) => (idx >= 33 ? idx + 1 : idx);
+		if(user_State.column_Widths && typeof user_State.column_Widths === "object")
+		{
+			const remapped_W5 = {};
+			for(const k of Object.keys(user_State.column_Widths))
+			{
+				remapped_W5[remap_V5(Number(k))] = user_State.column_Widths[k];
+			}
+			user_State.column_Widths = remapped_W5;
+		}
+		if(user_State.sort)
+		{
+			if(typeof user_State.sort.column === "number")
+			{
+				user_State.sort.column = remap_V5(user_State.sort.column);
+			}
+			if(Array.isArray(user_State.sort.ascending_States) && user_State.sort.ascending_States.length >= 33 && user_State.sort.ascending_States.length < column_Properties.length)
+			{
+				const arr = user_State.sort.ascending_States.slice();
+				arr.splice(33, 0, 1);
+				user_State.sort.ascending_States = arr;
+			}
+		}
+		if(user_State.view_Mode && Array.isArray(user_State.view_Mode.full_Columns) && user_State.view_Mode.full_Columns.length >= 33 && user_State.view_Mode.full_Columns.length < column_Properties.length)
+		{
+			const fc = user_State.view_Mode.full_Columns.slice();
+			fc.splice(33, 0, true);
+			user_State.view_Mode.full_Columns = fc;
 		}
 	}
 
@@ -1177,6 +1318,10 @@ function apply_User_State_To_App(state)
 		if(include_Monster_Manual_XP_Checkbox_Element && mm.include_MM_XP !== undefined)
 		{
 			include_Monster_Manual_XP_Checkbox_Element.checked = Boolean(mm.include_MM_XP);
+		}
+		if(combine_Monster_Manual_XP_Display_Checkbox_Element && mm.combine_MM_XP_Display !== undefined)
+		{
+			combine_Monster_Manual_XP_Display_Checkbox_Element.checked = Boolean(mm.combine_MM_XP_Display);
 		}
 		if(auto_Track_MM_Kills_Checkbox_Element && mm.auto_Track_MM_Kills !== undefined)
 		{
@@ -1265,7 +1410,6 @@ function apply_User_State_To_App(state)
 		}
 		if(time_Update_Min_Minutes_Input_Box_Element && ac.min_Time_Minutes !== undefined) { time_Update_Min_Minutes_Input_Box_Element.value = ac.min_Time_Minutes; }
 		if(time_Update_Within_Pct_Input_Box_Element && ac.within_Pct !== undefined) { time_Update_Within_Pct_Input_Box_Element.value = ac.within_Pct; }
-		if(check_Min_Time_For_Completion_Checkbox_Element) { check_Min_Time_For_Completion_Checkbox_Element.checked = Boolean(ac.check_Min_Time_For_Completion); }
 		if(ac.enabled === true)
 		{
 			autocomplete_Adventures_On_Exit_Checkbox_Element.checked = true;
@@ -1295,6 +1439,33 @@ function apply_User_State_To_App(state)
 		wishlisted_Item_Keys = Array.isArray(user_State.planners.wishlisted_Items)
 			? user_State.planners.wishlisted_Items.slice()
 			: [];
+		if(typeof raid_Timer_Bypasses !== "undefined")
+		{
+			raid_Timer_Bypasses = (user_State.planners.raid_Timer_Bypasses && typeof user_State.planners.raid_Timer_Bypasses === "object")
+				? Object.assign({}, user_State.planners.raid_Timer_Bypasses)
+				: {};
+		}
+		if(user_State.planners.past_Lives && typeof restore_Past_Lives_State_From_Save === "function")
+		{
+			restore_Past_Lives_State_From_Save(user_State.planners.past_Lives);
+		}
+		if(user_State.planners.proximity && typeof restore_Proximity_Settings_From_Save === "function")
+		{
+			restore_Proximity_Settings_From_Save(user_State.planners.proximity);
+		}
+		if(user_State.planners.travel_Access && typeof restore_Travel_Access_State_From_Save === "function")
+		{
+			restore_Travel_Access_State_From_Save(user_State.planners.travel_Access);
+		}
+		if(user_State.planners.travel_Map && typeof restore_Travel_Map_State_From_Save === "function")
+		{
+			restore_Travel_Map_State_From_Save(user_State.planners.travel_Map);
+		}
+	}
+
+	if(user_State.view_Mode && typeof restore_View_Mode_State_From_Save === "function")
+	{
+		restore_View_Mode_State_From_Save(user_State.view_Mode);
 	}
 }
 

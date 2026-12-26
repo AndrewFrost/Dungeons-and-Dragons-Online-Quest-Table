@@ -27,6 +27,7 @@ let saga_WT_Element_Map = new Map();
 let saga_Progress_Element_Map = new Map();
 let patron_WT_Element_Map = new Map();
 let location_WT_Element_Map = new Map();
+let quest_Tag_WT_Element_Map = new Map();
 let patron_Weight_Input_Element_Map = new Map();
 let filter_Search_Debounce_Timer = null;
 let active_Chain_Filter_ID = "";
@@ -223,6 +224,11 @@ function apply_Selected_Filter_Preset()
 		set_Val(sentient_Experience_Weight_Input_Box_Element, f.weight_Sentient);
 		set_Val(reaper_Fragment_Weight_Input_Box_Element, f.weight_Fragments);
 		set_Val(custom_Weight_Multiplier_Input_Box_Element, f.weight_Custom);
+		set_Val(proximity_Min_Per_Load_Input_Box_Element, f.proximity_Min_Per_Load);
+		set_Val(proximity_Walk_Extra_Min_Input_Box_Element, f.proximity_Walk_Extra_Min);
+		set_Val(proximity_Amortize_Mode_Select_Element, f.proximity_Amortize_Mode);
+		set_Val(travel_Time_Mode_Select_Element, f.travel_Time_Mode);
+		set_Val(cluster_Density_Weight_Input_Box_Element, f.weight_Cluster_Density);
 		set_Val(weight_Over_Time_Lower_Limit_Input_Box_Element, f.min_Weight_Over_Time);
 		set_Val(contains_Phrases_Input_Box_Element, f.contains);
 		set_Val(does_Not_Contain_Phrases_Input_Box_Element, f.not_Contains);
@@ -439,6 +445,13 @@ const LOCATION_SUBSECTION_LINKS = {
 	"The Subterrane": "https://ddowiki.com/page/The_Subterrane",
 	"Meridia": "https://ddowiki.com/page/Meridia",
 	"Reaver's Refuge": "https://ddowiki.com/page/Reaver%27s_Refuge",
+	"Aussircaex's Valley": "https://ddowiki.com/page/Aussircaex%27s_Valley",
+	"Eerie Forest": "https://ddowiki.com/page/Eerie_Forest",
+	"Mount Reysalon": "https://ddowiki.com/page/Mount_Reysalon",
+	"Soami Gardens": "https://ddowiki.com/page/Soami_Gardens",
+	"Tower of the Twelve": "https://ddowiki.com/page/Tower_of_the_Twelve",
+	"Eveningstar Cavern": "https://ddowiki.com/page/Eveningstar_Cavern",
+	"Upper Necropolis": "https://ddowiki.com/page/Upper_Necropolis",
 	"Lamordia": "https://ddowiki.com/page/Land_of_Lamordia",
 	"Gravenhollow": "https://ddowiki.com/page/Gravenhollow",
 	"Shavarath": "https://ddowiki.com/page/Amrath",
@@ -536,6 +549,54 @@ function build_Location_Subsection_Links_HTML(location_Text, fallback_Link)
 	return html;
 }
 
+const LOCATION_FILTER_SHORT_LABEL_OVERRIDES = {
+	"Marketplace - The Twelve - Tower": "Tower of the Twelve",
+	"Eveningstar - Cavern": "Eveningstar Cavern",
+	"Eveningstar - Cavern - Underdark": "The Underdark (Eveningstar)",
+	"Eveningstar - Cavern - Demonweb": "The Demonweb (Eveningstar)",
+	"Eveningstar - Cavern - Underdark - Sschindylryn": "Sschindylryn (Underdark)",
+	"House Kundarak - Black Anvil Forest": "Black Anvil Forest (Kundarak)",
+	"Harbor - The Spinner's Prison / Eveningstar - Cavern": "Spinner's Prison / Eveningstar Cavern",
+	"Sharn - Morgrave University - Upper Commons": "Upper Commons (Morgrave)",
+	"Sharn - Morgrave University - Nymph's Court": "Nymph's Court (Morgrave)",
+	"Sharn - Morgrave University - Lower Quad": "Lower Quad (Morgrave)",
+	"Sharn - The Cogs - Alcorin's Forge": "Alcorin's Forge (Cogs)",
+	"Sharn - Clifftop Tower District": "Clifftop Tower District (Sharn)",
+	"Sharn - Cliffside Docks District": "Cliffside Docks District (Sharn)",
+	"Sharn - The Cogs": "The Cogs (Sharn)",
+	"Marketplace - Reaver's Refuge - Aussircaex's Valley": "Aussircaex's Valley (Reaver's Refuge)",
+	"Marketplace - Reaver's Refuge - Eerie Forest": "Eerie Forest (Reaver's Refuge)",
+	"Marketplace - Reaver's Refuge - Mount Reysalon": "Mount Reysalon (Reaver's Refuge)",
+	"Marketplace - Reaver's Refuge - Soami Gardens": "Soami Gardens (Reaver's Refuge)",
+	"House Phiarlan - The Necropolis (Upper) - Orchard of the Macabre": "Orchard of the Macabre (Necropolis)",
+	"House Phiarlan - The Necropolis (Upper)": "Upper Necropolis",
+	"House Phiarlan - The Necropolis": "The Necropolis",
+	"House Jorasco - Delera's Tomb": "Delera's Tomb",
+	"Village of Tanaroa - The Isle of Dread (North)": "Isle of Dread (North)",
+	"(Harbor - The Hut from Beyond / The Feywild) - Court of the Wild Hunt": "Court of the Wild Hunt (Feywild)",
+	"Harbor - The Hut from Beyond": "The Hut from Beyond",
+	"The Feywild - Wynwood Hall": "Wynwood Hall (Feywild)",
+	"Marketplace - The Twelve": "The Twelve (Marketplace)",
+	"Harbor - Waterworks": "Waterworks (Harbor)",
+	"Harbor - The Waterworks": "The Waterworks (Harbor)"
+};
+
+function format_Short_Location_Filter_Label(raw_Location)
+{
+	const loc = String(raw_Location || "").trim();
+	if(!loc || loc === "-") { return loc; }
+	if(Object.prototype.hasOwnProperty.call(LOCATION_FILTER_SHORT_LABEL_OVERRIDES, loc))
+	{
+		return LOCATION_FILTER_SHORT_LABEL_OVERRIDES[loc];
+	}
+	const parts = loc.split(" - ");
+	if(parts.length > 1)
+	{
+		return parts[parts.length - 1].trim();
+	}
+	return loc;
+}
+
 function populate_Single_Dynamic_Filter_Group(container_ID, checkbox_Class, map_Target, wt_Map_Target, entries, label_Empty_As)
 {
 	const container = document.getElementById(container_ID);
@@ -559,29 +620,69 @@ function populate_Single_Dynamic_Filter_Group(container_ID, checkbox_Class, map_
 		return;
 	}
 	const fragment = document.createDocumentFragment();
+	const display_Label_Map = new Map();
+	if(checkbox_Class === "location_Checkbox")
+	{
+		const counts = new Map();
+		for(const k of entries.keys())
+		{
+			const short_L = (k === "-" || k === "") ? label_Empty_As : format_Short_Location_Filter_Label(k);
+			display_Label_Map.set(k, short_L);
+			counts.set(short_L, (counts.get(short_L) || 0) + 1);
+		}
+		for(const [k, short_L] of Array.from(display_Label_Map.entries()))
+		{
+			if(counts.get(short_L) > 1 && k !== short_L)
+			{
+				const first_Seg = k.split(" - ")[0].replace(/[()]/g, "").trim();
+				if(first_Seg && first_Seg !== short_L)
+				{
+					display_Label_Map.set(k, short_L + " (" + first_Seg + ")");
+				}
+			}
+		}
+	}
 	const sorted_Keys = Array.from(entries.keys()).sort((a, b) => {
 		if(a === "-" || a === "") { return -1; }
 		if(b === "-" || b === "") { return 1; }
 		if(a === "Free to Play") { return -1; }
 		if(b === "Free to Play") { return 1; }
-		return a.localeCompare(b);
+		const la = display_Label_Map.get(a) || a;
+		const lb = display_Label_Map.get(b) || b;
+		return la.localeCompare(lb) || a.localeCompare(b);
 	});
 	for(let i = 0; i < sorted_Keys.length; i++)
 	{
 		const key = sorted_Keys[i];
 		const link = entries.get(key);
-		const display_Label = (key === "-" || key === "") ? label_Empty_As : key;
+		const display_Label = (key === "-" || key === "") ? label_Empty_As : (display_Label_Map.get(key) || key);
 
 		const row_Div = document.createElement("div");
 		row_Div.className = "dynamic_Filter_Row";
 
 		const wrapper = document.createElement("span");
 		wrapper.className = "adventure_Pack_Filter_Title filter_Title_Expandable";
+		if(checkbox_Class === "location_Checkbox" && display_Label !== key && key !== "-" && key !== "")
+		{
+			wrapper.title = "Full path: " + key;
+		}
 		const inner = document.createElement("span");
 		inner.className = "filter_Title_Inner";
 		if(checkbox_Class === "location_Checkbox" && key !== "-" && key !== "")
 		{
-			append_Location_Subsection_Links(inner, display_Label, link);
+			const primary_Part = display_Label.replace(/\s*\([^)]+\)\s*$/, "").trim();
+			const url = get_Location_Subsection_URL(display_Label, "") || get_Location_Subsection_URL(primary_Part, link);
+			if(url)
+			{
+				const a = document.createElement("a");
+				a.href = url;
+				a.textContent = display_Label;
+				inner.appendChild(a);
+			}
+			else
+			{
+				inner.appendChild(document.createTextNode(display_Label));
+			}
 			inner.appendChild(document.createTextNode(": "));
 		}
 		else if(link && key !== "-" && key !== "" && key !== "None")
@@ -597,6 +698,14 @@ function populate_Single_Dynamic_Filter_Group(container_ID, checkbox_Class, map_
 			inner.textContent = display_Label + ": ";
 		}
 		wrapper.appendChild(inner);
+		wrapper.addEventListener("mouseenter", function()
+		{
+			wrapper.classList.toggle("is_Truncated", inner.scrollWidth > inner.clientWidth + 1);
+		});
+		wrapper.addEventListener("mouseleave", function()
+		{
+			wrapper.classList.remove("is_Truncated");
+		});
 
 		const checkbox = document.createElement("input");
 		checkbox.type = "checkbox";
@@ -657,6 +766,15 @@ function populate_Dynamic_Filter_Sections()
 	const sagas = new Map();
 	const patrons = new Map();
 	const locations = new Map();
+	const quest_Tags = new Map();
+
+	if(typeof QUEST_TAG_CATALOG !== "undefined")
+	{
+		for(let t = 0; t < QUEST_TAG_CATALOG.length; t++)
+		{
+			quest_Tags.set(QUEST_TAG_CATALOG[t].name, "");
+		}
+	}
 
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
@@ -672,6 +790,14 @@ function populate_Dynamic_Filter_Sections()
 		if(row.location && !locations.has(row.location))
 		{
 			locations.set(row.location, row.location_Link || "");
+		}
+		if(Array.isArray(row.quest_Tags))
+		{
+			for(let t = 0; t < row.quest_Tags.length; t++)
+			{
+				const tn = String(row.quest_Tags[t] || "").trim();
+				if(tn && !quest_Tags.has(tn)) { quest_Tags.set(tn, ""); }
+			}
 		}
 		if(row.saga_Contribution)
 		{
@@ -692,6 +818,15 @@ function populate_Dynamic_Filter_Sections()
 	populate_Single_Dynamic_Filter_Group("sagas_Selection_Section", "saga_Checkbox", saga_Name_To_Checkbox_Element_Map, saga_WT_Element_Map, sagas, "No Saga");
 	populate_Single_Dynamic_Filter_Group("patrons_Selection_Section", "patron_Checkbox", patron_Name_To_Checkbox_Element_Map, patron_WT_Element_Map, patrons, "No Patron");
 	populate_Single_Dynamic_Filter_Group("locations_Selection_Section", "location_Checkbox", location_Name_To_Checkbox_Element_Map, location_WT_Element_Map, locations, "Unknown");
+	populate_Single_Dynamic_Filter_Group("quest_Tags_Selection_Section", "quest_Tag_Checkbox", quest_Tag_Name_To_Checkbox_Element_Map, quest_Tag_WT_Element_Map, quest_Tags, "Untagged");
+	if(typeof QUEST_TAG_META_BY_NAME !== "undefined")
+	{
+		for(const [tag_Name, cb] of quest_Tag_Name_To_Checkbox_Element_Map.entries())
+		{
+			const meta = QUEST_TAG_META_BY_NAME.get(tag_Name);
+			if(meta && cb.parentElement) { cb.parentElement.title = meta.tip; }
+		}
+	}
 }
 
 function update_Filter_Group_Weight_Over_Time_Stats()
@@ -700,7 +835,8 @@ function update_Filter_Group_Weight_Over_Time_Stats()
 		{ wt_Map: adventure_Pack_WT_Element_Map, totals: new Map() },
 		{ wt_Map: saga_WT_Element_Map, totals: new Map() },
 		{ wt_Map: patron_WT_Element_Map, totals: new Map() },
-		{ wt_Map: location_WT_Element_Map, totals: new Map() }
+		{ wt_Map: location_WT_Element_Map, totals: new Map() },
+		{ wt_Map: quest_Tag_WT_Element_Map, totals: new Map() }
 	];
 	const saga_Prog = new Map();
 	const add_Stat = (map, key, w, t, is_Visible) => {
@@ -758,6 +894,13 @@ function update_Filter_Group_Weight_Over_Time_Stats()
 		}
 		if(row.patron) { add_Stat(groups[2].totals, row.patron, w, t, is_Visible); }
 		if(row.location) { add_Stat(groups[3].totals, row.location, w, t, is_Visible); }
+		if(Array.isArray(row.quest_Tags))
+		{
+			for(let t_Idx = 0; t_Idx < row.quest_Tags.length; t_Idx++)
+			{
+				add_Stat(groups[4].totals, row.quest_Tags[t_Idx], w, t, is_Visible);
+			}
+		}
 	}
 
 	for(const entry of saga_Progress_Element_Map)
@@ -894,11 +1037,15 @@ function update_Filtered_Summary_Bar(vis_Count, total_Count, vis_XP, vis_RXP, vi
 	const lfm_Pill = (typeof live_LFM_Filter_Only_Active !== "undefined" && live_LFM_Filter_Only_Active)
 		? "<span class = \"fs_Pill fs_Pill_LFM\"><strong>Open LFMs Only</strong> <button type = \"button\" class = \"fs_Pill_Clear_Btn\" onclick = \"toggle_Live_LFM_Only_Filter(false)\" title = \"Clear Live LFM filter\">✕</button></span>"
 		: "";
+	const loot_Pill = typeof get_Loot_ML_Slot_Summary_Pill_HTML === "function" ? get_Loot_ML_Slot_Summary_Pill_HTML() : "";
+	const hub_Pill = typeof get_Active_Hub_Filter_Pill_HTML === "function" ? get_Active_Hub_Filter_Pill_HTML() : "";
 	filtered_Summary_Bar_Element.innerHTML =
 		"<span class = \"fs_Pill fs_Pill_Count\">Showing <strong>" + vis_Count + "</strong> / " + total_Count + " Entries</span>"
 		+ guide_Pill
 		+ chain_Pill
+		+ hub_Pill
 		+ set_Pill
+		+ loot_Pill
 		+ wl_Pill
 		+ lfm_Pill
 		+ "<span class = \"fs_Pill fs_Pill_XP\">Total Exp: <strong>" + Math.round(vis_XP).toLocaleString() + "</strong></span>"
@@ -1008,6 +1155,18 @@ function filter_Table_Rows()
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
+		if(typeof is_Row_Filtered_By_Item_ML_Or_Slot === "function" && is_Row_Filtered_By_Item_ML_Or_Slot(row))
+		{
+			set_Row_Filtered_State(tr, true, 0);
+			number_Of_Items_Filtered++;
+			continue adventure_Entry_Loop;
+		}
+		if(typeof is_Row_Filtered_By_Hub_Filter === "function" && is_Row_Filtered_By_Hub_Filter(row))
+		{
+			set_Row_Filtered_State(tr, true, 0);
+			number_Of_Items_Filtered++;
+			continue adventure_Entry_Loop;
+		}
 		if(typeof is_Row_Filtered_By_Wishlist === "function" && is_Row_Filtered_By_Wishlist(row))
 		{
 			set_Row_Filtered_State(tr, true, 0);
@@ -1061,6 +1220,19 @@ function filter_Table_Rows()
 			set_Row_Filtered_State(tr, true, 0);
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
+		}
+		if(Array.isArray(row.quest_Tags) && row.quest_Tags.length > 0 && quest_Tag_Name_To_Checkbox_Element_Map.size > 0)
+		{
+			for(let t_Idx = 0; t_Idx < row.quest_Tags.length; t_Idx++)
+			{
+				const t_Cb = quest_Tag_Name_To_Checkbox_Element_Map.get(row.quest_Tags[t_Idx]);
+				if(t_Cb && t_Cb.checked === true)
+				{
+					set_Row_Filtered_State(tr, true, 0);
+					number_Of_Items_Filtered++;
+					continue adventure_Entry_Loop;
+				}
+			}
 		}
 
 		const saga_Contribution_Titles = row.saga_Contribution.split(", ");
@@ -1134,6 +1306,20 @@ function filter_Table_Rows()
 	}
 
 	number_Of_Items_Sorted_Element.textContent = number_Of_Items_Filtered + " Items Filtered";
+	if(typeof rebuild_Hub_Proximity_Cache === "function")
+	{
+		rebuild_Hub_Proximity_Cache();
+		vis_Weight = 0;
+		vis_Time = 0;
+		for(let i = 0; i < row_Count; i++)
+		{
+			if(table_Row_Elements[i] && !table_Row_Elements[i].classList.contains("is_Filtered"))
+			{
+				vis_Weight += Number(table_Body_Array[i].total_Weight || 0);
+				vis_Time += Number(table_Body_Array[i].total_Time || 0);
+			}
+		}
+	}
 	table_Body_Element.style.display = "table-row-group";
 	update_Filtered_Summary_Bar(visible_Count, row_Count, vis_XP, vis_RXP, vis_Favor, vis_SXP, vis_Frags, vis_Weight, vis_Time);
 	update_Filter_Group_Weight_Over_Time_Stats();
@@ -1144,6 +1330,10 @@ function filter_Table_Rows()
 		{
 			render_Goals_And_Favor_Panel();
 		}
+	}
+	if(typeof sync_View_Mode_Quick_Bar === "function")
+	{
+		sync_View_Mode_Quick_Bar();
 	}
 }
 
@@ -1160,12 +1350,22 @@ function reset_Filters()
 	total_Favor_Lower_Limit_Input_Box_Element.value = total_Favor_Lower_Limit_Input_Box_Element.getAttribute("value");
 	total_Favor_Upper_Limit_Input_Box_Element.value = total_Favor_Upper_Limit_Input_Box_Element.getAttribute("value");
 	experience_Weight_Input_Box_Element.value = experience_Weight_Input_Box_Element.getAttribute("value");
+	const xwm_Sel = document.getElementById("xp_Weight_Mode_Select");
+	if(xwm_Sel) { xwm_Sel.value = "flat"; }
+	const xwpl_Inp = document.getElementById("xp_Weight_Per_Level_Input");
+	if(xwpl_Inp) { xwpl_Inp.value = "25"; }
+	const xbw_Inp = document.getElementById("xp_Bracket_Window_Input");
+	if(xbw_Inp) { xbw_Inp.value = "1"; }
+	const xbmw_Inp = document.getElementById("xp_Bracket_Median_Weight_Input");
+	if(xbmw_Inp) { xbmw_Inp.value = "1"; }
+	if(typeof update_XP_Weight_Mode_Control_Visibility === "function") { update_XP_Weight_Mode_Control_Visibility(); }
 	reaper_Experience_Weight_Input_Box_Element.value = reaper_Experience_Weight_Input_Box_Element.getAttribute("value");
 	favor_Weight_Input_Box_Element.value = favor_Weight_Input_Box_Element.getAttribute("value");
 	collectable_Weight_Input_Box_Element.value = collectable_Weight_Input_Box_Element.getAttribute("value");
 	sentient_Experience_Weight_Input_Box_Element.value = sentient_Experience_Weight_Input_Box_Element.getAttribute("value");
 	reaper_Fragment_Weight_Input_Box_Element.value = reaper_Fragment_Weight_Input_Box_Element.getAttribute("value");
 	custom_Weight_Multiplier_Input_Box_Element.value = custom_Weight_Multiplier_Input_Box_Element.getAttribute("value");
+	if(cluster_Density_Weight_Input_Box_Element) { cluster_Density_Weight_Input_Box_Element.value = cluster_Density_Weight_Input_Box_Element.getAttribute("value"); }
 	weight_Over_Time_Lower_Limit_Input_Box_Element.value = weight_Over_Time_Lower_Limit_Input_Box_Element.getAttribute("value");
 	if(filter_Completed_Mode_Select_Element) { filter_Completed_Mode_Select_Element.value = "none"; }
 	active_Chain_Filter_ID = "";
@@ -1195,6 +1395,13 @@ function reset_Filters()
 		const lfm_Cb = document.getElementById("live_LFM_Filter_Only_Checkbox");
 		if(lfm_Cb) { lfm_Cb.checked = false; }
 	}
+	const ml_Min_El = document.getElementById("loot_ML_Min_Input");
+	if(ml_Min_El) { ml_Min_El.value = ""; }
+	const ml_Max_El = document.getElementById("loot_ML_Max_Input");
+	if(ml_Max_El) { ml_Max_El.value = ""; }
+	const slot_El = document.getElementById("loot_Slot_Filter_Select");
+	if(slot_El) { slot_El.value = ""; }
+	if(typeof active_Hub_Filter !== "undefined") { active_Hub_Filter = ""; }
 
 	const maps = [
 		adventure_Tier_Name_To_Checkbox_Element_Map,
@@ -1203,7 +1410,8 @@ function reset_Filters()
 		adventure_Pack_Name_To_Checkbox_Element_Map,
 		saga_Name_To_Checkbox_Element_Map,
 		patron_Name_To_Checkbox_Element_Map,
-		location_Name_To_Checkbox_Element_Map
+		location_Name_To_Checkbox_Element_Map,
+		quest_Tag_Name_To_Checkbox_Element_Map
 	];
 	for(let m = 0; m < maps.length; m++)
 	{
@@ -1226,6 +1434,10 @@ function set_Column_Visibility(column_Index, new_Visibility)
 	if(column_Properties[column_Index].visible !== new_Visibility)
 	{
 		column_Properties[column_Index].visible = new_Visibility;
+		if(typeof record_Full_Mode_Column_Visibility_Change === "function")
+		{
+			record_Full_Mode_Column_Visibility_Change(column_Index, new_Visibility);
+		}
 		const display_Value = new_Visibility === true ? "table-cell" : "none";
 		table_Header_Row_Element.children[column_Index].style.display = display_Value;
 		for(let i = 0; i < table_Row_Elements.length; i++)

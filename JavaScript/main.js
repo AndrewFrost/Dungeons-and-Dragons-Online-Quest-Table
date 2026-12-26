@@ -16,6 +16,7 @@ init_Shared_Item_Tooltip();
 init_Item_Value_Popover();
 init_Row_Action_Controls();
 init_Monster_Kills_Popover();
+if(typeof init_Quest_Tags_Popover === "function") { init_Quest_Tags_Popover(); }
 init_Monster_Manual_Tracker();
 render_Last_Completed_Bar(0);
 if(typeof render_Guide_Filter_Controls === "function")
@@ -30,7 +31,12 @@ if(typeof render_Guide_Filter_Controls === "function")
 	check_URL_For_Shared_Guide();
 }
 if(typeof init_Global_Keyboard_Shortcuts === "function") { init_Global_Keyboard_Shortcuts(); }
+if(typeof update_XP_Weight_Mode_Control_Visibility === "function") { update_XP_Weight_Mode_Control_Visibility(); }
 if(typeof build_Set_Bonus_Index === "function") { build_Set_Bonus_Index(); }
+if(typeof populate_Proximity_Hub_Dropdown === "function") { populate_Proximity_Hub_Dropdown(); }
+if(typeof sync_Travel_Map_Summary_Label === "function") { sync_Travel_Map_Summary_Label(); }
+if(typeof rebuild_Hub_Proximity_Cache === "function") { rebuild_Hub_Proximity_Cache(); }
+if(typeof init_View_Mode_UI === "function") { init_View_Mode_UI(); }
 window.addEventListener("resize", update_Sticky_Header_Offset);
 hydrate_From_IndexedDB_If_Newer();
 if(autocomplete_Adventures_On_Exit_Checkbox_Element && autocomplete_Adventures_On_Exit_Checkbox_Element.checked && location_Retrieval_Interval_ID === "")
@@ -40,6 +46,7 @@ if(autocomplete_Adventures_On_Exit_Checkbox_Element && autocomplete_Adventures_O
 window.addEventListener("load", function()
 {
 	if(typeof build_Set_Bonus_Index === "function") { build_Set_Bonus_Index(); }
+	if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
 	if(typeof ITEM_TOOLTIPS !== "undefined" && ((contains_Phrases_Input_Box_Element && contains_Phrases_Input_Box_Element.value.trim() !== "") || (does_Not_Contain_Phrases_Input_Box_Element && does_Not_Contain_Phrases_Input_Box_Element.value.trim() !== "") || (typeof active_Set_Bonus_Filter !== "undefined" && active_Set_Bonus_Filter)))
 	{
 		filter_Table_Rows();

@@ -240,6 +240,14 @@ let column_Properties = [
 	ascending: -1
 },
 {
+	name: "cluster_Density",
+	display_Name: "Cluster Density",
+	type: "Numerical",
+	calculated: true,
+	visible: true,
+	ascending: -1
+},
+{
 	name: "total_Weight",
 	display_Name: "Total Weight",
 	type: "Numerical",
@@ -252,6 +260,14 @@ let column_Properties = [
 	display_Name: "Base Time",
 	type: "Numerical",
 	calculated: false,
+	visible: true,
+	ascending: 1
+},
+{
+	name: "proximity_Time",
+	display_Name: "Proximity",
+	type: "Numerical",
+	calculated: true,
 	visible: true,
 	ascending: 1
 },
@@ -290,6 +306,14 @@ let column_Properties = [
 {
 	name: "notes",
 	display_Name: "Notes",
+	type: "Alphabetical",
+	calculated: false,
+	visible: true,
+	ascending: 1
+},
+{
+	name: "quest_Tags",
+	display_Name: "Tags",
 	type: "Alphabetical",
 	calculated: false,
 	visible: true,
@@ -336,13 +360,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -374,13 +401,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.33,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.47},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -412,13 +442,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.52},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -450,13 +483,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.117},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.58},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -488,13 +524,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.33,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.75},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Platforming"]
 },
 {
 	"completed": false,
@@ -526,13 +565,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.32},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -564,13 +606,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.417},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -602,13 +647,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -640,13 +688,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 1-3."
+	"notes": "Level range: 1-3.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -678,13 +729,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Temporary Update 82 event intro quest (Oct 2026 - Feb 2027). Speak to Escher in Korthos, Delera\u0027s Graveyard, or Eveningstar."
+	"notes": "Temporary Update 82 event intro quest (Oct 2026 - Feb 2027). Speak to Escher in Korthos, Delera\u0027s Graveyard, or Eveningstar.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -716,13 +770,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Korthos tutorial quest. Skipping via Jeets grants 850 flat XP and starter gear."
+	"notes": "Korthos tutorial quest. Skipping via Jeets grants 850 flat XP and starter gear.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -754,13 +811,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 1-3."
+	"notes": "Level range: 1-3.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -792,13 +852,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Available to levels 1-4 only (Harbor Guard on Lighthouse Island). Instant dialog check: Bluff 11, Diplomacy 12, Haggle 5 + 1cp, or Intimidate 10."
+	"notes": "Available to levels 1-4 only (Harbor Guard on Lighthouse Island). Instant dialog check: Bluff 11, Diplomacy 12, Haggle 5 + 1cp, or Intimidate 10.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -830,13 +893,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Snowpeaks Seasonal Challenge levels 1 - 41. Different tiers are not separate quests."
+	"notes": "Snowpeaks Seasonal Challenge levels 1 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -868,13 +934,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.33,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.32},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -906,13 +975,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.33,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.33},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -944,13 +1016,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.33,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -982,13 +1057,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.33,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.08},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1020,13 +1098,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.33,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.77},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -1058,13 +1139,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.33,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1096,13 +1180,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.33,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1134,13 +1221,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.42},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail"]
 },
 {
 	"completed": false,
@@ -1172,13 +1262,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.9},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1210,13 +1303,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.32,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.883},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1248,13 +1344,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.98,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.083},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.33},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1286,13 +1385,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.27},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Requires a Reaper to spawn in order to get the 10 kills required to award Reaper Experience"
+	"notes": "Requires a Reaper to spawn in order to get the 10 kills required to award Reaper Experience",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1324,13 +1426,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.02},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect","Auto-Fail","Timed"]
 },
 {
 	"completed": false,
@@ -1362,13 +1467,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.58},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1400,13 +1508,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.32,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.15},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1438,13 +1549,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.32,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail","Stealth / No-Kill"]
 },
 {
 	"completed": false,
@@ -1476,13 +1590,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.15},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail","Timed"]
 },
 {
 	"completed": false,
@@ -1514,13 +1631,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.805,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1552,13 +1672,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1590,13 +1713,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.145,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.02},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1628,13 +1754,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.64,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.03},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1645,7 +1774,7 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Information_is_Key",
 	"adventure_Type": "Standard",
 	"adventure_Length": "Long",
-	"location": "Harbor - Leaky Dinghy Tavern / Harbor",
+	"location": "Harbor",
 	"location_Link": "",
 	"adventure_Pack": "Free to Play",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Guide_to_Free_to_Play",
@@ -1666,13 +1795,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1704,13 +1836,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1742,13 +1877,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.33,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.63},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1780,13 +1918,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.13},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -1818,13 +1959,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.7},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1856,13 +2000,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.64,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.92},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1894,13 +2041,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.77},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -1932,13 +2082,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.87},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.8},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -1970,13 +2123,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.98,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.68},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.43},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect"]
 },
 {
 	"completed": false,
@@ -1987,7 +2143,7 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Housekeeping",
 	"adventure_Type": "Standard",
 	"adventure_Length": "Medium",
-	"location": "Gatekeeper\u0027s Grove / Harbor",
+	"location": "Harbor",
 	"location_Link": "",
 	"adventure_Pack": "The Lost Gatekeepers",
 	"adventure_Pack_Link": "https://ddowiki.com/page/The_Lost_Gatekeepers",
@@ -2008,13 +2164,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.98,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2046,13 +2205,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.7},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail"]
 },
 {
 	"completed": false,
@@ -2084,13 +2246,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.97},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge","Often Skipped"]
 },
 {
 	"completed": false,
@@ -2122,13 +2287,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.768,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.38},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2160,13 +2328,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.633},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2198,13 +2369,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.67},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect"]
 },
 {
 	"completed": false,
@@ -2236,13 +2410,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2274,13 +2451,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.45},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2312,13 +2492,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2350,13 +2533,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2388,13 +2574,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.02},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Heavy Swim"]
 },
 {
 	"completed": false,
@@ -2405,7 +2594,7 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/The_Swiped_Signet",
 	"adventure_Type": "Standard",
 	"adventure_Length": "Long",
-	"location": "Marketplace - Phoenix Tavern / Marketplace",
+	"location": "Marketplace",
 	"location_Link": "",
 	"adventure_Pack": "Free to Play",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Guide_to_Free_to_Play",
@@ -2426,13 +2615,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.33,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Traps"]
 },
 {
 	"completed": false,
@@ -2464,13 +2656,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":13.283},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -2486,8 +2681,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "The Seal of Shan-To-Kor",
 	"adventure_Pack_Link": "https://ddowiki.com/page/The_Seal_of_Shan-To-Kor",
 	"patron": "The Coin Lords",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":1,"After_Ladder_Main_Chest_Named_Item_Chance":1},
-	"available_Items": [{"item_Name":"Cloven-jaw Longbow","item_Link":"https://ddowiki.com/page/Item:Cloven-jaw_Longbow","item_Minimum_Level":2,"item_Type":"Named_Equipment","drops_From":["After_Ladder_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shaagh\u0027s Helm","item_Link":"https://ddowiki.com/page/Item:Shaagh%27s_Helm","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":1,"After_Ladder_Bonus_Chest_Named_Item_Chance":1},
+	"available_Items": [{"item_Name":"Cloven-jaw Longbow","item_Link":"https://ddowiki.com/page/Item:Cloven-jaw_Longbow","item_Minimum_Level":2,"item_Type":"Named_Equipment","drops_From":["After_Ladder_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shaagh\u0027s Helm","item_Link":"https://ddowiki.com/page/Item:Shaagh%27s_Helm","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -2502,13 +2697,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.42},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.37},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2540,13 +2738,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.55,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.97},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.92},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2578,13 +2779,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.66,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.45},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.93},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2616,13 +2820,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.88,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2654,13 +2861,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.66,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.133},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -2692,13 +2902,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.54,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.63},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge"]
 },
 {
 	"completed": false,
@@ -2730,13 +2943,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.77,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.42},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2768,13 +2984,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.77,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2806,13 +3025,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.33},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2844,13 +3066,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.792,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20.18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.52},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2882,13 +3107,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.8},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -2920,13 +3148,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2958,13 +3189,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 1-6."
+	"notes": "Level range: 1-6.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -2996,13 +3230,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.792,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -3034,13 +3271,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.792,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.8},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -3072,13 +3312,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.792,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.68},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.92},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3110,13 +3353,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.9},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.47},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3148,13 +3394,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.792,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.62},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.35},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Stealth / No-Kill"]
 },
 {
 	"completed": false,
@@ -3186,13 +3435,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.85},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3224,13 +3476,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 1-6."
+	"notes": "Level range: 1-6.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3262,13 +3517,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 1-6."
+	"notes": "Level range: 1-6.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3300,13 +3558,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.524,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Stealth / No-Kill"]
 },
 {
 	"completed": false,
@@ -3338,13 +3599,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.693,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.67},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3376,13 +3640,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.649,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.55},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3414,13 +3681,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.66,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.63},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3452,13 +3722,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.117},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect"]
 },
 {
 	"completed": false,
@@ -3474,8 +3747,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Free to Play",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Guide_to_Free_to_Play",
 	"patron": "The Coin Lords",
-	"chest_Properties": {"Dink\u0027s_Main_Chest_Named_Item_Chance":0.33,"Skartongue\u0027s_Main_Chest_Named_Item_Chance":0.33,"Yaaryar\u0027s_Main_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33,"Optional1_Named_Item_Chance":0.33,"Optional2_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Dink\u0027s Leather Wraps","item_Link":"https://ddowiki.com/page/Item:Dink%27s_Leather_Wraps","item_Minimum_Level":1,"item_Type":"Named_Equipment","drops_From":["Dink\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Skartongue\u0027s Ladel","item_Link":"https://ddowiki.com/page/Item:Skartongue%27s_Ladel","item_Minimum_Level":2,"item_Type":"Named_Equipment","drops_From":["Skartongue\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Yaaryar\u0027s Magnificent Band","item_Link":"https://ddowiki.com/page/Item:Yaaryar%27s_Magnificent_Band","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Yaaryar\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Hobble\u0027s Crossbow","item_Link":"https://ddowiki.com/page/Item:Hobble%27s_Crossbow","item_Minimum_Level":2,"item_Type":"Named_Equipment","drops_From":["Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mutiny\u0027s Tooth","item_Link":"https://ddowiki.com/page/Item:Mutiny%27s_Tooth","item_Minimum_Level":2,"item_Type":"Named_Equipment","drops_From":["Optional1"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scurvy\u0027s Wrap","item_Link":"https://ddowiki.com/page/Item:Scurvy%27s_Wrap","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Skartongue\u0027s_Bonus_Chest_Named_Item_Chance":0.33,"Yaaryar\u0027s_Bonus_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33,"Optional1_Named_Item_Chance":0.33,"Optional2_Named_Item_Chance":0.33,"Dink\u0027s_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Dink\u0027s Leather Wraps","item_Link":"https://ddowiki.com/page/Item:Dink%27s_Leather_Wraps","item_Minimum_Level":1,"item_Type":"Named_Equipment","drops_From":["Dink\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Skartongue\u0027s Ladel","item_Link":"https://ddowiki.com/page/Item:Skartongue%27s_Ladel","item_Minimum_Level":2,"item_Type":"Named_Equipment","drops_From":["Skartongue\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Yaaryar\u0027s Magnificent Band","item_Link":"https://ddowiki.com/page/Item:Yaaryar%27s_Magnificent_Band","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Yaaryar\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Hobble\u0027s Crossbow","item_Link":"https://ddowiki.com/page/Item:Hobble%27s_Crossbow","item_Minimum_Level":2,"item_Type":"Named_Equipment","drops_From":["Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mutiny\u0027s Tooth","item_Link":"https://ddowiki.com/page/Item:Mutiny%27s_Tooth","item_Minimum_Level":2,"item_Type":"Named_Equipment","drops_From":["Optional1"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scurvy\u0027s Wrap","item_Link":"https://ddowiki.com/page/Item:Scurvy%27s_Wrap","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "The Pirates of the Thunder Sea (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/The_Pirates_of_the_Thunder_Sea_(Heroic)",
 	"saga_Experience": 2600,
@@ -3490,13 +3763,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.29,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.53},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge"]
 },
 {
 	"completed": false,
@@ -3528,13 +3804,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.55},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.83},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3566,13 +3845,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3604,13 +3886,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.933},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3642,13 +3927,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.617},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Darkness"]
 },
 {
 	"completed": false,
@@ -3680,13 +3968,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.133},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Puzzle","Multi-Player"]
 },
 {
 	"completed": false,
@@ -3718,13 +4009,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3756,13 +4050,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.533},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3794,13 +4091,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.32,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.32},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3816,8 +4116,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "The Sharn Syndicate",
 	"adventure_Pack_Link": "https://ddowiki.com/page/The_Sharn_Syndicate",
 	"patron": "The Coin Lords",
-	"chest_Properties": {"Bellow\u0027s_Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Bellow\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Bellow%27s_Ring","item_Minimum_Level":2,"item_Type":"Named_Equipment","drops_From":["Bellow\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Bellow\u0027s_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Bellow\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Bellow%27s_Ring","item_Minimum_Level":2,"item_Type":"Named_Equipment","drops_From":["Bellow\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -3832,13 +4132,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.66,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.27},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3870,13 +4173,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.73},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -3908,13 +4214,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge","Escort / Protect","Auto-Fail","Timed"]
 },
 {
 	"completed": false,
@@ -3946,13 +4255,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge","Often Skipped","Heavy Traps","Maze / Long"]
 },
 {
 	"completed": false,
@@ -3984,13 +4296,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.97},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.65},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -4022,13 +4337,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.383},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect","Auto-Fail"]
 },
 {
 	"completed": false,
@@ -4060,13 +4378,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.77},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect"]
 },
 {
 	"completed": false,
@@ -4098,13 +4419,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.811,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.967},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4136,13 +4460,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.783},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4174,13 +4501,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.66,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":13.633},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4212,13 +4542,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4250,13 +4583,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 2-7."
+	"notes": "Level range: 2-7.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4288,13 +4624,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.923,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.37},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4326,13 +4665,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.767},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4364,13 +4706,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.217},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4402,13 +4747,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.112,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.45},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4440,13 +4788,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.57},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4478,13 +4829,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4500,8 +4854,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Phiarlan Carnival",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Phiarlan_Carnival",
 	"patron": "House Phiarlan",
-	"chest_Properties": {"Brawnpits\u0027_Camp_Main_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Brawn\u0027s Spirits","item_Link":"https://ddowiki.com/page/Item:Brawn%27s_Spirits","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Brawnpits\u0027_Camp_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Grim\u0027s Bracelet","item_Link":"https://ddowiki.com/page/Item:Grim%27s_Bracelet","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Optional0_Named_Item_Chance":0.33,"Brawnpits\u0027_Camp_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Brawn\u0027s Spirits","item_Link":"https://ddowiki.com/page/Item:Brawn%27s_Spirits","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Brawnpits\u0027_Camp_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Grim\u0027s Bracelet","item_Link":"https://ddowiki.com/page/Item:Grim%27s_Bracelet","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -4516,13 +4870,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.64,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.28},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Traps","Escort / Protect","Platforming"]
 },
 {
 	"completed": false,
@@ -4538,8 +4895,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Phiarlan Carnival",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Phiarlan_Carnival",
 	"patron": "House Phiarlan",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Hard_Bonus_Main_Chest_Named_Item_Chance":0.33,"Elite_Bonus_Main_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33,"Optional7_Named_Item_Chance":0.33,"Optional6_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Mask of Tragedy","item_Link":"https://ddowiki.com/page/Item:Mask_of_Tragedy","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Main_Chest","Elite_Bonus_Main_Chest","Optional0","Optional7"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Phiarlan Mirror Cloak","item_Link":"https://ddowiki.com/page/Item:Phiarlan_Mirror_Cloak","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Main_Chest","Elite_Bonus_Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Phiarlan Spy Dagger","item_Link":"https://ddowiki.com/page/Item:Phiarlan_Spy_Dagger","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Main_Chest","Elite_Bonus_Main_Chest","Optional6"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shimmering Pendant","item_Link":"https://ddowiki.com/page/Item:Shimmering_Pendant","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Main_Chest","Elite_Bonus_Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Elite_Bonus_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33,"Optional7_Named_Item_Chance":0.33,"Optional6_Named_Item_Chance":0.33,"Hard_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Mask of Tragedy","item_Link":"https://ddowiki.com/page/Item:Mask_of_Tragedy","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Chest","Elite_Bonus_Chest","Optional0","Optional7"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Phiarlan Mirror Cloak","item_Link":"https://ddowiki.com/page/Item:Phiarlan_Mirror_Cloak","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Chest","Elite_Bonus_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Phiarlan Spy Dagger","item_Link":"https://ddowiki.com/page/Item:Phiarlan_Spy_Dagger","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Chest","Elite_Bonus_Chest","Optional6"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shimmering Pendant","item_Link":"https://ddowiki.com/page/Item:Shimmering_Pendant","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Chest","Elite_Bonus_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -4550,17 +4907,20 @@ let table_Body_Array = [{
 	"reaper_Experience": 0,
 	"total_Favor": 12,
 	"available_Favor": 0,
-	"collectables": 0,
+	"collectables": 34,
 	"average_Sentient_Experience": 7.92,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.97},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Platforming"]
 },
 {
 	"completed": false,
@@ -4592,13 +4952,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.64,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4630,13 +4993,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.4},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -4668,13 +5034,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4706,13 +5075,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4744,13 +5116,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.85},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Multi-Player"]
 },
 {
 	"completed": false,
@@ -4782,13 +5157,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.75},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.55},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4820,13 +5198,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.37},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4858,13 +5239,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.37},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -4896,13 +5280,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail","Timed"]
 },
 {
 	"completed": false,
@@ -4934,13 +5321,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.55,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.183},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge"]
 },
 {
 	"completed": false,
@@ -4972,13 +5362,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.82},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.9},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5010,13 +5403,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.58},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5048,13 +5444,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.98},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5086,13 +5485,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.47},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5124,13 +5526,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 3-8."
+	"notes": "Level range: 3-8.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5162,13 +5567,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.53},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -5200,13 +5608,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.97},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.75},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5238,13 +5649,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.32,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.72},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5276,13 +5690,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.35},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5314,13 +5731,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6.33,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.77},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.77},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -5352,13 +5772,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.83},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect","Auto-Fail"]
 },
 {
 	"completed": false,
@@ -5390,13 +5813,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.9},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Heavy Traps","Platforming"]
 },
 {
 	"completed": false,
@@ -5428,13 +5854,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.77},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.93},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5466,13 +5895,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5504,13 +5936,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 3-8."
+	"notes": "Level range: 3-8.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5542,13 +5977,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.98,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.38},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5580,13 +6018,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.767},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5618,13 +6059,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.733},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.88},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5656,13 +6100,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.167},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.83},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5694,13 +6141,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.833},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.52},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5732,13 +6182,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.38},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.25},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5754,8 +6207,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Free to Play",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Guide_to_Free_to_Play",
 	"patron": "House Jorasco",
-	"chest_Properties": {"Geeblebrox\u0027s_Main_Chest_Named_Item_Chance":0.33,"Harblimar\u0027s_Main_Chest_Named_Item_Chance":0.33,"Black_Bile_Eater\u0027s_Main_Chest_Named_Item_Chance":0.33,"Reeksun_Bloodcraver\u0027s_Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Named_Item_Chance":0.33,"Optional1_Named_Item_Chance":0.33,"Optional2_Named_Item_Chance":0.33,"Optional3_Named_Item_Chance":0.33,"Optional4_Named_Item_Chance":0.33,"Optional5_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Cloak of Troll\u0027s Resistance","item_Link":"https://ddowiki.com/page/Item:Cloak_of_Troll%27s_Resistance","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Geeblebrox\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Flamedagger","item_Link":"https://ddowiki.com/page/Item:Flamedagger","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Harblimar\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of Troll\u0027s Regeneration","item_Link":"https://ddowiki.com/page/Item:Ring_of_Troll%27s_Regeneration","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Harblimar\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Disc of Acid Warding","item_Link":"https://ddowiki.com/page/Item:Disc_of_Acid_Warding","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Black_Bile_Eater\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Restorative Gloves","item_Link":"https://ddowiki.com/page/Item:Restorative_Gloves","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Reeksun_Bloodcraver\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Twig of the Giant Mage","item_Link":"https://ddowiki.com/page/Item:Twig_of_the_Giant_Mage","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Savage Sword","item_Link":"https://ddowiki.com/page/Item:Savage_Sword","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional1"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scorpion Tail Shortbow","item_Link":"https://ddowiki.com/page/Item:Scorpion_Tail_Shortbow","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gargoyle Granite Plate","item_Link":"https://ddowiki.com/page/Item:Gargoyle_Granite_Plate","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Maul of Might","item_Link":"https://ddowiki.com/page/Item:Maul_of_Might","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional4"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Drow Hunter\u0027s Armor","item_Link":"https://ddowiki.com/page/Item:Drow_Hunter%27s_Armor","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Poison-Tipped Crossbow","item_Link":"https://ddowiki.com/page/Item:Poison-Tipped_Crossbow","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"T\u0027Korcha Family Scimitar","item_Link":"https://ddowiki.com/page/Item:T%27Korcha_Family_Scimitar","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Cloak of Silence","item_Link":"https://ddowiki.com/page/Item:Cloak_of_Silence","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Harblimar\u0027s_Bonus_Chest_Named_Item_Chance":0.33,"Black_Bile_Eater\u0027s_Bonus_Chest_Named_Item_Chance":0.33,"Reeksun_Bloodcraver\u0027s_Bonus_Chest_Named_Item_Chance":0.33,"Main_Chest_Named_Item_Chance":0.33,"Optional1_Named_Item_Chance":0.33,"Optional2_Named_Item_Chance":0.33,"Optional3_Named_Item_Chance":0.33,"Optional4_Named_Item_Chance":0.33,"Optional5_Named_Item_Chance":0.33,"Geeblebrox\u0027s_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Cloak of Troll\u0027s Resistance","item_Link":"https://ddowiki.com/page/Item:Cloak_of_Troll%27s_Resistance","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Geeblebrox\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Flamedagger","item_Link":"https://ddowiki.com/page/Item:Flamedagger","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Harblimar\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of Troll\u0027s Regeneration","item_Link":"https://ddowiki.com/page/Item:Ring_of_Troll%27s_Regeneration","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Harblimar\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Disc of Acid Warding","item_Link":"https://ddowiki.com/page/Item:Disc_of_Acid_Warding","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Black_Bile_Eater\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Restorative Gloves","item_Link":"https://ddowiki.com/page/Item:Restorative_Gloves","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Reeksun_Bloodcraver\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Twig of the Giant Mage","item_Link":"https://ddowiki.com/page/Item:Twig_of_the_Giant_Mage","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Savage Sword","item_Link":"https://ddowiki.com/page/Item:Savage_Sword","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional1"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scorpion Tail Shortbow","item_Link":"https://ddowiki.com/page/Item:Scorpion_Tail_Shortbow","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gargoyle Granite Plate","item_Link":"https://ddowiki.com/page/Item:Gargoyle_Granite_Plate","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Maul of Might","item_Link":"https://ddowiki.com/page/Item:Maul_of_Might","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional4"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Drow Hunter\u0027s Armor","item_Link":"https://ddowiki.com/page/Item:Drow_Hunter%27s_Armor","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Poison-Tipped Crossbow","item_Link":"https://ddowiki.com/page/Item:Poison-Tipped_Crossbow","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"T\u0027Korcha Family Scimitar","item_Link":"https://ddowiki.com/page/Item:T%27Korcha_Family_Scimitar","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Cloak of Silence","item_Link":"https://ddowiki.com/page/Item:Cloak_of_Silence","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -5770,13 +6223,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 14.108,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.82},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5808,13 +6264,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "The 10 kills required to award Reaper Experience are not available"
+	"notes": "The 10 kills required to award Reaper Experience are not available",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5846,13 +6305,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.97},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail","Platforming","Maze / Long","Timed"]
 },
 {
 	"completed": false,
@@ -5884,13 +6346,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.967},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5922,13 +6387,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.383},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.15},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -5960,13 +6428,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.717},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.35},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -5998,13 +6469,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.733},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6036,13 +6510,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.9},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6074,13 +6551,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.033},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -6096,8 +6576,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "The Necropolis, Part 1",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Litany_of_the_Dead_Part_1",
 	"patron": "The Silver Flame",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Altar_Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Docent of Blood","item_Link":"https://ddowiki.com/page/Item:Docent_of_Blood","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Lacerator","item_Link":"https://ddowiki.com/page/Item:Lacerator","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pall of Blood","item_Link":"https://ddowiki.com/page/Item:Pall_of_Blood","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Goggles of Intuition","item_Link":"https://ddowiki.com/page/Item:Goggles_of_Intuition","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Goggles of Shielding","item_Link":"https://ddowiki.com/page/Item:Goggles_of_Shielding","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mantle of Stria","item_Link":"https://ddowiki.com/page/Item:Mantle_of_Stria","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Alveo","item_Link":"https://ddowiki.com/page/Item:Alveo","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Emerald Claw Amulet","item_Link":"https://ddowiki.com/page/Item:Emerald_Claw_Amulet","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Altar_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Silver Flame Amulet","item_Link":"https://ddowiki.com/page/Item:Silver_Flame_Amulet","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Altar_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Altar_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Docent of Blood","item_Link":"https://ddowiki.com/page/Item:Docent_of_Blood","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Lacerator","item_Link":"https://ddowiki.com/page/Item:Lacerator","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pall of Blood","item_Link":"https://ddowiki.com/page/Item:Pall_of_Blood","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Goggles of Intuition","item_Link":"https://ddowiki.com/page/Item:Goggles_of_Intuition","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Goggles of Shielding","item_Link":"https://ddowiki.com/page/Item:Goggles_of_Shielding","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mantle of Stria","item_Link":"https://ddowiki.com/page/Item:Mantle_of_Stria","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Alveo","item_Link":"https://ddowiki.com/page/Item:Alveo","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Emerald Claw Amulet","item_Link":"https://ddowiki.com/page/Item:Emerald_Claw_Amulet","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Altar_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Silver Flame Amulet","item_Link":"https://ddowiki.com/page/Item:Silver_Flame_Amulet","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Altar_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -6112,13 +6592,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":16.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.8},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -6150,13 +6633,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6.27,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":21.43},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge","Often Skipped"]
 },
 {
 	"completed": false,
@@ -6188,13 +6674,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":16},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Escort / Protect","Auto-Fail"]
 },
 {
 	"completed": false,
@@ -6210,8 +6699,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Devil Assault",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Devil_Assault",
 	"patron": "The Coin Lords",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Blood_Plate\u0027s_Main_Chest_Named_Item_Chance":0.33,"Razor_Arm\u0027s_Main_Chest_Named_Item_Chance":0.33,"Optional1_Named_Item_Chance":0.33,"Optional2_Named_Item_Chance":0.33,"end_Reward_Item_Chance":1},
-	"available_Items": [{"item_Name":"Diabolist\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Diabolist%27s_Ring","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Helm of Frost","item_Link":"https://ddowiki.com/page/Item:Helm_of_Frost","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scorched Bracers","item_Link":"https://ddowiki.com/page/Item:Scorched_Bracers","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Hellstroke Great Axe","item_Link":"https://ddowiki.com/page/Item:Hellstroke_Great_Axe","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Infested Armor","item_Link":"https://ddowiki.com/page/Item:Infested_Armor","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Infested Chainmail","item_Link":"https://ddowiki.com/page/Item:Infested_Chainmail","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Infested Scalemail","item_Link":"https://ddowiki.com/page/Item:Infested_Scalemail","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Hellfire Crossbow","item_Link":"https://ddowiki.com/page/Item:Hellfire_Crossbow","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Razor_Arm\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Black Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Black_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Blue Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Blue_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Green Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Green_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Red Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Red_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the White Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_White_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gem of Many Facets","item_Link":"https://ddowiki.com/page/Item:Gem_of_Many_Facets","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Black Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Black_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Blue Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Blue_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Green Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Green_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Red Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Red_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the White Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_White_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Black Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Black_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Blue Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Blue_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Green Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Green_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Red Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Red_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the White Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_White_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Battered Marketplace Shield (angular)","item_Link":"https://ddowiki.com/page/Item:Battered_Marketplace_Shield_(angular)","item_Minimum_Level":1,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Battered Marketplace Shield (round)","item_Link":"https://ddowiki.com/page/Item:Battered_Marketplace_Shield_(round)","item_Minimum_Level":1,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Diabolist\u0027s Docent","item_Link":"https://ddowiki.com/page/Item:Diabolist%27s_Docent","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Diabolist\u0027s Robe","item_Link":"https://ddowiki.com/page/Item:Diabolist%27s_Robe","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Staff of Nat Gann","item_Link":"https://ddowiki.com/page/Item:Staff_of_Nat_Gann","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Timeblade","item_Link":"https://ddowiki.com/page/Item:Timeblade","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Boots of Corrosion","item_Link":"https://ddowiki.com/page/Item:Boots_of_Corrosion","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Charged Gauntlets","item_Link":"https://ddowiki.com/page/Item:Charged_Gauntlets","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Envenomed Cloak","item_Link":"https://ddowiki.com/page/Item:Envenomed_Cloak","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Goggles of Time-Sensing","item_Link":"https://ddowiki.com/page/Item:Goggles_of_Time-Sensing","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Razor_Arm\u0027s_Bonus_Chest_Named_Item_Chance":0.33,"Optional1_Named_Item_Chance":0.33,"Optional2_Named_Item_Chance":0.33,"end_Reward_Item_Chance":1,"Blood_Plate\u0027s_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Diabolist\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Diabolist%27s_Ring","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Helm of Frost","item_Link":"https://ddowiki.com/page/Item:Helm_of_Frost","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scorched Bracers","item_Link":"https://ddowiki.com/page/Item:Scorched_Bracers","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Hellstroke Great Axe","item_Link":"https://ddowiki.com/page/Item:Hellstroke_Great_Axe","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Infested Armor","item_Link":"https://ddowiki.com/page/Item:Infested_Armor","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Infested Chainmail","item_Link":"https://ddowiki.com/page/Item:Infested_Chainmail","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Infested Scalemail","item_Link":"https://ddowiki.com/page/Item:Infested_Scalemail","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Hellfire Crossbow","item_Link":"https://ddowiki.com/page/Item:Hellfire_Crossbow","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Razor_Arm\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Black Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Black_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Blue Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Blue_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Green Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Green_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Red Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Red_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the White Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_White_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gem of Many Facets","item_Link":"https://ddowiki.com/page/Item:Gem_of_Many_Facets","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Black Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Black_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Blue Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Blue_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Green Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Green_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Red Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Red_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the White Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_White_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Black Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Black_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Blue Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Blue_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Green Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Green_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Red Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Red_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the White Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_White_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Battered Marketplace Shield (angular)","item_Link":"https://ddowiki.com/page/Item:Battered_Marketplace_Shield_(angular)","item_Minimum_Level":1,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Battered Marketplace Shield (round)","item_Link":"https://ddowiki.com/page/Item:Battered_Marketplace_Shield_(round)","item_Minimum_Level":1,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Diabolist\u0027s Docent","item_Link":"https://ddowiki.com/page/Item:Diabolist%27s_Docent","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Diabolist\u0027s Robe","item_Link":"https://ddowiki.com/page/Item:Diabolist%27s_Robe","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Staff of Nat Gann","item_Link":"https://ddowiki.com/page/Item:Staff_of_Nat_Gann","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Timeblade","item_Link":"https://ddowiki.com/page/Item:Timeblade","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Boots of Corrosion","item_Link":"https://ddowiki.com/page/Item:Boots_of_Corrosion","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Charged Gauntlets","item_Link":"https://ddowiki.com/page/Item:Charged_Gauntlets","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Envenomed Cloak","item_Link":"https://ddowiki.com/page/Item:Envenomed_Cloak","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Goggles of Time-Sensing","item_Link":"https://ddowiki.com/page/Item:Goggles_of_Time-Sensing","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -6226,13 +6715,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 9.18,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":24.883},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6264,13 +6756,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.98,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.32},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6302,13 +6797,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.98,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.08},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6340,13 +6838,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.98,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6362,8 +6863,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "White Plume Mountain and Other Tales",
 	"adventure_Pack_Link": "https://ddowiki.com/page/White_Plume_Mountain_and_Other_Tales",
 	"patron": "The Twelve",
-	"chest_Properties": {"Warden\u0027s_Office_Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Brimstone Boulder Warden\u0027s Robe","item_Link":"https://ddowiki.com/page/Item:Brimstone_Boulder_Warden%27s_Robe","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Warden\u0027s_Office_Main_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Coldharbor Cladding","item_Link":"https://ddowiki.com/page/Item:Coldharbor_Cladding","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Warden\u0027s_Office_Main_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Confiscated Heavy Mail","item_Link":"https://ddowiki.com/page/Item:Confiscated_Heavy_Mail","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Warden\u0027s_Office_Main_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Crystalline Cacophony","item_Link":"https://ddowiki.com/page/Item:Crystalline_Cacophony","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Warden\u0027s_Office_Main_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Illicit Warding Armor","item_Link":"https://ddowiki.com/page/Item:Illicit_Warding_Armor","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Warden\u0027s_Office_Main_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shadowshimmer Cladding","item_Link":"https://ddowiki.com/page/Item:Shadowshimmer_Cladding","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Warden\u0027s_Office_Main_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Warden\u0027s_Office_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Brimstone Boulder Warden\u0027s Robe","item_Link":"https://ddowiki.com/page/Item:Brimstone_Boulder_Warden%27s_Robe","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Warden\u0027s_Office_Bonus_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Coldharbor Cladding","item_Link":"https://ddowiki.com/page/Item:Coldharbor_Cladding","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Warden\u0027s_Office_Bonus_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Confiscated Heavy Mail","item_Link":"https://ddowiki.com/page/Item:Confiscated_Heavy_Mail","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Warden\u0027s_Office_Bonus_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Crystalline Cacophony","item_Link":"https://ddowiki.com/page/Item:Crystalline_Cacophony","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Warden\u0027s_Office_Bonus_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Illicit Warding Armor","item_Link":"https://ddowiki.com/page/Item:Illicit_Warding_Armor","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Warden\u0027s_Office_Bonus_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shadowshimmer Cladding","item_Link":"https://ddowiki.com/page/Item:Shadowshimmer_Cladding","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Warden\u0027s_Office_Bonus_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -6378,13 +6879,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.96,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -6416,13 +6920,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 4-10."
+	"notes": "Level range: 4-10.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6454,13 +6961,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.64,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.58},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6492,13 +7002,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6530,13 +7043,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.92},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6552,8 +7068,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Fables of the Feywild",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Fables_of_the_Feywild",
 	"patron": "The Summer Court",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Locked_Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Gloves of Tranquility","item_Link":"https://ddowiki.com/page/Item:Gloves_of_Tranquility","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of Spring\u0027s Storms","item_Link":"https://ddowiki.com/page/Item:Ring_of_Spring%27s_Storms","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Lotus Mail","item_Link":"https://ddowiki.com/page/Item:The_Lotus_Mail","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vinelash Bracers","item_Link":"https://ddowiki.com/page/Item:Vinelash_Bracers","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Locked_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Gloves of Tranquility","item_Link":"https://ddowiki.com/page/Item:Gloves_of_Tranquility","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of Spring\u0027s Storms","item_Link":"https://ddowiki.com/page/Item:Ring_of_Spring%27s_Storms","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Lotus Mail","item_Link":"https://ddowiki.com/page/Item:The_Lotus_Mail","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vinelash Bracers","item_Link":"https://ddowiki.com/page/Item:Vinelash_Bracers","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "Fables of the Feywild (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Fables_of_the_Feywild_(Heroic)",
 	"saga_Experience": 2000,
@@ -6568,13 +7084,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6606,13 +7125,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.53},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6644,13 +7166,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.82},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.25},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6682,13 +7207,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.23},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.57},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6720,13 +7248,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.31,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6742,8 +7273,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Hunter and Hunted",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Hunter_and_Hunted",
 	"patron": "The Summer Court",
-	"chest_Properties": {"Locked_Main_Chest_Named_Item_Chance":0.33,"Diplomacy_Secret_Second_Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Hermia\u0027s Owlfeather Cloak","item_Link":"https://ddowiki.com/page/Item:Hermia%27s_Owlfeather_Cloak","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["Locked_Main_Chest","Diplomacy_Secret_Second_Main_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Hedge Trimmer","item_Link":"https://ddowiki.com/page/Item:The_Hedge_Trimmer","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["Locked_Main_Chest","Diplomacy_Secret_Second_Main_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Greenstone Greatsword","item_Link":"https://ddowiki.com/page/Item:Greenstone_Greatsword","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["Locked_Main_Chest","Diplomacy_Secret_Second_Main_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Diplomacy_Secret_Second_Bonus_Chest_Named_Item_Chance":0.33,"Main_Chest_Named_Item_Chance":0.33,"Locked_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Hermia\u0027s Owlfeather Cloak","item_Link":"https://ddowiki.com/page/Item:Hermia%27s_Owlfeather_Cloak","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["Locked_Bonus_Chest","Diplomacy_Secret_Second_Bonus_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Hedge Trimmer","item_Link":"https://ddowiki.com/page/Item:The_Hedge_Trimmer","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["Locked_Bonus_Chest","Diplomacy_Secret_Second_Bonus_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Greenstone Greatsword","item_Link":"https://ddowiki.com/page/Item:Greenstone_Greatsword","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["Locked_Bonus_Chest","Diplomacy_Secret_Second_Bonus_Chest","Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -6758,13 +7289,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6.93,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.03},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.48},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6796,13 +7330,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6834,13 +7371,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.98,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.43},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.52},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6872,13 +7412,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.31,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.85},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.8},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Dual Entrance"]
 },
 {
 	"completed": false,
@@ -6910,13 +7453,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.55},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.6},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6948,13 +7494,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.77},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.53},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -6986,13 +7535,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.96,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":22.82},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Tile Puzzle","Heavy Traps","Platforming","Maze / Long"]
 },
 {
 	"completed": false,
@@ -7008,8 +7560,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Sentinels of Stormreach",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Sentinels_of_Stormreach",
 	"patron": "House Deneith",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Hard_Bonus_Main_Chest_Named_Item_Chance":0.33,"Elite_Bonus_Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Blademark\u0027s Docent","item_Link":"https://ddowiki.com/page/Item:Blademark%27s_Docent","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Main_Chest","Elite_Bonus_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Chimera\u0027s Breath","item_Link":"https://ddowiki.com/page/Item:Chimera%27s_Breath","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Main_Chest","Elite_Bonus_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Chimera\u0027s Crown","item_Link":"https://ddowiki.com/page/Item:Chimera%27s_Crown","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Main_Chest","Elite_Bonus_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Chimera\u0027s Fang","item_Link":"https://ddowiki.com/page/Item:Chimera%27s_Fang","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Main_Chest","Elite_Bonus_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Deneith Heavy Chain","item_Link":"https://ddowiki.com/page/Item:Deneith_Heavy_Chain","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Main_Chest","Elite_Bonus_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Elyd Edge","item_Link":"https://ddowiki.com/page/Item:Elyd_Edge","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Main_Chest","Elite_Bonus_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Jidz-Tet\u0027ka","item_Link":"https://ddowiki.com/page/Item:Jidz-Tet%27ka","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Main_Chest","Elite_Bonus_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Midnight Greetings","item_Link":"https://ddowiki.com/page/Item:Midnight_Greetings","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Main_Chest","Elite_Bonus_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Winter\u0027s Wrath","item_Link":"https://ddowiki.com/page/Item:Winter%27s_Wrath","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Main_Chest","Elite_Bonus_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Elite_Bonus_Chest_Named_Item_Chance":0.33,"Hard_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Blademark\u0027s Docent","item_Link":"https://ddowiki.com/page/Item:Blademark%27s_Docent","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Chest","Elite_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Chimera\u0027s Breath","item_Link":"https://ddowiki.com/page/Item:Chimera%27s_Breath","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Chest","Elite_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Chimera\u0027s Crown","item_Link":"https://ddowiki.com/page/Item:Chimera%27s_Crown","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Chest","Elite_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Chimera\u0027s Fang","item_Link":"https://ddowiki.com/page/Item:Chimera%27s_Fang","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Chest","Elite_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Deneith Heavy Chain","item_Link":"https://ddowiki.com/page/Item:Deneith_Heavy_Chain","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Chest","Elite_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Elyd Edge","item_Link":"https://ddowiki.com/page/Item:Elyd_Edge","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Chest","Elite_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Jidz-Tet\u0027ka","item_Link":"https://ddowiki.com/page/Item:Jidz-Tet%27ka","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Chest","Elite_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Midnight Greetings","item_Link":"https://ddowiki.com/page/Item:Midnight_Greetings","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Chest","Elite_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Winter\u0027s Wrath","item_Link":"https://ddowiki.com/page/Item:Winter%27s_Wrath","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Hard_Bonus_Chest","Elite_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "The Pirates of the Thunder Sea (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/The_Pirates_of_the_Thunder_Sea_(Heroic)",
 	"saga_Experience": 2600,
@@ -7024,13 +7576,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.65},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.6},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7062,13 +7617,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.98,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.917},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7100,13 +7658,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.017},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.15},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7138,13 +7699,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7176,13 +7740,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.046,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7214,13 +7781,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.112,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.65},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.83},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle","Maze / Long"]
 },
 {
 	"completed": false,
@@ -7252,13 +7822,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.117},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7274,8 +7847,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Free to Play",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Guide_to_Free_to_Play",
 	"patron": "House Phiarlan",
-	"chest_Properties": {"Vargo_Bodybreaker\u0027s_Main_Chest_Named_Item_Chance":0.33,"Yarlbur\u0027s_Main_Chest_Named_Item_Chance":0.33,"Suropox\u0027s_Main_Chest_Named_Item_Chance":0.33,"Crippler_Bigfoot\u0027s_Main_Chest_Named_Item_Chance":0.33,"Zared_Mightyhoof\u0027s_Main_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33,"Optional1_Named_Item_Chance":0.33,"Optional2_Named_Item_Chance":0.33,"Optional3_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Roguebane Breastplate","item_Link":"https://ddowiki.com/page/Item:Roguebane_Breastplate","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Vargo_Bodybreaker\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Phiarlan\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Phiarlan%27s_Ring","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Yarlbur\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Giant Stalker\u0027s Knife","item_Link":"https://ddowiki.com/page/Item:Giant_Stalker%27s_Knife","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Suropox\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Minotaur Hair Belt","item_Link":"https://ddowiki.com/page/Item:Minotaur_Hair_Belt","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Crippler_Bigfoot\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gwylan\u0027s Blade","item_Link":"https://ddowiki.com/page/Item:Gwylan%27s_Blade","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Zared_Mightyhoof\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Thuranni Stalker\u0027s Mail","item_Link":"https://ddowiki.com/page/Item:Thuranni_Stalker%27s_Mail","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Arlyn\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Arlyn%27s_Ring","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Arlyn\u0027s Staff","item_Link":"https://ddowiki.com/page/Item:Arlyn%27s_Staff","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Optional1"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Barbarian\u0027s Spirit","item_Link":"https://ddowiki.com/page/Item:Barbarian%27s_Spirit","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Swift Demise","item_Link":"https://ddowiki.com/page/Item:Swift_Demise","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Yarlbur\u0027s_Bonus_Chest_Named_Item_Chance":0.33,"Suropox\u0027s_Bonus_Chest_Named_Item_Chance":0.33,"Crippler_Bigfoot\u0027s_Bonus_Chest_Named_Item_Chance":0.33,"Zared_Mightyhoof\u0027s_Bonus_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33,"Optional1_Named_Item_Chance":0.33,"Optional2_Named_Item_Chance":0.33,"Optional3_Named_Item_Chance":0.33,"Vargo_Bodybreaker\u0027s_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Roguebane Breastplate","item_Link":"https://ddowiki.com/page/Item:Roguebane_Breastplate","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Vargo_Bodybreaker\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Phiarlan\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Phiarlan%27s_Ring","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Yarlbur\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Giant Stalker\u0027s Knife","item_Link":"https://ddowiki.com/page/Item:Giant_Stalker%27s_Knife","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Suropox\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Minotaur Hair Belt","item_Link":"https://ddowiki.com/page/Item:Minotaur_Hair_Belt","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Crippler_Bigfoot\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gwylan\u0027s Blade","item_Link":"https://ddowiki.com/page/Item:Gwylan%27s_Blade","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Zared_Mightyhoof\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Thuranni Stalker\u0027s Mail","item_Link":"https://ddowiki.com/page/Item:Thuranni_Stalker%27s_Mail","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Arlyn\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Arlyn%27s_Ring","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Arlyn\u0027s Staff","item_Link":"https://ddowiki.com/page/Item:Arlyn%27s_Staff","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Optional1"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Barbarian\u0027s Spirit","item_Link":"https://ddowiki.com/page/Item:Barbarian%27s_Spirit","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Swift Demise","item_Link":"https://ddowiki.com/page/Item:Swift_Demise","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -7290,13 +7863,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 16.665,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.067},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -7328,13 +7904,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 10.23,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.183},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -7366,13 +7945,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7404,13 +7986,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -7442,13 +8027,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 4-11."
+	"notes": "Level range: 4-11.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7480,13 +8068,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 4-11."
+	"notes": "Level range: 4-11.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7518,13 +8109,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7556,13 +8150,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.62},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -7594,13 +8191,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.31,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.117},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.38},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7632,13 +8232,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.31,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.617},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7670,13 +8273,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.31,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.917},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -7708,13 +8314,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.31,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.983},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7746,13 +8355,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.31,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7784,13 +8396,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.31,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.183},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.62},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Platforming"]
 },
 {
 	"completed": false,
@@ -7822,13 +8437,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.31,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.57},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7860,13 +8478,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.31,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.817},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7898,13 +8519,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.31,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.633},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.85},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7936,13 +8560,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.31,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.85},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -7974,13 +8601,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.64,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":19.58},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -8012,13 +8642,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.64,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":23.43},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -8050,13 +8683,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.64,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":17.52},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.35},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Traps"]
 },
 {
 	"completed": false,
@@ -8088,13 +8724,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.42,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":16.967},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -8126,13 +8765,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.426,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -8164,13 +8806,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.508,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -8202,13 +8847,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.068,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -8240,13 +8888,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.426,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -8278,13 +8929,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.969,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.83},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.43},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -8316,13 +8970,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.88,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -8354,13 +9011,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.45},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge","Tile Puzzle","Heavy Traps","Platforming"]
 },
 {
 	"completed": false,
@@ -8376,8 +9036,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Free to Play",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Guide_to_Free_to_Play",
 	"patron": "House Deneith",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Giant\u0027s Roar","item_Link":"https://ddowiki.com/page/Item:Giant%27s_Roar","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Iron Cleaver","item_Link":"https://ddowiki.com/page/Item:Iron_Cleaver","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Onyxhorn","item_Link":"https://ddowiki.com/page/Item:Onyxhorn","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Nuushmaar\u0027s Adamantine Tooth","item_Link":"https://ddowiki.com/page/Item:Nuushmaar%27s_Adamantine_Tooth","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Essence of the Scout","item_Link":"https://ddowiki.com/page/Item:Essence_of_the_Scout","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Robe of Winter","item_Link":"https://ddowiki.com/page/Item:Robe_of_Winter","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Elven Chain","item_Link":"https://ddowiki.com/page/Item:Elven_Chain","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Lesser Boots of Striding and Springing","item_Link":"https://ddowiki.com/page/Item:Lesser_Boots_of_Striding_and_Springing","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Helm of the Flame","item_Link":"https://ddowiki.com/page/Item:Helm_of_the_Flame","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Giant\u0027s Roar","item_Link":"https://ddowiki.com/page/Item:Giant%27s_Roar","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Iron Cleaver","item_Link":"https://ddowiki.com/page/Item:Iron_Cleaver","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Onyxhorn","item_Link":"https://ddowiki.com/page/Item:Onyxhorn","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Nuushmaar\u0027s Adamantine Tooth","item_Link":"https://ddowiki.com/page/Item:Nuushmaar%27s_Adamantine_Tooth","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Essence of the Scout","item_Link":"https://ddowiki.com/page/Item:Essence_of_the_Scout","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Robe of Winter","item_Link":"https://ddowiki.com/page/Item:Robe_of_Winter","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Elven Chain","item_Link":"https://ddowiki.com/page/Item:Elven_Chain","item_Minimum_Level":6,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Lesser Boots of Striding and Springing","item_Link":"https://ddowiki.com/page/Item:Lesser_Boots_of_Striding_and_Springing","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Helm of the Flame","item_Link":"https://ddowiki.com/page/Item:Helm_of_the_Flame","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -8392,13 +9052,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.053,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -8430,13 +9093,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.65},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -8468,13 +9134,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.817},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.82},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -8506,13 +9175,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.183},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.68},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -8544,13 +9216,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.034,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.67},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -8582,13 +9257,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.167},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Platforming"]
 },
 {
 	"completed": false,
@@ -8620,13 +9298,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.567},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.25},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle"]
 },
 {
 	"completed": false,
@@ -8658,13 +9339,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.97,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.083},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge","Often Skipped","Platforming","Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -8696,13 +9380,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.145,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.68},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming","Maze / Long"]
 },
 {
 	"completed": false,
@@ -8734,13 +9421,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.833,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped"]
 },
 {
 	"completed": false,
@@ -8772,13 +9462,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -8810,13 +9503,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.783},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -8848,13 +9544,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -8886,13 +9585,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.08},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Darkness"]
 },
 {
 	"completed": false,
@@ -8924,13 +9626,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming","Darkness"]
 },
 {
 	"completed": false,
@@ -8962,13 +9667,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.13},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Darkness"]
 },
 {
 	"completed": false,
@@ -9000,13 +9708,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.02},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Multi-Player","Darkness"]
 },
 {
 	"completed": false,
@@ -9038,13 +9749,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.83},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped"]
 },
 {
 	"completed": false,
@@ -9076,13 +9790,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-."
+	"notes": "-.",
+	"quest_Tags": ["Often Skipped","Escort / Protect","Auto-Fail"]
 },
 {
 	"completed": false,
@@ -9114,13 +9831,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.685,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9152,13 +9872,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.064,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.57},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9190,13 +9913,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.145,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":13.183},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9228,13 +9954,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.064,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.33},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9266,13 +9995,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.527,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.6},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9304,13 +10036,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.241,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9342,13 +10077,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.527,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9380,13 +10118,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.876,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":16},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.35},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -9418,13 +10159,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.064,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9456,13 +10200,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0.993,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9494,13 +10241,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.527,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.62},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9532,13 +10282,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.064,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.32},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9570,13 +10323,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.718,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.43},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9608,13 +10364,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 5-12."
+	"notes": "Level range: 5-12.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9646,13 +10405,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.31,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9668,8 +10430,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "White Plume Mountain and Other Tales",
 	"adventure_Pack_Link": "https://ddowiki.com/page/White_Plume_Mountain_and_Other_Tales",
 	"patron": "The Gatekeepers",
-	"chest_Properties": {},
-	"available_Items": [],
+	"chest_Properties": {"Optional1_Named_Item_Chance":0.33,"Main_Chest_Named_Item_Chance":0.33,"Glass_Spheres_Bonus_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33},
+	"available_Items": [{"drop_Table_Weight":1,"item_Name":"Echo of Blackrazor","item_Minimum_Level":9,"drop_Table":["Named_Item_Drop"],"drops_From":["Main_Chest"],"item_Link":"https://ddowiki.com/page/Item:Echo_of_Blackrazor","item_Type":"Named_Equipment"},{"drop_Table_Weight":1,"item_Name":"Echo of Wave","item_Minimum_Level":9,"drop_Table":["Named_Item_Drop"],"drops_From":["Main_Chest"],"item_Link":"https://ddowiki.com/page/Item:Echo_of_Wave","item_Type":"Named_Equipment"},{"drop_Table_Weight":1,"item_Name":"Echo of Whelm","item_Minimum_Level":9,"drop_Table":["Named_Item_Drop"],"drops_From":["Main_Chest"],"item_Link":"https://ddowiki.com/page/Item:Echo_of_Whelm","item_Type":"Named_Equipment"},{"drop_Table_Weight":1,"item_Name":"Crabshell Buckler","item_Minimum_Level":9,"drop_Table":["Named_Item_Drop"],"drops_From":["Main_Chest"],"item_Link":"https://ddowiki.com/page/Item:Crabshell_Buckler","item_Type":"Named_Equipment"},{"drop_Table_Weight":1,"item_Name":"Precision Lenses","item_Minimum_Level":9,"drop_Table":["Named_Item_Drop"],"drops_From":["Main_Chest","Optional0"],"item_Link":"https://ddowiki.com/page/Item:Precision_Lenses","item_Type":"Named_Equipment"},{"drop_Table_Weight":1,"item_Name":"Celestial Beacon","item_Minimum_Level":9,"drop_Table":["Named_Item_Drop"],"drops_From":["Optional0"],"item_Link":"https://ddowiki.com/page/Item:Celestial_Beacon","item_Type":"Named_Equipment"},{"drop_Table_Weight":1,"item_Name":"Inferno Sniper","item_Minimum_Level":9,"drop_Table":["Named_Item_Drop"],"drops_From":["Optional0"],"item_Link":"https://ddowiki.com/page/Item:Inferno_Sniper","item_Type":"Named_Equipment"},{"drop_Table_Weight":1,"item_Name":"Black Opal Bracers","item_Minimum_Level":9,"drop_Table":["Named_Item_Drop"],"drops_From":["Optional1"],"item_Link":"https://ddowiki.com/page/Item:Black_Opal_Bracers","item_Type":"Named_Equipment"},{"drop_Table_Weight":1,"item_Name":"Rose Quartz Sigil Stone","item_Minimum_Level":9,"drop_Table":["Named_Item_Drop"],"drops_From":["Optional1"],"item_Link":"https://ddowiki.com/page/Item:Rose_Quartz_Sigil_Stone","item_Type":"Named_Equipment"},{"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Type":"Named_Equipment","item_Link":"https://ddowiki.com/page/Item:Gray_Globe_of_Slime","drops_From":["Glass_Spheres_Bonus_Chest"],"item_Note":"Glass spheres room chest","item_Name":"Gray Globe of Slime","item_Minimum_Level":9}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -9684,13 +10446,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.87},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.15},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Heavy Traps","Platforming"]
 },
 {
 	"completed": false,
@@ -9722,13 +10487,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.967},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9760,13 +10528,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.883},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -9798,13 +10569,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.067},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.98},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9836,13 +10610,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.65},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9874,13 +10651,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.475,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.383},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.6},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Heavy Traps","Platforming","Maze / Long","Timed"]
 },
 {
 	"completed": false,
@@ -9912,13 +10692,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.633},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -9950,13 +10733,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.53},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -9988,13 +10774,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.883},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -10010,7 +10799,7 @@ let table_Body_Array = [{
 	"adventure_Pack": "The Red Fens",
 	"adventure_Pack_Link": "https://ddowiki.com/page/The_Red_Fens",
 	"patron": "House Kundarak",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"end_Reward_Item_Chance":1,"Optional12_Named_Item_Chance":0.33,"Optional3_Named_Item_Chance":0.33},
+	"chest_Properties": {"end_Reward_Item_Chance":1,"Optional12_Named_Item_Chance":0.33,"Optional3_Named_Item_Chance":0.33},
 	"available_Items": [{"item_Name":"Gloves of the Claw","item_Link":"https://ddowiki.com/page/Item:Gloves_of_the_Claw","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"The Red Fens chain end reward"},{"item_Name":"Necklace of Venom","item_Link":"https://ddowiki.com/page/Item:Necklace_of_Venom","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"The Red Fens chain end reward"},{"item_Name":"Sacred Band","item_Link":"https://ddowiki.com/page/Item:Sacred_Band","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"The Red Fens chain end reward"},{"item_Name":"Dampened Cacophonic Verge","item_Link":"https://ddowiki.com/page/Item:Dampened_Cacophonic_Verge","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional12"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Dampened Shatterbow","item_Link":"https://ddowiki.com/page/Item:Dampened_Shatterbow","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
@@ -10026,13 +10815,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.178,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10064,13 +10856,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.88},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect","Auto-Fail"]
 },
 {
 	"completed": false,
@@ -10102,13 +10897,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.475,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.983},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.28},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10140,13 +10938,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.681,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Maze / Long","Darkness"]
 },
 {
 	"completed": false,
@@ -10178,13 +10979,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.433},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -10216,13 +11020,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10254,13 +11061,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.9},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10292,13 +11102,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.55},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped"]
 },
 {
 	"completed": false,
@@ -10330,13 +11143,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.783},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -10368,13 +11184,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Bestowed by Threnal Ceremonial Blade from Secure the Area. 3 quick aberration wave challenges (448 + 505 + 561 = 1514 base XP)."
+	"notes": "Bestowed by Threnal Ceremonial Blade from Secure the Area. 3 quick aberration wave challenges (448 + 505 + 561 = 1514 base XP).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10406,13 +11225,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 6-13."
+	"notes": "Level range: 6-13.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10444,13 +11266,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.58},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.65},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10482,13 +11307,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.58},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.87},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10520,13 +11348,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 7-14."
+	"notes": "Level range: 7-14.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10558,13 +11389,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.367},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.43},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -10596,13 +11430,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 7-14."
+	"notes": "Level range: 7-14.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10634,13 +11471,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10672,13 +11512,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.933},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.92},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10710,13 +11553,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10748,13 +11594,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10786,13 +11635,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10824,13 +11676,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10862,13 +11717,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10900,13 +11758,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10938,13 +11799,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -10976,13 +11840,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11014,13 +11881,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11052,13 +11922,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11069,7 +11942,7 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Hiding_in_Plain_Sight",
 	"adventure_Type": "Standard",
 	"adventure_Length": "Long",
-	"location": "Harbor - Wayward Lobster / Harbor",
+	"location": "Harbor",
 	"location_Link": "",
 	"adventure_Pack": "Free to Play",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Guide_to_Free_to_Play",
@@ -11090,13 +11963,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.967},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.43},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Heavy Swim"]
 },
 {
 	"completed": false,
@@ -11112,7 +11988,7 @@ let table_Body_Array = [{
 	"adventure_Pack": "Sorrowdusk Isle",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Sorrowdusk_Isle",
 	"patron": "House Deneith",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"end_Reward_Item_Chance":1},
+	"chest_Properties": {"end_Reward_Item_Chance":1},
 	"available_Items": [{"item_Name":"The Devourer\u0027s Hunger","item_Link":"https://ddowiki.com/page/Item:The_Devourer%27s_Hunger","item_Minimum_Level":7,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Wharfrat\u0027s Plank","item_Link":"https://ddowiki.com/page/Item:Wharfrat%27s_Plank","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Blood Machete","item_Link":"https://ddowiki.com/page/Item:Blood_Machete","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Piledriver","item_Link":"https://ddowiki.com/page/Item:Piledriver","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Sheridan\u0027s Ruin","item_Link":"https://ddowiki.com/page/Item:Sheridan%27s_Ruin","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Sheridan\u0027s Wrack","item_Link":"https://ddowiki.com/page/Item:Sheridan%27s_Wrack","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Skin of the Mockery","item_Link":"https://ddowiki.com/page/Item:Skin_of_the_Mockery","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Shamanic Staff","item_Link":"https://ddowiki.com/page/Item:Shamanic_Staff","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Snowstar","item_Link":"https://ddowiki.com/page/Item:Snowstar","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Scavenged Warplate","item_Link":"https://ddowiki.com/page/Item:Scavenged_Warplate","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Filtration Module","item_Link":"https://ddowiki.com/page/Item:Filtration_Module","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Quicksilver Cassock","item_Link":"https://ddowiki.com/page/Item:Quicksilver_Cassock","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Swampscale Armor","item_Link":"https://ddowiki.com/page/Item:Swampscale_Armor","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Oilskin Tunic","item_Link":"https://ddowiki.com/page/Item:Oilskin_Tunic","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Bubble Belt","item_Link":"https://ddowiki.com/page/Item:Bubble_Belt","item_Minimum_Level":9,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Cesti","item_Link":"https://ddowiki.com/page/Item:Cesti","item_Minimum_Level":9,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Hobnail Boots","item_Link":"https://ddowiki.com/page/Item:Hobnail_Boots","item_Minimum_Level":9,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Phantasmic Masque","item_Link":"https://ddowiki.com/page/Item:Phantasmic_Masque","item_Minimum_Level":9,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Quilted Cape","item_Link":"https://ddowiki.com/page/Item:Quilted_Cape","item_Minimum_Level":9,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Mummified Bat","item_Link":"https://ddowiki.com/page/Item:Mummified_Bat","item_Minimum_Level":9,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Cliffdiver Luck Charms","item_Link":"https://ddowiki.com/page/Item:Cliffdiver_Luck_Charms","item_Minimum_Level":9,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Jeweler\u0027s Loupe","item_Link":"https://ddowiki.com/page/Item:Jeweler%27s_Loupe","item_Minimum_Level":9,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Shrunken Head","item_Link":"https://ddowiki.com/page/Item:Shrunken_Head","item_Minimum_Level":9,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"},{"item_Name":"Poison Ring","item_Link":"https://ddowiki.com/page/Item:Poison_Ring","item_Minimum_Level":9,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Sorrowdusk Isle chain end reward"}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
@@ -11128,13 +12004,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.764,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.117},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -11166,13 +12045,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.483},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.38},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11204,13 +12086,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.562,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "This raid does not have a 3 day timer to reacquire it"
+	"notes": "This raid does not have a 3 day timer to reacquire it",
+	"quest_Tags": ["Tile Puzzle","Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -11242,13 +12127,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.967},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Dual Entrance"]
 },
 {
 	"completed": false,
@@ -11280,13 +12168,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.567,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.23},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11318,13 +12209,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.959,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.68},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11356,13 +12250,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.086,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.9},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail","Multi-Player","Timed"]
 },
 {
 	"completed": false,
@@ -11394,13 +12291,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.239,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11432,13 +12332,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":22.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -11470,13 +12373,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.239,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11508,13 +12414,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.742,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11546,13 +12455,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Anniversary Seasonal Challenge levels 1 - 39. Different tiers are not separate quests."
+	"notes": "Anniversary Seasonal Challenge levels 1 - 39. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11584,13 +12496,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Escort / Protect","Maze / Long"]
 },
 {
 	"completed": false,
@@ -11622,13 +12537,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.475,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Escort / Protect","Auto-Fail","Timed"]
 },
 {
 	"completed": false,
@@ -11660,13 +12578,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11698,13 +12619,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.719,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.433},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "The 10 kills required to award Reaper Experience are not available"
+	"notes": "The 10 kills required to award Reaper Experience are not available",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11736,13 +12660,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.47},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.47},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11774,13 +12701,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11812,13 +12742,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":19.27},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Platforming"]
 },
 {
 	"completed": false,
@@ -11850,13 +12783,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.97,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":8.73},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Maze / Long"]
 },
 {
 	"completed": false,
@@ -11888,13 +12824,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.97,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.367},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Maze / Long"]
 },
 {
 	"completed": false,
@@ -11926,13 +12865,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.9},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -11964,13 +12906,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Crystal Cove Seasonal Challenge levels 1 - 41. Different tiers are not separate quests."
+	"notes": "Crystal Cove Seasonal Challenge levels 1 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12002,13 +12947,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 7-14."
+	"notes": "Level range: 7-14.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12040,13 +12988,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.55},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12078,13 +13029,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12116,13 +13070,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.38},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12154,13 +13111,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.533},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.68},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12192,13 +13152,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.08,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.82},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge","Often Skipped"]
 },
 {
 	"completed": false,
@@ -12230,13 +13193,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.63},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge","Platforming","Maze / Long"]
 },
 {
 	"completed": false,
@@ -12268,13 +13234,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.97,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.467},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -12306,13 +13275,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail","Multi-Player"]
 },
 {
 	"completed": false,
@@ -12344,13 +13316,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.28},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12382,13 +13357,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.08,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.233},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12420,13 +13398,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.92},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.57},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Heavy Traps"]
 },
 {
 	"completed": false,
@@ -12458,13 +13439,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":16.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Platforming","Multi-Player"]
 },
 {
 	"completed": false,
@@ -12496,13 +13480,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -12534,13 +13521,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.38},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped"]
 },
 {
 	"completed": false,
@@ -12572,13 +13562,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Dual Entrance","Auto-Fail","Timed"]
 },
 {
 	"completed": false,
@@ -12610,13 +13603,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.498,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":43.133},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Tile Puzzle","Heavy Swim","Platforming","Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -12648,13 +13644,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.383,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -12686,13 +13685,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.183},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12724,13 +13726,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.717},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.67},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12762,13 +13767,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.85},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-."
+	"notes": "-.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12800,13 +13808,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.85},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.53},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12838,13 +13849,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 8-15. Includes 3 parallel slayer tracks (Gnolls of Menechtarun, Scorrow of Menechtarun, Undead of Menechtarun)."
+	"notes": "Level range: 8-15. Includes 3 parallel slayer tracks (Gnolls of Menechtarun, Scorrow of Menechtarun, Undead of Menechtarun).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12864,7 +13878,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Bracers of Baphomet","item_Link":"https://ddowiki.com/page/Item:Bracers_of_Baphomet","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Abyssal Arbalest","item_Link":"https://ddowiki.com/page/Item:Abyssal_Arbalest","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Dark Star of the Deep","item_Link":"https://ddowiki.com/page/Item:Dark_Star_of_the_Deep","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Yeenoghu_s_followers_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Yeenoghu\u0027s followers\u0027 chest"},{"item_Name":"Signet of the Prince of Pleasure","item_Link":"https://ddowiki.com/page/Item:Signet_of_the_Prince_of_Pleasure","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shards of the Deep","item_Link":"https://ddowiki.com/page/Item:Shards_of_the_Deep","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Tesaron_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Tesaron\u0027s chest"},{"item_Name":"Wave of Wailing","item_Link":"https://ddowiki.com/page/Item:Wave_of_Wailing","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 42 Heroic Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Heroic)",
-	"saga_Experience": 0,
+	"saga_Experience": 3833,
 	"base_Experience": 6700,
 	"experience_Modifiers": [1.5,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Fight Yeenoghu\u0027s followers","value":0.2,"experience":0,"included":true},{"title":"Fight the Mind Flayer","value":0.2,"experience":0,"included":true},{"title":"Solve the Tile Puzzle","value":0.2,"experience":0,"included":true}],
@@ -12876,13 +13890,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12902,7 +13919,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Duergarcraft Chain","item_Link":"https://ddowiki.com/page/Item:Duergarcraft_Chain","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Duergarcraft Outfit","item_Link":"https://ddowiki.com/page/Item:Duergarcraft_Outfit","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mycelic Mauler","item_Link":"https://ddowiki.com/page/Item:Mycelic_Mauler","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Heart of Gauntlgrym","item_Link":"https://ddowiki.com/page/Item:The_Heart_of_Gauntlgrym","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 42 Heroic Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Heroic)",
-	"saga_Experience": 0,
+	"saga_Experience": 3833,
 	"base_Experience": 4192,
 	"experience_Modifiers": [1.5,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Explore the side passageway","value":0.15,"experience":0,"included":false},{"title":"Speak to Frgryt the Myconid","value":0.15,"experience":0,"included":false},{"title":"Explore the underground passageway","value":0.1,"experience":0,"included":false},{"title":"Free the forlorn adventurer","value":0.3,"experience":0,"included":true},{"title":"Speak to the overjoyed Duergar","value":0.05,"experience":0,"included":false}],
@@ -12914,13 +13931,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12940,7 +13960,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Demogorgon\u0027s Sinew","item_Link":"https://ddowiki.com/page/Item:Demogorgon%27s_Sinew","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Band of the Imprisoned One","item_Link":"https://ddowiki.com/page/Item:Band_of_the_Imprisoned_One","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Drider\u0027s Vision","item_Link":"https://ddowiki.com/page/Item:Drider%27s_Vision","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Staff of the Deep","item_Link":"https://ddowiki.com/page/Item:Staff_of_the_Deep","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Forgefeeder_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Forgefeeder\u0027s chest"},{"item_Name":"Tail of the Demogorgon","item_Link":"https://ddowiki.com/page/Item:Tail_of_the_Demogorgon","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 42 Heroic Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Heroic)",
-	"saga_Experience": 0,
+	"saga_Experience": 3833,
 	"base_Experience": 4456,
 	"experience_Modifiers": [1.5,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Find a way out of the cave","value":0.2,"experience":0,"included":true}],
@@ -12952,13 +13972,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -12978,7 +14001,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Duergarcraft Docent","item_Link":"https://ddowiki.com/page/Item:Duergarcraft_Docent","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Duergarcraft Helm","item_Link":"https://ddowiki.com/page/Item:Duergarcraft_Helm","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Duergarcraft Plate","item_Link":"https://ddowiki.com/page/Item:Duergarcraft_Plate","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shard of the Mad Gem","item_Link":"https://ddowiki.com/page/Item:Shard_of_the_Mad_Gem","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shaped Duergarcraft Helm","item_Link":"https://ddowiki.com/page/Item:Shaped_Duergarcraft_Helm","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["optional_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"optional chest"},{"item_Name":"Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 42 Heroic Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Heroic)",
-	"saga_Experience": 0,
+	"saga_Experience": 3833,
 	"base_Experience": 3664,
 	"experience_Modifiers": [1.5,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Kill the encroaching Demons in Mantol-Derith (20 total)","value":0.35,"experience":0,"included":true},{"title":"Continue to kill the encroaching Demons in Mantol-Derith (20 total)","value":0.35,"experience":0,"included":true},{"title":"Speak to the strange Drow in the tavern","value":0,"experience":0,"included":false},{"title":"Find and free Krimgol from his madness","value":0,"experience":0,"included":false},{"title":"Find and free Yantha from her madness","value":0,"experience":0,"included":false},{"title":"Find and free Flink from his madness","value":0,"experience":0,"included":false},{"title":"Find and free the Gargoyle from its madness","value":0,"experience":0,"included":false},{"title":"Find and free Kinyel from her madness","value":0,"experience":0,"included":false},{"title":"Return to Jysearii with her holy symbol","value":0.1,"experience":0,"included":false}],
@@ -12990,13 +14013,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13016,7 +14042,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Duergarcraft Shroud","item_Link":"https://ddowiki.com/page/Item:Duergarcraft_Shroud","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Great Forge Cowl","item_Link":"https://ddowiki.com/page/Item:Great_Forge_Cowl","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mad Angels\u0027 Manacles","item_Link":"https://ddowiki.com/page/Item:Mad_Angels%27_Manacles","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Minotaur Calling Horn","item_Link":"https://ddowiki.com/page/Item:Minotaur_Calling_Horn","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Spider\u0027s Bite","item_Link":"https://ddowiki.com/page/Item:Spider%27s_Bite","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["The_Decomposter_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"The Decomposter\u0027s chest"},{"item_Name":"Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 42 Heroic Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Heroic)",
-	"saga_Experience": 0,
+	"saga_Experience": 3833,
 	"base_Experience": 4192,
 	"experience_Modifiers": [1.5,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Defeat The Decomposter","value":0.1,"experience":0,"included":false},{"title":"Obtain more feathers for Vizeran\u0027s ritual","value":0.1,"experience":0,"included":false}],
@@ -13028,13 +14054,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13054,7 +14083,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Chains of Yeenoghu","item_Link":"https://ddowiki.com/page/Item:Chains_of_Yeenoghu","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Goristro-Hide Bracers","item_Link":"https://ddowiki.com/page/Item:Goristro-Hide_Bracers","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Great Forge Shroud","item_Link":"https://ddowiki.com/page/Item:Great_Forge_Shroud","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ruler of Ruin","item_Link":"https://ddowiki.com/page/Item:Ruler_of_Ruin","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shaped Great Forge Cowl","item_Link":"https://ddowiki.com/page/Item:Shaped_Great_Forge_Cowl","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Creepy_Heart_optional_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Creepy Heart optional chest"},{"item_Name":"Stitched Duergarcraft Cloak","item_Link":"https://ddowiki.com/page/Item:Stitched_Duergarcraft_Cloak","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Toruk_the_Prophet_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Toruk the Prophet\u0027s chest"},{"item_Name":"Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 42 Heroic Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Heroic)",
-	"saga_Experience": 0,
+	"saga_Experience": 3833,
 	"base_Experience": 3664,
 	"experience_Modifiers": [1.5,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Defeat Toruk the Prophet","value":0.1,"experience":0,"included":false},{"title":"Find the creepy heart","value":0.25,"experience":0,"included":true}],
@@ -13066,13 +14095,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13092,7 +14124,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Demonsbane Hatchet","item_Link":"https://ddowiki.com/page/Item:Demonsbane_Hatchet","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gauntlets of Devoured Divinity","item_Link":"https://ddowiki.com/page/Item:Gauntlets_of_Devoured_Divinity","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Shedrak_of_the_Eyes_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Shedrak of the Eyes\u0027s chest"},{"item_Name":"Envenomed Craft","item_Link":"https://ddowiki.com/page/Item:Envenomed_Craft","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Lenses of Logic","item_Link":"https://ddowiki.com/page/Item:Lenses_of_Logic","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Purple Chiton Pouch","item_Link":"https://ddowiki.com/page/Item:Purple_Chiton_Pouch","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Stitched Great Forge Cloak","item_Link":"https://ddowiki.com/page/Item:Stitched_Great_Forge_Cloak","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Drev\u0027kalor\u0027s chest; The Fetid Wedding, locked chest"},{"item_Name":"Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 42 Heroic Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Heroic)",
-	"saga_Experience": 0,
+	"saga_Experience": 3833,
 	"base_Experience": 5908,
 	"experience_Modifiers": [1.5,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Slay Shedrak of the Eyes","value":0.1,"experience":0,"included":false},{"title":"Slay Drev\u0027Kalor","value":0.35,"experience":0,"included":true}],
@@ -13104,13 +14136,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13130,7 +14165,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Duergarcraft Cloak","item_Link":"https://ddowiki.com/page/Item:Duergarcraft_Cloak","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Duergarcraft Brigandine","item_Link":"https://ddowiki.com/page/Item:Duergarcraft_Brigandine","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Jellysight","item_Link":"https://ddowiki.com/page/Item:Jellysight","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Iron Tabernacle","item_Link":"https://ddowiki.com/page/Item:The_Iron_Tabernacle","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 42 Heroic Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Heroic)",
-	"saga_Experience": 0,
+	"saga_Experience": 3833,
 	"base_Experience": 4192,
 	"experience_Modifiers": [1.5,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Read all the notes ( total)","value":0.15,"experience":0,"included":false},{"title":"Explore the strange hallway","value":0.1,"experience":0,"included":false},{"title":"Defeat the strange creature","value":0.1,"experience":0,"included":false}],
@@ -13142,13 +14177,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13180,13 +14218,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13206,7 +14247,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Darkfire Sidearm","item_Link":"https://ddowiki.com/page/Item:Darkfire_Sidearm","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Cavernous Chill","item_Link":"https://ddowiki.com/page/Item:Cavernous_Chill","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Shadow_Demon_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Shadow Demon\u0027s chest"},{"item_Name":"Cracked Symbol of Lolth","item_Link":"https://ddowiki.com/page/Item:Cracked_Symbol_of_Lolth","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Drow Wizard\u0027s Greaves","item_Link":"https://ddowiki.com/page/Item:Drow_Wizard%27s_Greaves","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"\"find out what Y\u0027lara knows\" optional chest"},{"item_Name":"Menzoberranzan\u0027s Memory","item_Link":"https://ddowiki.com/page/Item:Menzoberranzan%27s_Memory","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sword of Spiders","item_Link":"https://ddowiki.com/page/Item:Sword_of_Spiders","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Stitched Great Forge Shroud","item_Link":"https://ddowiki.com/page/Item:Stitched_Great_Forge_Shroud","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Romira and Juvian\u0027s chest (requires completion of Sleeping with the Fishes and visits to The Cerulean Hills and Ruins of Myth Drannor)"},{"item_Name":"Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 42 Heroic Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Heroic)",
-	"saga_Experience": 0,
+	"saga_Experience": 3833,
 	"base_Experience": 3664,
 	"experience_Modifiers": [1.5,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Find the first levitation scroll","value":0.02,"experience":0,"included":false},{"title":"Find the second levitation scroll elsewhere","value":0.03,"experience":0,"included":false},{"title":"Do not approach students or faculty","value":0.15,"experience":0,"included":false},{"title":"Honour your bargain with a demon","value":0.1,"experience":0,"included":false},{"title":"Find out what Y\u0027lara knows","value":0.05,"experience":0,"included":false},{"title":"Slay some terrible drow beings (10 total)","value":0.25,"experience":0,"included":true},{"title":"(Secret) Rescue the unlikely prisoners","value":0.2,"experience":0,"included":true}],
@@ -13218,13 +14259,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13256,13 +14300,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 8-15. Update 81 wilderness area (Explorer/Rare/Slayer XP TBD on DDO Wiki)."
+	"notes": "Level range: 8-15. Update 81 wilderness area (Explorer/Rare/Slayer XP TBD on DDO Wiki).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13282,7 +14329,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Astral Spore Pendant","item_Link":"https://ddowiki.com/page/Item:Astral_Spore_Pendant","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Duergarcraft Cowl","item_Link":"https://ddowiki.com/page/Item:Duergarcraft_Cowl","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Forge\u0027s Flame","item_Link":"https://ddowiki.com/page/Item:Forge%27s_Flame","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sporesphere","item_Link":"https://ddowiki.com/page/Item:Sporesphere","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Stitched Duergarcraft Shroud","item_Link":"https://ddowiki.com/page/Item:Stitched_Duergarcraft_Shroud","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["falling_course_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"falling course chest"},{"item_Name":"Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 42 Heroic Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Heroic)",
-	"saga_Experience": 0,
+	"saga_Experience": 3833,
 	"base_Experience": 6700,
 	"experience_Modifiers": [1.5,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Smash some of the corrupted fungus (75 total)","value":0.2,"experience":0,"included":true}],
@@ -13294,13 +14341,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13320,7 +14370,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Great Forge Cloak","item_Link":"https://ddowiki.com/page/Item:Great_Forge_Cloak","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Karazikar\u0027s Cube","item_Link":"https://ddowiki.com/page/Item:Karazikar%27s_Cube","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Oblivium Mattock","item_Link":"https://ddowiki.com/page/Item:Oblivium_Mattock","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shaped Great Forge Helm","item_Link":"https://ddowiki.com/page/Item:Shaped_Great_Forge_Helm","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Gruorg_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Gruorg\u0027s chest"},{"item_Name":"Wormwrithe Ring","item_Link":"https://ddowiki.com/page/Item:Wormwrithe_Ring","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 42 Heroic Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Heroic)",
-	"saga_Experience": 0,
+	"saga_Experience": 3833,
 	"base_Experience": 4192,
 	"experience_Modifiers": [1.5,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Explore Passageway","value":0.15,"experience":0,"included":false},{"title":"Defeat Gruorg","value":0.15,"experience":0,"included":false}],
@@ -13332,13 +14382,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13358,7 +14411,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Glabrezu Claw Pendant","item_Link":"https://ddowiki.com/page/Item:Glabrezu_Claw_Pendant","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mad Brew Bottle","item_Link":"https://ddowiki.com/page/Item:Mad_Brew_Bottle","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shaped Duergarcraft Cowl","item_Link":"https://ddowiki.com/page/Item:Shaped_Duergarcraft_Cowl","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Cormoran_Stoneboots_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Cormoran Stoneboots\u0027 chest"},{"item_Name":"The Forgehammer","item_Link":"https://ddowiki.com/page/Item:The_Forgehammer","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vizeran\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Vizeran%27s_Band","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 42 Heroic Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Heroic)",
-	"saga_Experience": 0,
+	"saga_Experience": 3833,
 	"base_Experience": 4192,
 	"experience_Modifiers": [1.5,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Rescue the merchants","value":0.2,"experience":0,"included":true}],
@@ -13370,13 +14423,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13408,13 +14464,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.96,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.32},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle"]
 },
 {
 	"completed": false,
@@ -13446,13 +14505,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.96,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.583},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13484,13 +14546,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.366,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13522,13 +14587,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.96,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.27},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13544,8 +14612,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Free to Play",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Guide_to_Free_to_Play",
 	"patron": "The Coin Lords",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Gorgon Docent","item_Link":"https://ddowiki.com/page/Item:Gorgon_Docent","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gorgon Armor","item_Link":"https://ddowiki.com/page/Item:Gorgon_Armor","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Stonedust Handwraps","item_Link":"https://ddowiki.com/page/Item:Stonedust_Handwraps","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Blade of Fury","item_Link":"https://ddowiki.com/page/Item:Blade_of_Fury","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Rocksplitter","item_Link":"https://ddowiki.com/page/Item:Rocksplitter","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Maenya\u0027s Fists","item_Link":"https://ddowiki.com/page/Item:Maenya%27s_Fists","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Coin_Lords\u0027_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Gorgon Docent","item_Link":"https://ddowiki.com/page/Item:Gorgon_Docent","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["Coin_Lords\u0027_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gorgon Armor","item_Link":"https://ddowiki.com/page/Item:Gorgon_Armor","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["Coin_Lords\u0027_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Stonedust Handwraps","item_Link":"https://ddowiki.com/page/Item:Stonedust_Handwraps","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Blade of Fury","item_Link":"https://ddowiki.com/page/Item:Blade_of_Fury","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Coin_Lords\u0027_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Rocksplitter","item_Link":"https://ddowiki.com/page/Item:Rocksplitter","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Maenya\u0027s Fists","item_Link":"https://ddowiki.com/page/Item:Maenya%27s_Fists","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -13560,13 +14628,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.135,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13582,8 +14653,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Free to Play",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Guide_to_Free_to_Play",
 	"patron": "The Coin Lords",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Snakeskin Vest","item_Link":"https://ddowiki.com/page/Item:Snakeskin_Vest","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scepter of the Fleshweaver","item_Link":"https://ddowiki.com/page/Item:Scepter_of_the_Fleshweaver","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Bloody Cleaver","item_Link":"https://ddowiki.com/page/Item:Bloody_Cleaver","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Teraza\u0027s Sight","item_Link":"https://ddowiki.com/page/Item:Teraza%27s_Sight","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Snakeskin Vest","item_Link":"https://ddowiki.com/page/Item:Snakeskin_Vest","item_Minimum_Level":8,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scepter of the Fleshweaver","item_Link":"https://ddowiki.com/page/Item:Scepter_of_the_Fleshweaver","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Bloody Cleaver","item_Link":"https://ddowiki.com/page/Item:Bloody_Cleaver","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Teraza\u0027s Sight","item_Link":"https://ddowiki.com/page/Item:Teraza%27s_Sight","item_Minimum_Level":11,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -13598,13 +14669,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.218,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.27},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.55},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13636,13 +14710,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.96,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13674,13 +14751,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.63},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13696,8 +14776,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Mists of Ravenloft",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Mists_of_Ravenloft",
 	"patron": "Keepers of Barovia",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Plateshard Belt","item_Link":"https://ddowiki.com/page/Item:Plateshard_Belt","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gauntlets of Innate Arcanum","item_Link":"https://ddowiki.com/page/Item:Gauntlets_of_Innate_Arcanum","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Disciple of the Dawn","item_Link":"https://ddowiki.com/page/Item:Disciple_of_the_Dawn","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Burnscar Sash","item_Link":"https://ddowiki.com/page/Item:Burnscar_Sash","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kindred Spirit","item_Link":"https://ddowiki.com/page/Item:Kindred_Spirit","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional5_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Plateshard Belt","item_Link":"https://ddowiki.com/page/Item:Plateshard_Belt","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gauntlets of Innate Arcanum","item_Link":"https://ddowiki.com/page/Item:Gauntlets_of_Innate_Arcanum","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Disciple of the Dawn","item_Link":"https://ddowiki.com/page/Item:Disciple_of_the_Dawn","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Burnscar Sash","item_Link":"https://ddowiki.com/page/Item:Burnscar_Sash","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kindred Spirit","item_Link":"https://ddowiki.com/page/Item:Kindred_Spirit","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "Mists of Ravenloft (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Mists_of_Ravenloft_(Heroic)",
 	"saga_Experience": 3833,
@@ -13712,13 +14792,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.683},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13750,13 +14833,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.067},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13788,13 +14874,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.75},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -13826,13 +14915,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.227,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.02},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -13843,19 +14935,19 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/A_Relic_of_a_Sovereign_Past",
 	"adventure_Type": "Standard",
 	"adventure_Length": "Very Long",
-	"location": "House Deneith / House Kundarak - Black Anvil Forest",
+	"location": "House Kundarak - Black Anvil Forest",
 	"location_Link": "",
 	"adventure_Pack": "Free to Play",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Guide_to_Free_to_Play",
 	"patron": "House Deneith",
-	"chest_Properties": {"Adamantine_Ore_Main_Chest_Named_Item_Chance":1},
-	"available_Items": [{"item_Name":"Adamantine Ore (x15)","item_Link":"https://ddowiki.com/page/Item:Adamantine_Ore","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Adamantine_Ore_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"15 ground pickups scattered throughout the optional mines section (not in a chest)"}],
+	"chest_Properties": {"Adamantine_Ore_Bonus_Chest_Named_Item_Chance":1},
+	"available_Items": [{"item_Name":"Adamantine Ore (x15)","item_Link":"https://ddowiki.com/page/Item:Adamantine_Ore","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Adamantine_Ore_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"15 ground pickups scattered throughout the optional mines section (not in a chest)"}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
 	"base_Experience": 6233,
 	"experience_Modifiers": [1.5,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
-	"optional_Objectives": [{"title":"Obtain the sword through non-combative means","value":0.45,"experience":0,"included":false},{"title":"Defeat the duergar king, Dolgrim Nightforge","value":0.1,"experience":0,"included":false},{"title":"Defeat Dolgrim\u0027s guards (Kill 6)","value":0.1,"experience":0,"included":false},{"title":"Defeat Forge Master Daredin","value":0.15,"experience":0,"included":false},{"title":"Kill all the duergar summoners (Kill 8)\u0027#","value":0.15,"experience":0,"included":false}],
+	"optional_Objectives": [{"title":"Obtain the sword through non-combative means","value":0.45,"experience":0,"included":false},{"title":"Defeat the duergar king, Dolgrim Nightforge","value":0.1,"experience":0,"included":false},{"title":"Defeat Dolgrim\u0027s guards (Kill 6)","value":0.1,"experience":0,"included":false},{"title":"Defeat Forge Master Daredin","value":0.15,"experience":0,"included":false},{"title":"Kill all the duergar summoners (Kill 8)","value":0.15,"experience":0,"included":false}],
 	"total_Experience": 0,
 	"reaper_Experience": 0,
 	"total_Favor": 21,
@@ -13864,13 +14956,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.38},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -13902,13 +14997,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.548,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":16.02},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.73},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail","Platforming","Multi-Player","Maze / Long","Timed"]
 },
 {
 	"completed": false,
@@ -13940,13 +15038,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.145,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":17.783},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Auto-Fail","Multi-Player"]
 },
 {
 	"completed": false,
@@ -13978,13 +15079,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.367},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.62},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle","Platforming","Maze / Long"]
 },
 {
 	"completed": false,
@@ -14016,13 +15120,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.52,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -14054,13 +15161,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.41,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.967},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Maze / Long"]
 },
 {
 	"completed": false,
@@ -14092,13 +15202,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.754,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.33},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14130,13 +15243,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Flagging quest to enter The Vale of Twilight (levels 12+). Talk to Gustavine Kyerrh in Tower of the Twelve, then Aaseamah Screven in Meridia."
+	"notes": "Flagging quest to enter The Vale of Twilight (levels 12+). Talk to Gustavine Kyerrh in Tower of the Twelve, then Aaseamah Screven in Meridia.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14168,13 +15284,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.594,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14206,13 +15325,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.264,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.817},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14244,13 +15366,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.594,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14282,13 +15407,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.264,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.75},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14320,13 +15448,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.594,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.82},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.83},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14358,13 +15489,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.445,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.37},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14396,13 +15530,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.594,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.97},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14434,13 +15571,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.547,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14472,13 +15612,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.717,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.37},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -14510,13 +15653,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.445,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.38},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14548,13 +15694,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.717,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.92},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.55},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14586,13 +15735,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.717,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":24.133},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.28},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -14624,13 +15776,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.264,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.167},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.28},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14662,13 +15817,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.96,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.55},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect"]
 },
 {
 	"completed": false,
@@ -14700,13 +15858,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.96,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14738,13 +15899,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.96,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14760,7 +15924,7 @@ let table_Body_Array = [{
 	"adventure_Pack": "Attack on Stormreach",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Attack_on_Stormreach",
 	"patron": "The Coin Lords",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33},
+	"chest_Properties": {"Optional0_Named_Item_Chance":0.33},
 	"available_Items": [{"item_Name":"Crimson Chain","item_Link":"https://ddowiki.com/page/Item:Crimson_Chain","item_Minimum_Level":12,"item_Type":"Named_Equipment","drops_From":["Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
@@ -14776,13 +15940,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.96,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.32},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14814,13 +15981,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.145,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14852,13 +16022,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.29,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.67},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.7},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming","Maze / Long"]
 },
 {
 	"completed": false,
@@ -14890,13 +16063,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.29,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -14928,13 +16104,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.29,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.85},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.57},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -14966,13 +16145,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.29,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.42},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.43},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -15004,13 +16186,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.29,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15042,13 +16227,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.58},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15080,13 +16268,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 10-18. Includes 3 parallel slayer tracks (Storm\u0027s Eye Soldiers, Storm\u0027s Fist Soldiers, Storm\u0027s Heart Soldiers)."
+	"notes": "Level range: 10-18. Includes 3 parallel slayer tracks (Storm\u0027s Eye Soldiers, Storm\u0027s Fist Soldiers, Storm\u0027s Heart Soldiers).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15118,13 +16309,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 10-18."
+	"notes": "Level range: 10-18.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15156,13 +16350,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.29,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15194,13 +16391,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.29,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.23},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.33},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Traps"]
 },
 {
 	"completed": false,
@@ -15232,13 +16432,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.29,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15270,13 +16473,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15308,13 +16514,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.83},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15346,13 +16555,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.92},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15384,13 +16596,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.67},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.25},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15422,13 +16637,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.13},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15460,13 +16678,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.017},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15498,13 +16719,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.98},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15536,13 +16760,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":17.55},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15574,13 +16801,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.092,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.32},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -15612,13 +16842,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.125,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.47},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Multi-Player"]
 },
 {
 	"completed": false,
@@ -15650,13 +16883,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.092,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.75},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming","Multi-Player"]
 },
 {
 	"completed": false,
@@ -15688,13 +16924,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.07,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.88},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15726,13 +16965,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":19.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.15},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -15764,13 +17006,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.29,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.62},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.6},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Traps"]
 },
 {
 	"completed": false,
@@ -15802,13 +17047,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.163,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.87},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.32},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -15840,13 +17088,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.29,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":17.88},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.57},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -15878,13 +17129,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.095,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.93},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Tile Puzzle","Heavy Swim","Heavy Traps","Platforming","Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -15916,13 +17170,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.29,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.78},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle","Multi-Player"]
 },
 {
 	"completed": false,
@@ -15954,13 +17211,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.428,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.517},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Auto-Fail","Timed"]
 },
 {
 	"completed": false,
@@ -15992,13 +17252,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 10-19."
+	"notes": "Level range: 10-19.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16030,13 +17293,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.68},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16068,13 +17334,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.72},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.52},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16106,13 +17375,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.93},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16144,13 +17416,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.13},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16182,13 +17457,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -16220,13 +17498,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.52},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16258,13 +17539,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.27},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16296,13 +17580,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.73},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16334,13 +17621,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.7},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16372,13 +17662,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.667,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.38},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.52},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Stealth / No-Kill"]
 },
 {
 	"completed": false,
@@ -16410,13 +17703,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.15},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16448,13 +17744,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.257,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.87},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge","Often Skipped","Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -16486,13 +17785,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -16524,13 +17826,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.75},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16562,13 +17867,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.62,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.02},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16600,13 +17908,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":30},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 4 - 15"
+	"notes": "Challenge levels 4 - 15",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -16638,13 +17949,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 4 - 15"
+	"notes": "Challenge levels 4 - 15",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -16676,13 +17990,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 4 - 15"
+	"notes": "Challenge levels 4 - 15",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -16714,13 +18031,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.363,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.93},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.43},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle","Platforming"]
 },
 {
 	"completed": false,
@@ -16752,13 +18072,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":13.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.32},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16790,13 +18113,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -16828,13 +18154,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15.67},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle","Platforming"]
 },
 {
 	"completed": false,
@@ -16866,13 +18195,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.27},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Abishai/Bearded Devil: 50 Good; Orthon/Erinyes/Hellcat: 52 Good; Nal\u0027thera 57 Good; Malicia 55 Good",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16904,13 +18236,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.667},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.48},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16942,13 +18277,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.733},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -16980,13 +18318,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.45},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17018,13 +18359,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.233},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17056,13 +18400,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17094,13 +18441,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17132,13 +18482,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.45},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17170,13 +18523,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.02},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17208,13 +18564,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.65},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17246,13 +18605,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 11-20."
+	"notes": "Level range: 11-20.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17284,13 +18646,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 11-20."
+	"notes": "Level range: 11-20.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17322,13 +18687,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.565,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.217},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17360,13 +18728,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.57},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.47},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Stealth / No-Kill"]
 },
 {
 	"completed": false,
@@ -17398,13 +18769,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.73},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17436,13 +18810,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.38},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.9},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17474,13 +18851,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.023,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17512,13 +18892,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.082,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.08},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Stealth / No-Kill"]
 },
 {
 	"completed": false,
@@ -17550,13 +18933,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.67},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.32},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17588,13 +18974,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17626,13 +19015,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.573,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.28},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17643,7 +19035,7 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Beyond_the_Rift",
 	"adventure_Type": "Standard",
 	"adventure_Length": "Long",
-	"location": "Harbor - The Spinner\u0027s Prison",
+	"location": "Harbor - The Spinner\u0027s Prison / Eveningstar - Cavern",
 	"location_Link": "",
 	"adventure_Pack": "Free to Play",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Guide_to_Free_to_Play",
@@ -17664,13 +19056,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":13.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.47},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Dual Entrance"]
 },
 {
 	"completed": false,
@@ -17702,13 +19097,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":21.45},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.57},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Rakshasa: 15 Good 15 Pierce; Named Rakshasas: 20 Good 20 Pierce",
-	"notes": "Orange backwards F, Red =|=, Blue H."
+	"notes": "Orange backwards F, Red =|=, Blue H.",
+	"quest_Tags": ["Often Skipped","Tile Puzzle","Heavy Swim","Escort / Protect","Auto-Fail","Stealth / No-Kill","Maze / Long"]
 },
 {
 	"completed": false,
@@ -17740,13 +19138,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.75},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":3.65},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Earth Elemental 10 -; Stone Golem 15 Adamant; Orthon/Bearded Devil: 15 Good/Silver; Agorthony: 20 Good/Silver",
-	"notes": "Search DCs for hidden doors (Elite): 31-32, 37, 32"
+	"notes": "Search DCs for hidden doors (Elite): 31-32, 37, 32",
+	"quest_Tags": ["Puzzle","Platforming","Maze / Long","Darkness"]
 },
 {
 	"completed": false,
@@ -17778,13 +19179,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.82},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Bearded Devil/Orthon/Bezekira: 15 Good; Crean: 25 Good; Elementals: 10-; Ancient Air Elementals: 15-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect","Auto-Fail","Maze / Long"]
 },
 {
 	"completed": false,
@@ -17816,13 +19220,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.97},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.9},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Eladrin/Ghaele: 15 Cold Iron; Bralani: 15 Evil; Taeron Rimond: 15 Cold Iron/Evil; Bearded Devil: 15 Good/Silver; Nosrat/Tazful/Bairger: 20 Good/Silver; Odaka: 20 Good/Silver",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -17854,13 +19261,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":21.67},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Platforming","Maze / Long"]
 },
 {
 	"completed": false,
@@ -17892,13 +19302,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.133},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17930,13 +19343,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.917},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.25},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -17968,13 +19384,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.617},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18006,13 +19425,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18044,13 +19466,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.43},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18082,13 +19507,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18120,13 +19548,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18158,13 +19589,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.37},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18196,13 +19630,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.77},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18234,13 +19671,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.55},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -18272,13 +19712,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.967},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.37},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18310,13 +19753,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.97},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.8},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18348,13 +19794,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.683},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.4},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18386,13 +19835,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 12-21."
+	"notes": "Level range: 12-21.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18424,13 +19876,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 12-21. Shares Slayer track with The Subterrane - Central."
+	"notes": "Level range: 12-21. Shares Slayer track with The Subterrane - Central.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18462,13 +19917,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 12-21. Includes 2 parallel slayer tracks (Lamannians, Shavarath)."
+	"notes": "Level range: 12-21. Includes 2 parallel slayer tracks (Lamannians, Shavarath).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18479,8 +19937,8 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Aussircaex\u0027s_Valley",
 	"adventure_Type": "Adventure Area",
 	"adventure_Length": "Long",
-	"location": "Aussircaex\u0027s Valley",
-	"location_Link": "https://ddowiki.com/page/Aussircaex\u0027s_Valley",
+	"location": "Marketplace - Reaver\u0027s Refuge - Aussircaex\u0027s Valley",
+	"location_Link": "",
 	"adventure_Pack": "The Reaver\u0027s Reach",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Reaver\u0027s_Refuge",
 	"patron": "None",
@@ -18500,13 +19958,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 13-22."
+	"notes": "Level range: 13-22.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18517,8 +19978,8 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Eerie_Forest",
 	"adventure_Type": "Adventure Area",
 	"adventure_Length": "Long",
-	"location": "Eerie Forest",
-	"location_Link": "https://ddowiki.com/page/Eerie_Forest",
+	"location": "Marketplace - Reaver\u0027s Refuge - Eerie Forest",
+	"location_Link": "",
 	"adventure_Pack": "The Reaver\u0027s Reach",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Reaver\u0027s_Refuge",
 	"patron": "None",
@@ -18538,13 +19999,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 13-22. Shares Slayer track with Aussircaex\u0027s Valley (Reaver\u0027s Reach)."
+	"notes": "Level range: 13-22. Shares Slayer track with Aussircaex\u0027s Valley (Reaver\u0027s Reach).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18576,13 +20040,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.83},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.45},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18614,13 +20081,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.633},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18652,13 +20122,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.68},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18690,13 +20163,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18728,13 +20204,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.61,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.32},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Traps"]
 },
 {
 	"completed": false,
@@ -18766,13 +20245,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.112,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.767},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Heavy Swim","Platforming","Multi-Player"]
 },
 {
 	"completed": false,
@@ -18804,13 +20286,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.115,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.15},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect"]
 },
 {
 	"completed": false,
@@ -18842,13 +20327,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.84,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.43},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18880,13 +20368,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -18902,8 +20393,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Reign of Madness",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Reign_of_Madness",
 	"patron": "The Twelve",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Shard of Xoriat","item_Link":"https://ddowiki.com/page/Item:Shard_of_Xoriat","item_Minimum_Level":15,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sustaining Symbiont","item_Link":"https://ddowiki.com/page/Item:Sustaining_Symbiont","item_Minimum_Level":15,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional3_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Shard of Xoriat","item_Link":"https://ddowiki.com/page/Item:Shard_of_Xoriat","item_Minimum_Level":15,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sustaining Symbiont","item_Link":"https://ddowiki.com/page/Item:Sustaining_Symbiont","item_Minimum_Level":15,"item_Type":"Named_Equipment","drops_From":["Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -18918,13 +20409,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.983},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Platforming"]
 },
 {
 	"completed": false,
@@ -18956,13 +20450,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":30},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Auto-Fail","Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -18973,8 +20470,8 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Mount_Reysalon",
 	"adventure_Type": "Adventure Area",
 	"adventure_Length": "Long",
-	"location": "Mount Reysalon",
-	"location_Link": "https://ddowiki.com/page/Mount_Reysalon",
+	"location": "Marketplace - Reaver\u0027s Refuge - Mount Reysalon",
+	"location_Link": "",
 	"adventure_Pack": "The Reaver\u0027s Reach",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Reaver\u0027s_Refuge",
 	"patron": "None",
@@ -18994,13 +20491,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 13-22. Shares Slayer track with Aussircaex\u0027s Valley (Reaver\u0027s Reach)."
+	"notes": "Level range: 13-22. Shares Slayer track with Aussircaex\u0027s Valley (Reaver\u0027s Reach).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19011,7 +20511,7 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Enter_the_Kobold",
 	"adventure_Type": "Standard",
 	"adventure_Length": "Very Long",
-	"location": "Reaver\u0027s Refuge",
+	"location": "Marketplace - Reaver\u0027s Refuge - Mount Reysalon",
 	"location_Link": "",
 	"adventure_Pack": "The Reaver\u0027s Reach",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Reaver\u0027s_Refuge",
@@ -19032,13 +20532,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":3.68},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle","Platforming","Maze / Long"]
 },
 {
 	"completed": false,
@@ -19049,7 +20552,7 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Monastery_of_the_Scorpion",
 	"adventure_Type": "Standard",
 	"adventure_Length": "Very Long",
-	"location": "Reaver\u0027s Refuge",
+	"location": "Marketplace - Reaver\u0027s Refuge - Soami Gardens",
 	"location_Link": "",
 	"adventure_Pack": "The Reaver\u0027s Reach",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Reaver\u0027s_Refuge",
@@ -19070,13 +20573,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.23},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.28},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Platforming","Maze / Long"]
 },
 {
 	"completed": false,
@@ -19087,7 +20593,7 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Prey_on_the_Hunter",
 	"adventure_Type": "Standard",
 	"adventure_Length": "Very Long",
-	"location": "Reaver\u0027s Refuge",
+	"location": "Marketplace - Reaver\u0027s Refuge - Aussircaex\u0027s Valley",
 	"location_Link": "",
 	"adventure_Pack": "The Reaver\u0027s Reach",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Reaver\u0027s_Refuge",
@@ -19108,13 +20614,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.96,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.7},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":3.8},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect","Auto-Fail","Platforming","Maze / Long"]
 },
 {
 	"completed": false,
@@ -19125,7 +20634,7 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Stealer_of_Souls",
 	"adventure_Type": "Standard",
 	"adventure_Length": "Very Long",
-	"location": "Reaver\u0027s Refuge",
+	"location": "Marketplace - Reaver\u0027s Refuge - Eerie Forest",
 	"location_Link": "",
 	"adventure_Pack": "The Reaver\u0027s Reach",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Reaver\u0027s_Refuge",
@@ -19146,13 +20655,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":16.38},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.88},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge","Often Skipped","Heavy Swim","Platforming","Maze / Long","Timed"]
 },
 {
 	"completed": false,
@@ -19184,13 +20696,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.61,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.183},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19222,13 +20737,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.61,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.55},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19260,13 +20778,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.61,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.017},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19298,13 +20819,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.61,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":16.783},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19336,13 +20860,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.61,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.183},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -19374,13 +20901,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.61,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19391,8 +20921,8 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Soami_Gardens",
 	"adventure_Type": "Adventure Area",
 	"adventure_Length": "Long",
-	"location": "Soami Gardens",
-	"location_Link": "https://ddowiki.com/page/Soami_Gardens",
+	"location": "Marketplace - Reaver\u0027s Refuge - Soami Gardens",
+	"location_Link": "",
 	"adventure_Pack": "The Reaver\u0027s Reach",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Reaver\u0027s_Refuge",
 	"patron": "None",
@@ -19412,13 +20942,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 13-22. Shares Slayer track with Aussircaex\u0027s Valley (Reaver\u0027s Reach)."
+	"notes": "Level range: 13-22. Shares Slayer track with Aussircaex\u0027s Valley (Reaver\u0027s Reach).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19450,13 +20983,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.61,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.97},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19488,13 +21024,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.61,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.95},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19526,13 +21065,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.61,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.75},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.93},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19564,13 +21106,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.61,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.82},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.78},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19602,13 +21147,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.61,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.78},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19640,13 +21188,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.03},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Escort / Protect","Auto-Fail","Platforming"]
 },
 {
 	"completed": false,
@@ -19678,13 +21229,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.53},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.6},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail"]
 },
 {
 	"completed": false,
@@ -19716,13 +21270,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.43},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19754,13 +21311,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Aurora: 22 Good 22 Cold Iron; others as well",
-	"notes": "With 2: Split North and South, lure to center while one goes to finish last"
+	"notes": "With 2: Split North and South, lure to center while one goes to finish last",
+	"quest_Tags": ["Auto-Fail","Multi-Player"]
 },
 {
 	"completed": false,
@@ -19776,7 +21336,7 @@ let table_Body_Array = [{
 	"adventure_Pack": "The Path of Inspiration",
 	"adventure_Pack_Link": "https://ddowiki.com/page/The_Path_of_Inspiration",
 	"patron": "The Coin Lords",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Disc_Locked_Bonus_Chest_Named_Item_Chance":0.33,"end_Reward_Item_Chance":1},
+	"chest_Properties": {"Disc_Locked_Bonus_Chest_Named_Item_Chance":0.33,"end_Reward_Item_Chance":1},
 	"available_Items": [{"item_Name":"Death\u0027s Touch","item_Link":"https://ddowiki.com/page/Item:Death%27s_Touch","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Disc_Locked_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Dream Edge","item_Link":"https://ddowiki.com/page/Item:Dream_Edge","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Disc_Locked_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Elocator\u0027s Habiliment","item_Link":"https://ddowiki.com/page/Item:Elocator%27s_Habiliment","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Disc_Locked_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gloves of Titan\u0027s Grip","item_Link":"https://ddowiki.com/page/Item:Gloves_of_Titan%27s_Grip","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Disc_Locked_Bonus_Chest","End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Light and Darkness","item_Link":"https://ddowiki.com/page/Item:Light_and_Darkness","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Disc_Locked_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Quorforged Docent of Battle","item_Link":"https://ddowiki.com/page/Item:Quorforged_Docent_of_Battle","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Disc_Locked_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Rahl\u0027s Might","item_Link":"https://ddowiki.com/page/Item:Rahl%27s_Might","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Disc_Locked_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Regalia of the Phoenix","item_Link":"https://ddowiki.com/page/Item:Regalia_of_the_Phoenix","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Disc_Locked_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Terror","item_Link":"https://ddowiki.com/page/Item:Terror","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Disc_Locked_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Lucid Dreams","item_Link":"https://ddowiki.com/page/Item:Lucid_Dreams","item_Minimum_Level":19,"item_Type":"Named_Equipment","drops_From":["Disc_Locked_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
@@ -19792,13 +21352,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.973,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -19830,13 +21393,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect","Auto-Fail"]
 },
 {
 	"completed": false,
@@ -19868,13 +21434,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.73,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.77},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -19906,13 +21475,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.752,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":7.83},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -19944,13 +21516,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.68},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle"]
 },
 {
 	"completed": false,
@@ -19982,13 +21557,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.27},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20020,13 +21598,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.398,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.63},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20058,13 +21639,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.398,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.42},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.28},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20096,13 +21680,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.93},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20118,8 +21705,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Slice of Life",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Slice_of_Life",
 	"patron": "Morgrave University",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Architect\u0027s Cloak","item_Link":"https://ddowiki.com/page/Item:Architect%27s_Cloak","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Home Renovation Hat","item_Link":"https://ddowiki.com/page/Item:Home_Renovation_Hat","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Demolition Maul","item_Link":"https://ddowiki.com/page/Item:Demolition_Maul","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Renovator","item_Link":"https://ddowiki.com/page/Item:The_Renovator","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Renovation Regalia","item_Link":"https://ddowiki.com/page/Item:Renovation_Regalia","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Wraith_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Architect\u0027s Cloak","item_Link":"https://ddowiki.com/page/Item:Architect%27s_Cloak","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Home Renovation Hat","item_Link":"https://ddowiki.com/page/Item:Home_Renovation_Hat","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Demolition Maul","item_Link":"https://ddowiki.com/page/Item:Demolition_Maul","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Renovator","item_Link":"https://ddowiki.com/page/Item:The_Renovator","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Renovation Regalia","item_Link":"https://ddowiki.com/page/Item:Renovation_Regalia","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -20134,13 +21721,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.85},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20172,13 +21762,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.88},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20210,13 +21803,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.398,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.43},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20248,13 +21844,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.398,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.42},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20286,13 +21885,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.43},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20324,13 +21926,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.398,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20362,13 +21967,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.398,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20400,13 +22008,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.398,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15.6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.38},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20438,13 +22049,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.398,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.82},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20476,13 +22090,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.398,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -20514,13 +22131,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.398,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.13},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20552,13 +22172,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.08},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20590,13 +22213,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 14-23."
+	"notes": "Level range: 14-23.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20628,13 +22254,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.38},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.28},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20666,13 +22295,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.73},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20688,7 +22320,7 @@ let table_Body_Array = [{
 	"adventure_Pack": "Heart of Madness",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Heart_of_Madness",
 	"patron": "The Twelve",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional3_Named_Item_Chance":0.33,"Optional4_Named_Item_Chance":0.33},
+	"chest_Properties": {"Optional3_Named_Item_Chance":0.33,"Optional4_Named_Item_Chance":0.33},
 	"available_Items": [{"item_Name":"Vim and Vigor","item_Link":"https://ddowiki.com/page/Item:Vim_and_Vigor","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Four Eyes","item_Link":"https://ddowiki.com/page/Item:Four_Eyes","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Stone Wall","item_Link":"https://ddowiki.com/page/Item:Stone_Wall","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Optional4"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
@@ -20704,13 +22336,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":26.117},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge"]
 },
 {
 	"completed": false,
@@ -20742,13 +22377,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 15-24."
+	"notes": "Level range: 15-24.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20780,13 +22418,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20818,13 +22459,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.38},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20856,13 +22500,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.903,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":13.8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20894,13 +22541,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6.05,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.633},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":5.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20932,13 +22582,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.903,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.65},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.25},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -20970,13 +22623,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6.05,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.53},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.58},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail"]
 },
 {
 	"completed": false,
@@ -21008,13 +22664,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.977,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":22.8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -21046,13 +22705,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.57},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -21084,13 +22746,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.98},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -21122,13 +22787,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.48},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.52},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -21160,13 +22828,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -21198,13 +22869,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped"]
 },
 {
 	"completed": false,
@@ -21236,13 +22910,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":13.97},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.65},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Escort / Protect"]
 },
 {
 	"completed": false,
@@ -21274,13 +22951,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.9},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Tile Puzzle","Multi-Player"]
 },
 {
 	"completed": false,
@@ -21312,13 +22992,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6.27,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":30},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -21350,13 +23033,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 15-24."
+	"notes": "Level range: 15-24.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -21388,13 +23074,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.37},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.57},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Barbazu/Orthon: 15 Good; Iron Golem 15 Adamant; Clay Golem 10 Adamant; Earth Elemental: 25 Adamant 10 -; All Elementals: 10-, Barnzidu 20 Good 20 Silver",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail","Timed"]
 },
 {
 	"completed": false,
@@ -21426,13 +23115,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.98},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.58},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Barbazu/Orthon: 15 Good; Bezekira 30 Good; Erisandes 20 Good 20 Silver; Keradi 15 Good 15 Cold Iron; Hezrou 20 Good; Jaralith 15 Cold Iron",
-	"notes": "2 levers to open stairs at central South, exit upstairs on Southwest. Second area: exit upstairs on Southeast"
+	"notes": "2 levers to open stairs at central South, exit upstairs on Southwest. Second area: exit upstairs on Southeast",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -21464,13 +23156,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":27.92},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Barbazu/Orthon: 15 Good",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -21502,13 +23197,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.48},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.67},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Barbazu/Orthon: 15 Good; Cinderspawn/Elemental: 10-;",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -21540,13 +23238,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.52},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.68},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Barbazu/Orthon: 15 Good; Bezekira 30 Good; Succubus 10 Good; Gorgith-Tor 20 Good 20 Silver",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect","Auto-Fail"]
 },
 {
 	"completed": false,
@@ -21578,13 +23279,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.47},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.67},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Succubus: 10 Good; Barbazu/Orthon: 15 Good; Malicia/Red Named Succubi: 20 Good; Bezekira: 30 Good",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect","Auto-Fail"]
 },
 {
 	"completed": false,
@@ -21616,13 +23320,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 15-24. Includes 2 parallel slayer tracks (Nature, Army)."
+	"notes": "Level range: 15-24. Includes 2 parallel slayer tracks (Nature, Army).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -21654,13 +23361,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.23},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.37},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -21692,13 +23402,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 16-24."
+	"notes": "Level range: 16-24.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -21730,13 +23443,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.37},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -21768,13 +23484,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":30},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 8 - 20"
+	"notes": "Challenge levels 8 - 20",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -21806,13 +23525,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":30},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 15 - 20"
+	"notes": "Challenge levels 15 - 20",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -21844,13 +23566,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 12 - 20"
+	"notes": "Challenge levels 12 - 20",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -21882,13 +23607,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 14 - 20"
+	"notes": "Challenge levels 14 - 20",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -21920,13 +23648,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 8 - 20"
+	"notes": "Challenge levels 8 - 20",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -21958,13 +23689,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 15 - 20"
+	"notes": "Challenge levels 15 - 20",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -21996,13 +23730,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 8 - 20"
+	"notes": "Challenge levels 8 - 20",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -22034,13 +23771,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 8 - 20"
+	"notes": "Challenge levels 8 - 20",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -22072,13 +23812,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 15 - 20"
+	"notes": "Challenge levels 15 - 20",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -22110,13 +23853,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22148,13 +23894,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.067},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22186,13 +23935,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.67},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.33},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22224,13 +23976,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.633},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.4},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22246,8 +24001,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Phiarlan Carnival",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Phiarlan_Carnival",
 	"patron": "House Phiarlan",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Brawnpits\u0027_Camp_Main_Chest_Named_Item_Chance":0.33,"Brothers_Grim_Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
-	"available_Items": [{"item_Name":"Brawn\u0027s Spirits","item_Link":"https://ddowiki.com/page/Item:Brawn%27s_Spirits","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Brawnpits\u0027_Camp_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Grim\u0027s Bracelet","item_Link":"https://ddowiki.com/page/Item:Grim%27s_Bracelet","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Brothers_Grim_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scrap of Patterned Cloth","item_Link":"https://ddowiki.com/page/Item:Scrap_of_Patterned_Cloth","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Update 50 Epic Crafting ingredient (drops in end chest)"},{"item_Name":"Token of the Twelve","item_Link":"https://ddowiki.com/page/Item:Token_of_the_Twelve","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Epic Eberron end chest; drop quantity/fragments scale by difficulty (Normal/Hard/Elite)"}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Brawnpits\u0027_Camp_Bonus_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1,"Optional0_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Brawn\u0027s Spirits","item_Link":"https://ddowiki.com/page/Item:Brawn%27s_Spirits","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Brawnpits\u0027_Camp_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Grim\u0027s Bracelet","item_Link":"https://ddowiki.com/page/Item:Grim%27s_Bracelet","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scrap of Patterned Cloth","item_Link":"https://ddowiki.com/page/Item:Scrap_of_Patterned_Cloth","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Update 50 Epic Crafting ingredient (drops in end chest)"},{"item_Name":"Token of the Twelve","item_Link":"https://ddowiki.com/page/Item:Token_of_the_Twelve","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Epic Eberron end chest; drop quantity/fragments scale by difficulty (Normal/Hard/Elite)"}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -22262,13 +24017,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.32,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":21.417},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Traps","Escort / Protect","Platforming"]
 },
 {
 	"completed": false,
@@ -22296,17 +24054,20 @@ let table_Body_Array = [{
 	"reaper_Experience": 0,
 	"total_Favor": 12,
 	"available_Favor": 0,
-	"collectables": 0,
+	"collectables": 34,
 	"average_Sentient_Experience": 1.32,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Platforming"]
 },
 {
 	"completed": false,
@@ -22338,13 +24099,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.32,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22360,8 +24124,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Phiarlan Carnival",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Phiarlan_Carnival",
 	"patron": "House Phiarlan",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
-	"available_Items": [{"item_Name":"The Big Top","item_Link":"https://ddowiki.com/page/Item:The_Big_Top","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mask of Comedy","item_Link":"https://ddowiki.com/page/Item:Mask_of_Comedy","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kron\u0027zek\u0027s Cruelty","item_Link":"https://ddowiki.com/page/Item:Kron%27zek%27s_Cruelty","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scrap of Patterned Cloth","item_Link":"https://ddowiki.com/page/Item:Scrap_of_Patterned_Cloth","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Update 50 Epic Crafting ingredient (drops in end chest)"},{"item_Name":"Token of the Twelve","item_Link":"https://ddowiki.com/page/Item:Token_of_the_Twelve","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Epic Eberron end chest; drop quantity/fragments scale by difficulty (Normal/Hard/Elite)"}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1,"Optional0_Named_Item_Chance":0.33,"Optional1_Named_Item_Chance":0.33,"Optional9_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"The Big Top","item_Link":"https://ddowiki.com/page/Item:The_Big_Top","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mask of Comedy","item_Link":"https://ddowiki.com/page/Item:Mask_of_Comedy","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional9"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kron\u0027zek\u0027s Cruelty","item_Link":"https://ddowiki.com/page/Item:Kron%27zek%27s_Cruelty","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scrap of Patterned Cloth","item_Link":"https://ddowiki.com/page/Item:Scrap_of_Patterned_Cloth","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Update 50 Epic Crafting ingredient (drops in end chest)"},{"item_Name":"Token of the Twelve","item_Link":"https://ddowiki.com/page/Item:Token_of_the_Twelve","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Epic Eberron end chest; drop quantity/fragments scale by difficulty (Normal/Hard/Elite)"}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -22376,13 +24140,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.32,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.42},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.4},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -22414,13 +24181,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 16-24."
+	"notes": "Level range: 16-24.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22436,8 +24206,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "The Devils of Shavarath",
 	"adventure_Pack_Link": "https://ddowiki.com/page/The_Devils_of_Shavarath",
 	"patron": "The Yugoloth",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Nythirios_Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Ring of the Ravager","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Ravager","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Amara\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Amara%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ann Velsing\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Ann_Velsing%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Band of Siberys","item_Link":"https://ddowiki.com/page/Item:Band_of_Siberys","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Calitomes\u0027 Ring","item_Link":"https://ddowiki.com/page/Item:Calitomes%27_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Cinder\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Cinder%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Connor\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Connor%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Draconic Ring","item_Link":"https://ddowiki.com/page/Item:Draconic_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Dragonmarked Ring","item_Link":"https://ddowiki.com/page/Item:Dragonmarked_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Encrusted Ring","item_Link":"https://ddowiki.com/page/Item:Encrusted_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gilvaenor\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Gilvaenor%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gnawed Ring","item_Link":"https://ddowiki.com/page/Item:Gnawed_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kilau\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Kilau%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kormor\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Kormor%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kyosho\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Kyosho%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kyrian\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Kyrian%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Lorinthor\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Lorinthor%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Morah\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Morah%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Morgana\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Morgana%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Nyoko\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Nyoko%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Oremi\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Oremi%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Radiant Ring","item_Link":"https://ddowiki.com/page/Item:Radiant_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Rahkir\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Rahkir%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of Deftness","item_Link":"https://ddowiki.com/page/Item:Ring_of_Deftness","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sanura\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Sanura%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shiona\u0027s Seal","item_Link":"https://ddowiki.com/page/Item:Shiona%27s_Seal","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Smedgar\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Smedgar%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Telvi\u0027s Touch","item_Link":"https://ddowiki.com/page/Item:Telvi%27s_Touch","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Thamor\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Thamor%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Verik\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Verik%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Warchanter\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Warchanter%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Whisper Ring","item_Link":"https://ddowiki.com/page/Item:Whisper_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Amara\u0027s Belt","item_Link":"https://ddowiki.com/page/Item:Amara%27s_Belt","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Calitomes\u0027 Sash","item_Link":"https://ddowiki.com/page/Item:Calitomes%27_Sash","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Eerie Belt","item_Link":"https://ddowiki.com/page/Item:Eerie_Belt","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Rahkir\u0027s Sash","item_Link":"https://ddowiki.com/page/Item:Rahkir%27s_Sash","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Singed Belt","item_Link":"https://ddowiki.com/page/Item:Singed_Belt","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Telvi\u0027s Sash","item_Link":"https://ddowiki.com/page/Item:Telvi%27s_Sash","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Thamor\u0027s Belt","item_Link":"https://ddowiki.com/page/Item:Thamor%27s_Belt","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Tokala\u0027s Belt","item_Link":"https://ddowiki.com/page/Item:Tokala%27s_Belt","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Draconic Necklace","item_Link":"https://ddowiki.com/page/Item:Draconic_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gilvaenor\u0027s Necklace","item_Link":"https://ddowiki.com/page/Item:Gilvaenor%27s_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Connor\u0027s Pendant","item_Link":"https://ddowiki.com/page/Item:Connor%27s_Pendant","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Dragonmarked Necklace","item_Link":"https://ddowiki.com/page/Item:Dragonmarked_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Nyoko\u0027s Necklace","item_Link":"https://ddowiki.com/page/Item:Nyoko%27s_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Oremi\u0027s Necklace","item_Link":"https://ddowiki.com/page/Item:Oremi%27s_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kilau\u0027s Necklace","item_Link":"https://ddowiki.com/page/Item:Kilau%27s_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Stalwart Necklace","item_Link":"https://ddowiki.com/page/Item:Stalwart_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Smedgar\u0027s Necklace","item_Link":"https://ddowiki.com/page/Item:Smedgar%27s_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shiona\u0027s Pendant","item_Link":"https://ddowiki.com/page/Item:Shiona%27s_Pendant","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shintao Cord","item_Link":"https://ddowiki.com/page/Item:Shintao_Cord","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Torin\u0027s Choker","item_Link":"https://ddowiki.com/page/Item:Torin%27s_Choker","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Verik\u0027s Necklace","item_Link":"https://ddowiki.com/page/Item:Verik%27s_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Morgana\u0027s Belt","item_Link":"https://ddowiki.com/page/Item:Morgana%27s_Belt","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Nythirios_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Ring of the Ravager","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Ravager","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Amara\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Amara%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ann Velsing\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Ann_Velsing%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Band of Siberys","item_Link":"https://ddowiki.com/page/Item:Band_of_Siberys","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Calitomes\u0027 Ring","item_Link":"https://ddowiki.com/page/Item:Calitomes%27_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Cinder\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Cinder%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Connor\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Connor%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Draconic Ring","item_Link":"https://ddowiki.com/page/Item:Draconic_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Dragonmarked Ring","item_Link":"https://ddowiki.com/page/Item:Dragonmarked_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Encrusted Ring","item_Link":"https://ddowiki.com/page/Item:Encrusted_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gilvaenor\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Gilvaenor%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gnawed Ring","item_Link":"https://ddowiki.com/page/Item:Gnawed_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kilau\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Kilau%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kormor\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Kormor%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kyosho\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Kyosho%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kyrian\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Kyrian%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Lorinthor\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Lorinthor%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Morah\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Morah%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Morgana\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Morgana%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Nyoko\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Nyoko%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Oremi\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Oremi%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Radiant Ring","item_Link":"https://ddowiki.com/page/Item:Radiant_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Rahkir\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Rahkir%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of Deftness","item_Link":"https://ddowiki.com/page/Item:Ring_of_Deftness","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sanura\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Sanura%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shiona\u0027s Seal","item_Link":"https://ddowiki.com/page/Item:Shiona%27s_Seal","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Smedgar\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Smedgar%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Telvi\u0027s Touch","item_Link":"https://ddowiki.com/page/Item:Telvi%27s_Touch","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Thamor\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Thamor%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Verik\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Verik%27s_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Warchanter\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Warchanter%27s_Band","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Whisper Ring","item_Link":"https://ddowiki.com/page/Item:Whisper_Ring","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Amara\u0027s Belt","item_Link":"https://ddowiki.com/page/Item:Amara%27s_Belt","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Calitomes\u0027 Sash","item_Link":"https://ddowiki.com/page/Item:Calitomes%27_Sash","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Eerie Belt","item_Link":"https://ddowiki.com/page/Item:Eerie_Belt","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Rahkir\u0027s Sash","item_Link":"https://ddowiki.com/page/Item:Rahkir%27s_Sash","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Singed Belt","item_Link":"https://ddowiki.com/page/Item:Singed_Belt","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Telvi\u0027s Sash","item_Link":"https://ddowiki.com/page/Item:Telvi%27s_Sash","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Thamor\u0027s Belt","item_Link":"https://ddowiki.com/page/Item:Thamor%27s_Belt","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Tokala\u0027s Belt","item_Link":"https://ddowiki.com/page/Item:Tokala%27s_Belt","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Draconic Necklace","item_Link":"https://ddowiki.com/page/Item:Draconic_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gilvaenor\u0027s Necklace","item_Link":"https://ddowiki.com/page/Item:Gilvaenor%27s_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Connor\u0027s Pendant","item_Link":"https://ddowiki.com/page/Item:Connor%27s_Pendant","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Dragonmarked Necklace","item_Link":"https://ddowiki.com/page/Item:Dragonmarked_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Nyoko\u0027s Necklace","item_Link":"https://ddowiki.com/page/Item:Nyoko%27s_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Oremi\u0027s Necklace","item_Link":"https://ddowiki.com/page/Item:Oremi%27s_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kilau\u0027s Necklace","item_Link":"https://ddowiki.com/page/Item:Kilau%27s_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Stalwart Necklace","item_Link":"https://ddowiki.com/page/Item:Stalwart_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Smedgar\u0027s Necklace","item_Link":"https://ddowiki.com/page/Item:Smedgar%27s_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shiona\u0027s Pendant","item_Link":"https://ddowiki.com/page/Item:Shiona%27s_Pendant","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shintao Cord","item_Link":"https://ddowiki.com/page/Item:Shintao_Cord","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Torin\u0027s Choker","item_Link":"https://ddowiki.com/page/Item:Torin%27s_Choker","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Verik\u0027s Necklace","item_Link":"https://ddowiki.com/page/Item:Verik%27s_Necklace","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Morgana\u0027s Belt","item_Link":"https://ddowiki.com/page/Item:Morgana%27s_Belt","item_Minimum_Level":18,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Nythirios_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -22452,13 +24222,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.94,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":17.933},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":4.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -22490,13 +24263,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.233},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22528,13 +24304,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22566,13 +24345,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":3.4},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22604,13 +24386,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.78},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22642,13 +24427,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.533},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.32},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22680,13 +24468,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 5.28,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.117},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22718,13 +24509,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 4.573,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.9},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22735,7 +24529,7 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Beyond_the_Rift",
 	"adventure_Type": "Standard",
 	"adventure_Length": "Long",
-	"location": "Harbor - The Spinner\u0027s Prison",
+	"location": "Harbor - The Spinner\u0027s Prison / Eveningstar - Cavern",
 	"location_Link": "",
 	"adventure_Pack": "Free to Play",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Guide_to_Free_to_Play",
@@ -22756,13 +24550,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.47},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Dual Entrance"]
 },
 {
 	"completed": false,
@@ -22794,13 +24591,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.383},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.45},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge","Tile Puzzle","Heavy Traps","Platforming"]
 },
 {
 	"completed": false,
@@ -22832,13 +24632,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.57},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.48},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22870,13 +24673,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.85},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -22908,13 +24714,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -22946,13 +24755,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -22984,13 +24796,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.178,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23022,13 +24837,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.88},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect","Auto-Fail"]
 },
 {
 	"completed": false,
@@ -23060,13 +24878,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 6.27,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":16.017},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge","Often Skipped"]
 },
 {
 	"completed": false,
@@ -23082,8 +24903,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Devil Assault",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Devil_Assault",
 	"patron": "The Coin Lords",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"end_Reward_Item_Chance":1,"Razor_Arm\u0027s_Main_Chest_Named_Item_Chance":0.33,"Blood_Plate\u0027s_Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
-	"available_Items": [{"item_Name":"Battered Marketplace Shield (angular)","item_Link":"https://ddowiki.com/page/Item:Battered_Marketplace_Shield_(angular)","item_Minimum_Level":1,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Battered Marketplace Shield (round)","item_Link":"https://ddowiki.com/page/Item:Battered_Marketplace_Shield_(round)","item_Minimum_Level":1,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Diabolist\u0027s Docent","item_Link":"https://ddowiki.com/page/Item:Diabolist%27s_Docent","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Diabolist\u0027s Robe","item_Link":"https://ddowiki.com/page/Item:Diabolist%27s_Robe","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Staff of Nat Gann","item_Link":"https://ddowiki.com/page/Item:Staff_of_Nat_Gann","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Timeblade","item_Link":"https://ddowiki.com/page/Item:Timeblade","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Boots of Corrosion","item_Link":"https://ddowiki.com/page/Item:Boots_of_Corrosion","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Charged Gauntlets","item_Link":"https://ddowiki.com/page/Item:Charged_Gauntlets","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Envenomed Cloak","item_Link":"https://ddowiki.com/page/Item:Envenomed_Cloak","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Goggles of Time-Sensing","item_Link":"https://ddowiki.com/page/Item:Goggles_of_Time-Sensing","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Diabolist\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Diabolist%27s_Ring","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Hellfire Crossbow","item_Link":"https://ddowiki.com/page/Item:Hellfire_Crossbow","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Razor_Arm\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Hellstroke Great Axe","item_Link":"https://ddowiki.com/page/Item:Hellstroke_Great_Axe","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Infested Armor","item_Link":"https://ddowiki.com/page/Item:Infested_Armor","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Infested Chainmail","item_Link":"https://ddowiki.com/page/Item:Infested_Chainmail","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Infested Scalemail","item_Link":"https://ddowiki.com/page/Item:Infested_Scalemail","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Black Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Black_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Blue Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Blue_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Green Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Green_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Red Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Red_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the White Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_White_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gem of Many Facets","item_Link":"https://ddowiki.com/page/Item:Gem_of_Many_Facets","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Helm of Frost","item_Link":"https://ddowiki.com/page/Item:Helm_of_Frost","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Black Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Black_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Blue Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Blue_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Green Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Green_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Red Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Red_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the White Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_White_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Black Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Black_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Blue Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Blue_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Green Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Green_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Red Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Red_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the White Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_White_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scorched Bracers","item_Link":"https://ddowiki.com/page/Item:Scorched_Bracers","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Fractured Sliver of Time","item_Link":"https://ddowiki.com/page/Item:Fractured_Sliver_of_Time","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Update 50 Epic Crafting ingredient (drops in end chest)"},{"item_Name":"Token of the Twelve","item_Link":"https://ddowiki.com/page/Item:Token_of_the_Twelve","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Epic Eberron end chest; drop quantity/fragments scale by difficulty (Normal/Hard/Elite)"}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"end_Reward_Item_Chance":1,"Blood_Plate\u0027s_Bonus_Chest_Named_Item_Chance":0.33,"Optional1_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1,"Razor_Arm\u0027s_Bonus_Chest_Named_Item_Chance":0.33,"Optional2_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Battered Marketplace Shield (angular)","item_Link":"https://ddowiki.com/page/Item:Battered_Marketplace_Shield_(angular)","item_Minimum_Level":1,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Battered Marketplace Shield (round)","item_Link":"https://ddowiki.com/page/Item:Battered_Marketplace_Shield_(round)","item_Minimum_Level":1,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Diabolist\u0027s Docent","item_Link":"https://ddowiki.com/page/Item:Diabolist%27s_Docent","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Diabolist\u0027s Robe","item_Link":"https://ddowiki.com/page/Item:Diabolist%27s_Robe","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Staff of Nat Gann","item_Link":"https://ddowiki.com/page/Item:Staff_of_Nat_Gann","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Timeblade","item_Link":"https://ddowiki.com/page/Item:Timeblade","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Boots of Corrosion","item_Link":"https://ddowiki.com/page/Item:Boots_of_Corrosion","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Charged Gauntlets","item_Link":"https://ddowiki.com/page/Item:Charged_Gauntlets","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Envenomed Cloak","item_Link":"https://ddowiki.com/page/Item:Envenomed_Cloak","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Goggles of Time-Sensing","item_Link":"https://ddowiki.com/page/Item:Goggles_of_Time-Sensing","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["End_Reward_Selection"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Diabolist\u0027s Ring","item_Link":"https://ddowiki.com/page/Item:Diabolist%27s_Ring","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Hellfire Crossbow","item_Link":"https://ddowiki.com/page/Item:Hellfire_Crossbow","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Razor_Arm\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Hellstroke Great Axe","item_Link":"https://ddowiki.com/page/Item:Hellstroke_Great_Axe","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Infested Armor","item_Link":"https://ddowiki.com/page/Item:Infested_Armor","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Infested Chainmail","item_Link":"https://ddowiki.com/page/Item:Infested_Chainmail","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Infested Scalemail","item_Link":"https://ddowiki.com/page/Item:Infested_Scalemail","item_Minimum_Level":4,"item_Type":"Named_Equipment","drops_From":["Blood_Plate\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Black Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Black_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Blue Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Blue_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Green Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Green_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the Red Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_Red_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of the White Abishai","item_Link":"https://ddowiki.com/page/Item:Belt_of_the_White_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gem of Many Facets","item_Link":"https://ddowiki.com/page/Item:Gem_of_Many_Facets","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Optional1","Optional2"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Helm of Frost","item_Link":"https://ddowiki.com/page/Item:Helm_of_Frost","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Black Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Black_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Blue Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Blue_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Green Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Green_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the Red Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_Red_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Pendant of the White Abishai","item_Link":"https://ddowiki.com/page/Item:Pendant_of_the_White_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Black Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Black_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Blue Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Blue_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Green Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Green_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the Red Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_Red_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of the White Abishai","item_Link":"https://ddowiki.com/page/Item:Ring_of_the_White_Abishai","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scorched Bracers","item_Link":"https://ddowiki.com/page/Item:Scorched_Bracers","item_Minimum_Level":5,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Fractured Sliver of Time","item_Link":"https://ddowiki.com/page/Item:Fractured_Sliver_of_Time","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Update 50 Epic Crafting ingredient (drops in end chest)"},{"item_Name":"Token of the Twelve","item_Link":"https://ddowiki.com/page/Item:Token_of_the_Twelve","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Epic Eberron end chest; drop quantity/fragments scale by difficulty (Normal/Hard/Elite)"}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -23098,13 +24919,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 1.475,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":24.883},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23136,13 +24960,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23174,13 +25001,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.83},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23212,13 +25042,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.383,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.967},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.35},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -23250,13 +25083,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-25."
+	"notes": "Level range: 20-25.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23288,13 +25124,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.28},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.32},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23326,13 +25165,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.183},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.33},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23364,13 +25206,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23402,13 +25247,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.067},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23440,13 +25288,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -23478,13 +25329,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23516,13 +25370,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.283},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23554,13 +25411,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-25."
+	"notes": "Level range: 20-25.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23592,13 +25452,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.617},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23630,13 +25493,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.733},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":5.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23668,13 +25534,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.93},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23706,13 +25575,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.33},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23744,13 +25616,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.97},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Traps"]
 },
 {
 	"completed": false,
@@ -23782,13 +25657,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -23820,13 +25698,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 2.475,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.63},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Heavy Traps","Platforming","Maze / Long","Timed"]
 },
 {
 	"completed": false,
@@ -23858,13 +25739,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.253,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.9},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail","Multi-Player","Timed"]
 },
 {
 	"completed": false,
@@ -23896,13 +25780,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -23934,13 +25821,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":22.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -23972,13 +25862,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.667},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.87},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle","Platforming","Maze / Long"]
 },
 {
 	"completed": false,
@@ -24010,13 +25903,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.52,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":16.57},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.93},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -24048,13 +25944,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.41,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.32},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Maze / Long"]
 },
 {
 	"completed": false,
@@ -24086,13 +25985,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 3.754,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24124,13 +26026,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-26. Includes 2 parallel slayer tracks (The Children of Lolth, The Drow of Sschindylryn)."
+	"notes": "Level range: 20-26. Includes 2 parallel slayer tracks (The Children of Lolth, The Drow of Sschindylryn).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24162,13 +26067,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24200,13 +26108,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-26."
+	"notes": "Level range: 20-26.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24238,13 +26149,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.32},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.77},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24276,13 +26190,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.68},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.43},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24314,13 +26231,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.85},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24352,13 +26272,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.67},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.65},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24390,13 +26313,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 36.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.98},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24428,13 +26354,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 36.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24466,13 +26395,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 36.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.417},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24504,13 +26436,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.65},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.92},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24542,13 +26477,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.683},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24564,8 +26502,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "The Catacombs",
 	"adventure_Pack_Link": "https://ddowiki.com/page/The_Catacombs",
 	"patron": "The Silver Flame",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Fitzwood\u0027s_Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Epic Dagger of Inquisition","item_Link":"https://ddowiki.com/page/Item:Epic_Dagger_of_Inquisition","item_Minimum_Level":23,"item_Type":"Named_Equipment","drops_From":["Fitzwood\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Epic Templar\u0027s Leather","item_Link":"https://ddowiki.com/page/Item:Epic_Templar%27s_Leather","item_Minimum_Level":23,"item_Type":"Named_Equipment","drops_From":["Fitzwood\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Epic Eternal Rest","item_Link":"https://ddowiki.com/page/Item:Epic_Eternal_Rest","item_Minimum_Level":23,"item_Type":"Named_Equipment","drops_From":["Fitzwood\u0027s_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Fitzwood\u0027s_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Epic Dagger of Inquisition","item_Link":"https://ddowiki.com/page/Item:Epic_Dagger_of_Inquisition","item_Minimum_Level":23,"item_Type":"Named_Equipment","drops_From":["Fitzwood\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Epic Templar\u0027s Leather","item_Link":"https://ddowiki.com/page/Item:Epic_Templar%27s_Leather","item_Minimum_Level":23,"item_Type":"Named_Equipment","drops_From":["Fitzwood\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Epic Eternal Rest","item_Link":"https://ddowiki.com/page/Item:Epic_Eternal_Rest","item_Minimum_Level":23,"item_Type":"Named_Equipment","drops_From":["Fitzwood\u0027s_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -24580,13 +26518,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.767},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.93},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24618,13 +26559,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.983},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24656,13 +26600,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.433},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -24694,13 +26641,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.97},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge"]
 },
 {
 	"completed": false,
@@ -24732,13 +26682,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24770,13 +26723,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.72},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24808,13 +26764,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15.57},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24846,13 +26805,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-27. Includes 3 parallel slayer tracks (Drow of the Demonweb, Spiders of the Demonweb, Fiends of the Demonweb)."
+	"notes": "Level range: 20-27. Includes 3 parallel slayer tracks (Drow of the Demonweb, Spiders of the Demonweb, Fiends of the Demonweb).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24884,13 +26846,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.48},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24922,13 +26887,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.95},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24960,13 +26928,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.08},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.93},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -24998,13 +26969,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.48},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.78},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25036,13 +27010,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.78},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25074,13 +27051,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":30.85},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Multi-Player"]
 },
 {
 	"completed": false,
@@ -25112,13 +27092,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.117},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Traps"]
 },
 {
 	"completed": false,
@@ -25150,13 +27133,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.7},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming","Maze / Long"]
 },
 {
 	"completed": false,
@@ -25188,13 +27174,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.467},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25226,13 +27215,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.583},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.57},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -25264,13 +27256,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.963,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.083},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -25302,13 +27297,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.783},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -25340,13 +27338,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.017},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Tile Puzzle","Heavy Swim","Heavy Traps","Platforming","Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -25378,13 +27379,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.917},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.43},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -25416,13 +27420,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.133},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle","Multi-Player"]
 },
 {
 	"completed": false,
@@ -25454,13 +27461,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25492,13 +27502,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-28. Includes 2 parallel slayer tracks (Giants, Other Races)."
+	"notes": "Level range: 20-28. Includes 2 parallel slayer tracks (Giants, Other Races).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25530,13 +27543,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-28."
+	"notes": "Level range: 20-28.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25568,13 +27584,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25606,13 +27625,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25644,13 +27666,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25682,13 +27707,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25720,13 +27748,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25758,13 +27789,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25796,13 +27830,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25834,13 +27871,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25872,13 +27912,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25910,13 +27953,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests."
+	"notes": "Night Revels Seasonal Challenge levels 7 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -25948,13 +27994,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":30},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 21 - 25"
+	"notes": "Challenge levels 21 - 25",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -25986,13 +28035,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":30},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 21 - 25"
+	"notes": "Challenge levels 21 - 25",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -26024,13 +28076,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 21 - 25"
+	"notes": "Challenge levels 21 - 25",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -26062,13 +28117,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 21 - 25"
+	"notes": "Challenge levels 21 - 25",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -26100,13 +28158,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 21 - 25"
+	"notes": "Challenge levels 21 - 25",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -26138,13 +28199,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 21 - 25"
+	"notes": "Challenge levels 21 - 25",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -26176,13 +28240,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 21 - 25"
+	"notes": "Challenge levels 21 - 25",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -26214,13 +28281,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 21 - 25"
+	"notes": "Challenge levels 21 - 25",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -26252,13 +28322,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 21 - 25"
+	"notes": "Challenge levels 21 - 25",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -26290,13 +28363,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Anniversary Seasonal Challenge levels 1 - 39. Different tiers are not separate quests."
+	"notes": "Anniversary Seasonal Challenge levels 1 - 39. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -26328,13 +28404,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.95,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.37},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Multi-Player"]
 },
 {
 	"completed": false,
@@ -26366,13 +28445,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 41.25,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15.38},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -26404,13 +28486,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Crystal Cove Seasonal Challenge levels 1 - 41. Different tiers are not separate quests."
+	"notes": "Crystal Cove Seasonal Challenge levels 1 - 41. Different tiers are not separate quests.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -26442,13 +28527,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 26.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.517},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.62},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -26480,13 +28568,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 26.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -26518,13 +28609,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 29.7,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":25.57},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.75},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -26556,13 +28650,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.47},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.6},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Heavy Traps","Platforming"]
 },
 {
 	"completed": false,
@@ -26594,13 +28691,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.933},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -26632,13 +28732,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-29."
+	"notes": "Level range: 20-29.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -26670,13 +28773,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 21-29."
+	"notes": "Level range: 21-29.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -26708,13 +28814,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 30.938,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":17.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -26746,13 +28855,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 42.9,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.47},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Stealth / No-Kill"]
 },
 {
 	"completed": false,
@@ -26784,13 +28896,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 42.9,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.28},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -26822,13 +28937,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 42.9,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.43},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.67},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -26860,13 +28978,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 42.9,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.38},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -26898,13 +29019,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 43.56,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.333},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Stealth / No-Kill"]
 },
 {
 	"completed": false,
@@ -26936,13 +29060,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 42.9,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.7},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -26974,13 +29101,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 42.9,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.85},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -26996,7 +29126,7 @@ let table_Body_Array = [{
 	"adventure_Pack": "Heart of Madness",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Heart_of_Madness",
 	"patron": "The Twelve",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional3_Named_Item_Chance":0.33,"Optional4_Named_Item_Chance":0.33},
+	"chest_Properties": {"Optional3_Named_Item_Chance":0.33,"Optional4_Named_Item_Chance":0.33},
 	"available_Items": [{"item_Name":"Epic Four Eyes","item_Link":"https://ddowiki.com/page/Item:Epic_Four_Eyes","item_Minimum_Level":26,"item_Type":"Named_Equipment","drops_From":["Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mythic Vim and Vigor","item_Link":"https://ddowiki.com/page/Item:Mythic_Vim_and_Vigor","item_Minimum_Level":26,"item_Type":"Named_Equipment","drops_From":["Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Epic Stone Wall","item_Link":"https://ddowiki.com/page/Item:Epic_Stone_Wall","item_Minimum_Level":26,"item_Type":"Named_Equipment","drops_From":["Optional4"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Epic Vim and Vigor","item_Link":"https://ddowiki.com/page/Item:Epic_Vim_and_Vigor","item_Minimum_Level":26,"item_Type":"Named_Equipment","drops_From":["Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
@@ -27012,13 +29142,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 42.9,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":26.117},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge"]
 },
 {
 	"completed": false,
@@ -27050,13 +29183,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 70.125,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.82},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.52},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27088,13 +29224,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 54.817,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.617},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27126,13 +29265,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 54.817,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":5.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27164,13 +29306,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 54.817,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.617},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.25},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27202,13 +29347,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 54.45,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.58},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Auto-Fail"]
 },
 {
 	"completed": false,
@@ -27240,13 +29388,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 58.239,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":13.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -27278,13 +29429,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 41.25,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.083},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27316,13 +29470,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":0.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "The 10 kills required to award Reaper Experience are not available"
+	"notes": "The 10 kills required to award Reaper Experience are not available",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27354,13 +29511,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 41.25,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.033},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.83},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle","Maze / Long"]
 },
 {
 	"completed": false,
@@ -27392,13 +29552,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 41.25,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.53},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.45},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27430,13 +29593,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 35.475,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming","Maze / Long"]
 },
 {
 	"completed": false,
@@ -27468,13 +29634,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-29. Includes 2 parallel slayer tracks (Nature, Army)."
+	"notes": "Level range: 20-29. Includes 2 parallel slayer tracks (Nature, Army).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27506,13 +29675,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 42.9,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.37},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Heavy Traps"]
 },
 {
 	"completed": false,
@@ -27544,13 +29716,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 16.929,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.48},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.37},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27582,13 +29757,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 22.275,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.13},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27620,13 +29798,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 44.962,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":13.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27658,13 +29839,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 44.55,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20.03},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27696,13 +29880,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 44.55,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.32},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -27734,13 +29921,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 44.55,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.45},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.47},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Multi-Player"]
 },
 {
 	"completed": false,
@@ -27772,13 +29962,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 44.55,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.75},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming","Multi-Player"]
 },
 {
 	"completed": false,
@@ -27810,13 +30003,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 44.55,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27848,13 +30044,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-29."
+	"notes": "Level range: 20-29.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27886,13 +30085,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-29."
+	"notes": "Level range: 20-29.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -27924,13 +30126,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.32},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 15 - 30. Different tiers are not separate quests."
+	"notes": "Challenge levels 15 - 30. Different tiers are not separate quests.",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -27962,13 +30167,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 15 - 30. Different tiers are not separate quests."
+	"notes": "Challenge levels 15 - 30. Different tiers are not separate quests.",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -28000,13 +30208,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 78.257,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.833},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28038,13 +30249,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.13},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 15 - 30. Different tiers are not separate quests."
+	"notes": "Challenge levels 15 - 30. Different tiers are not separate quests.",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -28076,13 +30290,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.13},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 15 - 30. Different tiers are not separate quests."
+	"notes": "Challenge levels 15 - 30. Different tiers are not separate quests.",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -28114,13 +30331,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.55},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 15 - 30. Different tiers are not separate quests."
+	"notes": "Challenge levels 15 - 30. Different tiers are not separate quests.",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -28152,13 +30372,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Challenge levels 15 - 30. Different tiers are not separate quests."
+	"notes": "Challenge levels 15 - 30. Different tiers are not separate quests.",
+	"quest_Tags": ["Timed"]
 },
 {
 	"completed": false,
@@ -28190,13 +30413,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 32.175,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":13.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Not considered Legendary for Raid Timer Bypass Hourglasses"
+	"notes": "Not considered Legendary for Raid Timer Bypass Hourglasses",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28228,13 +30454,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 42.9,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":35.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Not considered Legendary for Raid Timer Bypass Hourglasses"
+	"notes": "Not considered Legendary for Raid Timer Bypass Hourglasses",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28266,13 +30495,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.333},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28304,13 +30536,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.47},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28342,13 +30577,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28380,13 +30618,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 44.55,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.633},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Not considered Legendary for Raid Timer Bypass Hourglasses"
+	"notes": "Not considered Legendary for Raid Timer Bypass Hourglasses",
+	"quest_Tags": ["Multi-Player"]
 },
 {
 	"completed": false,
@@ -28418,13 +30659,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 42.9,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Not considered Legendary for Raid Timer Bypass Hourglasses"
+	"notes": "Not considered Legendary for Raid Timer Bypass Hourglasses",
+	"quest_Tags": ["Multi-Player","Timed"]
 },
 {
 	"completed": false,
@@ -28456,13 +30700,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28494,13 +30741,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.33},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Traps"]
 },
 {
 	"completed": false,
@@ -28532,13 +30782,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.08},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28570,13 +30823,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28608,13 +30864,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.62},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28646,13 +30905,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-35."
+	"notes": "Level range: 20-35.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28684,13 +30946,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28722,13 +30987,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.87},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.92},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28760,13 +31028,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.433},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28798,13 +31069,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.98},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.38},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28836,13 +31110,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28874,13 +31151,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.52},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.68},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28912,13 +31192,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28950,13 +31233,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.13},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -28988,13 +31274,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29026,13 +31315,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -29064,13 +31356,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.42},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29102,13 +31397,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.28},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29140,13 +31438,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.82},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29178,13 +31479,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.88},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29216,13 +31520,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.57},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29254,13 +31561,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":18.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -29292,13 +31602,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Traps"]
 },
 {
 	"completed": false,
@@ -29330,13 +31643,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Traps"]
 },
 {
 	"completed": false,
@@ -29368,13 +31684,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.75},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.25},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29406,13 +31725,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.43},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29444,13 +31766,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.017},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29482,13 +31807,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29520,13 +31848,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29558,13 +31889,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Dual Entrance"]
 },
 {
 	"completed": false,
@@ -29596,13 +31930,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.73},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29634,13 +31971,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Platforming"]
 },
 {
 	"completed": false,
@@ -29672,13 +32012,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15.28},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle","Platforming"]
 },
 {
 	"completed": false,
@@ -29710,13 +32053,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.27},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Abishai/Bearded Devil: 50 Good; Orthon/Erinyes/Hellcat: 52 Good; Nal\u0027thera 57 Good; Malicia 55 Good",
-	"notes": "1500 Exp Rescue Archons; 890 Exp kill Nal\u0027thera"
+	"notes": "1500 Exp Rescue Archons; 890 Exp kill Nal\u0027thera",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29748,13 +32094,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 90.383,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.333},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29786,13 +32135,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 94.875,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.9},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29808,8 +32160,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Hunter and Hunted",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Hunter_and_Hunted",
 	"patron": "The Summer Court",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Locked_Bonus_Chest_Named_Item_Chance":0.33,"Secret_Second_Bonus_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Legendary Hermia\u0027s Owlfeather Cloak","item_Link":"https://ddowiki.com/page/Item:Legendary_Hermia%27s_Owlfeather_Cloak","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Bonus_Chest","Secret_Second_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Legendary Hedge Trimmer","item_Link":"https://ddowiki.com/page/Item:The_Legendary_Hedge_Trimmer","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Bonus_Chest","Secret_Second_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Greenstone Greatsword","item_Link":"https://ddowiki.com/page/Item:Legendary_Greenstone_Greatsword","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Bonus_Chest","Secret_Second_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Crystallized Drop of Tea","item_Link":"https://ddowiki.com/page/Item:Crystallized_Drop_of_Tea","item_Minimum_Level":28,"item_Type":"Augment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Locked_Bonus_Chest_Named_Item_Chance":0.33,"Diplomacy_Secret_Second_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Legendary Hermia\u0027s Owlfeather Cloak","item_Link":"https://ddowiki.com/page/Item:Legendary_Hermia%27s_Owlfeather_Cloak","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Bonus_Chest","Diplomacy_Secret_Second_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Legendary Hedge Trimmer","item_Link":"https://ddowiki.com/page/Item:The_Legendary_Hedge_Trimmer","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Bonus_Chest","Diplomacy_Secret_Second_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Greenstone Greatsword","item_Link":"https://ddowiki.com/page/Item:Legendary_Greenstone_Greatsword","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Locked_Bonus_Chest","Diplomacy_Secret_Second_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Crystallized Drop of Tea","item_Link":"https://ddowiki.com/page/Item:Crystallized_Drop_of_Tea","item_Minimum_Level":28,"item_Type":"Augment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -29824,13 +32176,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 94.875,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.48},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29862,13 +32217,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -29900,13 +32258,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.85},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29938,13 +32299,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.77},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -29976,13 +32340,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.8},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -30014,13 +32381,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.28},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle"]
 },
 {
 	"completed": false,
@@ -30052,13 +32422,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -30090,13 +32463,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.23},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -30128,13 +32504,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.9},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -30166,13 +32545,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -30204,13 +32586,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":23.55},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Multi-Player"]
 },
 {
 	"completed": false,
@@ -30242,13 +32627,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":25.517},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -30280,13 +32668,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.42},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -30318,13 +32709,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.23},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Heavy Traps","Platforming"]
 },
 {
 	"completed": false,
@@ -30335,7 +32729,7 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/Housekeeping",
 	"adventure_Type": "Standard",
 	"adventure_Length": "Medium",
-	"location": "Gatekeeper\u0027s Grove / Harbor",
+	"location": "Harbor",
 	"location_Link": "",
 	"adventure_Pack": "The Lost Gatekeepers",
 	"adventure_Pack_Link": "https://ddowiki.com/page/The_Lost_Gatekeepers",
@@ -30356,13 +32750,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -30394,13 +32791,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -30432,13 +32832,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.52},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.03},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -30470,13 +32873,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -30508,13 +32914,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -30546,13 +32955,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 44.55,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -30584,13 +32996,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 92.4,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20.75},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming","Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -30622,13 +33037,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 44.55,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -30660,13 +33078,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -30698,13 +33119,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 44.55,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":24.367},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -30736,13 +33160,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":27.617},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -30774,13 +33201,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":30},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Maze / Long"]
 },
 {
 	"completed": false,
@@ -30812,13 +33242,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.27},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.33},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -30850,13 +33283,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.97},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.52},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -30888,13 +33324,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.8},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Platforming"]
 },
 {
 	"completed": false,
@@ -30926,13 +33365,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.27},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -30964,13 +33406,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-36."
+	"notes": "Level range: 20-36.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31002,13 +33447,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.28},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -31040,13 +33488,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.87},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.8},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -31078,13 +33529,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 79.2,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.08},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.92},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31116,13 +33570,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.47},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31154,13 +33611,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.72},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.35},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Stealth / No-Kill"]
 },
 {
 	"completed": false,
@@ -31192,13 +33652,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 99,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.73},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.85},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31230,13 +33693,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31268,13 +33734,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31306,13 +33775,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.53},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31344,13 +33816,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.02},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31382,13 +33857,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -31420,13 +33898,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.28},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31458,13 +33939,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.23},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.48},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31496,13 +33980,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31534,13 +34021,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31572,13 +34062,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.25},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31610,13 +34103,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31648,13 +34144,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.77},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31686,13 +34185,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.63},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.22},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31724,13 +34226,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.65},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31762,13 +34267,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.43},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31800,13 +34308,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.77},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -31838,13 +34349,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.37},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31876,13 +34390,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.83},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.37},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31914,13 +34431,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.8},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31952,13 +34472,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.13},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.45},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -31990,13 +34513,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.52},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.4},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32028,13 +34554,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32066,13 +34595,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.65},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32104,13 +34636,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15.033},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle","Platforming"]
 },
 {
 	"completed": false,
@@ -32142,13 +34677,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.133},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Often Skipped","Multi-Player"]
 },
 {
 	"completed": false,
@@ -32180,13 +34718,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-36."
+	"notes": "Level range: 20-36.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32202,8 +34743,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Fables of the Feywild",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Fables_of_the_Feywild",
 	"patron": "The Summer Court",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Legendary Winter Court Necklace","item_Link":"https://ddowiki.com/page/Item:Legendary_Winter_Court_Necklace","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Deepsnow Boots","item_Link":"https://ddowiki.com/page/Item:Legendary_Deepsnow_Boots","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Nocturne Ring","item_Link":"https://ddowiki.com/page/Item:Legendary_Nocturne_Ring","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Plate of the Winter Solstice","item_Link":"https://ddowiki.com/page/Item:Legendary_Plate_of_the_Winter_Solstice","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional4_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Legendary Winter Court Necklace","item_Link":"https://ddowiki.com/page/Item:Legendary_Winter_Court_Necklace","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional4"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Deepsnow Boots","item_Link":"https://ddowiki.com/page/Item:Legendary_Deepsnow_Boots","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional4"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Nocturne Ring","item_Link":"https://ddowiki.com/page/Item:Legendary_Nocturne_Ring","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional4"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Plate of the Winter Solstice","item_Link":"https://ddowiki.com/page/Item:Legendary_Plate_of_the_Winter_Solstice","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional4"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "Fables of the Feywild (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Fables_of_the_Feywild_(Legendary)",
 	"saga_Experience": 21230,
@@ -32218,13 +34759,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.95},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.9},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32256,13 +34800,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.98},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.58},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32294,13 +34841,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 76.56,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.67},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.58},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32332,13 +34882,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.98},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32370,13 +34923,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.68},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32392,8 +34948,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Fables of the Feywild",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Fables_of_the_Feywild",
 	"patron": "The Summer Court",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Legendary Ring of Winter\u0027s Chill","item_Link":"https://ddowiki.com/page/Item:Legendary_Ring_of_Winter%27s_Chill","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Snowscale","item_Link":"https://ddowiki.com/page/Item:Legendary_Snowscale","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Direbear Belt","item_Link":"https://ddowiki.com/page/Item:Legendary_Direbear_Belt","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Bulwark of Snow","item_Link":"https://ddowiki.com/page/Item:Legendary_Bulwark_of_Snow","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional3_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Legendary Ring of Winter\u0027s Chill","item_Link":"https://ddowiki.com/page/Item:Legendary_Ring_of_Winter%27s_Chill","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Snowscale","item_Link":"https://ddowiki.com/page/Item:Legendary_Snowscale","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Direbear Belt","item_Link":"https://ddowiki.com/page/Item:Legendary_Direbear_Belt","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Bulwark of Snow","item_Link":"https://ddowiki.com/page/Item:Legendary_Bulwark_of_Snow","item_Minimum_Level":29,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "Fables of the Feywild (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Fables_of_the_Feywild_(Legendary)",
 	"saga_Experience": 21230,
@@ -32408,13 +34964,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.43},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32446,13 +35005,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32484,13 +35046,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-36."
+	"notes": "Level range: 20-36.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32522,13 +35087,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.92},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32560,13 +35128,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 71.775,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.87},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32598,13 +35169,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 95.7,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.38},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.53},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -32636,13 +35210,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 76.56,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.25},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32674,13 +35251,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 76.56,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.75},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32712,13 +35292,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 86.13,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":16.117},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect","Multi-Player"]
 },
 {
 	"completed": false,
@@ -32750,13 +35333,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 76.56,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.08},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.08},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32788,13 +35374,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 21.537,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.68},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Dual Entrance"]
 },
 {
 	"completed": false,
@@ -32826,13 +35415,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 81.84,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.48},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32864,13 +35456,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 81.84,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32902,13 +35497,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 102.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.63},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32940,13 +35538,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 81.84,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -32978,13 +35579,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 102.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.77},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33016,13 +35620,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 21.537,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.6},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.38},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33054,13 +35661,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 21.537,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33092,13 +35702,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 21.537,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle"]
 },
 {
 	"completed": false,
@@ -33130,13 +35743,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 21.537,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.13},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33168,13 +35784,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 21.537,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.52},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33206,13 +35825,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 21.537,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.62},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Tile Puzzle","Platforming"]
 },
 {
 	"completed": false,
@@ -33244,13 +35866,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 21.537,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.53},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.57},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33282,13 +35907,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 21.537,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33320,13 +35948,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 21.537,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.17},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.85},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33358,13 +35989,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 21.537,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.85},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33396,13 +36030,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 102.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.1},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.55},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Escort / Protect"]
 },
 {
 	"completed": false,
@@ -33434,13 +36071,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 102.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.05},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33472,13 +36112,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 102.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.22},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33494,8 +36137,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Free to Play",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Guide_to_Free_to_Play",
 	"patron": "The Coin Lords",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Coin_Lords\u0027_Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Legendary Stonedust Handwraps","item_Link":"https://ddowiki.com/page/Item:Legendary_Stonedust_Handwraps","item_Minimum_Level":31,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Maenya\u0027s Fists","item_Link":"https://ddowiki.com/page/Item:Legendary_Maenya%27s_Fists","item_Minimum_Level":31,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Rocksplitter","item_Link":"https://ddowiki.com/page/Item:Legendary_Rocksplitter","item_Minimum_Level":31,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Blade of Fury","item_Link":"https://ddowiki.com/page/Item:Legendary_Blade_of_Fury","item_Minimum_Level":31,"item_Type":"Named_Equipment","drops_From":["Coin_Lords\u0027_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Gorgon Armor","item_Link":"https://ddowiki.com/page/Item:Legendary_Gorgon_Armor","item_Minimum_Level":31,"item_Type":"Named_Equipment","drops_From":["Coin_Lords\u0027_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Gorgon Docent","item_Link":"https://ddowiki.com/page/Item:Legendary_Gorgon_Docent","item_Minimum_Level":31,"item_Type":"Named_Equipment","drops_From":["Coin_Lords\u0027_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Coin_Lords\u0027_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Legendary Stonedust Handwraps","item_Link":"https://ddowiki.com/page/Item:Legendary_Stonedust_Handwraps","item_Minimum_Level":31,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Maenya\u0027s Fists","item_Link":"https://ddowiki.com/page/Item:Legendary_Maenya%27s_Fists","item_Minimum_Level":31,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Rocksplitter","item_Link":"https://ddowiki.com/page/Item:Legendary_Rocksplitter","item_Minimum_Level":31,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Blade of Fury","item_Link":"https://ddowiki.com/page/Item:Legendary_Blade_of_Fury","item_Minimum_Level":31,"item_Type":"Named_Equipment","drops_From":["Coin_Lords\u0027_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Gorgon Armor","item_Link":"https://ddowiki.com/page/Item:Legendary_Gorgon_Armor","item_Minimum_Level":31,"item_Type":"Named_Equipment","drops_From":["Coin_Lords\u0027_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Gorgon Docent","item_Link":"https://ddowiki.com/page/Item:Legendary_Gorgon_Docent","item_Minimum_Level":31,"item_Type":"Named_Equipment","drops_From":["Coin_Lords\u0027_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -33510,13 +36153,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 102.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33548,13 +36194,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 102.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.27},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.55},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33586,13 +36235,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 102.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33608,7 +36260,7 @@ let table_Body_Array = [{
 	"adventure_Pack": "Attack on Stormreach",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Attack_on_Stormreach",
 	"patron": "The Coin Lords",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33},
+	"chest_Properties": {"Optional0_Named_Item_Chance":0.33},
 	"available_Items": [{"item_Name":"Legendary Crimson Chain","item_Link":"https://ddowiki.com/page/Item:Legendary_Crimson_Chain","item_Minimum_Level":31,"item_Type":"Named_Equipment","drops_From":["Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
@@ -33624,13 +36276,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 102.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":10.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.32},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33662,13 +36317,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 39.79,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.5},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Stealth / No-Kill"]
 },
 {
 	"completed": false,
@@ -33700,13 +36358,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 47.025,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.85},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33738,13 +36399,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 51.727,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.42},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33776,13 +36440,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 62.333,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":16.967},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33814,13 +36481,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 63.476,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.983},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -33852,13 +36522,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 78.54,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.833},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33890,13 +36563,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 38.629,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.383},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33928,13 +36604,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 63.476,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -33966,13 +36645,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.65,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.23},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.43},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34004,13 +36686,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 34.1,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.083},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -34042,13 +36727,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-38."
+	"notes": "Level range: 20-38.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34080,13 +36768,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 105.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.23},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34118,13 +36809,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 45.257,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge"]
 },
 {
 	"completed": false,
@@ -34156,13 +36850,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 45.257,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2.73},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge"]
 },
 {
 	"completed": false,
@@ -34194,13 +36891,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 102.3,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8.07},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle"]
 },
 {
 	"completed": false,
@@ -34232,13 +36932,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 45.257,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":11.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge"]
 },
 {
 	"completed": false,
@@ -34270,13 +36973,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 45.257,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.65},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.02},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Extreme Challenge"]
 },
 {
 	"completed": false,
@@ -34308,13 +37014,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 105.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.47},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.42},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34346,13 +37055,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 24.847,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.18},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34384,13 +37096,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 24.847,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.7},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.28},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34422,13 +37137,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 29.333,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.03},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34444,8 +37162,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Slice of Life",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Slice_of_Life",
 	"patron": "Morgrave University",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Wraith_Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Legendary Renovation Regalia","item_Link":"https://ddowiki.com/page/Item:Legendary_Renovation_Regalia","item_Minimum_Level":32,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Architect\u0027s Cloak","item_Link":"https://ddowiki.com/page/Item:Legendary_Architect%27s_Cloak","item_Minimum_Level":32,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Home Renovation Hat","item_Link":"https://ddowiki.com/page/Item:Legendary_Home_Renovation_Hat","item_Minimum_Level":32,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Demolition Maul","item_Link":"https://ddowiki.com/page/Item:Legendary_Demolition_Maul","item_Minimum_Level":32,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary The Renovator","item_Link":"https://ddowiki.com/page/Item:Legendary_The_Renovator","item_Minimum_Level":32,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Wraith_Bonus_Chest_Named_Item_Chance":0.33},
+	"available_Items": [{"item_Name":"Legendary Renovation Regalia","item_Link":"https://ddowiki.com/page/Item:Legendary_Renovation_Regalia","item_Minimum_Level":32,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Architect\u0027s Cloak","item_Link":"https://ddowiki.com/page/Item:Legendary_Architect%27s_Cloak","item_Minimum_Level":32,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Home Renovation Hat","item_Link":"https://ddowiki.com/page/Item:Legendary_Home_Renovation_Hat","item_Minimum_Level":32,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Demolition Maul","item_Link":"https://ddowiki.com/page/Item:Legendary_Demolition_Maul","item_Minimum_Level":32,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary The Renovator","item_Link":"https://ddowiki.com/page/Item:Legendary_The_Renovator","item_Minimum_Level":32,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Wraith_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
 	"saga_Contribution": "-",
 	"saga_Link": "",
 	"saga_Experience": 0,
@@ -34460,13 +37178,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 105.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34498,13 +37219,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 105.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.53},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34536,13 +37260,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 24.847,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34574,13 +37301,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 24.847,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.57},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34612,13 +37342,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 105.6,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34650,13 +37383,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 29.333,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.07},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34688,13 +37424,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 24.847,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.93},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34726,13 +37465,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 24.847,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.42},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34764,13 +37506,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 24.847,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":19.55},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.38},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34802,13 +37547,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 24.847,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.93},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.12},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34840,13 +37588,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 24.847,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.45},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.3},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Heavy Swim"]
 },
 {
 	"completed": false,
@@ -34878,13 +37629,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 24.847,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.47},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34916,13 +37670,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 29.333,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.27},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -34954,13 +37711,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 22.733,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":25.967},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Puzzle","Platforming","Multi-Player"]
 },
 {
 	"completed": false,
@@ -34992,13 +37752,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 21.537,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.92},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35030,13 +37793,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 65.835,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35068,13 +37834,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 62.073,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.817},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35106,13 +37875,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 65.835,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.78},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35144,13 +37916,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 62.073,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.75},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35182,13 +37957,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 65.835,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.97},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35220,13 +37998,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 62.073,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.47},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35258,13 +38039,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 65.835,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.13},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35296,13 +38080,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 72.418,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.25},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35334,13 +38121,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 72.418,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":17.98},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.28},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -35372,13 +38162,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 62.073,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.38},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35410,13 +38203,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 72.418,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.92},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.55},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35448,13 +38244,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 103.455,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35486,13 +38285,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 72.418,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":24.133},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -35524,13 +38326,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 62.073,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.82},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":2.83},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35562,13 +38367,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 65.835,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.85},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35600,13 +38408,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 48.279,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.55},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35638,13 +38449,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 41.382,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":1.967},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35676,13 +38490,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-39."
+	"notes": "Level range: 20-39.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35714,13 +38531,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 43.945,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.67},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.23},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35752,13 +38572,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 53.295,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":6.23},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35790,13 +38613,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 66.619,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.68},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35828,13 +38654,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 76.136,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35866,13 +38695,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 76.136,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35904,13 +38736,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 59.217,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.05},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35942,13 +38777,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 45.201,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.17},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -35980,13 +38818,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 45.201,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.33},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.57},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36018,13 +38859,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 48.678,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":13.183},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36056,13 +38900,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 45.201,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":5.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.33},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36094,13 +38941,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 64.903,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.4},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.6},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36132,13 +38982,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 52.734,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12.15},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36170,13 +39023,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 64.903,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":15.2},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36208,13 +39064,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 105.468,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.083},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.2},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -36246,13 +39105,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 37.224,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":16},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.35},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -36284,13 +39146,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 45.201,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.72},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36322,13 +39187,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 42.187,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":7.35},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36360,13 +39228,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 64.903,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":4.62},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.13},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36398,13 +39269,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 45.201,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":9.32},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0.63},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36436,13 +39310,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 73.016,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":3.43},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1.18},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36474,13 +39351,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-40."
+	"notes": "Level range: 20-40.",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36512,13 +39392,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 108.9,
 	"average_Reaper_Fragments": 0.025,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":14.517},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":0},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36550,13 +39433,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": ["Maze / Long"]
 },
 {
 	"completed": false,
@@ -36576,7 +39462,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Legendary Bracers of Baphomet","item_Link":"https://ddowiki.com/page/Item:Legendary_Bracers_of_Baphomet","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Abyssal Arbalest","item_Link":"https://ddowiki.com/page/Item:Legendary_Abyssal_Arbalest","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Dark Star of the Deep","item_Link":"https://ddowiki.com/page/Item:Legendary_Dark_Star_of_the_Deep","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Yeenoghu_s_followers_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Yeenoghu\u0027s followers\u0027 chest"},{"item_Name":"Legendary Shards of the Deep","item_Link":"https://ddowiki.com/page/Item:Legendary_Shards_of_the_Deep","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Tesaron_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Tesaron\u0027s chest"},{"item_Name":"Legendary Signet of the Prince of Pleasure","item_Link":"https://ddowiki.com/page/Item:Legendary_Signet_of_the_Prince_of_Pleasure","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Wave of Wailing","item_Link":"https://ddowiki.com/page/Item:Legendary_Wave_of_Wailing","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 44 Legendary Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Legendary)",
-	"saga_Experience": 0,
+	"saga_Experience": 23000,
 	"base_Experience": 41325,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Fight Yeenoghu\u0027s followers","value":0.2,"experience":0,"included":true},{"title":"Fight the Mind Flayer","value":0.2,"experience":0,"included":true},{"title":"Solve the Tile Puzzle","value":0.2,"experience":0,"included":true}],
@@ -36588,13 +39474,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36614,7 +39503,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Legendary Duergarcraft Chain","item_Link":"https://ddowiki.com/page/Item:Legendary_Duergarcraft_Chain","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Duergarcraft Outfit","item_Link":"https://ddowiki.com/page/Item:Legendary_Duergarcraft_Outfit","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Mycelic Mauler","item_Link":"https://ddowiki.com/page/Item:Legendary_Mycelic_Mauler","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Legendary Heart of Gauntlgrym","item_Link":"https://ddowiki.com/page/Item:The_Legendary_Heart_of_Gauntlgrym","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 44 Legendary Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Legendary)",
-	"saga_Experience": 0,
+	"saga_Experience": 23000,
 	"base_Experience": 26961,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Explore the side passageway","value":0.15,"experience":0,"included":false},{"title":"Speak to Frgryt the Myconid","value":0.15,"experience":0,"included":false},{"title":"Explore the underground passageway","value":0.1,"experience":0,"included":false},{"title":"Free the forlorn adventurer","value":0.3,"experience":0,"included":true},{"title":"Speak to the overjoyed Duergar","value":0.05,"experience":0,"included":false}],
@@ -36626,13 +39515,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36652,7 +39544,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Legendary Band of the Imprisoned One","item_Link":"https://ddowiki.com/page/Item:Legendary_Band_of_the_Imprisoned_One","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Demogorgon\u0027s Sinew","item_Link":"https://ddowiki.com/page/Item:Legendary_Demogorgon%27s_Sinew","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Drider\u0027s Vision","item_Link":"https://ddowiki.com/page/Item:Legendary_Drider%27s_Vision","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Staff of the Deep","item_Link":"https://ddowiki.com/page/Item:Legendary_Staff_of_the_Deep","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Forgefeeder_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Forgefeeder\u0027s chest"},{"item_Name":"Legendary Tail of the Demogorgon","item_Link":"https://ddowiki.com/page/Item:Legendary_Tail_of_the_Demogorgon","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 44 Legendary Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Legendary)",
-	"saga_Experience": 0,
+	"saga_Experience": 23000,
 	"base_Experience": 31748,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Find a way out of the cave","value":0.2,"experience":0,"included":true}],
@@ -36664,13 +39556,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36690,7 +39585,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Legendary Duergarcraft Helm","item_Link":"https://ddowiki.com/page/Item:Legendary_Duergarcraft_Helm","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Duergarcraft Docent","item_Link":"https://ddowiki.com/page/Item:Legendary_Duergarcraft_Docent","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Duergarcraft Plate","item_Link":"https://ddowiki.com/page/Item:Legendary_Duergarcraft_Plate","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Shard of the Mad Gem","item_Link":"https://ddowiki.com/page/Item:Legendary_Shard_of_the_Mad_Gem","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Shaped Duergarcraft Helm","item_Link":"https://ddowiki.com/page/Item:Legendary_Shaped_Duergarcraft_Helm","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["optional_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"optional chest"},{"item_Name":"Legendary Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 44 Legendary Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Legendary)",
-	"saga_Experience": 0,
+	"saga_Experience": 23000,
 	"base_Experience": 26277,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Kill the encroaching Demons in Mantol-Derith (20 total)","value":0.35,"experience":0,"included":true},{"title":"Continue to kill the encroaching Demons in Mantol-Derith (20 total)","value":0.35,"experience":0,"included":true},{"title":"Speak to the strange Drow in the tavern","value":0,"experience":0,"included":false},{"title":"Find and free Krimgol from his madness","value":0,"experience":0,"included":false},{"title":"Find and free Yantha from her madness","value":0,"experience":0,"included":false},{"title":"Find and free Flink from his madness","value":0,"experience":0,"included":false},{"title":"Find and free the Gargoyle from its madness","value":0,"experience":0,"included":false},{"title":"Find and free Kinyel from her madness","value":0,"experience":0,"included":false},{"title":"Return to Jysearii with her holy symbol","value":0.1,"experience":0,"included":false}],
@@ -36702,13 +39597,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36728,7 +39626,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Legendary Duergarcraft Shroud","item_Link":"https://ddowiki.com/page/Item:Legendary_Duergarcraft_Shroud","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Great Forge Cowl","item_Link":"https://ddowiki.com/page/Item:Legendary_Great_Forge_Cowl","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Mad Angels\u0027 Manacles","item_Link":"https://ddowiki.com/page/Item:Legendary_Mad_Angels%27_Manacles","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Minotaur Calling Horn","item_Link":"https://ddowiki.com/page/Item:Legendary_Minotaur_Calling_Horn","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Spider\u0027s Bite","item_Link":"https://ddowiki.com/page/Item:Legendary_Spider%27s_Bite","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["The_Decomposter_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"The Decomposter\u0027s chest"},{"item_Name":"Legendary Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 44 Legendary Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Legendary)",
-	"saga_Experience": 0,
+	"saga_Experience": 23000,
 	"base_Experience": 26961,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Defeat The Decomposter","value":0.1,"experience":0,"included":false},{"title":"Obtain more feathers for Vizeran\u0027s ritual","value":0.1,"experience":0,"included":false}],
@@ -36740,13 +39638,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36766,7 +39667,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Legendary Chains of Yeenoghu","item_Link":"https://ddowiki.com/page/Item:Legendary_Chains_of_Yeenoghu","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Goristro-Hide Bracers","item_Link":"https://ddowiki.com/page/Item:Legendary_Goristro-Hide_Bracers","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Great Forge Shroud","item_Link":"https://ddowiki.com/page/Item:Legendary_Great_Forge_Shroud","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Ruler of Ruin","item_Link":"https://ddowiki.com/page/Item:Legendary_Ruler_of_Ruin","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Shaped Great Forge Cowl","item_Link":"https://ddowiki.com/page/Item:Legendary_Shaped_Great_Forge_Cowl","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Creepy_Heart_optional_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Creepy Heart optional chest"},{"item_Name":"Legendary Stitched Duergarcraft Cloak","item_Link":"https://ddowiki.com/page/Item:Legendary_Stitched_Duergarcraft_Cloak","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Toruk_the_Prophet_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Toruk the Prophet\u0027s chest"},{"item_Name":"Legendary Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 44 Legendary Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Legendary)",
-	"saga_Experience": 0,
+	"saga_Experience": 23000,
 	"base_Experience": 26277,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Defeat Toruk the Prophet","value":0.1,"experience":0,"included":false},{"title":"Find the creepy heart","value":0.25,"experience":0,"included":true}],
@@ -36778,13 +39679,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36804,7 +39708,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Legendary Demonsbane Hatchet","item_Link":"https://ddowiki.com/page/Item:Legendary_Demonsbane_Hatchet","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Gauntlets of Devoured Divinity","item_Link":"https://ddowiki.com/page/Item:Legendary_Gauntlets_of_Devoured_Divinity","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Shedrak_of_the_Eyes_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Shedrak of the Eyes\u0027s chest"},{"item_Name":"Legendary Envenomed Craft","item_Link":"https://ddowiki.com/page/Item:Legendary_Envenomed_Craft","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Lenses of Logic","item_Link":"https://ddowiki.com/page/Item:Legendary_Lenses_of_Logic","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Purple Chiton Pouch","item_Link":"https://ddowiki.com/page/Item:Legendary_Purple_Chiton_Pouch","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Stitched Great Forge Cloak","item_Link":"https://ddowiki.com/page/Item:Legendary_Stitched_Great_Forge_Cloak","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Drev_kalor_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Drev\u0027kalor\u0027s chest"},{"item_Name":"Legendary Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 44 Legendary Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Legendary)",
-	"saga_Experience": 0,
+	"saga_Experience": 23000,
 	"base_Experience": 36400,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Slay Shedrak of the Eyes","value":0.1,"experience":0,"included":false},{"title":"Slay Drev\u0027Kalor","value":0.35,"experience":0,"included":true}],
@@ -36816,13 +39720,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36842,7 +39749,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Legendary Duergarcraft Cloak","item_Link":"https://ddowiki.com/page/Item:Legendary_Duergarcraft_Cloak","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Duergarcraft Brigandine","item_Link":"https://ddowiki.com/page/Item:Legendary_Duergarcraft_Brigandine","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Jellysight","item_Link":"https://ddowiki.com/page/Item:Legendary_Jellysight","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Legendary Iron Tabernacle","item_Link":"https://ddowiki.com/page/Item:The_Legendary_Iron_Tabernacle","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 44 Legendary Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Legendary)",
-	"saga_Experience": 0,
+	"saga_Experience": 23000,
 	"base_Experience": 26961,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Read all the notes ( total)","value":0.15,"experience":0,"included":false},{"title":"Explore the strange hallway","value":0.1,"experience":0,"included":false},{"title":"Defeat the strange creature","value":0.1,"experience":0,"included":false}],
@@ -36854,13 +39761,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36892,13 +39802,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36918,7 +39831,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Legendary Darkfire Sidearm","item_Link":"https://ddowiki.com/page/Item:Legendary_Darkfire_Sidearm","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Cavernous Chill","item_Link":"https://ddowiki.com/page/Item:Legendary_Cavernous_Chill","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Shadow_Demon_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Shadow Demon\u0027s chest"},{"item_Name":"Legendary Drow Wizard\u0027s Greaves","item_Link":"https://ddowiki.com/page/Item:Legendary_Drow_Wizard%27s_Greaves","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"\"find out what Y\u0027lara knows\" optional chest"},{"item_Name":"Legendary Cracked Symbol of Lolth","item_Link":"https://ddowiki.com/page/Item:Legendary_Cracked_Symbol_of_Lolth","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Menzoberranzan\u0027s Memory","item_Link":"https://ddowiki.com/page/Item:Legendary_Menzoberranzan%27s_Memory","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Sword of Spiders","item_Link":"https://ddowiki.com/page/Item:Legendary_Sword_of_Spiders","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Stitched Great Forge Shroud","item_Link":"https://ddowiki.com/page/Item:Legendary_Stitched_Great_Forge_Shroud","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Romira and Juvian\u0027s chest (requires completion of Sleeping with the Fishes and visits to The Cerulean Hills and Ruins of Myth Drannor)"},{"item_Name":"Legendary Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 44 Legendary Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Legendary)",
-	"saga_Experience": 0,
+	"saga_Experience": 23000,
 	"base_Experience": 26277,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Find the first levitation scroll","value":0.02,"experience":0,"included":false},{"title":"Find the second levitation scroll elsewhere","value":0.03,"experience":0,"included":false},{"title":"Do not approach students or faculty","value":0.15,"experience":0,"included":false},{"title":"Honour your bargain with a demon","value":0.1,"experience":0,"included":false},{"title":"Find out what Y\u0027lara knows","value":0.05,"experience":0,"included":false},{"title":"Slay some terrible drow beings (10 total)","value":0.25,"experience":0,"included":true},{"title":"(Secret) Rescue the unlikely prisoners","value":0.2,"experience":0,"included":true}],
@@ -36930,13 +39843,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36968,13 +39884,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":20},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Level range: 20-41. Update 81 wilderness area (Explorer/Rare/Slayer XP TBD on DDO Wiki)."
+	"notes": "Level range: 20-41. Update 81 wilderness area (Explorer/Rare/Slayer XP TBD on DDO Wiki).",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -36994,7 +39913,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Legendary Astral Spore Pendant","item_Link":"https://ddowiki.com/page/Item:Legendary_Astral_Spore_Pendant","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Duergarcraft Cowl","item_Link":"https://ddowiki.com/page/Item:Legendary_Duergarcraft_Cowl","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Forge\u0027s Flame","item_Link":"https://ddowiki.com/page/Item:Legendary_Forge%27s_Flame","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Sporesphere","item_Link":"https://ddowiki.com/page/Item:Legendary_Sporesphere","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Stitched Duergarcraft Shroud","item_Link":"https://ddowiki.com/page/Item:Legendary_Stitched_Duergarcraft_Shroud","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["falling_course_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"falling course chest"},{"item_Name":"Legendary Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 44 Legendary Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Legendary)",
-	"saga_Experience": 0,
+	"saga_Experience": 23000,
 	"base_Experience": 41325,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Smash some of the corrupted fungus (75 total)","value":0.2,"experience":0,"included":true}],
@@ -37006,13 +39925,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":12},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -37032,7 +39954,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Legendary Great Forge Cloak","item_Link":"https://ddowiki.com/page/Item:Legendary_Great_Forge_Cloak","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Karazikar\u0027s Cube","item_Link":"https://ddowiki.com/page/Item:Legendary_Karazikar%27s_Cube","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Oblivium Mattock","item_Link":"https://ddowiki.com/page/Item:Legendary_Oblivium_Mattock","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Shaped Great Forge Helm","item_Link":"https://ddowiki.com/page/Item:Legendary_Shaped_Great_Forge_Helm","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Gruorg_s_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Gruorg\u0027s chest"},{"item_Name":"Legendary Wormwrithe Ring","item_Link":"https://ddowiki.com/page/Item:Legendary_Wormwrithe_Ring","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 44 Legendary Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Legendary)",
-	"saga_Experience": 0,
+	"saga_Experience": 23000,
 	"base_Experience": 26961,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Explore Passageway","value":0.15,"experience":0,"included":false},{"title":"Defeat Gruorg","value":0.15,"experience":0,"included":false}],
@@ -37044,13 +39966,16 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 },
 {
 	"completed": false,
@@ -37070,7 +39995,7 @@ let table_Body_Array = [{
 	"available_Items": [{"item_Name":"Legendary Glabrezu Claw Pendant","item_Link":"https://ddowiki.com/page/Item:Legendary_Glabrezu_Claw_Pendant","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Mad Brew Bottle","item_Link":"https://ddowiki.com/page/Item:Legendary_Mad_Brew_Bottle","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Shaped Duergarcraft Cowl","item_Link":"https://ddowiki.com/page/Item:Legendary_Shaped_Duergarcraft_Cowl","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Cormoran_Stoneboots_chest_Bonus_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Cormoran Stoneboots\u0027 chest"},{"item_Name":"Legendary Vizeran\u0027s Band","item_Link":"https://ddowiki.com/page/Item:Legendary_Vizeran%27s_Band","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Legendary Forgehammer","item_Link":"https://ddowiki.com/page/Item:The_Legendary_Forgehammer","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Legendary Duergarcraft Weapon/Shield","item_Link":"https://ddowiki.com/page/Category:Update_81_named_items","item_Minimum_Level":35,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Extra_Item_Drop"],"drop_Table_Weight":1,"item_Note":"Generic pool of 44 Legendary Duergarcraft weapons \u0026 shields (drops in any end chest and most optional chests)"}],
 	"saga_Contribution": "Terror of Demogorgon (Legendary)",
 	"saga_Link": "https://ddowiki.com/page/Terror_of_Demogorgon_(Legendary)",
-	"saga_Experience": 0,
+	"saga_Experience": 23000,
 	"base_Experience": 26961,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
 	"optional_Objectives": [{"title":"Rescue the merchants","value":0.2,"experience":0,"included":true}],
@@ -37082,11 +40007,14 @@ let table_Body_Array = [{
 	"average_Sentient_Experience": 0,
 	"average_Reaper_Fragments": 0,
 	"custom_Weight": 0,
+	"cluster_Density": 0,
 	"total_Weight": 0,
 	"base_Time": {"Default":8},
+	"proximity_Time": 0,
 	"travel_Time": {"Default":1},
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-"
+	"notes": "-",
+	"quest_Tags": []
 }];

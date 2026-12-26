@@ -21,6 +21,25 @@ function Convert-RomanToInt {
     return [string]$total
 }
 
+function Convert-IntToRoman {
+    param([int]$n)
+    if ($n -le 0 -or $n -gt 30) { return [string]$n }
+    $vals = @(10,9,5,4,1)
+    $syms = @('X','IX','V','IV','I')
+    $res = ''
+    for ($i = 0; $i -lt $vals.Count; $i++) {
+        while ($n -ge $vals[$i]) { $res += $syms[$i]; $n -= $vals[$i] }
+    }
+    return $res
+}
+
+function Format-TitleWord {
+    param([string]$s)
+    $t = $s.Trim()
+    if (-not $t) { return "" }
+    return (Get-Culture).TextInfo.ToTitleCase($t.ToLowerInvariant())
+}
+
 function Normalize-BonusType {
     param([string]$raw, [string]$default = "")
     $t = $raw.Trim()
@@ -243,8 +262,9 @@ function Expand-SingleTemplate {
         }
         'wizardry' {
             $raw = $p0.Trim()
-            if ($raw.ToUpperInvariant() -eq 'M') { return @("Magi (+100 Spell Points, Enhancement)") }
-            $bt = Normalize-BonusType $p1 'Enhancement'
+            if ($raw.ToUpperInvariant() -eq 'M' -or $raw.ToLowerInvariant() -eq 'magi') { return @("Magi (+100 Spell Points, Enhancement)") }
+            if ($raw.ToUpperInvariant() -eq 'A' -or $raw.ToLowerInvariant() -eq 'archmagi') { return @("Archmagi (+200 Spell Points, Enhancement)") }
+            $bt = Normalize-BonusType $(if ($p1) { $p1 } elseif ($named.ContainsKey('prefix')) { $named['prefix'] } else { '' }) 'Enhancement'
             if ($raw -match '^[IVXLCDM]+$') {
                 $tier = [int](Convert-RomanToInt $raw)
                 $sp = $tier * 25
@@ -253,6 +273,103 @@ function Expand-SingleTemplate {
             $val = Format-SignedVal $raw
             return @("Wizardry $val Spell Points ($bt)")
         }
+        'power' {
+            $raw = $p0.Trim()
+            $bt = Normalize-BonusType $p1 'Enhancement'
+            $tierStr = Convert-RomanToInt $raw
+            if ($tierStr -match '^\d+$') {
+                $tier = [int]$tierStr
+                $roman = Convert-IntToRoman $tier
+                $sp = $tier * 10
+                return @("Power $roman (+$sp Spell Points, $bt)")
+            }
+            return @("Power $raw ($bt Spell Points)")
+        }
+        'power store' { return @("Power Store (-10% Spell Point Cost)") }
+        'protection' { return @("Protection $(Format-SignedVal $p0) ($(Normalize-BonusType $p1 'Deflection'))") }
+        'dmgpower' {
+            $kind = Format-TitleWord $p0
+            $val = Format-SignedVal $p1
+            $bt = Normalize-BonusType $p2 'Enhancement'
+            return @("$kind Power $val ($bt)")
+        }
+        'lifesealed' { return @("Lifesealed $(Format-SignedVal $p0)% (Deathblock & Negative Energy Absorption)") }
+        'heightened awareness' { return @("Heightened Awareness $(Format-SignedVal $p0) (Insightful AC)") }
+        'rune arm charge rate' { return @("Rune Arm Charge Rate $(Format-SignedVal $p0)% ($(Normalize-BonusType $p1 'Enhancement'))") }
+        'enhanced ki' { return @("Enhanced Ki $(Format-SignedVal $p0) ($(Normalize-BonusType $p1 'Enhancement'))") }
+        'arcane casting dexterity' {
+            switch ($p0.Trim().ToLowerInvariant()) {
+                'lesser'  { return @("Lesser Arcane Casting Dexterity (-5% Arcane Spell Failure)") }
+                'greater' { return @("Greater Arcane Casting Dexterity (-15% Arcane Spell Failure)") }
+                default   { return @("Arcane Casting Dexterity (-10% Arcane Spell Failure)") }
+            }
+        }
+        'heroism' {
+            switch ($p0.Trim().ToLowerInvariant()) {
+                'lesser'   { return @("Lesser Heroism (+1 Morale Attack, Saves & Skills)") }
+                'improved' { return @("Improved Heroism (+3 Morale Attack, Saves & Skills)") }
+                'greater'  { return @("Greater Heroism (+4 Morale Attack, Saves & Skills, Fear Immunity)") }
+                'superior' { return @("Superior Heroism (+5 Morale Attack, Saves & Skills, Fear Immunity)") }
+                default    { return @("Heroism (+2 Morale Attack, Saves & Skills)") }
+            }
+        }
+        'axeblock' {
+            $n = Convert-RomanToInt $p0
+            if ($n -match '^\d+$') { return @("Axeblock $n (DR $([int]$n * 2)/Piercing or Bludgeoning)") }
+            return @("Axeblock $p0")
+        }
+        'spearblock' {
+            $n = Convert-RomanToInt $p0
+            if ($n -match '^\d+$') { return @("Spearblock $n (DR $([int]$n * 2)/Slashing or Bludgeoning)") }
+            return @("Spearblock $p0")
+        }
+        'hammerblock' {
+            $n = Convert-RomanToInt $p0
+            if ($n -match '^\d+$') { return @("Hammerblock $n (DR $([int]$n * 2)/Slashing or Piercing)") }
+            return @("Hammerblock $p0")
+        }
+        'sacred' { return @("Sacred (+2 Turn Undead Level, Sacred)") }
+        'hallowed' { return @("Hallowed (+2 Turn Undead Uses, Sacred)") }
+        'eternal faith' { return @("Eternal Faith (+2 Turn Undead Level, Checks & Max HD, Sacred)") }
+        'trueseeing' { return @("True Seeing (See Invisible, Ignore Blur/Displacement)") }
+        'true seeing' { return @("True Seeing (See Invisible, Ignore Blur/Displacement)") }
+        'freedom of movement' { return @("Freedom of Movement (Immunity to Hold, Slow, Web & Paralysis)") }
+        'feather falling' { return @("Feather Falling (Slow Fall, No Falling Damage)") }
+        'underwater action' { return @("Underwater Action (Breathe Underwater, No Swim Penalty)") }
+        'relentlessfury' { return @("Relentless Fury (+5% Enhancement Damage for 30s on Kill)") }
+        'ghost touch' { return @("Ghost Touch (Incorporeality Bypass)") }
+        'eversight' { return @("Eversight (True Seeing, Blindness & Fear Immunity)") }
+        'nearly finished' {
+            if ($pos.Count -gt 0) {
+                if ($named.ContainsKey('and')) { return @("Nearly Finished (Adds): $($pos -join ' + ')") }
+                return @("Nearly Finished (Choose 1): $($pos -join ' / ')")
+            }
+            return @("Nearly Finished (Customizable Slot)")
+        }
+        'almost there' {
+            if ($pos.Count -gt 0) {
+                if ($named.ContainsKey('and')) { return @("Almost There (Adds): $($pos -join ' + ')") }
+                return @("Almost There (Choose 1): $($pos -join ' / ')")
+            }
+            return @("Almost There (Customizable Slot)")
+        }
+        'popup' {
+            foreach ($a in $pos) {
+                if ($a -match '\[\[File:') { return @() }
+            }
+            if ($pos.Count -gt 0) {
+                $lbl = [regex]::Replace($pos[0], '\[\[(?:[^|\]]*\|)?([^\]]+)\]\]', '$1')
+                $lbl = [regex]::Replace($lbl, "'''?", '').Trim()
+                if ($lbl) { return @($lbl) }
+            }
+            if ($named.ContainsKey('1')) {
+                $lbl = [regex]::Replace($named['1'], '\[\[(?:[^|\]]*\|)?([^\]]+)\]\]', '$1')
+                $lbl = [regex]::Replace($lbl, "'''?", '').Trim()
+                if ($lbl) { return @($lbl) }
+            }
+            return @()
+        }
+        'collapsed effect' { return @() }
         'speed' {
             $val = if ($p0) { (Format-SignedVal $p0) + "%" } else { "" }
             $bt = Normalize-BonusType $p1 'Enhancement'
@@ -307,7 +424,10 @@ function Expand-SingleTemplate {
         'sneak attack bonus' { return @("Sneak Attack Bonus $(Format-SignedVal $p0) ($(Normalize-BonusType $p1 'Enhancement'))") }
         'striding' { return @("Striding $(Format-SignedVal $p0)% (Enhancement Movement Speed)") }
         'armorpiercing' { return @("Armor-Piercing $(Format-SignedVal $p0)% ($(Normalize-BonusType $p1 'Enhancement'))") }
-        'deathblock' { return @("Deathblock" + $(if ($p0) { " $(Convert-RomanToInt $p0)" } else { "" })) }
+        'deathblock' {
+            if ($p0) { return @("Deathblock $(Convert-RomanToInt $p0) (Immunity to Death Effects)") }
+            return @("Deathblock (Immunity to Death Effects)")
+        }
         'rough hide' { return @("Rough Hide $(Format-SignedVal $p0) ($(Normalize-BonusType $p1 'Natural'))") }
         'axiomatic' { return @("Axiomatic" + $(if ($p0) { " $(Convert-RomanToInt $p0)" } else { "" })) }
         'anarchic' { return @("Anarchic" + $(if ($p0) { " $(Convert-RomanToInt $p0)" } else { "" })) }
@@ -318,8 +438,20 @@ function Expand-SingleTemplate {
         'coruscating' { return @("Coruscating $(Convert-RomanToInt $p0)") }
         'intensity' { return @("$p0 Intensity $(Format-SignedVal $p1)" + $(if ($p2) { " ($p2)" } else { "" })) }
         'false life' {
-            if ($p0 -and $p0 -notmatch '^\d+$') { return @("$p0 False Life") }
-            return @("False Life $(Format-SignedVal $p0) HP ($(Normalize-BonusType $p1 'Enhancement'))")
+            $btRaw = if ($p1) { $p1 } elseif ($named.ContainsKey('prefix')) { $named['prefix'] } else { '' }
+            $bt = Normalize-BonusType $btRaw 'Enhancement'
+            $v0 = $p0.Trim().ToLowerInvariant()
+            switch ($v0) {
+                'lesser'   { return @("Lesser False Life (+5 HP, $bt)") }
+                'improved' { return @("Improved False Life (+20 HP, $bt)") }
+                'greater'  { return @("Greater False Life (+30 HP, $bt)") }
+                'superior' { return @("Superior False Life (+40 HP, $bt)") }
+                ''         { return @("False Life (+10 HP, $bt)") }
+                default {
+                    if ($p0 -match '^\d+$') { return @("False Life $(Format-SignedVal $p0) HP ($bt)") }
+                    return @("$(Format-TitleWord $p0) False Life ($bt)")
+                }
+            }
         }
         'attack bonus' { return @("Attack Bonus $(Format-SignedVal $p0) ($(Normalize-BonusType $p1 'Competence'))") }
         'poison' { return @("Poison" + $(if ($pos.Count -gt 0) { " ($($pos -join ', '))" } else { "" })) }
@@ -376,7 +508,7 @@ function Expand-SingleTemplate {
             return @("Customizable: $p0")
         }
         'bane' {
-            if ($p1) { return @("$p1 $p0 Bane") }
+            if ($p1) { return @("$(Format-TitleWord $p1) $p0 Bane") }
             return @("$p0 Bane")
         }
         'bonus turning' {
@@ -386,26 +518,150 @@ function Expand-SingleTemplate {
         'good luck' { return @("Good Luck $(Format-SignedVal $p0) ($(Normalize-BonusType $p1 'Luck'))") }
         'armor mastery' { return @("Armor Mastery $(Format-SignedVal $p0) ($(Normalize-BonusType $p1 'Enhancement'))") }
         'destruction' {
-            if ($p0) { return @("$p0 Destruction") }
+            if ($p0) { return @("$(Format-TitleWord $p0) Destruction") }
             return @("Destruction")
         }
         'vorpal' {
-            if ($p0) { return @("$p0 Vorpal") }
+            if ($p0) { return @("$(Format-TitleWord $p0) Vorpal") }
             return @("Vorpal")
         }
         'maiming' {
-            if ($p0) { return @("Maiming $(Convert-RomanToInt $p0)") }
+            if ($p0) {
+                $n = Convert-RomanToInt $p0
+                if ($n -match '^\d+$') { return @("Maiming $n") }
+                return @("$(Format-TitleWord $p0) Maiming")
+            }
             return @("Maiming")
         }
         'banishing' {
-            if ($p0) { return @("$p0 Banishing") }
+            if ($p0) { return @("$(Format-TitleWord $p0) Banishing") }
             return @("Banishing")
         }
-        'blast' { return @("$p0 Blast $(Convert-RomanToInt $p1)") }
-        'burst' { return @("$p0 Burst $(Convert-RomanToInt $p1)") }
+        'blast' {
+            $n = Convert-RomanToInt $p1
+            if ($n -match '^\d+$') { return @("$p0 Blast $n") }
+            if ($p1) { return @("$(Format-TitleWord $p1) $p0 Blast") }
+            return @("$p0 Blast")
+        }
+        'burst' {
+            $n = Convert-RomanToInt $p1
+            if ($n -match '^\d+$') { return @("$p0 Burst $n") }
+            if ($p1) { return @("$(Format-TitleWord $p1) $p0 Burst") }
+            return @("$p0 Burst")
+        }
         'acidic' { return @("Acidic $(Convert-RomanToInt $p0)") }
         'flaming' { return @("Flaming $(Convert-RomanToInt $p0)") }
-        'bleeding' { return @("Bleeding $(Convert-RomanToInt $p0)") }
+        'bleeding' {
+            if ($p0) {
+                $n = Convert-RomanToInt $p0
+                if ($n -match '^\d+$') { return @("Bleeding $n") }
+                return @("$(Format-TitleWord $p0) Bleeding")
+            }
+            return @("Bleeding")
+        }
+        'vampirism' {
+            if ($p0) {
+                $n = Convert-RomanToInt $p0
+                if ($n -match '^\d+$') { return @("Vampirism $n") }
+                return @("$(Format-TitleWord $p0) Vampirism")
+            }
+            return @("Vampirism")
+        }
+        'good' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Good") }
+            return @("Good")
+        }
+        'reinforced fists' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Reinforced Fists") }
+            return @("Reinforced Fists")
+        }
+        'marksmanship' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Marksmanship") }
+            return @("Marksmanship")
+        }
+        'incineration' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Incineration") }
+            return @("Incineration")
+        }
+        'paralyzing' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Paralyzing") }
+            return @("Paralyzing")
+        }
+        'cursespewing' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Cursespewing") }
+            return @("Cursespewing")
+        }
+        'disruption' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Disruption") }
+            return @("Disruption")
+        }
+        'smiting' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Smiting") }
+            return @("Smiting")
+        }
+        'roaring' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Roaring") }
+            return @("Roaring")
+        }
+        'twilight' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Twilight") }
+            return @("Twilight")
+        }
+        'regeneration' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Regeneration") }
+            return @("Regeneration")
+        }
+        'boon of undeath' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Boon of Undeath") }
+            return @("Boon of Undeath")
+        }
+        'demonic shield' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Demonic Shield") }
+            return @("Demonic Shield")
+        }
+        'quelling strikes' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Quelling Strikes") }
+            return @("Quelling Strikes")
+        }
+        'nimbleness' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Nimbleness") }
+            return @("Nimbleness")
+        }
+        'stone prison' {
+            if ($p0) { return @("$(Format-TitleWord $p0) Stone Prison") }
+            return @("Stone Prison")
+        }
+        'slashing' { return @("Slashing $(Convert-RomanToInt $p0)") }
+        'smashing' { return @("Smashing $(Convert-RomanToInt $p0)") }
+        'stabbing' { return @("Stabbing $(Convert-RomanToInt $p0)") }
+        'crushing' { return @("Crushing $(Convert-RomanToInt $p0)") }
+        'electrifying' { return @("Electrifying $(Convert-RomanToInt $p0)") }
+        'reverberating' { return @("Reverberating $(Convert-RomanToInt $p0)") }
+        'jolting' { return @("Jolting $(Convert-RomanToInt $p0)") }
+        'poisonous' { return @("Poisonous $(Convert-RomanToInt $p0)") }
+        'unholy' { return @("Unholy $(Convert-RomanToInt $p0)") }
+        'impactful' { return @("Impactful $(Convert-RomanToInt $p0)") }
+        'freezing' { return @("Freezing $(Convert-RomanToInt $p0)") }
+        'toxic' { return @("Toxic $(Convert-RomanToInt $p0)") }
+        'wounding' { return @("Wounding $(Convert-RomanToInt $p0)") }
+        'shield spikes' { return @("Shield Spikes $(Convert-RomanToInt $p0)") }
+        'disintegrate' { return @("Disintegrate $(Convert-RomanToInt $p0)") }
+        'dragon''s edge' { return @("Dragon's Edge $(Convert-RomanToInt $p0)") }
+        'solar' { return @("Solar $(Convert-RomanToInt $p0)") }
+        'sundering' { return @("Sundering $(Convert-RomanToInt $p0)") }
+        'dazing' { return @("Dazing $(Convert-RomanToInt $p0)") }
+        'heartseeker' { return @("Heartseeker $(Convert-RomanToInt $p0)") }
+        'acid' { return @("Acid $(Convert-RomanToInt $p0)") }
+        'bloodletter' { return @("Bloodletter $(Convert-RomanToInt $p0)") }
+        'ribcracker' { return @("Ribcracker $(Convert-RomanToInt $p0)") }
+        'shrieking' { return @("Shrieking" + $(if ($p0) { " $(Convert-RomanToInt $p0)" } else { "" })) }
+        'eldritch' { return @("Eldritch $(Convert-RomanToInt $p0)") }
+        'feeding' { return @("Feeding $(Convert-RomanToInt $p0)") }
+        'draining' { return @("Draining $(Convert-RomanToInt $p0)") }
+        'stumbling' { return @("Stumbling $(Convert-RomanToInt $p0)") }
+        'natural bane' { return @("Natural Bane $(Convert-RomanToInt $p0)") }
+        'humanoid bane' { return @("Humanoid Bane $(Convert-RomanToInt $p0)") }
+        'energy siphon' { return @("Energy Siphon $(Convert-RomanToInt $p0)") }
         'gashing' { return @("Gashing $(Convert-RomanToInt $p0)") }
         'bludgeoning' { return @("Bludgeoning $(Convert-RomanToInt $p0)") }
         'piercing' { return @("Piercing $(Convert-RomanToInt $p0)") }
@@ -425,7 +681,8 @@ function Expand-SingleTemplate {
         'bind' { return @($pos -join ', ') }
         default {
             if ($pos.Count -gt 0) {
-                return @("${tName}: $($pos -join ', ')")
+                $cleanPos = $pos | ForEach-Object { Convert-RomanToInt $_ }
+                return @("${tName}: $($cleanPos -join ', ')")
             }
             return @($tName)
         }
@@ -447,43 +704,63 @@ function Get-EnhancementsList {
     $out = New-Object System.Collections.ArrayList
     if ($m.Success) {
         $block = [regex]::Replace($m.Groups[1].Value, '<!--[\s\S]*?-->', '')
+        # Clean wikilinks [[Target|Label]] before template arg splitting so pipes inside links never split template args
+        $block = [regex]::Replace($block, '\[\[File:[^\]]+\]\]', '')
+        $block = [regex]::Replace($block, '\[\[(?:[^|\]]*\|)?([^\]]+)\]\]', '$1')
+        $block = [regex]::Replace($block, '(?mi)^\s*\{\{\s*Collapsed effect\s*$', '')
+        $block = [regex]::Replace($block, '(?m)^\s*\|\s*([\*\#])', '$1')
+        $block = [regex]::Replace($block, '(?m)^\s*\}\}\s*$', '')
         $lines = $block -split "`r?`n"
         foreach ($ln in $lines) {
             $t = $ln.Trim()
-            if ($t -eq "" -or $t -eq "none" -or $t -eq "-") { continue }
+            if ($t -eq "" -or $t -eq "none" -or $t -eq "-" -or $t -match '^\|[a-zA-Z0-9_]+\s*$') { continue }
             $item = if ($t -match '^[\*\#]+\s*(.+)$') { $matches[1].Trim() } else { $t }
+            if ($item -match '^\|\s*([\*\#]+\s*)?(.+)$' -and $item -notmatch '\{\{') { $item = $matches[2].Trim() }
 
-            # If line is a pure {{Template|...}} (possibly multiple on one line), expand each separately
-            $tmMatches = [regex]::Matches($item, '\{\{([^{}|]+)(?:\|([^{}]+))?\}\}')
-            $stripped = ([regex]::Replace($item, '\{\{([^{}|]+)(?:\|([^{}]+))?\}\}', '')).Trim()
-            if ($tmMatches.Count -gt 0 -and $stripped -eq '') {
-                foreach ($tm in $tmMatches) {
-                    $tName = $tm.Groups[1].Value
-                    $argsArr = if ($tm.Groups[2].Success) { $tm.Groups[2].Value -split '\|' } else { @() }
-                    $expanded = Expand-SingleTemplate $tName $argsArr
-                    foreach ($e in $expanded) {
-                        $cleanE = [System.Net.WebUtility]::HtmlDecode($e)
-                        $cleanE = [regex]::Replace($cleanE, '\s+', ' ').Trim()
-                        if ($cleanE -ne "" -and $out.Count -lt 24) {
-                            [void]$out.Add($cleanE)
+            $topExpandedList = $null
+            for ($pass = 0; $pass -lt 3; $pass++) {
+                $tmMatches = [regex]::Matches($item, '\{\{([^{}|]+)(?:\|([^{}]*))?\}\}')
+                if ($tmMatches.Count -eq 0) { break }
+                $stripped = ([regex]::Replace($item, '\{\{([^{}|]+)(?:\|([^{}]*))?\}\}', '')).Trim()
+                if ($stripped -eq '' -and $item -notmatch '\{\{[^{}]*\{\{') {
+                    $topExpandedList = New-Object System.Collections.ArrayList
+                    foreach ($tm in $tmMatches) {
+                        $tName = $tm.Groups[1].Value
+                        $argsArr = if ($tm.Groups[2].Success) { $tm.Groups[2].Value -split '\|' } else { @() }
+                        foreach ($e in (Expand-SingleTemplate $tName $argsArr)) {
+                            if ($e) { [void]$topExpandedList.Add($e) }
                         }
+                    }
+                    break
+                }
+                $item = [regex]::Replace($item, '\{\{([^{}|]+)(?:\|([^{}]*))?\}\}', {
+                    param($x)
+                    $tName = $x.Groups[1].Value
+                    $argsArr = if ($x.Groups[2].Success) { $x.Groups[2].Value -split '\|' } else { @() }
+                    (Expand-SingleTemplate $tName $argsArr) -join '; '
+                })
+            }
+
+            if ($null -ne $topExpandedList) {
+                foreach ($e in $topExpandedList) {
+                    $cleanE = [regex]::Replace($e, '\[\[File:[^\]]+\]\]', '')
+                    $cleanE = [regex]::Replace($cleanE, '\[\[(?:[^|\]]*\|)?([^\]]+)\]\]', '$1')
+                    $cleanE = [System.Net.WebUtility]::HtmlDecode($cleanE)
+                    $cleanE = [regex]::Replace($cleanE, '\s+', ' ').Trim()
+                    if ($cleanE -ne "" -and $out.Count -lt 24) {
+                        [void]$out.Add($cleanE)
                     }
                 }
                 continue
             }
 
-            # Mixed free text + inline templates
-            $item = [regex]::Replace($item, '\{\{([^{}|]+)(?:\|([^{}]+))?\}\}', {
-                param($x)
-                $tName = $x.Groups[1].Value
-                $argsArr = if ($x.Groups[2].Success) { $x.Groups[2].Value -split '\|' } else { @() }
-                (Expand-SingleTemplate $tName $argsArr) -join '; '
-            })
+            $item = [regex]::Replace($item, '\[\[File:[^\]]+\]\]', '')
             $item = [regex]::Replace($item, '\[\[(?:[^|\]]*\|)?([^\]]+)\]\]', '$1')
             $item = [regex]::Replace($item, "'''?", '')
+            $item = [regex]::Replace($item, '<[^>]+>', '')
             $item = [System.Net.WebUtility]::HtmlDecode($item)
             $item = [regex]::Replace($item, '\s+', ' ').Trim()
-            if ($item -ne "" -and $out.Count -lt 24) {
+            if ($item -ne "" -and $item -ne "|" -and $out.Count -lt 24) {
                 [void]$out.Add($item)
             }
         }
@@ -562,6 +839,10 @@ foreach ($link in ($neededLinks.Keys | Sort-Object)) {
     $bindRaw = Get-SingleParam $c 'bind'
     $bind = [regex]::Replace($bindRaw, '\{\{Bind\|([^}]+)\}\}', { param($x) $x.Groups[1].Value -replace '\|', ', ' })
     $bind = [regex]::Replace($bind, '\[\[(?:[^|\]]*\|)?([^\]]+)\]\]', '$1').Trim()
+    $bind = [regex]::Replace($bind, '\bbtc\b', 'BtC', 'IgnoreCase')
+    $bind = [regex]::Replace($bind, '\bbta\b', 'BtA', 'IgnoreCase')
+    $bind = [regex]::Replace($bind, '\bboa\b', 'BoA', 'IgnoreCase')
+    $bind = [regex]::Replace($bind, '\bboe\b', 'BoE', 'IgnoreCase')
     if ($bind.ToLowerInvariant() -eq 'no' -or $bind.ToLowerInvariant() -eq 'none') { $bind = 'Unbound' }
     $setRaw = Get-SingleParam $c 'set'
     $set = [regex]::Replace($setRaw, '\[\[(?:[^|\]]*\|)?([^\]]+)\]\]', '$1').Trim()
