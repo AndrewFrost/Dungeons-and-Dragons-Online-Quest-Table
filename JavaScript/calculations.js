@@ -1702,13 +1702,41 @@ function get_Marginal_MM_XP_For_Type(monster_Name, kills_Count)
 	return xp * Math.fround(personal_Experience_Multiplier_Input_Box_Element ? personal_Experience_Multiplier_Input_Box_Element.value : 1);
 }
 
+function resolve_Monster_Manual_Name(raw_Name)
+{
+	if(!raw_Name) { return ""; }
+	if(MONSTER_MANUAL_BY_NAME.has(raw_Name)) { return raw_Name; }
+	if(typeof BESTIARY_SUBRACE_TO_MM !== "undefined" && BESTIARY_SUBRACE_TO_MM[raw_Name] && MONSTER_MANUAL_BY_NAME.has(BESTIARY_SUBRACE_TO_MM[raw_Name]))
+	{
+		return BESTIARY_SUBRACE_TO_MM[raw_Name];
+	}
+	return "";
+}
+
+function get_Effective_MM_Rolled_Kills(row)
+{
+	const raw_MK = get_Effective_Quest_Monster_Kills(row);
+	const rolled = {};
+	for(const m_Name of Object.keys(raw_MK))
+	{
+		const cnt = Number(raw_MK[m_Name] || 0);
+		if(cnt <= 0) { continue; }
+		const mm_Key = resolve_Monster_Manual_Name(m_Name);
+		if(mm_Key)
+		{
+			rolled[mm_Key] = (rolled[mm_Key] || 0) + cnt;
+		}
+	}
+	return rolled;
+}
+
 function get_Quest_Monster_Manual_Breakdown(row)
 {
 	if(!row || get_Effective_Level() >= MAX_CHARACTER_LEVEL || !include_Monster_Manual_XP_Checkbox_Element || !include_Monster_Manual_XP_Checkbox_Element.checked)
 	{
 		return { total_XP: 0, exterminator_XP: 0, hunter_XP: 0, unlocks_Milestone: false, total_Opt_Uniques: 0, lines: [] };
 	}
-	const mk = get_Effective_Quest_Monster_Kills(row);
+	const mk = get_Effective_MM_Rolled_Kills(row);
 	let ext_Sum = 0;
 	let hunt_Sum = 0;
 	let unlocks_Milestone = false;
@@ -1804,17 +1832,35 @@ function get_MM_Kill_Scale()
 	return (Number.isFinite(raw) && raw >= 0) ? raw : 1;
 }
 
+function is_Enemy_Kill_Count_Confirmed(row, enemy_Name)
+{
+	if(!row) { return false; }
+	if(row.monster_Kills_Confirmed && typeof row.monster_Kills_Confirmed === "object")
+	{
+		if(Object.prototype.hasOwnProperty.call(row.monster_Kills_Confirmed, enemy_Name))
+		{
+			return Boolean(row.monster_Kills_Confirmed[enemy_Name]);
+		}
+		if(Object.keys(row.monster_Kills_Confirmed).length > 0)
+		{
+			return false;
+		}
+	}
+	return row.monster_Kills_Manual === true;
+}
+
 function get_Effective_Quest_Monster_Kills(row)
 {
 	if(!row || !row.monster_Kills || typeof row.monster_Kills !== "object")
 	{
 		return {};
 	}
-	if(row.monster_Kills_Manual === true)
+	const scale = get_MM_Kill_Scale();
+	const has_Per_Enemy_Conf = Boolean(row.monster_Kills_Confirmed && typeof row.monster_Kills_Confirmed === "object" && Object.keys(row.monster_Kills_Confirmed).length > 0);
+	if(!has_Per_Enemy_Conf && row.monster_Kills_Manual === true)
 	{
 		return row.monster_Kills;
 	}
-	const scale = get_MM_Kill_Scale();
 	if(scale === 1)
 	{
 		return row.monster_Kills;
@@ -1825,8 +1871,15 @@ function get_Effective_Quest_Monster_Kills(row)
 		const base_Cnt = Number(row.monster_Kills[m_Name] || 0);
 		if(base_Cnt > 0)
 		{
-			const adj = Math.round(base_Cnt * scale);
-			if(adj > 0) { scaled[m_Name] = adj; }
+			if(is_Enemy_Kill_Count_Confirmed(row, m_Name))
+			{
+				scaled[m_Name] = base_Cnt;
+			}
+			else
+			{
+				const adj = Math.round(base_Cnt * scale);
+				if(adj > 0) { scaled[m_Name] = adj; }
+			}
 		}
 	}
 	return scaled;
@@ -1844,7 +1897,7 @@ function get_Quest_Monster_Manual_XP(row)
 		row._monster_Manual_XP = 0;
 		return 0;
 	}
-	const mk = get_Effective_Quest_Monster_Kills(row);
+	const mk = get_Effective_MM_Rolled_Kills(row);
 	let sum = 0;
 	for(const m_Name of Object.keys(mk))
 	{
@@ -1940,7 +1993,7 @@ function apply_Quest_MM_Kills_Delta(row, sign, update_Uniques = true)
 	{
 		return;
 	}
-	const mk = get_Effective_Quest_Monster_Kills(row);
+	const mk = get_Effective_MM_Rolled_Kills(row);
 	const changed_Monsters = new Set();
 	for(const m_Name of Object.keys(mk))
 	{
@@ -1983,7 +2036,8 @@ function apply_Quest_MM_Kills_Delta(row, sign, update_Uniques = true)
 		{
 			for(const k of Object.keys(r.monster_Kills))
 			{
-				if(changed_Monsters.has(k)) { affected = true; break; }
+				const rk = resolve_Monster_Manual_Name(k);
+				if(changed_Monsters.has(k) || (rk && changed_Monsters.has(rk))) { affected = true; break; }
 			}
 		}
 		if(!affected && typeof DEFAULT_QUEST_MONSTER_UNIQUES !== "undefined" && DEFAULT_QUEST_MONSTER_UNIQUES[id])
@@ -2517,6 +2571,46 @@ function get_Cluster_Density_Weight_Multiplier()
 	return (Number.isFinite(v) && v >= 0) ? v : 0.5;
 }
 
+function get_Collectable_Estimator_Pct()
+{
+	const el = (typeof collectable_Estimator_Pct_Input_Box_Element !== "undefined" && collectable_Estimator_Pct_Input_Box_Element)
+		? collectable_Estimator_Pct_Input_Box_Element
+		: document.getElementById("collectable_Estimator_Pct_Input_Box");
+	const raw = el ? Number(el.value) : 50;
+	if(!Number.isFinite(raw)) { return 50; }
+	return Math.max(0, Math.min(100, raw));
+}
+
+function get_Effective_Collectables(row)
+{
+	if(!row) { return 0; }
+	if(row.collectables_Manual === true && row.collectables_Typical !== undefined && row.collectables_Typical !== null && Number.isFinite(Number(row.collectables_Typical)))
+	{
+		return Math.max(0, Number(row.collectables_Typical));
+	}
+	const max_Nodes = Math.max(0, Number(row.collectables || 0));
+	const pct = get_Collectable_Estimator_Pct();
+	return Number((max_Nodes * (pct / 100)).toFixed(1));
+}
+
+function on_Collectable_Estimator_Changed()
+{
+	if(table_Body_Loaded === true)
+	{
+		for(let i = 0; i < table_Body_Array.length; i++)
+		{
+			if(typeof refresh_Collectables_Cell === "function")
+			{
+				refresh_Collectables_Cell(i);
+			}
+			set_Total_Weight(i);
+			set_Total_Weight_Over_Time(i);
+		}
+		filter_Table_Rows();
+		mark_State_Dirty();
+	}
+}
+
 function compute_Base_Weight_Without_Proximity(row)
 {
 	const patron_Extra = Number(patron_Extra_Favor_Weights.get(row.patron) || 0);
@@ -2526,11 +2620,12 @@ function compute_Base_Weight_Without_Proximity(row)
 	const fav_Div = Number(favor_Weight_Input_Box_Element.value);
 	const col_Div = Number(collectable_Weight_Input_Box_Element.value);
 	const sxp_Div = Number(sentient_Experience_Weight_Input_Box_Element.value);
+	const eff_Collectables = get_Effective_Collectables(row);
 	return (
 		xp_Weight
 		+ (rxp_Div > 0 ? (row.reaper_Experience * (1 / rxp_Div)) : 0)
 		+ (row.available_Favor * ((fav_Div > 0 ? (1 / fav_Div) : 0) + patron_Extra))
-		+ (col_Div > 0 ? (row.collectables * (1 / col_Div)) : 0)
+		+ (col_Div > 0 ? (eff_Collectables * (1 / col_Div)) : 0)
 		+ (sxp_Div > 0 ? (row.average_Sentient_Experience * (1 / sxp_Div)) : 0)
 		+ (row.average_Reaper_Fragments * Number(reaper_Fragment_Weight_Input_Box_Element.value))
 		+ (row.custom_Weight * Number(custom_Weight_Multiplier_Input_Box_Element.value))

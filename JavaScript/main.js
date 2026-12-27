@@ -17,6 +17,8 @@ init_Shared_Item_Tooltip();
 init_Item_Value_Popover();
 init_Row_Action_Controls();
 init_Monster_Kills_Popover();
+if(typeof init_Monster_Kills_Column_Observer === "function") { init_Monster_Kills_Column_Observer(); }
+if(typeof init_Collectables_Popover === "function") { init_Collectables_Popover(); }
 if(typeof init_Quest_Tags_Popover === "function") { init_Quest_Tags_Popover(); }
 init_Monster_Manual_Tracker();
 render_Last_Completed_Bar(0);

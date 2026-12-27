@@ -267,7 +267,12 @@ function create_New_Character_Profile()
 				if(ov.travel_Time) { keep.travel_Time = ov.travel_Time; }
 				if(ov.custom_Weight !== undefined) { keep.custom_Weight = ov.custom_Weight; }
 				if(ov.notes !== undefined) { keep.notes = ov.notes; }
+				if(ov.collectables !== undefined) { keep.collectables = ov.collectables; }
+				if(ov.collectables_Typical !== undefined) { keep.collectables_Typical = ov.collectables_Typical; }
+				if(ov.collectables_Manual !== undefined) { keep.collectables_Manual = ov.collectables_Manual; }
 				if(ov.monster_Kills) { keep.monster_Kills = ov.monster_Kills; }
+				if(ov.monster_Kills_Max) { keep.monster_Kills_Max = ov.monster_Kills_Max; }
+				if(ov.monster_Kills_Confirmed) { keep.monster_Kills_Confirmed = ov.monster_Kills_Confirmed; }
 				if(ov.monster_Kills_Manual !== undefined) { keep.monster_Kills_Manual = ov.monster_Kills_Manual; }
 				if(Object.keys(keep).length > 0)
 				{
@@ -391,6 +396,7 @@ let experience_Weight_Input_Box_Element = document.getElementById("experience_We
 let reaper_Experience_Weight_Input_Box_Element = document.getElementById("reaper_Experience_Weight_Input_Box");
 let favor_Weight_Input_Box_Element = document.getElementById("favor_Weight_Input_Box");
 let collectable_Weight_Input_Box_Element = document.getElementById("collectable_Weight_Input_Box");
+let collectable_Estimator_Pct_Input_Box_Element = document.getElementById("collectable_Estimator_Pct_Input_Box");
 let sentient_Experience_Weight_Input_Box_Element = document.getElementById("sentient_Experience_Weight_Input_Box");
 let reaper_Fragment_Weight_Input_Box_Element = document.getElementById("reaper_Fragment_Weight_Input_Box");
 let custom_Weight_Multiplier_Input_Box_Element = document.getElementById("custom_Weight_Multiplier_Input_Box");
@@ -626,6 +632,8 @@ function capture_Base_Snapshot()
 			base_Time: Object.assign({}, row.base_Time),
 			travel_Time: Object.assign({}, row.travel_Time),
 			collectables: row.collectables,
+			collectables_Typical: row.collectables_Typical ?? null,
+			collectables_Manual: Boolean(row.collectables_Manual),
 			custom_Weight: row.custom_Weight,
 			notes: row.notes,
 			quest_Tags: Array.isArray(row.quest_Tags) ? row.quest_Tags.slice() : [],
@@ -634,6 +642,8 @@ function capture_Base_Snapshot()
 			reaper_Level_Override: Number(row.reaper_Level_Override || 0),
 			challenge_Level_Override: Number(row.challenge_Level_Override || 0),
 			monster_Kills: Object.assign({}, row.monster_Kills),
+			monster_Kills_Max: Object.assign({}, row.monster_Kills_Max || {}),
+			monster_Kills_Confirmed: Object.assign({}, row.monster_Kills_Confirmed || {}),
 			monster_Kills_Manual: Boolean(row.monster_Kills_Manual)
 		});
 	}
@@ -795,9 +805,33 @@ function compute_Row_Override(row, base)
 		diff.monster_Kills = Object.assign({}, row.monster_Kills || {});
 		has_Change = true;
 	}
+	const mk_Max_Diff = shallow_Object_Diff(row.monster_Kills_Max || {}, base.monster_Kills_Max || {});
+	if(mk_Max_Diff)
+	{
+		diff.monster_Kills_Max = Object.assign({}, row.monster_Kills_Max || {});
+		has_Change = true;
+	}
+	const mk_Conf_Diff = shallow_Object_Diff(row.monster_Kills_Confirmed || {}, base.monster_Kills_Confirmed || {});
+	if(mk_Conf_Diff)
+	{
+		diff.monster_Kills_Confirmed = Object.assign({}, row.monster_Kills_Confirmed || {});
+		has_Change = true;
+	}
 	if(Boolean(row.monster_Kills_Manual) !== Boolean(base.monster_Kills_Manual))
 	{
 		diff.monster_Kills_Manual = Boolean(row.monster_Kills_Manual);
+		has_Change = true;
+	}
+	if(Boolean(row.collectables_Manual) !== Boolean(base.collectables_Manual))
+	{
+		diff.collectables_Manual = Boolean(row.collectables_Manual);
+		has_Change = true;
+	}
+	const cur_Col_Typ = (row.collectables_Typical !== undefined && row.collectables_Typical !== null) ? Number(row.collectables_Typical) : null;
+	const base_Col_Typ = (base.collectables_Typical !== undefined && base.collectables_Typical !== null) ? Number(base.collectables_Typical) : null;
+	if(cur_Col_Typ !== base_Col_Typ)
+	{
+		diff.collectables_Typical = cur_Col_Typ;
 		has_Change = true;
 	}
 	if(Boolean(row.wilderness_Time_Tracked) === true)
@@ -904,9 +938,25 @@ function apply_Row_Override(row, ov)
 	{
 		row.monster_Kills = Object.assign({}, ov.monster_Kills);
 	}
+	if(ov.monster_Kills_Max && typeof ov.monster_Kills_Max === "object")
+	{
+		row.monster_Kills_Max = Object.assign({}, ov.monster_Kills_Max);
+	}
+	if(ov.monster_Kills_Confirmed && typeof ov.monster_Kills_Confirmed === "object")
+	{
+		row.monster_Kills_Confirmed = Object.assign({}, ov.monster_Kills_Confirmed);
+	}
 	if(ov.monster_Kills_Manual !== undefined)
 	{
 		row.monster_Kills_Manual = Boolean(ov.monster_Kills_Manual);
+	}
+	if(ov.collectables_Manual !== undefined)
+	{
+		row.collectables_Manual = Boolean(ov.collectables_Manual);
+	}
+	if(ov.collectables_Typical !== undefined)
+	{
+		row.collectables_Typical = (ov.collectables_Typical === null) ? null : Number(ov.collectables_Typical);
 	}
 	if(ov.wilderness_Time_Tracked !== undefined)
 	{
@@ -926,7 +976,7 @@ function apply_Row_Override(row, ov)
 	}
 	if(Array.isArray(ov.quest_Tags))
 	{
-		row.quest_Tags = ov.quest_Tags.map(String);
+		row.quest_Tags = ov.quest_Tags.map(t => String(t) === "Auto-Fail" ? "Failure Mechanic" : String(t));
 	}
 }
 
@@ -1065,6 +1115,7 @@ function build_Current_User_State_Payload()
 			weight_Reaper: reaper_Experience_Weight_Input_Box_Element.value,
 			weight_Favor: favor_Weight_Input_Box_Element.value,
 			weight_Collectable: collectable_Weight_Input_Box_Element.value,
+			collectable_Est_Pct: collectable_Estimator_Pct_Input_Box_Element ? collectable_Estimator_Pct_Input_Box_Element.value : "50",
 			weight_Sentient: sentient_Experience_Weight_Input_Box_Element.value,
 			weight_Fragments: reaper_Fragment_Weight_Input_Box_Element.value,
 			weight_Custom: custom_Weight_Multiplier_Input_Box_Element.value,
@@ -1123,7 +1174,8 @@ function build_Current_User_State_Payload()
 			past_Lives: typeof get_Past_Lives_State_For_Save === "function" ? get_Past_Lives_State_For_Save() : null,
 			proximity: typeof get_Proximity_Settings_For_Save === "function" ? get_Proximity_Settings_For_Save() : null,
 			travel_Access: typeof get_Travel_Access_State_For_Save === "function" ? get_Travel_Access_State_For_Save() : null,
-			travel_Map: typeof get_Travel_Map_State_For_Save === "function" ? get_Travel_Map_State_For_Save() : null
+			travel_Map: typeof get_Travel_Map_State_For_Save === "function" ? get_Travel_Map_State_For_Save() : null,
+			full_Cycle: typeof get_Full_Cycle_Settings_For_Save === "function" ? get_Full_Cycle_Settings_For_Save() : null
 		} : null,
 		autocomplete: {
 			character_Name: character_Name_Input_Box_Element.value,
@@ -1236,6 +1288,7 @@ function apply_User_State_To_App(state)
 		set_Val(reaper_Experience_Weight_Input_Box_Element, f.weight_Reaper);
 		set_Val(favor_Weight_Input_Box_Element, f.weight_Favor);
 		set_Val(collectable_Weight_Input_Box_Element, f.weight_Collectable);
+		set_Val(collectable_Estimator_Pct_Input_Box_Element, f.collectable_Est_Pct);
 		set_Val(sentient_Experience_Weight_Input_Box_Element, f.weight_Sentient);
 		set_Val(reaper_Fragment_Weight_Input_Box_Element, f.weight_Fragments);
 		set_Val(custom_Weight_Multiplier_Input_Box_Element, f.weight_Custom);
@@ -1272,6 +1325,10 @@ function apply_User_State_To_App(state)
 		restore_Checkbox_Map_State(saga_Name_To_Checkbox_Element_Map, f.sagas);
 		restore_Checkbox_Map_State(patron_Name_To_Checkbox_Element_Map, f.patrons);
 		restore_Checkbox_Map_State(location_Name_To_Checkbox_Element_Map, f.locations);
+		if(f.quest_Tags && f.quest_Tags["Auto-Fail"] !== undefined && f.quest_Tags["Failure Mechanic"] === undefined)
+		{
+			f.quest_Tags["Failure Mechanic"] = f.quest_Tags["Auto-Fail"];
+		}
 		restore_Checkbox_Map_State(quest_Tag_Name_To_Checkbox_Element_Map, f.quest_Tags);
 		set_Val(document.getElementById("loot_ML_Min_Input"), f.loot_ML_Min);
 		set_Val(document.getElementById("loot_ML_Max_Input"), f.loot_ML_Max);
@@ -1581,6 +1638,10 @@ function apply_User_State_To_App(state)
 		if(user_State.planners.travel_Map && typeof restore_Travel_Map_State_From_Save === "function")
 		{
 			restore_Travel_Map_State_From_Save(user_State.planners.travel_Map);
+		}
+		if(user_State.planners.full_Cycle && typeof restore_Full_Cycle_Settings_From_Save === "function")
+		{
+			restore_Full_Cycle_Settings_From_Save(user_State.planners.full_Cycle);
 		}
 	}
 

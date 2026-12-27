@@ -1,15 +1,20 @@
-# Generates JavaScript/monster_Manual.js containing:
-#   1) MONSTER_MANUAL_TYPES (all 95 Monster Manual entries from Prologue..Volume 9)
-#   2) DEFAULT_QUEST_MONSTER_KILLS (auto-estimated Exterminator kills per quest)
-#   3) DEFAULT_QUEST_MONSTER_UNIQUES (auto-estimated Character Hunter base unique variants per quest)
-#   4) DEFAULT_QUEST_OPTIONAL_UNIQUES (auto-estimated Character Hunter unique boss/monster kills per optional objective)
+﻿# Generates JavaScript/monster_Manual.js powered by DDO Wiki's full Category:Bestiary export:
+#   1) MONSTER_MANUAL_TYPES          (all 95 official Monster Manual entries from Prologue..Volume 9)
+#   2) BESTIARY_SUBRACE_TO_MM        (display sub-race/race -> official Monster Manual family mapping)
+#   3) DEFAULT_QUEST_MONSTER_KILLS   (official MM Exterminator kills per quest, tier-aware)
+#   4) DEFAULT_QUEST_MONSTER_UNIQUES (exact non-rare Bestiary unique counts per official MM type)
+#   5) DEFAULT_QUEST_OPTIONAL_UNIQUES(optional objective boss/rare unique counts per official MM type)
+#   6) DEFAULT_QUEST_BESTIARY_ENEMIES(exact sub-race/race enemy roster per quest: kills, types, MM link, samples)
+#   7) DEFAULT_QUEST_WIKI_DR         (exact stat-block DR, Magic -20% Mantle, Golem Energy Abs, Heals & Immunities)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 
+# 1. Load 95 official Monster Manual definitions
 $mmPath = Join-Path $root 'wiki_exports\monster_manual_volumes.json'
 $mmRaw = Get-Content $mmPath -Raw | ConvertFrom-Json
 
 $mmTypes = New-Object System.Collections.ArrayList
+$mmByLower = @{}
 foreach ($p in $mmRaw.query.pages) {
     if ($p.missing -or -not $p.revisions) { continue }
     $c = $p.revisions[0].slots.main.content
@@ -23,172 +28,54 @@ foreach ($p in $mmRaw.query.pages) {
         $group = $kv['group']
         $cHunt = if ($kv['cHunt'] -match '\d+') { [int]($kv['cHunt'] -replace '[^0-9]', '') } else { 0 }
         $cSlay = if ($kv['cSlay'] -match '\d+') { [int]($kv['cSlay'] -replace '[^0-9]', '') } else { 1200 }
-        [void]$mmTypes.Add([ordered]@{
-            name  = $name
-            group = $group
-            vol   = $vol
-            cHunt = $cHunt
-            cSlay = $cSlay
-        })
+        $obj = [ordered]@{ name = $name; group = $group; vol = $vol; cHunt = $cHunt; cSlay = $cSlay }
+        [void]$mmTypes.Add($obj)
+        $mmByLower[$name.ToLowerInvariant()] = $name
     }
 }
-
 $sortedTypes = @($mmTypes | Sort-Object { $_.vol }, { $_.name })
 
-# Build word-boundary regexes (longest / multi-word names first so e.g. "Fire Giant" beats "Giant", "Earth Elemental" matches cleanly)
-$synonymMap = @{
-    'Human'            = @('human','humans','bandit','bandits','cultist','cultists','pirate','pirates','mercenary','mercenaries','assassin','assassins','smuggler','smugglers','ruffian','ruffians','thug','thugs')
-    'Rat'              = @('rat','rats','dire rat','dire rats')
-    'Sahuagin'         = @('sahuagin')
-    'Skeleton'         = @('skeleton','skeletons','skeletal')
-    'Spider'           = @('spider','spiders','arachnid')
-    'Bat'              = @('bat','bats','dire bat')
-    'Bugbear'          = @('bugbear','bugbears')
-    'Halfling'         = @('halfling','halflings')
-    'Hobgoblin'        = @('hobgoblin','hobgoblins')
-    'Kobold'           = @('kobold','kobolds')
-    'Rust Monster'     = @('rust monster','rust monsters')
-    'Scorpion'         = @('scorpion','scorpions')
-    'Troglodyte'       = @('troglodyte','troglodytes')
-    'Troll'            = @('troll','trolls')
-    'Zombie'           = @('zombie','zombies')
-    'Earth Elemental'  = @('earth elemental','earth elementals')
-    'Elf'              = @('elf','elves','elven')
-    'Gargoyle'         = @('gargoyle','gargoyles')
-    'Ghoul'            = @('ghoul','ghouls')
-    'Mephit'           = @('mephit','mephits')
-    'Minotaur'         = @('minotaur','minotaurs')
-    'Ooze'             = @('ooze','oozes','slime','gelatinous cube','pudding','ochre jelly')
-    'Warforged'        = @('warforged','bladesworn')
-    'Wolf'             = @('wolf','wolves','worg','worgs','winter wolf')
-    'Wraith'           = @('wraith','wraiths')
-    'Beholder'         = @('beholder','beholders','doomsphere')
-    'Dwarf'            = @('dwarf','dwarves','duergar')
-    'Fiendish Lion'    = @('fiendish lion','fiendish lions')
-    'Fire Elemental'   = @('fire elemental','fire elementals')
-    'Flesh Golem'      = @('flesh golem','flesh golems')
-    'Ghast'            = @('ghast','ghasts')
-    'Hezrou'           = @('hezrou')
-    'Hill Giant'       = @('hill giant','hill giants')
-    'Orthon'           = @('orthon','orthons')
-    'Rakshasa'         = @('rakshasa','rakshasas')
-    'Abishai'          = @('abishai')
-    'Air Elemental'    = @('air elemental','air elementals')
-    'Clay Golem'       = @('clay golem','clay golems')
-    'Efreet'           = @('efreet','efreeti')
-    'Horned Devil'     = @('horned devil','horned devils')
-    'Lion'             = @('lion','lions')
-    'Mind Flayer'      = @('mind flayer','mind flayers','illithid','illithids')
-    'Mummy'            = @('mummy','mummies')
-    'Orc'              = @('orc','orcs')
-    'Stone Golem'      = @('stone golem','stone golems')
-    'Gnoll'            = @('gnoll','gnolls')
-    'Hellcat'          = @('hellcat','hellcats')
-    'Ice Flenser'      = @('ice flenser','ice flensers')
-    'Iron Golem'       = @('iron golem','iron golems')
-    'Lich'             = @('lich','liches')
-    'Ogre'             = @('ogre','ogres')
-    'Scorrow'          = @('scorrow')
-    'Succubus'         = @('succubus','succubi')
-    'Warforged Titan'  = @('warforged titan')
-    'Water Elemental'  = @('water elemental','water elementals')
-    'Bearded Devil'    = @('bearded devil','bearded devils','barbazu')
-    'Dragon'           = @('dragon','dragons','wyrm')
-    'Flesh Render'     = @('flesh render','flesh renders')
-    'Hell Hound'       = @('hell hound','hell hounds','hellhound','hellhounds')
-    'Iron Defender'    = @('iron defender','iron defenders','homunculus')
-    'Mudman'           = @('mudman','mudmen')
-    'Quori'            = @('quori','dream reaver','mind sunderer')
-    'Shadow'           = @('shadow','shadows','shadowfiend')
-    'Tiefling'         = @('tiefling','tieflings')
-    'Yugoloth'         = @('yugoloth','yugoloths','nycaloth','arcanaloth','mezzoloth')
-    'Bear'             = @('bear','bears','dire bear')
-    'Draegloth'        = @('draegloth')
-    'Dretch'           = @('dretch','dretches')
-    'Drider'           = @('drider','driders')
-    'Drow'             = @('drow')
-    'Glabrezu'         = @('glabrezu')
-    'Monstrous Plant'  = @('monstrous plant','shambling mound','blight','twig blight','vine blight','myconid')
-    'Purple Worm'      = @('purple worm','purple worms')
-    'Werewolf'         = @('werewolf','werewolves','lycanthrope')
-    'Yuan-ti'          = @('yuan-ti','yuanti')
-    'Animated Object'  = @('animated object','animated armor','living armor','broom','rug of smothering')
-    'Forgewraith'      = @('forgewraith','forgewraiths')
-    'Gnome'            = @('gnome','gnomes')
-    'Goblin'           = @('goblin','goblins')
-    'Griffon'          = @('griffon','griffons')
-    'Harpy'            = @('harpy','harpies')
-    'Living Spell'     = @('living spell','living spells','living meteor','living burning','living fireball','living lightning')
-    'Marilith'         = @('marilith','mariliths')
-    'Satyr'            = @('satyr','satyrs')
-    'Wight'            = @('wight','wights')
-    'Eladrin'          = @('eladrin','ghaele','bralani')
-    'Fire Giant'       = @('fire giant','fire giants')
-    'Fire Reaver'      = @('fire reaver','fire reavers')
-    'Hyena'            = @('hyena','hyenas')
-    'Magefire Cannon'  = @('magefire cannon','magefire cannons')
-    'Mimic'            = @('mimic','mimics')
-    'Owlbear'          = @('owlbear','owlbears')
-    'Quell'            = @('quell','quells')
-    'Raven'            = @('raven','ravens')
-    'Wheep'            = @('wheep','wheeps')
+# Common wiki spelling variations in |MM type= -> canonical official MM name
+$mmAlias = @{
+    'hellhound' = 'Hell Hound'
+    'hellhounds' = 'Hell Hound'
+    'fleshrender' = 'Flesh Render'
+    'drow elf' = 'Drow'
+    'drow scorpion' = 'Scorrow'
+    'living spell' = 'Living Spell'
+    'spell' = 'Living Spell'
+    'plant creature' = 'Monstrous Plant'
+    'plant' = 'Monstrous Plant'
+    'yuan-ti' = 'Yuan-ti'
+    'muckman' = 'Mudman'
 }
 
-$compiledMatchers = New-Object System.Collections.ArrayList
-foreach ($t in $sortedTypes) {
-    $terms = if ($synonymMap.ContainsKey($t.name)) { $synonymMap[$t.name] } else { @($t.name.ToLowerInvariant()) }
-    $escTerms = ($terms | ForEach-Object { [regex]::Escape($_) }) -join '|'
-    $rx = New-Object System.Text.RegularExpressions.Regex("(?i)\b(?:$escTerms)\b", [System.Text.RegularExpressions.RegexOptions]::Compiled)
-    [void]$compiledMatchers.Add(@{ Name = $t.name; Rx = $rx; cSlay = $t.cSlay; cHunt = $t.cHunt })
+function Resolve-OfficialMM([string]$rawMm) {
+    if (-not $rawMm) { return '' }
+    $s = ($rawMm -replace '\[\[([^|\]]+\|)?([^\]]+)\]\]', '$2').Trim()
+    if (-not $s) { return '' }
+    if ($s -match '(?i)^(?:missing|event\s*only|unknown|none|n/a|bug|\?|-)') { return '' }
+    $s = ($s -replace '\s*\(.*?\)\s*', ' ').Trim()
+    $low = $s.ToLowerInvariant()
+    if ($mmByLower.ContainsKey($low)) { return $mmByLower[$low] }
+    if ($mmAlias.ContainsKey($low)) { return $mmAlias[$low] }
+    return ''
 }
 
-$optKillVerbRx = [regex]::new('(?i)\b(kill|slay|defeat|destroy|eliminate|vanquish|assassinate|hunt|dispatch|execute|end|stop|crush|clear|exterminate|wipe out)\b', [System.Text.RegularExpressions.RegexOptions]::Compiled)
-$optNonMonsterObjectRx = [regex]::new('(?i)\b(armory|shrine|supply|supplies|crate|crates|barrel|barrels|altar|altars|egg|eggs|portal|portals|crystal|crystals|statue|statues|door|doors|gate|gates|banner|banners|totem|totems|web|webs|machine|generator|device|obelisk|mirror|pillar|pillars|relic|focus|ward|wards|tome|book|scroll|cauldron|brazier|bell|cannon|catapult|ballista|barricade|trap|traps|seal|seals|urn|urns|mirror|mirrors|phylactery|artifact|device|mechanism|crystal|conduit|rune|runes|beacon|spire|engine|lock|chest|box|urn|vial|jar|idol|symbol|sigil|effigy|sarcophagus|coffin|nest|hive|egg sac|webbing)\b', [System.Text.RegularExpressions.RegexOptions]::Compiled)
-$optBossNounRx = [regex]::new('(?i)\b(boss|named|champion|chief|chieftain|leader|captain|lord|lady|queen|king|warden|shaman|witch doctor|necromancer|priest|priestess|mage|wizard|sorcerer|warlord|commander|general|overseer|master|lieutenant|enforcer|guardian|alpha|matriarch|patriarch|broodmother|elder|archmage|executioner|butcher|ravager|smasher|stalker|hunter|assassin|slayer|knight|paladin|assassin|herald|avatar|demigod|high priest)\b', [System.Text.RegularExpressions.RegexOptions]::Compiled)
-$specialNamedBossFamily = @{
-    'muck'          = 'Ooze'
-    'miasma'        = 'Ooze'
-    'bloodknuckles' = 'Ogre'
-    'rhakmel'       = 'Kobold'
-    'madooroh'      = 'Ogre'
-    'bronkarz'      = 'Ogre'
-    'grundok'       = 'Hobgoblin'
-    'brakhash'      = 'Hobgoblin'
-    'zizoo'         = 'Kobold'
-    'rakhat'        = 'Kobold'
-    'kiv nerl'      = 'Sahuagin'
-    'graymurk'      = 'Bugbear'
-    'kisslor'       = 'Kobold'
-    'drenyl'        = 'Sahuagin'
-    'jacoby'        = 'Human'
-    'drexelhand'    = 'Human'
-    'r''zzix'       = 'Beholder'
-    'maldetto'      = 'Human'
-    'irk'           = 'Goblin'
-    'gish'          = 'Hobgoblin'
-    'scrappy'       = 'Warforged'
-    'animatic'      = 'Warforged'
-    'strahd'        = 'Vampire'
-    'baba'          = 'Human'
-    'velah'         = 'Dragon'
-    'harry'         = 'Horned Devil'
-    'arraetrikos'   = 'Horned Devil'
-    'sulu'          = 'Horned Devil'
-    'suulomades'    = 'Horned Devil'
-    'horoth'        = 'Horned Devil'
-    'lailat'        = 'Marilith'
-    'sor''jek'      = 'Lich'
-    'mentau'        = 'Flesh Golem'
-    'vol'           = 'Lich'
-    'cholthulzz'    = 'Beholder'
-    'doomsphere'    = 'Beholder'
-    'cinnis'        = 'Lich'
-    'high priest'   = 'Sahuagin'
+function Clean-WikiLabel([string]$txt) {
+    if (-not $txt) { return '' }
+    $s = $txt -replace '\[\[([^|\]]+\|)?([^\]]+)\]\]', '$2'
+    $s = $s -replace '\{\{[^}]+\}\}', ''
+    $s = $s -replace '<[^>]+>', ''
+    $s = ($s -replace '\s+', ' ').Trim()
+    # Normalize minor spelling inconsistencies in sub-race labels
+    if ($s -eq 'Hellhound') { $s = 'Hell Hound' }
+    elseif ($s -eq 'Fleshrender') { $s = 'Flesh Render' }
+    elseif ($s -eq 'Drow Elf') { $s = 'Drow' }
+    return $s
 }
-$variantQualifierRx = [regex]::new('(?i)\b(warrior|archer|shaman|thrower|sentry|guard|captain|champion|chief|chieftain|witch doctor|necromancer|priest|priestess|cleric|mage|wizard|sorcerer|warlock|caster|spellcaster|fighter|barbarian|rogue|assassin|brute|scout|hunter|stalker|sniper|adept|initiate|cultist|elder|alpha|matriarch|patriarch|knight|paladin|enforcer|raider|berserker|skirmisher|slayer|reaver|devourer|mystic|acolyte|zealot|fanatic|marauder|cutthroat|pirate|bandit|thug|sellsword|mercenary|soldier|trooper|sentinel|warden|overseer|lieutenant|commander|warlord|executioner|butcher|ravager|dire|fiendish|frenzied|corrupted|blighted|dread|ancient|frost|fire|ice|storm|shadow|blood|iron|flame|acid|arcane|infernal|abyssal|spectral|skeletal|undead|zombie|ghoul|wight)\b', [System.Text.RegularExpressions.RegexOptions]::Compiled)
-$mainObjBossRx = [regex]::new('(?mi)^\s*\|\s*(?:objective_\d+|chest)\s*=(.+)$', [System.Text.RegularExpressions.RegexOptions]::Compiled)
 
-# Load quest wiki texts from master_quests + missing_and_special_quests + update_81_demogorgon
+# 2. Load quest wikitext solely for onslaught/conquest/aggression kill budgets
 $wikiByTitle = @{}
 $wikiByLower = @{}
 foreach ($src in @('wiki_exports\master_quests.json','wiki_exports\update_81_demogorgon.json')) {
@@ -223,39 +110,483 @@ if (Test-Path $msPath) {
     }
 }
 
+# 3. Load Bestiary monsters (6,473 parsed {{Monster}} entries)
+$bestiaryPath = Join-Path $root 'wiki_exports\bestiary_monsters.json'
+if (-not (Test-Path $bestiaryPath)) { throw "Missing $bestiaryPath" }
+$bestiary = Get-Content $bestiaryPath -Raw | ConvertFrom-Json
+
+# Helper: extract normalized DR / Mantle / Energy Abs / Heals / Immunities from a Bestiary monster
+# NOTE ON LEGACY DR/X CONVERSION: Older wiki pages using free-text "DR/..." or "{{DR|amount|type}}"
+# are normalized to DDO's modern percentage DR system (-50% material/alignment, -25% physical or DR/-)
+# and tagged internally with a subtle verification note so they can be reviewed in-game if needed.
+$materialTokens = @('Adamantine','Silver','Cold Iron','Byeshk','Good','Evil','Lawful','Chaotic','Crystal','Epic','Mithral','Flamestouched Iron')
+$specialBypassByTitle = @{
+    'Xy''zzy'                       = 'Special bypass: Impervious to player damage/spells until weakened to 25% HP by her own Spawn (charmed Thaarak Hounds); permanent Lawful DR & all-elemental immunity afterward.'
+    'The Relentless Killer'         = 'Special bypass: Heavy DR & elemental absorption — hit with any Light damage to suppress for several seconds.'
+    'Toven d''Cannith'              = 'Special bypass: Immune to all damage while his Warforged Titans remain active — destroy both Titans simultaneously to drop his shield.'
+    'Warforged Titan'               = 'Special bypass: Mostly invulnerable to direct damage — use the pillar/laser crystals to weaken & damage him.'
+    'Vrock Abjuror'                 = 'Special bypass: High magic/ranged resistance (suppressed after a few hits); projects an Unbreakable Forcefield onto nearby Demons until slain.'
+    'General Xanti''lar'            = 'Special bypass: Captive Elemental & Mephit minions grant heavy Stoneskin, Fire Shield, Regeneration & SR until slain.'
+    'Aurgloroasa'                   = 'Special bypass: Rising Power — each living Cult Deathlord grants +20% all-damage resistance (up to 5).'
+    'Arach''s Knight'               = 'Special bypass: Reactive Shielding — healed by Acid and specific spells depending on his hounds'' statuses.'
+    'Shai'                          = 'Special bypass: Invulnerable ward while any Netherese Orb is active — destroy the Orbs first.'
+    'Conjoined Abishai Devastator'  = 'Special bypass: Shifts elemental forms — healed by active form''s element; opposite element deals 150% damage and suppresses regen.'
+    'Sor''jek Incanni'              = 'Special bypass (Legendary): Adamantine + Epic while unweakened; weakens to Adamantine once weakened.'
+    'Crateos'                       = 'Special mechanic: Immune to Force, Light, and all Alignment damage — use physical or standard elemental damage.'
+    'Vigilant Sword'                = 'Special mechanic: Healed by Force and varying elemental attacks — use physical/untyped damage.'
+    'Ausha'                         = 'Special mechanic: Invulnerable to most damage while Whirlwind is active.'
+    'Nishan'                        = 'Special mechanic: Invulnerable to most damage while Whirlwind is active.'
+    'Anogoreth'                     = 'Special mechanic: Takes half damage from attacks; regeneration negated by Good damage.'
+    'Strahd''s Animated Armor'      = 'Special mechanic: Healed by Negative energy (incl. Death Aura); immune to Pale Master Unholy Avatar.'
+}
+function Extract-MonsterSpecialNote($m) {
+    $t = ([string]$m.title).Trim()
+    if ($specialBypassByTitle.ContainsKey($t)) { return $specialBypassByTitle[$t] }
+    $q = if ($m.qualities) { [string]$m.qualities } else { '' }
+    $race = Clean-WikiLabel ([string]$m.race)
+    if ($race -eq 'Helmed Horror' -and $q -match '(?i)corresponding\s+element') {
+        return 'Special mechanic: Immune to Force and healed by its corresponding active elemental aura.'
+    }
+    if ($q -match '(?i)Troll\s+Regeneration\s*\(suppressed\s+by\s+Acid\s+or\s+Fire\)') {
+        return 'Regeneration suppressed by Fire or Acid damage.'
+    }
+    if ($q -match '(?i)Good/Crystal') {
+        return 'Crystal DR bypass: both Gem and Glass weapons count as Crystal.'
+    }
+    return ''
+}
+
+function Parse-DrTokenString([string]$rawArg, [scriptblock]$addDef, [string]$detailNote, [string]$tierScope) {
+    if (-not $rawArg) { return }
+    $rawParts = $rawArg -split '[/,+]|\band\b' | ForEach-Object { $_.Trim() } | Where-Object { $_ }
+    $normParts = New-Object System.Collections.Generic.List[string]
+    $hasUnbypass = $false
+    foreach ($rp in $rawParts) {
+        $low = $rp.ToLowerInvariant()
+        if ($low -in @('magic','none','?','unknown','variable','varies')) { continue }
+        if ($low -eq '-' -or $low -eq 'unbypassable') { $hasUnbypass = $true; continue }
+        $mapped = switch -Regex ($low) {
+            '^bludgeon'    { 'Bludgeon'; break }
+            '^slash'       { 'Slashing'; break }
+            '^pierc'       { 'Piercing'; break }
+            '^adamant'     { 'Adamantine'; break }
+            '^mithr[ai]l'  { 'Mithral'; break }
+            '^silver'      { 'Silver'; break }
+            '^cold\s*iron' { 'Cold Iron'; break }
+            '^byeshk'      { 'Byeshk'; break }
+            '^good'        { 'Good'; break }
+            '^evil'        { 'Evil'; break }
+            '^lawful'      { 'Lawful'; break }
+            '^chaotic'     { 'Chaotic'; break }
+            '^crystal'     { 'Crystal'; break }
+            '^epic'        { 'Epic'; break }
+            default        { '' }
+        }
+        if ($mapped -and -not $normParts.Contains($mapped)) { $normParts.Add($mapped) }
+    }
+    if ($normParts.Count -gt 0) {
+        # Canonical order: Material -> Physical -> Alignment -> Epic
+        $rank = @{ 'Adamantine'=1; 'Mithral'=2; 'Silver'=3; 'Cold Iron'=4; 'Byeshk'=5; 'Crystal'=6; 'Bludgeon'=7; 'Slashing'=8; 'Piercing'=9; 'Good'=10; 'Evil'=11; 'Lawful'=12; 'Chaotic'=13; 'Epic'=14 }
+        $ordered = @($normParts | Sort-Object { if ($rank.ContainsKey($_)) { $rank[$_] } else { 99 } })
+        $label = $ordered -join ' + '
+        $isMat = $false
+        foreach ($op in $ordered) { if ($materialTokens -contains $op) { $isMat = $true; break } }
+        $dNote = $detailNote
+        if ($ordered -contains 'Crystal' -and -not $dNote) {
+            $dNote = '50% physical DR (bypass: ' + $label + ' — both Gem and Glass weapons count as Crystal)'
+        }
+        if ($isMat) { & $addDef $label 'mat' 50 $dNote $tierScope }
+        else        { & $addDef $label 'phys' 25 $dNote $tierScope }
+    }
+    # Preserve DR/- even when combined in a dual-layer tag like Good/Silver/- or Bludgeon/-
+    if ($hasUnbypass) {
+        & $addDef 'DR/-' 'unbypass' 25 $detailNote $tierScope
+    }
+}
+
+function Extract-MonsterDefenses($m) {
+    $defs = New-Object System.Collections.ArrayList
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]'
+    $q = if ($m.qualities) { [string]$m.qualities } else { '' }
+    $title = ([string]$m.title).Trim()
+    $sub = Clean-WikiLabel ([string]$m.subrace)
+    $race = Clean-WikiLabel ([string]$m.race)
+    $specialNote = Extract-MonsterSpecialNote $m
+
+    $addDef = {
+        param([string]$bypass, [string]$kind, [int]$pct, [string]$detail, [string]$tierScope = '')
+        $key = "$kind|$bypass|$tierScope"
+        if ($seen.Add($key)) {
+            [void]$defs.Add([PSCustomObject]@{ b = $bypass; k = $kind; p = $pct; d = $detail; ts = $tierScope })
+        }
+    }
+
+    # A) Parse explicit {{Monster DR|...}} tags (omitting trivial Magic +1 weapon bypass)
+    foreach ($dm in [regex]::Matches($q, '\{\{\s*Monster DR\s*\|([^}]+)\}\}')) {
+        $rawArg = ($dm.Groups[1].Value -split '\|')[0].Trim()
+        if (-not $rawArg) { continue }
+        $ts = ''
+        $dNote = ''
+        if ($title -eq "Sor'jek Incanni" -and $rawArg -match '(?i)Epic|Adamantine') {
+            $ts = 'legendary'
+            $dNote = $specialNote
+        } elseif ($title -eq "Xy'zzy" -and $rawArg -match '(?i)Epic|Lawful') {
+            $dNote = $specialNote
+        }
+        Parse-DrTokenString $rawArg $addDef $dNote $ts
+    }
+
+    # A2) Legacy {{DR|amount|type}} and free-text DR/X entries (converted to modern % DR with internal verification note)
+    $legacyNote = 'Converted from legacy wiki DR/X format to modern % DR — may need in-game verification.'
+    foreach ($dm in [regex]::Matches($q, '\{\{\s*DR\s*\|([^}]+)\}\}')) {
+        $pArgs = $dm.Groups[1].Value -split '\|'
+        $rawArg = if ($pArgs.Count -ge 2) { $pArgs[1].Trim() } else { $pArgs[0].Trim() }
+        Parse-DrTokenString $rawArg $addDef $legacyNote ''
+    }
+    $qNoTmpl = [regex]::Replace($q, '\{\{\s*(?:Monster\s+)?DR\s*\|[^}]*\}\}', '')
+    $qNoTmplClean = [regex]::Replace($qNoTmpl, '\{\{\s*Xpcolors\|[^}]*\}\}', ' ')
+    foreach ($fm in [regex]::Matches($qNoTmplClean, '(?i)\bDR\s*\d*\s*/\s*([A-Za-z\-][A-Za-z0-9\+\-\s,&/]{0,36}?)(?:[.;\r\n\|}<)]|$)')) {
+        $rawF = $fm.Groups[1].Value.Trim()
+        if ($rawF -match '^\d+$') { continue }
+        # Handle "DR/Good and DR/Silver" as separate bypasses when explicit "and DR/" appears
+        if ($rawF -match '(?i)^([A-Za-z\s]+?)\s+and\s+DR\s*/\s*([A-Za-z\s]+)$') {
+            Parse-DrTokenString $matches[1].Trim() $addDef $legacyNote ''
+            Parse-DrTokenString $matches[2].Trim() $addDef $legacyNote ''
+        } else {
+            Parse-DrTokenString $rawF $addDef $legacyNote ''
+        }
+    }
+
+    # B) Dispellable Mantle of Invulnerability (+25 MRR -> Magic -20%)
+    if ($q -match '(?i)Mantle\s+of\s+Invulnerability') {
+        & $addDef 'Magic -20%' 'mantle' 20 '' ''
+    }
+
+    # C) Incorporeal / Ghost Touch (50%)
+    if ($q -match '(?i)\bIncorporeal\b|\bGhost\s+Touch\b' -or $race -in @('Wraith','Shadow','Forgewraith','Quell','Ghost','Spectre','Poltergeist','Shade','Gallows Speaker')) {
+        & $addDef 'Ghost Touch' 'incorp' 50 '' ''
+    }
+
+    # D) Elemental & Force Healing Absorptions (explicit wiki text first, then standard golem defaults)
+    $explicitHeal = $false
+    if ($q -match '(?i)(?:partially\s+|greatly\s+)?heal(?:ed|s)?\s+(?:by|from)\s+[^.;,\r\n]*\bfire\b|\bfire\s+(?:damage\s+)?heals') {
+        & $addDef 'Fire Heals' 'absorb' 100 '' ''; $explicitHeal = $true
+    }
+    if ($q -match '(?i)(?:partially\s+|greatly\s+)?heal(?:ed|s)?\s+(?:by|from)\s+[^.;,\r\n]*\bacid\b|\bacid\s+(?:damage\s+)?heals') {
+        & $addDef 'Acid Heals' 'absorb' 100 '' ''; $explicitHeal = $true
+    }
+    if ($q -match '(?i)(?:partially\s+|greatly\s+)?heal(?:ed|s)?\s+(?:by|from)\s+[^.;,\r\n]*\b(?:electr\w*|lightning)\b|\b(?:electr\w*|lightning)\s+(?:damage\s+)?heals') {
+        & $addDef 'Elec Heals' 'absorb' 100 '' ''; $explicitHeal = $true
+    }
+    if ($q -match '(?i)(?:partially\s+|greatly\s+)?heal(?:ed|s)?\s+(?:by|from)\s+[^.;,\r\n]*\bcold\b|\bcold\s+(?:damage\s+)?heals') {
+        & $addDef 'Cold Heals' 'absorb' 100 '' ''; $explicitHeal = $true
+    }
+    if ($q -match '(?i)(?:partially\s+|greatly\s+)?heal(?:ed|s)?\s+(?:by|from)\s+[^.;,\r\n]*\bpoison\b|\bpoison\s+(?:damage\s+)?heals') {
+        & $addDef 'Poison Heals' 'absorb' 100 '' ''; $explicitHeal = $true
+    }
+    if ($q -match '(?i)(?:partially\s+|greatly\s+)?heal(?:ed|s)?\s+(?:by|from)\s+[^.;,\r\n]*\bforce\b|\bforce\s+(?:damage\s+)?heals') {
+        & $addDef 'Force Heals' 'absorb' 100 $specialNote ''; $explicitHeal = $true
+    }
+    if ($q -match '(?i)healed\s+by\s+(?:current\s+form|(?:its\s+)?corresponding\s+element)|heals?\s+from\s+[^.;\r\n]*varying\s+elemental') {
+        $elemHealNote = if ($specialNote) { $specialNote } else { 'Healed by its active/corresponding elemental form or aura.' }
+        & $addDef 'Elem Heals' 'absorb' 100 $elemHealNote ''
+        $explicitHeal = $true
+    }
+    if (-not $explicitHeal) {
+        if ($sub -eq 'Iron Golem')      { & $addDef 'Fire Heals' 'absorb' 100 '' '' }
+        elseif ($sub -eq 'Clay Golem')  { & $addDef 'Acid Heals' 'absorb' 100 '' '' }
+        elseif ($sub -eq 'Flesh Golem') { & $addDef 'Elec Heals' 'absorb' 100 '' '' }
+    }
+
+    # E) Broad/All-Element Energy Absorption (~50% reduced spell damage — strictly nearly-all elements only, never 1-2 elements!)
+    $isMagicWisp = ($race -eq "Will o' Wisp") -and ($title -ne "Vorkin's Ghost")
+    $hasBroadMagicAbs = ($q -match '(?i)Immunity\s+to\s+Magic|Magic\s+Immunity|50%\s+(?:absorption|resistance)\s+to\s+all\s+elemental|large\s+amount\s+of\s+damage\s+reduction\s+and\s+elemental\s+absorption')
+    if ($hasBroadMagicAbs -or $sub -in @('Iron Golem','Clay Golem','Flesh Golem','Stone Golem') -or $race -eq 'Arcane Ooze' -or $isMagicWisp) {
+        $eNote = switch ($sub) {
+            'Iron Golem'  { 'Iron Golem Energy Abs. (~50% spell reduction; Force, Untyped, Sonic & Rust bypass; Elec slows)' }
+            'Clay Golem'  { 'Clay Golem Energy Abs. (~50% spell reduction; Force, Untyped & Disintegrate bypass; Cold slows)' }
+            'Flesh Golem' { 'Flesh Golem Energy Abs. (~50% spell reduction; Force, Untyped & Sonic bypass; Fire & Cold slow)' }
+            'Stone Golem' { 'Stone Golem Energy Abs. (~50% spell reduction; Force, Untyped, Sonic & Slow/Transmute bypass)' }
+            default       {
+                if ($specialNote) { $specialNote }
+                elseif ($isMagicWisp) { "Will-o'-Wisp Magic/Energy Absorption (Imm. Elec/Acid, 50% Fire/Cold, Light/Sonic absorbed; Force bypasses & deals bonus damage)" }
+                else { 'Broad Magic / Energy Absorption (~50% reduced damage from nearly all elemental spells; Force/Untyped/weapons bypass)' }
+            }
+        }
+        & $addDef 'Energy Abs. -50%' 'spell' 50 $eNote ''
+    }
+
+    # F) Elemental, Force, Light, Sonic, Poison & Alignment Immunities
+    # Parse each "Immune/Immunity to ..." segment safely by cutting off before resist/vuln/other traits
+    $qClean = $q -replace '\[\[([^|\]]+\|)?([^\]]+)\]\]', '$2'
+    $typeCleanLocal = Clean-WikiLabel ([string]$m.type)
+
+    $immSegments = New-Object System.Collections.ArrayList
+    foreach ($im in [regex]::Matches($qClean, '(?i)(?:(Epic|Legendary)\s*:\s*)?immun\w*\s+to\s+([^.;\r\n]+)')) {
+        $tsSeg = ''
+        if ($im.Groups[1].Value -match '(?i)Epic') { $tsSeg = 'epic_plus' }
+        elseif ($im.Groups[1].Value -match '(?i)Legendary') { $tsSeg = 'legendary' }
+        $seg = $im.Groups[2].Value
+        $seg = $seg -replace '(?i)(?:,?\s*(?:resist|vulnerab|weak|spell\s+resist|dr\b|teleport|fast\s+heal|regeneration|see\s+invis|aura|evasion|sneak|true\s+see|blessing|elemental\s+traits|undead\s+traits|construct\s+traits|ooze\s+traits|inanimate|mind\s+block|airborne|heatwave|attacks\s+are|healed\s+by|heals\s+from|blur|may\s+summon|mantle|disintegrate|iron\s+golem|{{|C:Monsters)).*$', ''
+        if ($seg.Trim()) { [void]$immSegments.Add([PSCustomObject]@{ text = $seg; ts = $tsSeg }) }
+    }
+    foreach ($segObj in $immSegments) {
+        $seg = $segObj.text
+        $tsSeg = $segObj.ts
+        if ($seg -match '(?i)\ball\s+elemental\s+damage\b') {
+            & $addDef 'Fire Imm.' 'imm' 100 $specialNote $tsSeg
+            & $addDef 'Cold Imm.' 'imm' 100 $specialNote $tsSeg
+            & $addDef 'Elec Imm.' 'imm' 100 $specialNote $tsSeg
+            & $addDef 'Acid Imm.' 'imm' 100 $specialNote $tsSeg
+        }
+        if ($seg -match '(?i)\bfire\b') { & $addDef 'Fire Imm.' 'imm' 100 '' $tsSeg }
+        if ($seg -match '(?i)\bcold\b') { & $addDef 'Cold Imm.' 'imm' 100 '' $tsSeg }
+        if ($seg -match '(?i)\b(?:electr\w*|lightning)\b') { & $addDef 'Elec Imm.' 'imm' 100 '' $tsSeg }
+        if ($seg -match '(?i)\bacid\b') { & $addDef 'Acid Imm.' 'imm' 100 '' $tsSeg }
+        if ($seg -match '(?i)\bpoison\b') { & $addDef 'Poison Imm.' 'imm' 100 '' $tsSeg }
+        if ($seg -match '(?i)\bsonic\b') { & $addDef 'Sonic Imm.' 'imm' 100 '' $tsSeg }
+        if ($seg -match '(?i)\bforce\b') { & $addDef 'Force Imm.' 'imm' 100 $specialNote $tsSeg }
+        if ($seg -match '(?i)\blight\b') { & $addDef 'Light Imm.' 'imm' 100 $specialNote $tsSeg }
+        if ($seg -match '(?i)\balignment\s+damage\b') {
+            & $addDef 'Align Imm.' 'imm' 100 $specialNote $tsSeg
+        } else {
+            if ($seg -match '(?i)\bgood(?:\s+damage)?\b') { & $addDef 'Good Imm.' 'imm' 100 '' $tsSeg }
+            if ($seg -match '(?i)\bevil(?:\s+damage)?\b') { & $addDef 'Evil Imm.' 'imm' 100 '' $tsSeg }
+            if ($seg -match '(?i)\b(?:axiomatic|lawful(?:\s+damage)?)\b') { & $addDef 'Lawful Imm.' 'imm' 100 '' $tsSeg }
+            if ($seg -match '(?i)\b(?:anarchic|chaotic(?:\s+damage)?)\b') { & $addDef 'Chaotic Imm.' 'imm' 100 '' $tsSeg }
+        }
+    }
+    # Catch reversed "<Element> Immunity" phrasing as well
+    if ($qClean -match '(?i)\bfire\s+immunit') { & $addDef 'Fire Imm.' 'imm' 100 '' '' }
+    if ($qClean -match '(?i)\bcold\s+immunit') { & $addDef 'Cold Imm.' 'imm' 100 '' '' }
+    if ($qClean -match '(?i)\b(?:electr\w*|lightning)\s+immunit') { & $addDef 'Elec Imm.' 'imm' 100 '' '' }
+    if ($qClean -match '(?i)\bacid\s+immunit') { & $addDef 'Acid Imm.' 'imm' 100 '' '' }
+    if ($qClean -match '(?i)\bpoison\s+immunit') { & $addDef 'Poison Imm.' 'imm' 100 '' '' }
+    if ($qClean -match '(?i)\bsonic\s+immunit') { & $addDef 'Sonic Imm.' 'imm' 100 '' '' }
+    if ($qClean -match '(?i)\bforce\s+immunit') { & $addDef 'Force Imm.' 'imm' 100 $specialNote '' }
+    if ($qClean -match '(?i)\blight\s+immunit') { & $addDef 'Light Imm.' 'imm' 100 $specialNote '' }
+
+    # Well-established baseline immunities when a monster's wiki qualities omitted them
+    if ($race -in @('Fire Elemental','Efreet','Hell Hound','Hellhound','Salamander','Red Dragon','Devil') -or $sub -in @('Fire Giant','Fire Mephit','Fire Reaver','Red Abishai','Bearded Devil','Horned Devil','Orthon','Pit Fiend','Hellcat','Forgewraith')) {
+        & $addDef 'Fire Imm.' 'imm' 100 '' ''
+    }
+    if ($race -in @('Water Elemental','Ice Elemental','White Dragon','Lich','Wheep') -or $sub -in @('Frost Giant','Ice Mephit','Ice Flenser','Ice Spider','White Abishai')) {
+        & $addDef 'Cold Imm.' 'imm' 100 '' ''
+    }
+    if ($race -in @('Air Elemental','Blue Dragon','Demon','Lich','Eladrin','Bralani Eladrin','Ghaele Eladrin') -or $sub -in @('Blue Abishai','Dretch','Hezrou','Glabrezu','Marilith','Succubus','Flesh Render','Ice Flenser','Fire Reaver','Draegloth','Air Mephit')) {
+        & $addDef 'Elec Imm.' 'imm' 100 '' ''
+    }
+    if ($race -in @('Black Dragon','Yugoloth') -or $sub -in @('Black Abishai','Acid Mephit')) {
+        & $addDef 'Acid Imm.' 'imm' 100 '' ''
+    }
+    if ($typeCleanLocal -in @('Undead','Construct','Elemental','Ooze','Plant') -or $race -in @('Devil','Demon','Abishai','Yugoloth','Golem','Living Spell','Warforged','Iron Defender','Magefire Cannon','Warforged Titan','Animated Object')) {
+        & $addDef 'Poison Imm.' 'imm' 100 '' ''
+    }
+
+    # G) Collapse all-4 alignment immunities on one monster into Align Imm., and Absorption (Heals) supersedes Immunity
+    $alignFour = @('Good Imm.','Evil Imm.','Lawful Imm.','Chaotic Imm.')
+    $alignHitCount = 0
+    foreach ($d in $defs) { if ($d.k -eq 'imm' -and $alignFour -contains $d.b) { $alignHitCount++ } }
+    if ($alignHitCount -eq 4) {
+        $collapsed = New-Object System.Collections.ArrayList
+        foreach ($d in $defs) {
+            if ($d.k -eq 'imm' -and $alignFour -contains $d.b) { continue }
+            [void]$collapsed.Add($d)
+        }
+        $defs = $collapsed
+        & $addDef 'Align Imm.' 'imm' 100 $specialNote ''
+    }
+    $healsMap = @{ 'Fire Heals'='Fire Imm.'; 'Acid Heals'='Acid Imm.'; 'Elec Heals'='Elec Imm.'; 'Cold Heals'='Cold Imm.'; 'Poison Heals'='Poison Imm.'; 'Force Heals'='Force Imm.' }
+    $suppressed = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($d in $defs) {
+        if ($d.k -eq 'absorb' -and $healsMap.ContainsKey($d.b)) { [void]$suppressed.Add($healsMap[$d.b]) }
+    }
+    if ($suppressed.Count -gt 0) {
+        $filtered = New-Object System.Collections.ArrayList
+        foreach ($d in $defs) {
+            if ($d.k -eq 'imm' -and $suppressed.Contains($d.b)) { continue }
+            [void]$filtered.Add($d)
+        }
+        return $filtered
+    }
+    return $defs
+}
+
+# Pre-index Bestiary monsters by habitat (lower-cased) + build displayGroup -> MM map
+$habIndex = @{}
+$objDrIndex = @{}
+$subraceMmVotes = @{}
+$monsterCountIndexed = 0
+$combatObjectives = @('Unstable Portal','Unstable Planar Gateway','Power Relay')
+
+foreach ($m in $bestiary.monsters) {
+    $raceClean = Clean-WikiLabel ([string]$m.race)
+    $subClean  = Clean-WikiLabel ([string]$m.subrace)
+    $typeClean = Clean-WikiLabel ([string]$m.type)
+    $mTitle    = ([string]$m.title).Trim()
+    if ($raceClean -eq 'Inanimate Object' -or ($typeClean -eq 'None' -and -not $subClean)) {
+        # Combat-relevant portal/relay targets feed quest DR info only (never cluttering Monster Kills)
+        if ($combatObjectives -contains $mTitle) {
+            $oDefs = Extract-MonsterDefenses $m
+            if ($oDefs.Count -gt 0) {
+                foreach ($h in $m.habitats) {
+                    if ($h.historical -and ([string]$h.historical -match '(?i)true|yes')) { continue }
+                    $qName = ([string]$h.quest).Trim()
+                    if (-not $qName) { continue }
+                    $qLow = $qName.ToLowerInvariant()
+                    if (-not $objDrIndex.ContainsKey($qLow)) { $objDrIndex[$qLow] = New-Object System.Collections.ArrayList }
+                    [void]$objDrIndex[$qLow].Add([PSCustomObject]@{ name = $mTitle; defs = $oDefs })
+                }
+            }
+        }
+        continue
+    }
+
+    $dispGroup = if ($subClean) { $subClean } elseif ($raceClean) { $raceClean } elseif ($typeClean) { $typeClean } else { 'Other' }
+    $mmOfficial = Resolve-OfficialMM ([string]$m.mmType)
+
+    if ($mmOfficial) {
+        if (-not $subraceMmVotes.ContainsKey($dispGroup)) { $subraceMmVotes[$dispGroup] = @{} }
+        $subraceMmVotes[$dispGroup][$mmOfficial] = [int]$subraceMmVotes[$dispGroup][$mmOfficial] + 1
+    }
+
+    $isNamed = ([string]$m.named -match '(?i)^(yes|true|red|orange|purple|yellow)') -or ([string]$m.boss -match '(?i)^(yes|true|red|orange|purple|orange)')
+    $isBoss  = ([string]$m.boss -match '(?i)^(yes|true|red|orange|purple)') -or ([string]$m.color -match '(?i)^(red|purple)')
+    $isRare  = ([string]$m.rare -match '(?i)^(yes|true)')
+    $defs    = Extract-MonsterDefenses $m
+    $spNote  = Extract-MonsterSpecialNote $m
+
+    foreach ($h in $m.habitats) {
+        if ($h.historical -and ([string]$h.historical -match '(?i)true|yes')) { continue }
+        $qName = ([string]$h.quest).Trim()
+        if (-not $qName) { continue }
+        $qLow = $qName.ToLowerInvariant()
+        if (-not $habIndex.ContainsKey($qLow)) {
+            $habIndex[$qLow] = New-Object System.Collections.ArrayList
+        }
+        $effCr = if ($h.cr) { [string]$h.cr } else { [string]$m.cr }
+        $hNote = if ($h.note) { [string]$h.note } else { '' }
+        [void]$habIndex[$qLow].Add([PSCustomObject]@{
+            title       = $mTitle
+            name        = if ($m.name) { [string]$m.name } else { $mTitle }
+            group       = $dispGroup
+            race        = $raceClean
+            subrace     = $subClean
+            mm          = $mmOfficial
+            named       = $isNamed
+            boss        = $isBoss
+            rare        = $isRare
+            note        = $hNote
+            specialNote = $spNote
+            cr          = $effCr
+            defs        = $defs
+        })
+    }
+    $monsterCountIndexed++
+}
+
+# Majority-vote BESTIARY_SUBRACE_TO_MM map (only for sub-races/races that consistently map to an official MM entry)
+$subraceToMm = [ordered]@{}
+foreach ($g in ($subraceMmVotes.Keys | Sort-Object)) {
+    $top = $subraceMmVotes[$g].GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1
+    if ($top -and $top.Value -ge 1) {
+        $subraceToMm[$g] = $top.Key
+    }
+}
+
+# 4. Load JSON_Table.js quests
 $tablePath = Join-Path $root 'JavaScript\JSON_Table.js'
 $tableTxt = [IO.File]::ReadAllText($tablePath)
 $sIdx = $tableTxt.IndexOf('let table_Body_Array = ')
 $rows = ($tableTxt.Substring($sIdx + 23).Trim().TrimEnd(';')) | ConvertFrom-Json
 
-$defaultKillsById = [ordered]@{}
-$defaultUniquesById = [ordered]@{}
-$defaultOptUniquesById = [ordered]@{}
-$matchedQuests = 0
+$defaultKillsById     = [ordered]@{}
+$defaultUniquesById   = [ordered]@{}
+$defaultOptUniquesById= [ordered]@{}
+$defaultBestiaryById  = [ordered]@{}
+$defaultWikiDrById    = [ordered]@{}
+$defaultKillTotalsById= [ordered]@{}
+
+$matchedBestiaryQuests = 0
+$totalBestiaryGroups = 0
+$totalWikiDrPills = 0
 $optUniqueMapped = 0
+
+$drKindOrder = @{ 'mantle'=0; 'absorb'=1; 'spell'=2; 'mat'=3; 'incorp'=4; 'imm'=5; 'unbypass'=6; 'phys'=7 }
 
 foreach ($r in $rows) {
     if ($r.adventure_Type -in @('Non-Adventure','Adventure Area')) { continue }
     $name = [string]$r.adventure_Name
     $tier = [string]$r.adventure_Tier
-    $c = $null
-    if ($wikiByTitle.ContainsKey($name)) { $c = $wikiByTitle[$name] }
-    elseif ($wikiByLower.ContainsKey($name.ToLowerInvariant())) { $c = $wikiByLower[$name.ToLowerInvariant()] }
-    if (-not $c -and $r.adventure_Link) {
-        $slug = ([string]$r.adventure_Link -replace '^https://ddowiki\.com/page/', '') -replace '_', ' '
-        $slug = [Uri]::UnescapeDataString($slug)
-        if ($wikiByTitle.ContainsKey($slug)) { $c = $wikiByTitle[$slug] }
-        elseif ($wikiByLower.ContainsKey($slug.ToLowerInvariant())) { $c = $wikiByLower[$slug.ToLowerInvariant()] }
-    }
-    if (-not $c) { continue }
-    if ($c -match '(?mi)^\s*\|\s*nomonsters\s*=\s*true') { continue }
+    $qid  = "${tier}::${name}"
 
-    # Estimate typical kills per run from onslaught / conquest / aggression or quest length
+    $rawSlug = if ($r.adventure_Link) { ([string]$r.adventure_Link -replace '^https://ddowiki\.com/page/', '') -replace '_', ' ' } else { '' }
+    $slug = if ($rawSlug) { [Uri]::UnescapeDataString($rawSlug) } else { '' }
+
+    # Prefer tier-specific Bestiary habitat first, then exact quest title / wiki slug
+    $cands = New-Object System.Collections.Generic.List[string]
+    if ($tier -eq 'Legendary') {
+        $cands.Add("$name (Legendary)")
+        if (-not ($name -match '^Legendary\s')) { $cands.Add("Legendary $name") }
+    } elseif ($tier -eq 'Epic') {
+        $cands.Add("$name (Epic)")
+        if (-not ($name -match '^Epic\s')) { $cands.Add("Epic $name") }
+    }
+    $cands.Add($name)
+    if ($slug) { $cands.Add($slug) }
+    $cands.Add("$name (quest)")
+    $stripped = $name -replace '^(?:Epic|Legendary)\s+', ''
+    if ($stripped -ne $name) { $cands.Add($stripped) }
+    if ($slug) {
+        $slugStripped = $slug -replace '\s*\((?:quest|epic|legendary)\)$', ''
+        if ($slugStripped -ne $slug) { $cands.Add($slugStripped) }
+    }
+
+    $habKey = $null
+    foreach ($cand in $cands) {
+        if (-not $cand) { continue }
+        $cl = $cand.ToLowerInvariant()
+        if ($habIndex.ContainsKey($cl)) { $habKey = $cl; break }
+    }
+    if (-not $habKey) { continue }
+
+    # Filter monsters for this tier (excluding Epic/Legendary-only spawns from Heroic quests)
+    $rawEntries = $habIndex[$habKey]
+    $seenTitle = New-Object 'System.Collections.Generic.HashSet[string]'
+    $questMonsters = New-Object System.Collections.ArrayList
+    foreach ($e in $rawEntries) {
+        if (-not $seenTitle.Add($e.title.ToLowerInvariant())) { continue }
+        $noteLow = $e.note.ToLowerInvariant()
+        if ($tier -eq 'Heroic' -and $noteLow -match '\b(?:epic|legendary)\s+only\b|\bon\s+(?:epic|legendary)\b') { continue }
+        if ($tier -ne 'Heroic' -and $noteLow -match '\bheroic\s+only\b|\bon\s+heroic\b') { continue }
+
+        if ($tier -eq 'Heroic' -and $e.cr) {
+            $hasHeroicCr = $e.cr -match '(?i)(?:^|\|)\s*(?:solo|casual|normal|hard|elite)\s*=\s*\d'
+            $hasEpicCr   = $e.cr -match '(?i)(?:^|\|)\s*(?:ecasual|enormal|ehard|eelite|epic|lcasual|lnormal|lhard|lelite|legendary)\s*=\s*\d'
+            if ($hasEpicCr -and -not $hasHeroicCr) { continue }
+        }
+        [void]$questMonsters.Add($e)
+    }
+    if ($questMonsters.Count -eq 0) { continue }
+    $matchedBestiaryQuests++
+
+    # Determine estimated total typical kills from quest wiki onslaught / conquest / aggression or length
+    $cWiki = $null
+    if ($wikiByTitle.ContainsKey($name)) { $cWiki = $wikiByTitle[$name] }
+    elseif ($wikiByLower.ContainsKey($name.ToLowerInvariant())) { $cWiki = $wikiByLower[$name.ToLowerInvariant()] }
+    elseif ($slug -and $wikiByLower.ContainsKey($slug.ToLowerInvariant())) { $cWiki = $wikiByLower[$slug.ToLowerInvariant()] }
+
     $estTotal = 0
-    if ($c -match '(?mi)^\s*\|\s*onslaught\s*=\s*(\d+)') { $estTotal = [int]$matches[1] }
-    elseif ($c -match '(?mi)^\s*\|\s*conquest\s*=\s*(\d+)') { $estTotal = [int][Math]::Round([int]$matches[1] * 0.67) }
-    elseif ($c -match '(?mi)^\s*\|\s*aggression\s*=\s*(\d+)') { $estTotal = [int]$matches[1] * 2 }
-    else {
+    $conqRaw = 0
+    $onslRaw = 0
+    if ($cWiki) {
+        if ($cWiki -match '(?mi)^\s*\|\s*conquest\s*=\s*(\d+)') { $conqRaw = [int]$matches[1] }
+        if ($cWiki -match '(?mi)^\s*\|\s*onslaught\s*=\s*(\d+)') { $onslRaw = [int]$matches[1] }
+        if ($onslRaw -gt 0) { $estTotal = $onslRaw }
+        elseif ($conqRaw -gt 0) { $estTotal = [int][Math]::Round($conqRaw * 0.67) }
+        elseif ($cWiki -match '(?mi)^\s*\|\s*aggression\s*=\s*(\d+)') { $estTotal = [int]$matches[1] * 2 }
+    }
+    if ($estTotal -le 0) {
         switch ($r.adventure_Length) {
             'Short'     { $estTotal = 16 }
             'Medium'    { $estTotal = 28 }
@@ -264,223 +595,246 @@ foreach ($r in $rows) {
             default     { $estTotal = 24 }
         }
     }
-    if ($estTotal -le 0) { continue }
 
-    # Strip boilerplate metadata/external links/categories before scanning monster mentions
-    $scanTxt = $c -replace '(?si)\|\s*(?:external|mappic|loadingpic|collectable\d+|npcreward|verified_nodes)\s*=[^\n]*', ''
-    $scanTxt = $scanTxt -replace '\[\[Category:[^\]]+\]\]', ''
-    $scanTxt = $scanTxt -replace '\{\{OnYouTube\|[^}]+\}\}', ''
+    # Group spawning monsters by display sub-category (sub-race else race)
+    $groups = [ordered]@{}
+    $namedTotal = 0
+    $regVariantWeightSum = 0
+    $drAgg = @{}
 
-    $hits = New-Object System.Collections.ArrayList
-    foreach ($cm in $compiledMatchers) {
-        $cnt = $cm.Rx.Matches($scanTxt).Count
-        if ($cnt -gt 0) {
-            # Avoid false positives on generic words ("shadow", "raven", "human", "elf", "dwarf", "dragon", "bear") if only mentioned once
-            if ($cnt -eq 1 -and $cm.Name -in @('Shadow','Raven','Human','Elf','Dwarf','Halfling','Gnome','Bear','Lion','Dragon')) {
-                continue
+    foreach ($qm in $questMonsters) {
+        $isOptLike = $qm.rare -or ($qm.note -match '(?i)\b(?:optional|rare)\b')
+        if (-not $groups.Contains($qm.group)) {
+            $groups[$qm.group] = [PSCustomObject]@{
+                group = $qm.group
+                regCount = 0
+                namedCount = 0
+                optCount = 0
+                baseTypes = 0
+                mmVotes = @{}
+                groupDr = @{}
+                specialNotes = New-Object System.Collections.Generic.List[string]
+                samples = New-Object System.Collections.Generic.List[string]
+                bossSamples = New-Object System.Collections.Generic.List[string]
             }
-            # Weight rarer boss-like creatures lower than main trash mobs
-            $weight = if ($cm.cSlay -le 240) { [Math]::Min($cnt, 1) }
-                      elseif ($cm.cSlay -le 600) { [Math]::Min($cnt, 2) }
-                      else { [Math]::Min($cnt, 8) }
-            [void]$hits.Add([PSCustomObject]@{ Name = $cm.Name; Rx = $cm.Rx; Count = $cnt; Weight = $weight; cSlay = $cm.cSlay; cHunt = $cm.cHunt })
+        }
+        $g = $groups[$qm.group]
+        if ($isOptLike) {
+            $g.optCount++
+        } else {
+            $g.baseTypes++
+            if ($qm.named) { $g.namedCount++; $namedTotal++ }
+            else           { $g.regCount++; $regVariantWeightSum++ }
+        }
+        if ($qm.mm) { $g.mmVotes[$qm.mm] = [int]$g.mmVotes[$qm.mm] + 1 }
+        if ($qm.specialNote -and -not $g.specialNotes.Contains($qm.specialNote)) {
+            $g.specialNotes.Add($qm.specialNote)
+        }
+        if ($qm.boss -or $qm.named) {
+            if (-not $g.bossSamples.Contains($qm.name)) { $g.bossSamples.Add($qm.name) }
+        } else {
+            if (-not $g.samples.Contains($qm.name)) { $g.samples.Add($qm.name) }
+        }
+
+        # Aggregate exact wiki DR / Mantle / Energy Abs / Heals / Immunities (both per-group and quest-wide!)
+        $srcLabel = if ($isOptLike) { "Optional/Rare: $($qm.name)" } elseif ($qm.boss) { "$($qm.name) (Boss)" } else { $qm.group }
+        foreach ($d in $qm.defs) {
+            if ($d.ts -eq 'legendary' -and $tier -ne 'Legendary') { continue }
+            if ($d.ts -eq 'epic_plus' -and $tier -eq 'Heroic') { continue }
+            $dk = "$($d.k)|$($d.b)"
+            if (-not $g.groupDr.ContainsKey($dk)) {
+                $g.groupDr[$dk] = [PSCustomObject]@{ b = $d.b; k = $d.k; p = $d.p; d = $d.d }
+            } elseif ($d.d -and -not $g.groupDr[$dk].d) {
+                $g.groupDr[$dk].d = $d.d
+            }
+            if (-not $drAgg.ContainsKey($dk)) {
+                $drAgg[$dk] = [PSCustomObject]@{
+                    b = $d.b; k = $d.k; p = $d.p; d = $d.d
+                    sources = New-Object System.Collections.Generic.List[string]
+                }
+            }
+            $rec = $drAgg[$dk]
+            if ($d.d -and -not $rec.d) { $rec.d = $d.d }
+            if ($rec.sources.Count -lt 6 -and -not $rec.sources.Contains($srcLabel)) {
+                $rec.sources.Add($srcLabel)
+            }
         }
     }
 
-    if ($hits.Count -eq 0) { continue }
-    $topHits = @($hits | Sort-Object -Property @{Expression='Count';Descending=$true}, @{Expression='cSlay';Descending=$true} | Select-Object -First 4)
-    $sumW = ($topHits | Measure-Object -Property Weight -Sum).Sum
-    if ($sumW -le 0) { continue }
-
-    $killMap = [ordered]@{}
-    $uniqueMap = [ordered]@{}
-    $primaryFamily = $topHits[0].Name
-
-    # Count distinct main-path named bosses from objective_* and chest lines
-    $mainBossByFamily = @{}
-    $seenBossTokens = New-Object 'System.Collections.Generic.HashSet[string]'
-    foreach ($bm in $mainObjBossRx.Matches($c)) {
-        $lineTxt = $bm.Groups[1].Value
-        if (-not $optKillVerbRx.IsMatch($lineTxt) -and $lineTxt -notmatch '(?i)\b(?:defeating|killing|slaying|boss|leader|brother)\b') { continue }
-        $bossFam = $null
-        $lowLine = $lineTxt.ToLowerInvariant()
-        foreach ($bk in $specialNamedBossFamily.Keys) {
-            if ($lowLine.Contains($bk)) { $bossFam = $specialNamedBossFamily[$bk]; break }
-        }
-        if (-not $bossFam) {
-            foreach ($cm in $compiledMatchers) {
-                if ($cm.Rx.IsMatch($lineTxt)) { $bossFam = $cm.Name; break }
-            }
-        }
-        if (-not $bossFam -and -not $optNonMonsterObjectRx.IsMatch($lineTxt)) {
-            if ($lineTxt -match '(?i)\b(?:defeat|defeating|kill|killing|slay|slaying)\s+(?:the\s+)?(?:\[\[([^|\]]+)|([A-Z][A-Za-z''\-]{2,}(?:\s+[A-Z][A-Za-z''\-]{2,})?))') {
-                $tok = if ($matches[1]) { $matches[1].Trim() } else { $matches[2].Trim() }
-                if ($tok -and $seenBossTokens.Add($tok.ToLowerInvariant())) {
-                    $bossFam = $primaryFamily
+    # Include combat-objective portals/relays in quest-wide DR (without cluttering Monster Kills)
+    if ($objDrIndex.ContainsKey($habKey)) {
+        foreach ($obj in $objDrIndex[$habKey]) {
+            $srcLabel = "$($obj.name) (Objective)"
+            foreach ($d in $obj.defs) {
+                $dk = "$($d.k)|$($d.b)"
+                if (-not $drAgg.ContainsKey($dk)) {
+                    $drAgg[$dk] = [PSCustomObject]@{
+                        b = $d.b; k = $d.k; p = $d.p; d = $d.d
+                        sources = New-Object System.Collections.Generic.List[string]
+                    }
+                }
+                $rec = $drAgg[$dk]
+                if ($d.d -and -not $rec.d) { $rec.d = $d.d }
+                if ($rec.sources.Count -lt 6 -and -not $rec.sources.Contains($srcLabel)) {
+                    $rec.sources.Add($srcLabel)
                 }
             }
         }
-        if ($bossFam) {
-            $dedupKey = "$bossFam::$($lineTxt.Trim().ToLowerInvariant())"
-            if ($seenBossTokens.Add($dedupKey)) {
-                $mainBossByFamily[$bossFam] = ([int]$mainBossByFamily[$bossFam]) + 1
+    }
+
+    # Distribute estimated typical kills across verified enemy groups
+    $remBudget = [Math]::Max(0, $estTotal - $namedTotal)
+    $isBossHeavyQuest = ($regVariantWeightSum -gt 0 -and $namedTotal -ge ($regVariantWeightSum * 3))
+    $bestiaryList = New-Object System.Collections.ArrayList
+    $mmKillMap = [ordered]@{}
+    $mmUniqMap = [ordered]@{}
+
+    foreach ($g in $groups.Values) {
+        $regKills = if ($regVariantWeightSum -gt 0 -and $g.regCount -gt 0) {
+            $rawShare = [int][Math]::Max($g.regCount, [Math]::Round($remBudget * ($g.regCount / $regVariantWeightSum)))
+            if ($isBossHeavyQuest) {
+                $capPerReg = [int][Math]::Max(4, [Math]::Round($estTotal / [Math]::Max(3, $groups.Count)))
+                [Math]::Min($rawShare, $capPerReg)
+            } else { $rawShare }
+        } else { 0 }
+        $estK = $regKills + $g.namedCount
+        if ($estK -le 0 -and $g.optCount -gt 0) { $estK = 1 }
+
+        $topMm = if ($g.mmVotes.Count -gt 0) { ($g.mmVotes.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1).Key } else { '' }
+
+        # Build complete list of all matching enemy entries in this quest (named/bosses first, then standard/optional)
+        $sampList = New-Object System.Collections.Generic.List[string]
+        foreach ($bs in $g.bossSamples) { if (-not $sampList.Contains($bs)) { $sampList.Add($bs) } }
+        foreach ($rs in $g.samples)     { if (-not $sampList.Contains($rs)) { $sampList.Add($rs) } }
+
+        $item = [ordered]@{
+            g  = $g.group
+            k  = $estK
+            u  = $g.baseTypes
+            mm = $topMm
+        }
+        if ($g.optCount -gt 0) { $item['o'] = $g.optCount }
+        if ($sampList.Count -gt 0) { $item['n'] = @($sampList) }
+        if ($g.specialNotes.Count -gt 0) { $item['nt'] = ($g.specialNotes -join ' | ') }
+        if ($g.groupDr.Count -gt 0) {
+            $gHealsPairs = @{ 'Fire Heals'='Fire Imm.'; 'Acid Heals'='Acid Imm.'; 'Elec Heals'='Elec Imm.'; 'Cold Heals'='Cold Imm.'; 'Poison Heals'='Poison Imm.'; 'Force Heals'='Force Imm.' }
+            foreach ($hk in $gHealsPairs.Keys) {
+                if ($g.groupDr.ContainsKey("absorb|$hk")) { $g.groupDr.Remove("imm|$($gHealsPairs[$hk])") }
+            }
+            $sortedGdr = @($g.groupDr.Values | Sort-Object -Property @{Expression={ if ($drKindOrder.ContainsKey($_.k)) { $drKindOrder[$_.k] } else { 9 } };Ascending=$true}, @{Expression={ $_.p };Descending=$true}, @{Expression={ $_.b };Ascending=$true})
+            $drTuples = New-Object System.Collections.ArrayList
+            foreach ($gd in $sortedGdr) {
+                if ($gd.d) { [void]$drTuples.Add(@($gd.b, $gd.k, $gd.p, $gd.d)) }
+                else       { [void]$drTuples.Add(@($gd.b, $gd.k, $gd.p)) }
+            }
+            $item['dr'] = @($drTuples)
+        }
+        [void]$bestiaryList.Add($item)
+
+        # Roll up official MM kills & exact non-rare unique types into official Monster Manual maps
+        if ($topMm) {
+            $mmKillMap[$topMm] = [int]$mmKillMap[$topMm] + $estK
+            if ($g.baseTypes -gt 0) {
+                $mmUniqMap[$topMm] = [int]$mmUniqMap[$topMm] + $g.baseTypes
             }
         }
     }
 
-    foreach ($h in $topHits) {
-        $k = [int][Math]::Max(1, [Math]::Round($estTotal * ($h.Weight / $sumW)))
-        if ($h.cSlay -le 240) { $k = [Math]::Min($k, 2) }
-        elseif ($h.cSlay -le 600) { $k = [Math]::Min($k, 5) }
-        $killMap[$h.Name] = $k
+    # Sort Bestiary groups: largest kill count desc, then MM entries first, then alphabetical (cap at 24)
+    $sortedBestiary = @($bestiaryList | Sort-Object -Property @{Expression={ $_.k };Descending=$true}, @{Expression={ if ($_.mm) { 1 } else { 0 } };Descending=$true}, @{Expression={ $_.g };Ascending=$true} | Select-Object -First 24)
+    $defaultBestiaryById[$qid] = $sortedBestiary
+    $totalBestiaryGroups += $sortedBestiary.Count
 
-        # Count distinct named variant qualifiers appearing near this monster family in the wiki text
-        $foundVariants = New-Object 'System.Collections.Generic.HashSet[string]'
-        foreach ($mm in $h.Rx.Matches($scanTxt)) {
-            $wStart = [Math]::Max(0, $mm.Index - 28)
-            $wLen = [Math]::Min($scanTxt.Length - $wStart, $mm.Length + 56)
-            $win = $scanTxt.Substring($wStart, $wLen)
-            foreach ($vm in $variantQualifierRx.Matches($win)) {
-                [void]$foundVariants.Add($vm.Groups[1].Value.ToLowerInvariant())
-            }
-            if ($foundVariants.Count -ge 7) { break }
+    # Export [estTypicalSum, estMaxTotal, wikiConquestRaw] for quest-level Total & Max kill display
+    $sumDispKills = 0
+    foreach ($sb in $sortedBestiary) { $sumDispKills += [int]$sb.k }
+    $estMaxTotal = if ($conqRaw -gt 0) { [int][Math]::Round($conqRaw / 0.8) } elseif ($onslRaw -gt 0) { [int][Math]::Round($onslRaw * 1.6) } else { [int][Math]::Round([Math]::Max($estTotal, $sumDispKills) * 1.45) }
+    $estMaxTotal = [Math]::Max($estMaxTotal, $sumDispKills)
+    $defaultKillTotalsById[$qid] = @($sumDispKills, $estMaxTotal, $conqRaw)
+
+    if ($mmKillMap.Count -gt 0) {
+        $sortedMmKills = [ordered]@{}
+        foreach ($kv in ($mmKillMap.GetEnumerator() | Sort-Object Value -Descending)) {
+            $sortedMmKills[$kv.Key] = $kv.Value
         }
-
-        # Estimate abundant distinct trash variants + default named bosses on the main path
-        $abundantU = if ($k -ge 55 -and $h.cHunt -ge 45) { 6 }
-                     elseif ($k -ge 35 -and $h.cHunt -ge 30) { 5 }
-                     elseif ($k -ge 20 -and $h.cHunt -ge 18) { 4 }
-                     elseif ($k -ge 10 -and $h.cHunt -ge 10) { 3 }
-                     elseif ($k -ge 4 -and $h.cHunt -ge 5) { 2 }
-                     else { 1 }
-        $u = [Math]::Max($abundantU, [Math]::Min(7, $foundVariants.Count))
-        $bossBonus = [Math]::Min(3, [int]$mainBossByFamily[$h.Name])
-        $u = $u + $bossBonus
-        $maxCapU = [Math]::Max(1, [Math]::Min(9, [int][Math]::Ceiling($h.cHunt * 0.35)))
-        $u = [Math]::Min($u, $maxCapU)
-        $uniqueMap[$h.Name] = $u
+        $defaultKillsById[$qid] = $sortedMmKills
     }
-    # Include any default named boss whose family wasn't in topHits (e.g. Bloodknuckles = Ogre in Ringleader, Jacoby = Human in Collaborator)
-    foreach ($bf in $mainBossByFamily.Keys) {
-        if (-not $uniqueMap.Contains($bf)) {
-            $uniqueMap[$bf] = [Math]::Min(3, [int]$mainBossByFamily[$bf])
-        }
+    if ($mmUniqMap.Count -gt 0) {
+        $defaultUniquesById[$qid] = $mmUniqMap
     }
 
-    # Parse optional objectives for named boss / unique monster kills
+    # Match optional objectives directly against actual Bestiary enemies in this quest (by monster title, sub-race, or race)
     $optUniques = [ordered]@{}
     if ($r.optional_Objectives -and $r.optional_Objectives.Count -gt 0) {
         for ($oi = 0; $oi -lt $r.optional_Objectives.Count; $oi++) {
             $oTitle = [string]$r.optional_Objectives[$oi].title
             if (-not $oTitle) { continue }
-            $hasKillVerb = $optKillVerbRx.IsMatch($oTitle)
-            $hasBossNoun = $optBossNounRx.IsMatch($oTitle)
-            if (-not $hasKillVerb -and -not $hasBossNoun) { continue }
-            # Skip non-monster inanimate object destruction unless a monster type is directly named
-            $directFamily = $null
-            foreach ($cm in $compiledMatchers) {
-                if ($cm.Rx.IsMatch($oTitle)) {
-                    $directFamily = $cm.Name
-                    break
+            $oLow = $oTitle.ToLowerInvariant()
+            $matchedMm = $null
+            # 1) Direct match against an actual named/rare monster name in this quest!
+            foreach ($qm in $questMonsters) {
+                if (-not $qm.mm) { continue }
+                $cleanM = ($qm.name -replace '\s*\(.*?\)$', '').Trim()
+                if ($cleanM.Length -ge 4 -and $oLow.Contains($cleanM.ToLowerInvariant())) {
+                    $matchedMm = $qm.mm; break
                 }
             }
-            if (-not $directFamily) {
-                $lowTitle = $oTitle.ToLowerInvariant()
-                foreach ($bk in $specialNamedBossFamily.Keys) {
-                    if ($lowTitle.Contains($bk)) {
-                        $directFamily = $specialNamedBossFamily[$bk]
-                        break
+            # 2) Fallback: match sub-race/race/MM name mentioned in a kill-verb optional
+            if (-not $matchedMm -and $oLow -match '\b(kill|slay|defeat|destroy|eliminate|vanquish|assassinate|hunt|dispatch|execute|end|stop|crush|clear|put down)\b') {
+                foreach ($qm in $questMonsters) {
+                    if (-not $qm.mm) { continue }
+                    if (($qm.group.Length -ge 4 -and $oLow.Contains($qm.group.ToLowerInvariant())) -or ($qm.mm.Length -ge 4 -and $oLow.Contains($qm.mm.ToLowerInvariant()))) {
+                        $matchedMm = $qm.mm; break
                     }
                 }
             }
-            if (-not $directFamily -and $optNonMonsterObjectRx.IsMatch($oTitle)) { continue }
-            # Skip "kill X monsters" trash-count optionals unless boss/named/unique monster is indicated
-            if (-not $directFamily -and -not $hasBossNoun -and $oTitle -match '(?i)\b(?:kill|slay|defeat)\s+\d+\s+(?:enemies|monsters|foes|creatures|mobs)\b') { continue }
-
-            $chosenFamily = $directFamily
-            if (-not $chosenFamily) {
-                # Try to extract named boss token after verb (e.g. "Kill Madooroh", "Defeat Graymurk") and look near it in wiki text
-                if ($oTitle -match '(?i)\b(?:kill|slay|defeat|destroy|eliminate|vanquish|assassinate|hunt)\s+(?:the\s+)?([A-Z][A-Za-z''\-]{2,}(?:\s+[A-Z][A-Za-z''\-]{2,})?)') {
-                    $bossToken = $matches[1].Trim()
-                    $bIdx = $scanTxt.IndexOf($bossToken, [System.StringComparison]::OrdinalIgnoreCase)
-                    if ($bIdx -ge 0) {
-                        $wStart = [Math]::Max(0, $bIdx - 90)
-                        $wLen = [Math]::Min($scanTxt.Length - $wStart, 220)
-                        $window = $scanTxt.Substring($wStart, $wLen)
-                        foreach ($cm in $compiledMatchers) {
-                            if ($cm.Rx.IsMatch($window)) {
-                                $chosenFamily = $cm.Name
-                                break
-                            }
-                        }
-                    }
-                }
-            }
-            if (-not $chosenFamily) {
-                # Only attribute to primary family if the optional looks like a specific named boss or champion
-                if ($hasBossNoun -or $oTitle -match '(?i)\b(?:kill|slay|defeat|eliminate|assassinate|vanquish)\s+(?:the\s+)?[A-Z][a-z''\-]{2,}') {
-                    $chosenFamily = $primaryFamily
-                }
-            }
-            if ($chosenFamily) {
-                $optUniques[[string]$oi] = @{ $chosenFamily = 1 }
+            if ($matchedMm) {
+                $optUniques["$oi"] = @{ $matchedMm = 1 }
                 $optUniqueMapped++
             }
         }
     }
+    if ($optUniques.Count -gt 0) { $defaultOptUniquesById[$qid] = $optUniques }
 
-    if ($killMap.Count -gt 0) {
-        $qid = "${tier}::${name}"
-        $defaultKillsById[$qid] = $killMap
-        $defaultUniquesById[$qid] = $uniqueMap
-        if ($optUniques.Count -gt 0) {
-            $defaultOptUniquesById[$qid] = $optUniques
+    # Sort & store exact Wiki DR / Mantle / Energy Abs / Heals / Immunities (Heals supersedes same-element Imm.)
+    if ($drAgg.Count -gt 0) {
+        $qHealsPairs = @{ 'Fire Heals'='Fire Imm.'; 'Acid Heals'='Acid Imm.'; 'Elec Heals'='Elec Imm.'; 'Cold Heals'='Cold Imm.'; 'Poison Heals'='Poison Imm.'; 'Force Heals'='Force Imm.' }
+        foreach ($hk in $qHealsPairs.Keys) {
+            $immKey = "imm|$($qHealsPairs[$hk])"
+            if ($drAgg.ContainsKey("absorb|$hk") -and $drAgg.ContainsKey($immKey)) {
+                $drAgg.Remove($immKey)
+            }
         }
-        $matchedQuests++
+        $sortedDr = @($drAgg.Values | Sort-Object -Property @{Expression={ if ($drKindOrder.ContainsKey($_.k)) { $drKindOrder[$_.k] } else { 9 } };Ascending=$true}, @{Expression={ $_.p };Descending=$true}, @{Expression={ $_.b };Ascending=$true})
+        $drOut = New-Object System.Collections.ArrayList
+        foreach ($d in $sortedDr) {
+            $eOut = [ordered]@{ b = $d.b; k = $d.k; p = $d.p; s = ($d.sources -join ', ') }
+            if ($d.d) { $eOut['d'] = $d.d }
+            [void]$drOut.Add($eOut)
+        }
+        $defaultWikiDrById[$qid] = @($drOut)
+        $totalWikiDrPills += $drOut.Count
     }
 }
 
-$sb = New-Object System.Text.StringBuilder
-[void]$sb.Append("/* Auto-generated by Scripts/build_monster_manual.ps1 from DDO Wiki Monster Manual volumes + quest pages */`n")
-[void]$sb.Append("const MONSTER_MANUAL_TYPES = ")
-[void]$sb.Append((ConvertTo-Json $sortedTypes -Depth 4 -Compress))
-[void]$sb.Append(";`n")
-[void]$sb.Append("const DEFAULT_QUEST_MONSTER_KILLS = {")
-$firstQ = $true
-foreach ($qid in $defaultKillsById.Keys) {
-    if (-not $firstQ) { [void]$sb.Append(",") }
-    $firstQ = $false
-    $escQ = ($qid -replace '\\', '\\' -replace '"', '\"')
-    $kmJson = ConvertTo-Json $defaultKillsById[$qid] -Compress
-    [void]$sb.Append("`"$escQ`":$kmJson")
-}
-[void]$sb.Append("};`n")
-[void]$sb.Append("const DEFAULT_QUEST_MONSTER_UNIQUES = {")
-$firstU = $true
-foreach ($qid in $defaultUniquesById.Keys) {
-    if (-not $firstU) { [void]$sb.Append(",") }
-    $firstU = $false
-    $escQ = ($qid -replace '\\', '\\' -replace '"', '\"')
-    $umJson = ConvertTo-Json $defaultUniquesById[$qid] -Compress
-    [void]$sb.Append("`"$escQ`":$umJson")
-}
-[void]$sb.Append("};`n")
-[void]$sb.Append("const DEFAULT_QUEST_OPTIONAL_UNIQUES = {")
-$firstO = $true
-foreach ($qid in $defaultOptUniquesById.Keys) {
-    if (-not $firstO) { [void]$sb.Append(",") }
-    $firstO = $false
-    $escQ = ($qid -replace '\\', '\\' -replace '"', '\"')
-    $ouJson = ConvertTo-Json $defaultOptUniquesById[$qid] -Depth 4 -Compress
-    [void]$sb.Append("`"$escQ`":$ouJson")
-}
-[void]$sb.Append("};`n")
+$jsOut = New-Object System.Text.StringBuilder
+[void]$jsOut.AppendLine("/* Auto-generated from DDO Wiki Monster Manual + Category:Bestiary (6,473 monsters) via Scripts/build_monster_manual.ps1 */")
+[void]$jsOut.AppendLine("const MONSTER_MANUAL_TYPES = " + ($sortedTypes | ConvertTo-Json -Compress -Depth 4) + ";")
+[void]$jsOut.AppendLine("const BESTIARY_SUBRACE_TO_MM = " + ($subraceToMm | ConvertTo-Json -Compress -Depth 3) + ";")
+[void]$jsOut.AppendLine("const DEFAULT_QUEST_MONSTER_KILLS = " + ($defaultKillsById | ConvertTo-Json -Compress -Depth 4) + ";")
+[void]$jsOut.AppendLine("const DEFAULT_QUEST_MONSTER_UNIQUES = " + ($defaultUniquesById | ConvertTo-Json -Compress -Depth 4) + ";")
+[void]$jsOut.AppendLine("const DEFAULT_QUEST_OPTIONAL_UNIQUES = " + ($defaultOptUniquesById | ConvertTo-Json -Compress -Depth 5) + ";")
+[void]$jsOut.AppendLine("const DEFAULT_QUEST_BESTIARY_ENEMIES = " + ($defaultBestiaryById | ConvertTo-Json -Compress -Depth 5) + ";")
+[void]$jsOut.AppendLine("const DEFAULT_QUEST_KILL_TOTALS = " + ($defaultKillTotalsById | ConvertTo-Json -Compress -Depth 3) + ";")
+[void]$jsOut.AppendLine("const DEFAULT_QUEST_WIKI_DR = " + ($defaultWikiDrById | ConvertTo-Json -Compress -Depth 5) + ";")
 
 $outPath = Join-Path $root 'JavaScript\monster_Manual.js'
-[IO.File]::WriteAllText($outPath, $sb.ToString(), (New-Object System.Text.UTF8Encoding($false)))
-$kb = [Math]::Round((Get-Item $outPath).Length / 1024.0, 1)
-Write-Host "Built JavaScript\monster_Manual.js: $($sortedTypes.Count) MM types | $matchedQuests quests | $optUniqueMapped optional boss uniques | $kb KB"
-$defaultKillsById.Keys | Where-Object { $_ -match 'Collaborator|Ringleader|Durk|Just Business|Caverns of Korromar|Shadow Crypt' } | Select-Object -First 8 | ForEach-Object {
-    $ouStr = if ($defaultOptUniquesById.Contains($_)) { ConvertTo-Json $defaultOptUniquesById[$_] -Depth 4 -Compress } else { '{}' }
-    Write-Host "  $_ => Kills=$(ConvertTo-Json $defaultKillsById[$_] -Compress) | BaseUniq=$(ConvertTo-Json $defaultUniquesById[$_] -Compress) | OptUniq=$ouStr"
+[IO.File]::WriteAllText($outPath, $jsOut.ToString(), (New-Object System.Text.UTF8Encoding($false)))
+
+$kb = [Math]::Round((Get-Item $outPath).Length / 1KB, 1)
+Write-Host "Built JavaScript\monster_Manual.js: $($sortedTypes.Count) MM types | $monsterCountIndexed Bestiary monsters | $matchedBestiaryQuests quests | $totalBestiaryGroups enemy groups | $totalWikiDrPills DR/Immunity pills | $optUniqueMapped optional uniques | $kb KB"
+foreach ($sq in @('Heroic::Stopping the Sahuagin','Heroic::Dirty Laundry','Heroic::Caged Beast','Epic::Caged Beast','Epic::Defiler of the Just','Heroic::Sealed in Amber','Heroic::Haywire Foundry','Heroic::The Lords of Dust')) {
+    $be = if ($defaultBestiaryById.Contains($sq)) { ($defaultBestiaryById[$sq] | ForEach-Object { "$($_.g):~$($_.k)($($_.u)t$(if($_.mm){",MM=$($_.mm)"}))" }) -join ', ' } else { 'NONE' }
+    $dr = if ($defaultWikiDrById.Contains($sq)) { ($defaultWikiDrById[$sq] | ForEach-Object { $_.b }) -join ', ' } else { 'NONE' }
+    Write-Host "  $sq`n    Enemies: $be`n    DR/Imm:  $dr"
 }

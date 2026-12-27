@@ -300,7 +300,7 @@ let column_Properties = [
 	display_Name: "Damage Reduction Information",
 	type: "Alphabetical",
 	calculated: false,
-	visible: false,
+	visible: true,
 	ascending: 1
 },
 {
@@ -1230,7 +1230,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail"]
+	"quest_Tags": ["Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -1435,7 +1435,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Escort / Protect","Auto-Fail","Timed"]
+	"quest_Tags": ["Escort / Protect","Failure Mechanic","Timed"]
 },
 {
 	"completed": false,
@@ -1558,7 +1558,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail","Stealth / No-Kill"]
+	"quest_Tags": ["Failure Mechanic","Stealth / No-Kill"]
 },
 {
 	"completed": false,
@@ -1599,7 +1599,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail","Timed"]
+	"quest_Tags": ["Failure Mechanic","Timed"]
 },
 {
 	"completed": false,
@@ -2214,7 +2214,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail"]
+	"quest_Tags": ["Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -3009,8 +3009,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Sinister Secret of Saltmarsh",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh",
 	"patron": "The Gatekeepers",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Goldcursed Dagger","item_Link":"https://ddowiki.com/page/Item:Goldcursed_Dagger","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Wind-Swept Buckler","item_Link":"https://ddowiki.com/page/Item:Wind-Swept_Buckler","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltiron Docent","item_Link":"https://ddowiki.com/page/Item:Saltiron_Docent","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Goldcursed Dagger","item_Link":"https://ddowiki.com/page/Item:Goldcursed_Dagger","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Wind-Swept Buckler","item_Link":"https://ddowiki.com/page/Item:Wind-Swept_Buckler","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltiron Docent","item_Link":"https://ddowiki.com/page/Item:Saltiron_Docent","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltmeadow Hay","item_Link":"https://ddowiki.com/page/Item:Saltmeadow_Hay","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Saltmarsh quest end chests & wilderness rares; used to upgrade Heroic Saltmarsh gear to Epic"}],
 	"saga_Contribution": "Sinister Secret of Saltmarsh (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh_(Heroic)",
 	"saga_Experience": 2000,
@@ -3050,8 +3050,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Sinister Secret of Saltmarsh",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh",
 	"patron": "The Gatekeepers",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Corroded Iron Lenses","item_Link":"https://ddowiki.com/page/Item:Corroded_Iron_Lenses","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scalegouger","item_Link":"https://ddowiki.com/page/Item:Scalegouger","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Lizardfolk Tooth Necklace","item_Link":"https://ddowiki.com/page/Item:Lizardfolk_Tooth_Necklace","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Snakeskin Belt","item_Link":"https://ddowiki.com/page/Item:Snakeskin_Belt","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Topaz of Minor Smiting","item_Link":"https://ddowiki.com/page/Item:Topaz_of_Minor_Smiting","item_Minimum_Level":4,"item_Type":"Augment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Corroded Iron Lenses","item_Link":"https://ddowiki.com/page/Item:Corroded_Iron_Lenses","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scalegouger","item_Link":"https://ddowiki.com/page/Item:Scalegouger","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Lizardfolk Tooth Necklace","item_Link":"https://ddowiki.com/page/Item:Lizardfolk_Tooth_Necklace","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Snakeskin Belt","item_Link":"https://ddowiki.com/page/Item:Snakeskin_Belt","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Topaz of Minor Smiting","item_Link":"https://ddowiki.com/page/Item:Topaz_of_Minor_Smiting","item_Minimum_Level":4,"item_Type":"Augment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltmeadow Hay","item_Link":"https://ddowiki.com/page/Item:Saltmeadow_Hay","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Saltmarsh quest end chests & wilderness rares; used to upgrade Heroic Saltmarsh gear to Epic"}],
 	"saga_Contribution": "Sinister Secret of Saltmarsh (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh_(Heroic)",
 	"saga_Experience": 2000,
@@ -3091,8 +3091,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Sinister Secret of Saltmarsh",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh",
 	"patron": "The Gatekeepers",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Silver Pocketwatch","item_Link":"https://ddowiki.com/page/Item:Silver_Pocketwatch","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sparksoles","item_Link":"https://ddowiki.com/page/Item:Sparksoles","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Immaculate Globe","item_Link":"https://ddowiki.com/page/Item:Immaculate_Globe","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Silver Pocketwatch","item_Link":"https://ddowiki.com/page/Item:Silver_Pocketwatch","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sparksoles","item_Link":"https://ddowiki.com/page/Item:Sparksoles","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Immaculate Globe","item_Link":"https://ddowiki.com/page/Item:Immaculate_Globe","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltmeadow Hay","item_Link":"https://ddowiki.com/page/Item:Saltmeadow_Hay","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Saltmarsh quest end chests & wilderness rares; used to upgrade Heroic Saltmarsh gear to Epic"}],
 	"saga_Contribution": "Sinister Secret of Saltmarsh (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh_(Heroic)",
 	"saga_Experience": 2000,
@@ -3132,8 +3132,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Sinister Secret of Saltmarsh",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh",
 	"patron": "The Gatekeepers",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Anchorchain","item_Link":"https://ddowiki.com/page/Item:Anchorchain","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Driftwood Bracers","item_Link":"https://ddowiki.com/page/Item:Driftwood_Bracers","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Privateer\u0027s Leathers","item_Link":"https://ddowiki.com/page/Item:Privateer%27s_Leathers","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Anchorchain","item_Link":"https://ddowiki.com/page/Item:Anchorchain","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Driftwood Bracers","item_Link":"https://ddowiki.com/page/Item:Driftwood_Bracers","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Privateer\u0027s Leathers","item_Link":"https://ddowiki.com/page/Item:Privateer%27s_Leathers","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltmeadow Hay","item_Link":"https://ddowiki.com/page/Item:Saltmeadow_Hay","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Saltmarsh quest end chests & wilderness rares; used to upgrade Heroic Saltmarsh gear to Epic"}],
 	"saga_Contribution": "Sinister Secret of Saltmarsh (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh_(Heroic)",
 	"saga_Experience": 2000,
@@ -3214,8 +3214,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Sinister Secret of Saltmarsh",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh",
 	"patron": "The Gatekeepers",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Crocodile Skin Boots","item_Link":"https://ddowiki.com/page/Item:Crocodile_Skin_Boots","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Crocodile Tooth","item_Link":"https://ddowiki.com/page/Item:Crocodile_Tooth","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Crocodile Maw","item_Link":"https://ddowiki.com/page/Item:Crocodile_Maw","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of Myriad Pockets","item_Link":"https://ddowiki.com/page/Item:Belt_of_Myriad_Pockets","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Topaz of Minor Rage","item_Link":"https://ddowiki.com/page/Item:Topaz_of_Minor_Rage","item_Minimum_Level":4,"item_Type":"Augment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Crocodile Skin Boots","item_Link":"https://ddowiki.com/page/Item:Crocodile_Skin_Boots","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Crocodile Tooth","item_Link":"https://ddowiki.com/page/Item:Crocodile_Tooth","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Crocodile Maw","item_Link":"https://ddowiki.com/page/Item:Crocodile_Maw","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Belt of Myriad Pockets","item_Link":"https://ddowiki.com/page/Item:Belt_of_Myriad_Pockets","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Topaz of Minor Rage","item_Link":"https://ddowiki.com/page/Item:Topaz_of_Minor_Rage","item_Minimum_Level":4,"item_Type":"Augment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltmeadow Hay","item_Link":"https://ddowiki.com/page/Item:Saltmeadow_Hay","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Saltmarsh quest end chests & wilderness rares; used to upgrade Heroic Saltmarsh gear to Epic"}],
 	"saga_Contribution": "Sinister Secret of Saltmarsh (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh_(Heroic)",
 	"saga_Experience": 2000,
@@ -3255,8 +3255,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Sinister Secret of Saltmarsh",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh",
 	"patron": "The Gatekeepers",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Bullywug Priestess\u0027 Staff","item_Link":"https://ddowiki.com/page/Item:Bullywug_Priestess%27_Staff","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ethereal Ring","item_Link":"https://ddowiki.com/page/Item:Ethereal_Ring","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ship-Mage\u0027s Attire","item_Link":"https://ddowiki.com/page/Item:Ship-Mage%27s_Attire","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Skullduggery Cap","item_Link":"https://ddowiki.com/page/Item:Skullduggery_Cap","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Topaz of Lesser Dragonmarks","item_Link":"https://ddowiki.com/page/Item:Topaz_of_Lesser_Dragonmarks","item_Minimum_Level":4,"item_Type":"Augment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Bullywug Priestess\u0027 Staff","item_Link":"https://ddowiki.com/page/Item:Bullywug_Priestess%27_Staff","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ethereal Ring","item_Link":"https://ddowiki.com/page/Item:Ethereal_Ring","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ship-Mage\u0027s Attire","item_Link":"https://ddowiki.com/page/Item:Ship-Mage%27s_Attire","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Skullduggery Cap","item_Link":"https://ddowiki.com/page/Item:Skullduggery_Cap","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Topaz of Lesser Dragonmarks","item_Link":"https://ddowiki.com/page/Item:Topaz_of_Lesser_Dragonmarks","item_Minimum_Level":4,"item_Type":"Augment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltmeadow Hay","item_Link":"https://ddowiki.com/page/Item:Saltmeadow_Hay","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Saltmarsh quest end chests & wilderness rares; used to upgrade Heroic Saltmarsh gear to Epic"}],
 	"saga_Contribution": "Sinister Secret of Saltmarsh (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh_(Heroic)",
 	"saga_Experience": 2000,
@@ -3296,8 +3296,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Sinister Secret of Saltmarsh",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh",
 	"patron": "The Gatekeepers",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Amethyst Loupe","item_Link":"https://ddowiki.com/page/Item:Amethyst_Loupe","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Duelist\u0027s Epee","item_Link":"https://ddowiki.com/page/Item:Duelist%27s_Epee","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Smuggler\u0027s Cap","item_Link":"https://ddowiki.com/page/Item:Smuggler%27s_Cap","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Smuggler\u0027s Gear","item_Link":"https://ddowiki.com/page/Item:Smuggler%27s_Gear","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sapphire of Good Luck +1 (named)","item_Link":"https://ddowiki.com/page/Item:Sapphire_of_Good_Luck_%2B1_(named)","item_Minimum_Level":4,"item_Type":"Augment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Amethyst Loupe","item_Link":"https://ddowiki.com/page/Item:Amethyst_Loupe","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Duelist\u0027s Epee","item_Link":"https://ddowiki.com/page/Item:Duelist%27s_Epee","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Smuggler\u0027s Cap","item_Link":"https://ddowiki.com/page/Item:Smuggler%27s_Cap","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Smuggler\u0027s Gear","item_Link":"https://ddowiki.com/page/Item:Smuggler%27s_Gear","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sapphire of Good Luck +1 (named)","item_Link":"https://ddowiki.com/page/Item:Sapphire_of_Good_Luck_%2B1_(named)","item_Minimum_Level":4,"item_Type":"Augment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltmeadow Hay","item_Link":"https://ddowiki.com/page/Item:Saltmeadow_Hay","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Saltmarsh quest end chests & wilderness rares; used to upgrade Heroic Saltmarsh gear to Epic"}],
 	"saga_Contribution": "Sinister Secret of Saltmarsh (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh_(Heroic)",
 	"saga_Experience": 2000,
@@ -3337,8 +3337,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Sinister Secret of Saltmarsh",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh",
 	"patron": "The Gatekeepers",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Marshreed Cloak","item_Link":"https://ddowiki.com/page/Item:Marshreed_Cloak","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltiron Plate","item_Link":"https://ddowiki.com/page/Item:Saltiron_Plate","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltiron Targe","item_Link":"https://ddowiki.com/page/Item:Saltiron_Targe","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Marshreed Cloak","item_Link":"https://ddowiki.com/page/Item:Marshreed_Cloak","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltiron Plate","item_Link":"https://ddowiki.com/page/Item:Saltiron_Plate","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltiron Targe","item_Link":"https://ddowiki.com/page/Item:Saltiron_Targe","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltmeadow Hay","item_Link":"https://ddowiki.com/page/Item:Saltmeadow_Hay","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Saltmarsh quest end chests & wilderness rares; used to upgrade Heroic Saltmarsh gear to Epic"}],
 	"saga_Contribution": "Sinister Secret of Saltmarsh (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh_(Heroic)",
 	"saga_Experience": 2000,
@@ -3378,8 +3378,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Sinister Secret of Saltmarsh",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh",
 	"patron": "The Gatekeepers",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Splintermast","item_Link":"https://ddowiki.com/page/Item:Splintermast","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Dockworker\u0027s Outfit","item_Link":"https://ddowiki.com/page/Item:Dockworker%27s_Outfit","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sir Squilliam III, Esq.","item_Link":"https://ddowiki.com/page/Item:Sir_Squilliam_III,_Esq.","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sailcloth Cloak","item_Link":"https://ddowiki.com/page/Item:Sailcloth_Cloak","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Clearwater Diamond","item_Link":"https://ddowiki.com/page/Item:Clearwater_Diamond","item_Minimum_Level":1,"item_Type":"Augment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Splintermast","item_Link":"https://ddowiki.com/page/Item:Splintermast","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Dockworker\u0027s Outfit","item_Link":"https://ddowiki.com/page/Item:Dockworker%27s_Outfit","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sir Squilliam III, Esq.","item_Link":"https://ddowiki.com/page/Item:Sir_Squilliam_III,_Esq.","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sailcloth Cloak","item_Link":"https://ddowiki.com/page/Item:Sailcloth_Cloak","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Clearwater Diamond","item_Link":"https://ddowiki.com/page/Item:Clearwater_Diamond","item_Minimum_Level":1,"item_Type":"Augment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltmeadow Hay","item_Link":"https://ddowiki.com/page/Item:Saltmeadow_Hay","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Saltmarsh quest end chests & wilderness rares; used to upgrade Heroic Saltmarsh gear to Epic"}],
 	"saga_Contribution": "Sinister Secret of Saltmarsh (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh_(Heroic)",
 	"saga_Experience": 2000,
@@ -3419,8 +3419,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Sinister Secret of Saltmarsh",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh",
 	"patron": "The Gatekeepers",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Smash \u0027n Grabber","item_Link":"https://ddowiki.com/page/Item:Smash_%27n_Grabber","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Cinderfingers","item_Link":"https://ddowiki.com/page/Item:Cinderfingers","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltiron Bracer","item_Link":"https://ddowiki.com/page/Item:Saltiron_Bracer","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Smash \u0027n Grabber","item_Link":"https://ddowiki.com/page/Item:Smash_%27n_Grabber","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Cinderfingers","item_Link":"https://ddowiki.com/page/Item:Cinderfingers","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltiron Bracer","item_Link":"https://ddowiki.com/page/Item:Saltiron_Bracer","item_Minimum_Level":3,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Saltmeadow Hay","item_Link":"https://ddowiki.com/page/Item:Saltmeadow_Hay","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Saltmarsh quest end chests & wilderness rares; used to upgrade Heroic Saltmarsh gear to Epic"}],
 	"saga_Contribution": "Sinister Secret of Saltmarsh (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Sinister_Secret_of_Saltmarsh_(Heroic)",
 	"saga_Experience": 2000,
@@ -4223,7 +4223,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Extreme Challenge","Escort / Protect","Auto-Fail","Timed"]
+	"quest_Tags": ["Extreme Challenge","Escort / Protect","Failure Mechanic","Timed"]
 },
 {
 	"completed": false,
@@ -4346,7 +4346,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Escort / Protect","Auto-Fail"]
+	"quest_Tags": ["Escort / Protect","Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -5289,7 +5289,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail","Timed"]
+	"quest_Tags": ["Failure Mechanic","Timed"]
 },
 {
 	"completed": false,
@@ -5781,7 +5781,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Escort / Protect","Auto-Fail"]
+	"quest_Tags": ["Escort / Protect","Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -6314,7 +6314,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail","Platforming","Maze / Long","Timed"]
+	"quest_Tags": ["Failure Mechanic","Platforming","Maze / Long","Timed"]
 },
 {
 	"completed": false,
@@ -6683,7 +6683,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Escort / Protect","Auto-Fail"]
+	"quest_Tags": ["Often Skipped","Escort / Protect","Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -10865,7 +10865,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Escort / Protect","Auto-Fail"]
+	"quest_Tags": ["Escort / Protect","Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -11373,8 +11373,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Mists of Ravenloft",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Mists_of_Ravenloft",
 	"patron": "Keepers of Barovia",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Perfect Pinnacle","item_Link":"https://ddowiki.com/page/Item:Perfect_Pinnacle","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Lore-Fueled Packbanner","item_Link":"https://ddowiki.com/page/Item:Lore-Fueled_Packbanner","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Barovian Nobles\u0027 Regalia","item_Link":"https://ddowiki.com/page/Item:Barovian_Nobles%27_Regalia","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Symphonic Lenses","item_Link":"https://ddowiki.com/page/Item:Symphonic_Lenses","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Cursebane Focus","item_Link":"https://ddowiki.com/page/Item:Cursebane_Focus","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Perfect Pinnacle","item_Link":"https://ddowiki.com/page/Item:Perfect_Pinnacle","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Lore-Fueled Packbanner","item_Link":"https://ddowiki.com/page/Item:Lore-Fueled_Packbanner","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Barovian Nobles\u0027 Regalia","item_Link":"https://ddowiki.com/page/Item:Barovian_Nobles%27_Regalia","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Symphonic Lenses","item_Link":"https://ddowiki.com/page/Item:Symphonic_Lenses","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Cursebane Focus","item_Link":"https://ddowiki.com/page/Item:Cursebane_Focus","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Totem","item_Link":"https://ddowiki.com/page/Item:Vistani_Totem","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Ravenloft quest & wilderness chests; turn in to Osah Lukresh for Barovian/Macabre/Morninglord's/Nightmother's weaponry"}],
 	"saga_Contribution": "Mists of Ravenloft (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Mists_of_Ravenloft_(Heroic)",
 	"saga_Experience": 3833,
@@ -11455,8 +11455,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Mists of Ravenloft",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Mists_of_Ravenloft",
 	"patron": "Keepers of Barovia",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Keylock Ring","item_Link":"https://ddowiki.com/page/Item:Keylock_Ring","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Negotiator\u0027s Spectacles","item_Link":"https://ddowiki.com/page/Item:Negotiator%27s_Spectacles","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Dawn\u0027s Herald-Charm","item_Link":"https://ddowiki.com/page/Item:Dawn%27s_Herald-Charm","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Flightfoot Greaves","item_Link":"https://ddowiki.com/page/Item:Flightfoot_Greaves","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Memory of Fine Regalia","item_Link":"https://ddowiki.com/page/Item:Memory_of_Fine_Regalia","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Keylock Ring","item_Link":"https://ddowiki.com/page/Item:Keylock_Ring","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Negotiator\u0027s Spectacles","item_Link":"https://ddowiki.com/page/Item:Negotiator%27s_Spectacles","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Dawn\u0027s Herald-Charm","item_Link":"https://ddowiki.com/page/Item:Dawn%27s_Herald-Charm","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Flightfoot Greaves","item_Link":"https://ddowiki.com/page/Item:Flightfoot_Greaves","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Memory of Fine Regalia","item_Link":"https://ddowiki.com/page/Item:Memory_of_Fine_Regalia","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Totem","item_Link":"https://ddowiki.com/page/Item:Vistani_Totem","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Ravenloft quest & wilderness chests; turn in to Osah Lukresh for Barovian/Macabre/Morninglord's/Nightmother's weaponry"}],
 	"saga_Contribution": "Mists of Ravenloft (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Mists_of_Ravenloft_(Heroic)",
 	"saga_Experience": 3833,
@@ -11496,8 +11496,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Mists of Ravenloft",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Mists_of_Ravenloft",
 	"patron": "Keepers of Barovia",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Rune-Sigiled Belt","item_Link":"https://ddowiki.com/page/Item:Rune-Sigiled_Belt","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of Nightfall","item_Link":"https://ddowiki.com/page/Item:Ring_of_Nightfall","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Mistfallen","item_Link":"https://ddowiki.com/page/Item:The_Mistfallen","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mist-laden Vestment","item_Link":"https://ddowiki.com/page/Item:Mist-laden_Vestment","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mantle of Fury","item_Link":"https://ddowiki.com/page/Item:Mantle_of_Fury","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Rune-Sigiled Belt","item_Link":"https://ddowiki.com/page/Item:Rune-Sigiled_Belt","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ring of Nightfall","item_Link":"https://ddowiki.com/page/Item:Ring_of_Nightfall","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"The Mistfallen","item_Link":"https://ddowiki.com/page/Item:The_Mistfallen","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mist-laden Vestment","item_Link":"https://ddowiki.com/page/Item:Mist-laden_Vestment","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mantle of Fury","item_Link":"https://ddowiki.com/page/Item:Mantle_of_Fury","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Totem","item_Link":"https://ddowiki.com/page/Item:Vistani_Totem","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Ravenloft quest & wilderness chests; turn in to Osah Lukresh for Barovian/Macabre/Morninglord's/Nightmother's weaponry"}],
 	"saga_Contribution": "Mists of Ravenloft (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Mists_of_Ravenloft_(Heroic)",
 	"saga_Experience": 3833,
@@ -12111,8 +12111,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Mists of Ravenloft",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Mists_of_Ravenloft",
 	"patron": "Keepers of Barovia",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Warsword Shield","item_Link":"https://ddowiki.com/page/Item:Warsword_Shield","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Blurfingered Gloves","item_Link":"https://ddowiki.com/page/Item:Blurfingered_Gloves","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Silverthread Cloak","item_Link":"https://ddowiki.com/page/Item:Silverthread_Cloak","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Fighter\u0027s Sash","item_Link":"https://ddowiki.com/page/Item:Vistani_Fighter%27s_Sash","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mantle of Fury","item_Link":"https://ddowiki.com/page/Item:Mantle_of_Fury","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Warsword Shield","item_Link":"https://ddowiki.com/page/Item:Warsword_Shield","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Blurfingered Gloves","item_Link":"https://ddowiki.com/page/Item:Blurfingered_Gloves","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Silverthread Cloak","item_Link":"https://ddowiki.com/page/Item:Silverthread_Cloak","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Fighter\u0027s Sash","item_Link":"https://ddowiki.com/page/Item:Vistani_Fighter%27s_Sash","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mantle of Fury","item_Link":"https://ddowiki.com/page/Item:Mantle_of_Fury","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Totem","item_Link":"https://ddowiki.com/page/Item:Vistani_Totem","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Ravenloft quest & wilderness chests; turn in to Osah Lukresh for Barovian/Macabre/Morninglord's/Nightmother's weaponry"}],
 	"saga_Contribution": "Mists of Ravenloft (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Mists_of_Ravenloft_(Heroic)",
 	"saga_Experience": 3833,
@@ -12259,7 +12259,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail","Multi-Player","Timed"]
+	"quest_Tags": ["Failure Mechanic","Multi-Player","Timed"]
 },
 {
 	"completed": false,
@@ -12546,7 +12546,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Escort / Protect","Auto-Fail","Timed"]
+	"quest_Tags": ["Often Skipped","Escort / Protect","Failure Mechanic","Timed"]
 },
 {
 	"completed": false,
@@ -12972,8 +12972,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Mists of Ravenloft",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Mists_of_Ravenloft",
 	"patron": "Keepers of Barovia",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional3_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Memory of Hiding in Darkness","item_Link":"https://ddowiki.com/page/Item:Memory_of_Hiding_in_Darkness","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Phasecloak","item_Link":"https://ddowiki.com/page/Item:Phasecloak","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Reflective Bloodstone","item_Link":"https://ddowiki.com/page/Item:Reflective_Bloodstone","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Skulled Ring","item_Link":"https://ddowiki.com/page/Item:Skulled_Ring","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Bracers of the Fallen Hero","item_Link":"https://ddowiki.com/page/Item:Bracers_of_the_Fallen_Hero","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional3_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Memory of Hiding in Darkness","item_Link":"https://ddowiki.com/page/Item:Memory_of_Hiding_in_Darkness","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Phasecloak","item_Link":"https://ddowiki.com/page/Item:Phasecloak","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Reflective Bloodstone","item_Link":"https://ddowiki.com/page/Item:Reflective_Bloodstone","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Skulled Ring","item_Link":"https://ddowiki.com/page/Item:Skulled_Ring","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Bracers of the Fallen Hero","item_Link":"https://ddowiki.com/page/Item:Bracers_of_the_Fallen_Hero","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional3"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Totem","item_Link":"https://ddowiki.com/page/Item:Vistani_Totem","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Ravenloft quest & wilderness chests; turn in to Osah Lukresh for Barovian/Macabre/Morninglord's/Nightmother's weaponry"}],
 	"saga_Contribution": "Mists of Ravenloft (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Mists_of_Ravenloft_(Heroic)",
 	"saga_Experience": 3833,
@@ -13013,8 +13013,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Mists of Ravenloft",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Mists_of_Ravenloft",
 	"patron": "Keepers of Barovia",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Adversion","item_Link":"https://ddowiki.com/page/Item:Adversion","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Blight Inferno","item_Link":"https://ddowiki.com/page/Item:Blight_Inferno","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Summoner\u0027s Spectacles","item_Link":"https://ddowiki.com/page/Item:Summoner%27s_Spectacles","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Twisthallow Cloak","item_Link":"https://ddowiki.com/page/Item:Twisthallow_Cloak","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Dreadcursed Defender","item_Link":"https://ddowiki.com/page/Item:Dreadcursed_Defender","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Adversion","item_Link":"https://ddowiki.com/page/Item:Adversion","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Blight Inferno","item_Link":"https://ddowiki.com/page/Item:Blight_Inferno","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Summoner\u0027s Spectacles","item_Link":"https://ddowiki.com/page/Item:Summoner%27s_Spectacles","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Twisthallow Cloak","item_Link":"https://ddowiki.com/page/Item:Twisthallow_Cloak","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Dreadcursed Defender","item_Link":"https://ddowiki.com/page/Item:Dreadcursed_Defender","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Totem","item_Link":"https://ddowiki.com/page/Item:Vistani_Totem","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Ravenloft quest & wilderness chests; turn in to Osah Lukresh for Barovian/Macabre/Morninglord's/Nightmother's weaponry"}],
 	"saga_Contribution": "Mists of Ravenloft (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Mists_of_Ravenloft_(Heroic)",
 	"saga_Experience": 3833,
@@ -13054,8 +13054,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Mists of Ravenloft",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Mists_of_Ravenloft",
 	"patron": "Keepers of Barovia",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"The Best Defense","item_Link":"https://ddowiki.com/page/Item:The_Best_Defense","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Crumbling Gloves","item_Link":"https://ddowiki.com/page/Item:Crumbling_Gloves","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Cursebane Ring","item_Link":"https://ddowiki.com/page/Item:Cursebane_Ring","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Purifying Quiver","item_Link":"https://ddowiki.com/page/Item:Purifying_Quiver","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kindred Pendant","item_Link":"https://ddowiki.com/page/Item:Kindred_Pendant","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"The Best Defense","item_Link":"https://ddowiki.com/page/Item:The_Best_Defense","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Crumbling Gloves","item_Link":"https://ddowiki.com/page/Item:Crumbling_Gloves","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Cursebane Ring","item_Link":"https://ddowiki.com/page/Item:Cursebane_Ring","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Purifying Quiver","item_Link":"https://ddowiki.com/page/Item:Purifying_Quiver","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kindred Pendant","item_Link":"https://ddowiki.com/page/Item:Kindred_Pendant","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Totem","item_Link":"https://ddowiki.com/page/Item:Vistani_Totem","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Ravenloft quest & wilderness chests; turn in to Osah Lukresh for Barovian/Macabre/Morninglord's/Nightmother's weaponry"}],
 	"saga_Contribution": "Mists of Ravenloft (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Mists_of_Ravenloft_(Heroic)",
 	"saga_Experience": 3833,
@@ -13095,8 +13095,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Mists of Ravenloft",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Mists_of_Ravenloft",
 	"patron": "Keepers of Barovia",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Coat of the Traveler","item_Link":"https://ddowiki.com/page/Item:Coat_of_the_Traveler","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Deathwarden","item_Link":"https://ddowiki.com/page/Item:Deathwarden","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shadowhail Cloak","item_Link":"https://ddowiki.com/page/Item:Shadowhail_Cloak","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shadow\u0027s Footsteps","item_Link":"https://ddowiki.com/page/Item:Shadow%27s_Footsteps","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional0_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Coat of the Traveler","item_Link":"https://ddowiki.com/page/Item:Coat_of_the_Traveler","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Deathwarden","item_Link":"https://ddowiki.com/page/Item:Deathwarden","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shadowhail Cloak","item_Link":"https://ddowiki.com/page/Item:Shadowhail_Cloak","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Shadow\u0027s Footsteps","item_Link":"https://ddowiki.com/page/Item:Shadow%27s_Footsteps","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional0"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Totem","item_Link":"https://ddowiki.com/page/Item:Vistani_Totem","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Ravenloft quest & wilderness chests; turn in to Osah Lukresh for Barovian/Macabre/Morninglord's/Nightmother's weaponry"}],
 	"saga_Contribution": "Mists of Ravenloft (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Mists_of_Ravenloft_(Heroic)",
 	"saga_Experience": 3833,
@@ -13284,7 +13284,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail","Multi-Player"]
+	"quest_Tags": ["Failure Mechanic","Multi-Player"]
 },
 {
 	"completed": false,
@@ -13571,7 +13571,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Dual Entrance","Auto-Fail","Timed"]
+	"quest_Tags": ["Dual Entrance","Failure Mechanic","Timed"]
 },
 {
 	"completed": false,
@@ -14735,8 +14735,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Mists of Ravenloft",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Mists_of_Ravenloft",
 	"patron": "Keepers of Barovia",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Van Richten\u0027s Cane","item_Link":"https://ddowiki.com/page/Item:Van_Richten%27s_Cane","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Feargaze","item_Link":"https://ddowiki.com/page/Item:Feargaze","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ward-Inscribed Pendant","item_Link":"https://ddowiki.com/page/Item:Ward-Inscribed_Pendant","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sinister Handaxe","item_Link":"https://ddowiki.com/page/Item:Sinister_Handaxe","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Silverthread Belt","item_Link":"https://ddowiki.com/page/Item:Silverthread_Belt","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Van Richten\u0027s Cane","item_Link":"https://ddowiki.com/page/Item:Van_Richten%27s_Cane","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Feargaze","item_Link":"https://ddowiki.com/page/Item:Feargaze","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Ward-Inscribed Pendant","item_Link":"https://ddowiki.com/page/Item:Ward-Inscribed_Pendant","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Sinister Handaxe","item_Link":"https://ddowiki.com/page/Item:Sinister_Handaxe","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Silverthread Belt","item_Link":"https://ddowiki.com/page/Item:Silverthread_Belt","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Totem","item_Link":"https://ddowiki.com/page/Item:Vistani_Totem","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Ravenloft quest & wilderness chests; turn in to Osah Lukresh for Barovian/Macabre/Morninglord\u0027s/Nightmother\u0027s weaponry"}],
 	"saga_Contribution": "Mists of Ravenloft (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Mists_of_Ravenloft_(Heroic)",
 	"saga_Experience": 3833,
@@ -14776,8 +14776,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Mists of Ravenloft",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Mists_of_Ravenloft",
 	"patron": "Keepers of Barovia",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional5_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Plateshard Belt","item_Link":"https://ddowiki.com/page/Item:Plateshard_Belt","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gauntlets of Innate Arcanum","item_Link":"https://ddowiki.com/page/Item:Gauntlets_of_Innate_Arcanum","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Disciple of the Dawn","item_Link":"https://ddowiki.com/page/Item:Disciple_of_the_Dawn","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Burnscar Sash","item_Link":"https://ddowiki.com/page/Item:Burnscar_Sash","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kindred Spirit","item_Link":"https://ddowiki.com/page/Item:Kindred_Spirit","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Optional5_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Plateshard Belt","item_Link":"https://ddowiki.com/page/Item:Plateshard_Belt","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Gauntlets of Innate Arcanum","item_Link":"https://ddowiki.com/page/Item:Gauntlets_of_Innate_Arcanum","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Disciple of the Dawn","item_Link":"https://ddowiki.com/page/Item:Disciple_of_the_Dawn","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Burnscar Sash","item_Link":"https://ddowiki.com/page/Item:Burnscar_Sash","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Kindred Spirit","item_Link":"https://ddowiki.com/page/Item:Kindred_Spirit","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest","Optional5"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Totem","item_Link":"https://ddowiki.com/page/Item:Vistani_Totem","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Ravenloft quest & wilderness chests; turn in to Osah Lukresh for Barovian/Macabre/Morninglord's/Nightmother's weaponry"}],
 	"saga_Contribution": "Mists of Ravenloft (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Mists_of_Ravenloft_(Heroic)",
 	"saga_Experience": 3833,
@@ -14817,8 +14817,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Mists of Ravenloft",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Mists_of_Ravenloft",
 	"patron": "Keepers of Barovia",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Braided Cutcord","item_Link":"https://ddowiki.com/page/Item:Braided_Cutcord","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Knifepalm","item_Link":"https://ddowiki.com/page/Item:Knifepalm","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mirrorplate Tower","item_Link":"https://ddowiki.com/page/Item:Mirrorplate_Tower","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scarlet Scale Cloak","item_Link":"https://ddowiki.com/page/Item:Scarlet_Scale_Cloak","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Suppressive Fire","item_Link":"https://ddowiki.com/page/Item:Suppressive_Fire","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Braided Cutcord","item_Link":"https://ddowiki.com/page/Item:Braided_Cutcord","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Knifepalm","item_Link":"https://ddowiki.com/page/Item:Knifepalm","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Mirrorplate Tower","item_Link":"https://ddowiki.com/page/Item:Mirrorplate_Tower","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Scarlet Scale Cloak","item_Link":"https://ddowiki.com/page/Item:Scarlet_Scale_Cloak","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Suppressive Fire","item_Link":"https://ddowiki.com/page/Item:Suppressive_Fire","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Totem","item_Link":"https://ddowiki.com/page/Item:Vistani_Totem","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Ravenloft quest & wilderness chests; turn in to Osah Lukresh for Barovian/Macabre/Morninglord's/Nightmother's weaponry"}],
 	"saga_Contribution": "Mists of Ravenloft (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Mists_of_Ravenloft_(Heroic)",
 	"saga_Experience": 3833,
@@ -14858,8 +14858,8 @@ let table_Body_Array = [{
 	"adventure_Pack": "Mists of Ravenloft",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Mists_of_Ravenloft",
 	"patron": "Keepers of Barovia",
-	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33},
-	"available_Items": [{"item_Name":"Hound of the Night","item_Link":"https://ddowiki.com/page/Item:Hound_of_the_Night","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Softsole Slippers","item_Link":"https://ddowiki.com/page/Item:Softsole_Slippers","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Thrummingspark Cord","item_Link":"https://ddowiki.com/page/Item:Thrummingspark_Cord","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Platemail of the Barovian Lord","item_Link":"https://ddowiki.com/page/Item:Platemail_of_the_Barovian_Lord","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Garstone\u0027s Lenses","item_Link":"https://ddowiki.com/page/Item:Garstone%27s_Lenses","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1}],
+	"chest_Properties": {"Main_Chest_Named_Item_Chance":0.33,"Main_Chest_Ingredient_Chance":1},
+	"available_Items": [{"item_Name":"Hound of the Night","item_Link":"https://ddowiki.com/page/Item:Hound_of_the_Night","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Softsole Slippers","item_Link":"https://ddowiki.com/page/Item:Softsole_Slippers","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Thrummingspark Cord","item_Link":"https://ddowiki.com/page/Item:Thrummingspark_Cord","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Platemail of the Barovian Lord","item_Link":"https://ddowiki.com/page/Item:Platemail_of_the_Barovian_Lord","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Garstone\u0027s Lenses","item_Link":"https://ddowiki.com/page/Item:Garstone%27s_Lenses","item_Minimum_Level":10,"item_Type":"Named_Equipment","drops_From":["Main_Chest"],"drop_Table":["Named_Item_Drop"],"drop_Table_Weight":1},{"item_Name":"Vistani Totem","item_Link":"https://ddowiki.com/page/Item:Vistani_Totem","item_Minimum_Level":1,"item_Type":"Crafting_Ingredient","drops_From":["Main_Chest"],"drop_Table":["Ingredient_Drop"],"drop_Table_Weight":1,"item_Note":"Drops in Heroic & Legendary Ravenloft quest & wilderness chests; turn in to Osah Lukresh for Barovian/Macabre/Morninglord's/Nightmother's weaponry"}],
 	"saga_Contribution": "Mists of Ravenloft (Heroic)",
 	"saga_Link": "https://ddowiki.com/page/Mists_of_Ravenloft_(Heroic)",
 	"saga_Experience": 3833,
@@ -15006,7 +15006,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail","Platforming","Multi-Player","Maze / Long","Timed"]
+	"quest_Tags": ["Failure Mechanic","Platforming","Multi-Player","Maze / Long","Timed"]
 },
 {
 	"completed": false,
@@ -15047,7 +15047,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Often Skipped","Auto-Fail","Multi-Player"]
+	"quest_Tags": ["Often Skipped","Failure Mechanic","Multi-Player"]
 },
 {
 	"completed": false,
@@ -17220,7 +17220,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Tile Puzzle","Auto-Fail","Timed"]
+	"quest_Tags": ["Tile Puzzle","Failure Mechanic","Timed"]
 },
 {
 	"completed": false,
@@ -19106,7 +19106,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Rakshasa: 15 Good 15 Pierce; Named Rakshasas: 20 Good 20 Pierce",
 	"notes": "Orange backwards F, Red =|=, Blue H.",
-	"quest_Tags": ["Often Skipped","Tile Puzzle","Heavy Swim","Escort / Protect","Auto-Fail","Stealth / No-Kill","Maze / Long"]
+	"quest_Tags": ["Often Skipped","Tile Puzzle","Heavy Swim","Escort / Protect","Failure Mechanic","Stealth / No-Kill","Maze / Long"]
 },
 {
 	"completed": false,
@@ -19188,7 +19188,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Bearded Devil/Orthon/Bezekira: 15 Good; Crean: 25 Good; Elementals: 10-; Ancient Air Elementals: 15-",
 	"notes": "-",
-	"quest_Tags": ["Escort / Protect","Auto-Fail","Maze / Long"]
+	"quest_Tags": ["Escort / Protect","Failure Mechanic","Maze / Long"]
 },
 {
 	"completed": false,
@@ -20459,7 +20459,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Tile Puzzle","Auto-Fail","Multi-Player","Maze / Long"]
+	"quest_Tags": ["Tile Puzzle","Failure Mechanic","Multi-Player","Maze / Long"]
 },
 {
 	"completed": false,
@@ -20623,7 +20623,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Escort / Protect","Auto-Fail","Platforming","Maze / Long"]
+	"quest_Tags": ["Escort / Protect","Failure Mechanic","Platforming","Maze / Long"]
 },
 {
 	"completed": false,
@@ -21197,7 +21197,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Tile Puzzle","Escort / Protect","Auto-Fail","Platforming"]
+	"quest_Tags": ["Tile Puzzle","Escort / Protect","Failure Mechanic","Platforming"]
 },
 {
 	"completed": false,
@@ -21238,7 +21238,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail"]
+	"quest_Tags": ["Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -21320,7 +21320,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Aurora: 22 Good 22 Cold Iron; others as well",
 	"notes": "With 2: Split North and South, lure to center while one goes to finish last",
-	"quest_Tags": ["Auto-Fail","Multi-Player"]
+	"quest_Tags": ["Failure Mechanic","Multi-Player"]
 },
 {
 	"completed": false,
@@ -21402,7 +21402,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Escort / Protect","Auto-Fail"]
+	"quest_Tags": ["Escort / Protect","Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -22632,7 +22632,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail"]
+	"quest_Tags": ["Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -23083,7 +23083,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Barbazu/Orthon: 15 Good; Iron Golem 15 Adamant; Clay Golem 10 Adamant; Earth Elemental: 25 Adamant 10 -; All Elementals: 10-, Barnzidu 20 Good 20 Silver",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail","Timed"]
+	"quest_Tags": ["Failure Mechanic","Timed"]
 },
 {
 	"completed": false,
@@ -23247,7 +23247,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Barbazu/Orthon: 15 Good; Bezekira 30 Good; Succubus 10 Good; Gorgith-Tor 20 Good 20 Silver",
 	"notes": "-",
-	"quest_Tags": ["Escort / Protect","Auto-Fail"]
+	"quest_Tags": ["Escort / Protect","Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -23288,7 +23288,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "Elite: Succubus: 10 Good; Barbazu/Orthon: 15 Good; Malicia/Red Named Succubi: 20 Good; Bezekira: 30 Good",
 	"notes": "-",
-	"quest_Tags": ["Escort / Protect","Auto-Fail"]
+	"quest_Tags": ["Escort / Protect","Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -24846,7 +24846,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Escort / Protect","Auto-Fail"]
+	"quest_Tags": ["Escort / Protect","Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -25748,7 +25748,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail","Multi-Player","Timed"]
+	"quest_Tags": ["Failure Mechanic","Multi-Player","Timed"]
 },
 {
 	"completed": false,
@@ -29356,7 +29356,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Auto-Fail"]
+	"quest_Tags": ["Failure Mechanic"]
 },
 {
 	"completed": false,

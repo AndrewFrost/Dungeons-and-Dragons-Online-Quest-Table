@@ -52,10 +52,10 @@ function Normalize-PortalKey([string]$rawLabel) {
     $isArrival = ($note -imatch '\b(arrival|after exiting|exiting from|coming in|arriving)\b')
     $isAltTp   = ($note -imatch '\b(drunken dragon|alt|secondary|tavern)\b')
 
-    if ($c -imatch '^(teleport(\s*spawn|\s*arrival)?|d12|bind)$') {
+    if ($c -imatch '^(stormreach\s*)?teleporter$') { return '__Teleporter__' }
+    if ($c -imatch '\bteleport(\s*spawn|\s*arrival(\s*location)?)?\b|^d12$|^bind$') {
         return $(if ($isAltTp) { '__Teleport_Alt__' } else { '__Teleport__' })
     }
-    if ($c -imatch '^(stormreach\s*)?teleporter$') { return '__Teleporter__' }
     if ($c -imatch '^(guild\s*)?airship(\s*tower|\s*dock|\s*portal)?$') {
         return $(if ($isArrival) { '__Guild_Airship__::in' } else { '__Guild_Airship__' })
     }

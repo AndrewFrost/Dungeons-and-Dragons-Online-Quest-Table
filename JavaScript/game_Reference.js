@@ -148,6 +148,82 @@ const PATRON_FAVOR_TIERS = {
 	]
 };
 
+/* ---------- Assessed Favor Reward Pickup Routing & Saga Turn-In Registries ---------- */
+// Modes: "route" (actively route once threshold met), "nearby" (grab when passing through hub),
+//        "pre_tr" (collect before TR/cycle end — bundles +2/+5 Tomes back-to-back in Harbor!), "skip" (skip by default).
+// Universal Enhancement Trees persist across TRs; if owned outright or already unlocked on character, effective weight drops to 0!
+const DDO_FAVOR_REWARD_ROUTING = [
+	// Universal Enhancement Trees (Very high value ONCE per character if unowned & not yet unlocked)
+	{ id: "tree_inquisitive",     patron: "Sharn City Council",  favor: 75,   name: "Inquisitive Enhancement Tree",          category: "universal_tree", hub: "Sharn",              npc: "Sharn City Council Rep",     walk_Sec: 12, default_Mode: "route",  default_Weight: 95, persist_Across_TR: true,  note: "Universal Tree — persists across TRs (0 value if owned/unlocked)" },
+	{ id: "tree_vistani",         patron: "Keepers of Barovia",  favor: 75,   name: "Vistani Knife Fighter Tree",            category: "universal_tree", hub: "Barovia",            npc: "Vistani Patron",             walk_Sec: 12, default_Mode: "route",  default_Weight: 90, persist_Across_TR: true,  note: "Universal Tree — persists across TRs (0 value if owned/unlocked)" },
+	{ id: "tree_feydark",         patron: "The Summer Court",    favor: 75,   name: "Feydark Illusionist Tree",              category: "universal_tree", hub: "The Feywild",        npc: "Summer Court Patron",        walk_Sec: 12, default_Mode: "route",  default_Weight: 90, persist_Across_TR: true,  note: "Universal Tree — persists across TRs (0 value if owned/unlocked)" },
+	{ id: "tree_horizon_walker",  patron: "The Gatekeepers",     favor: 150,  name: "Horizon Walker Tree",                   category: "universal_tree", hub: "Gatekeeper's Grove", npc: "Gatekeeper Patron",          walk_Sec: 12, default_Mode: "route",  default_Weight: 85, persist_Across_TR: true,  note: "Universal Tree — persists across TRs (0 value if owned/unlocked)" },
+	{ id: "tree_harper",          patron: "The Harpers",         favor: 310,  name: "Harper Agent Enhancement Tree",         category: "universal_tree", hub: "Eveningstar",        npc: "Harper Patron (Eveningstar)",walk_Sec: 14, default_Mode: "route",  default_Weight: 80, persist_Across_TR: true,  note: "Universal Tree — persists across TRs (0 value if owned/unlocked)" },
+
+	// Total Favor Ability Tomes (Collect back-to-back from Nyx in The Harbor before Reincarnation!)
+	{ id: "total_tome_2",         patron: "__Total_Favor__",     favor: 1750, name: "+2 Ability Tome (1750 Total Favor)",    category: "total_tome",     hub: "Harbor",             npc: "Nyx (Harbor)",               walk_Sec: 14, default_Mode: "pre_tr", default_Weight: 70, capped_Weight: 15, capped_Mode: "pre_tr", tome_Key: "tome_2", persist_Across_TR: false, note: "Collect before TR from Nyx; once capped, drops to Purified Eberron Dragonshard turn-in value" },
+	{ id: "total_tome_5",         patron: "__Total_Favor__",     favor: 5000, name: "+5 Ability Tome (5000 Total Favor)",    category: "total_tome",     hub: "Harbor",             npc: "Nyx (Harbor)",               walk_Sec: 14, default_Mode: "pre_tr", default_Weight: 95, capped_Weight: 20, capped_Mode: "pre_tr", tome_Key: "tome_5", persist_Across_TR: false, note: "Collect back-to-back w/ +2 Tome from Nyx; once capped, drops to Purified Eberron Dragonshard value" },
+	{ id: "total_tome_8",         patron: "__Total_Favor__",     favor: 7500, name: "+8 Ability Tome (7500 Total Favor)",    category: "total_tome",     hub: "Harbor",             npc: "Nyx (Harbor)",               walk_Sec: 14, default_Mode: "pre_tr", default_Weight: 100,capped_Weight: 5,  capped_Mode: "skip",   tome_Key: "tome_8", persist_Across_TR: false, note: "Huge value until all stats are +8; once capped, drops sharply (no trade-in yet, speculative stash only)" },
+
+	// Inventory & Bank Upgrades (High practical value every life)
+	{ id: "cl_inv_1",             patron: "The Coin Lords",      favor: 75,   name: "Coin Lords Inventory Tab #1 (+20)",     category: "inventory",      hub: "Marketplace",        npc: "Montague Goudreau",          walk_Sec: 12, default_Mode: "route",  default_Weight: 45, persist_Across_TR: false, grants_Inv_Slots: 20, note: "Scales with Loot Policy & bag space — cuts shop/bank stops for the whole life" },
+	{ id: "cl_inv_2",             patron: "The Coin Lords",      favor: 150,  name: "Coin Lords Inventory Tab #2 (+20 · Harbor NPC)", category: "inventory", hub: "Harbor",         npc: "Ryo Silverbrow (Harbor — Portable Hole)", walk_Sec: 16, default_Mode: "nearby", default_Weight: 28, persist_Across_TR: false, grants_Inv_Slots: 20, prereq_Hub: "Marketplace", note: "Speak to Montague (Marketplace) then hand Collapsed Portable Hole to Ryo Silverbrow in Harbor" },
+	{ id: "kundarak_bank_1",      patron: "House Kundarak",      favor: 75,   name: "Kundarak Bank Tab #1 (+20)",            category: "bank",           hub: "House Kundarak",     npc: "Kundarak Patron",            walk_Sec: 12, default_Mode: "nearby", default_Weight: 25, persist_Across_TR: false, note: "Grab whenever passing through House Kundarak" },
+	{ id: "kundarak_bank_2",      patron: "House Kundarak",      favor: 150,  name: "Kundarak Bank Tab #2 (+20)",            category: "bank",           hub: "House Kundarak",     npc: "Kundarak Patron",            walk_Sec: 12, default_Mode: "nearby", default_Weight: 22, persist_Across_TR: false, note: "Grab whenever passing through House Kundarak" },
+
+	// Combat / HP & Offense Bonuses (Nice to grab if nearby, not worth detouring across town)
+	{ id: "argon_draconic_hp",    patron: "Agents of Argonnessen",favor: 75,  name: "Draconic Vitality (+10 HP)",            category: "hp_combat",      hub: "Gianthold",          npc: "Argonnessen Patron",         walk_Sec: 12, default_Mode: "nearby", default_Weight: 14, persist_Across_TR: false, note: "Grab when in Gianthold — handy +10 HP bonus" },
+	{ id: "cl_finishing_school",  patron: "The Coin Lords",      favor: 400,  name: "Coin Lords Finishing School (+2 HP/feat)",category: "hp_combat",    hub: "Marketplace",        npc: "Montague Goudreau",          walk_Sec: 12, default_Mode: "nearby", default_Weight: 15, persist_Across_TR: false, note: "Grab when in Marketplace — solid HP bump" },
+	{ id: "lamordia_fort_bypass", patron: "Keepers of Lamordia", favor: 75,   name: "Lamordia +5% Fortification Bypass",     category: "hp_combat",      hub: "Lamordia",           npc: "Lamordia Patron",            walk_Sec: 12, default_Mode: "nearby", default_Weight: 12, persist_Across_TR: false, note: "Grab when in Lamordia — nice offensive boost" },
+	{ id: "phiarlan_pendant",     patron: "House Phiarlan",      favor: 150,  name: "Phiarlan Pendant of Time (+50% Town Speed)",category: "utility",    hub: "House Phiarlan",     npc: "Phiarlan Patron",            walk_Sec: 12, default_Mode: "nearby", default_Weight: 10, persist_Across_TR: false, note: "Optional quick grab in House Phiarlan" },
+
+	// Low-priority / situational utility rewards (Skip by default; raise weight or set mode to enable)
+	{ id: "twelve_ing_bag",       patron: "The Twelve",          favor: 40,   name: "Large Ingredients Bag (Twelve)",        category: "utility",        hub: "The Twelve",         npc: "The Twelve Patron",          walk_Sec: 12, default_Mode: "skip",   default_Weight: 4,  persist_Across_TR: false, note: "Skip if you already own a Huge/Colossal bag" },
+	{ id: "silver_flame_pots",    patron: "The Silver Flame",    favor: 400,  name: "Silver Flame Healing Potions",          category: "utility",        hub: "Marketplace",        npc: "Silver Flame Patron",        walk_Sec: 14, default_Mode: "skip",   default_Weight: 5,  persist_Across_TR: false, note: "Skip unless you rely on SF healing pots" },
+	{ id: "yugoloth_pots",        patron: "The Yugoloth",        favor: 75,   name: "Yugoloth Essence Potions",              category: "utility",        hub: "Shavarath (Amrath)", npc: "Yugoloth Patron",            walk_Sec: 14, default_Mode: "skip",   default_Weight: 5,  persist_Across_TR: false, note: "Skip unless running endgame raids/reaper pots" },
+	{ id: "cannith_crafting",     patron: "House Cannith",       favor: 150,  name: "Artificer Unlock & Cannith Vendor",     category: "utility",        hub: "House Cannith",      npc: "Cannith Patron",             walk_Sec: 14, default_Mode: "skip",   default_Weight: 3,  persist_Across_TR: true,  note: "One-time Artificer class unlock if unowned" },
+	{ id: "harper_pin",           patron: "The Harpers",         favor: 150,  name: "Greater Harper Pin (Once / Character)", category: "universal_tree", hub: "Eveningstar",        npc: "Harper Patron (Eveningstar)",walk_Sec: 14, default_Mode: "route",  default_Weight: 75, persist_Across_TR: true,  note: "Great CC-break clicky — only needed once per character (0 value once owned!)" }
+];
+
+const DDO_SAGA_TURNIN_DATA = {
+	"Sinister Secret of Saltmarsh (Heroic)":    { hub: "Saltmarsh",           npc: "Saltmarsh Tavern Saga Giver",   walk_Sec: 12 },
+	"Sinister Secret of Saltmarsh (Legendary)": { hub: "Saltmarsh",           npc: "Saltmarsh Tavern Saga Giver",   walk_Sec: 12 },
+	"The Pirates of the Thunder Sea (Heroic)":  { hub: "Three-Barrel Cove",   npc: "Three-Barrel Cove Tavern",      walk_Sec: 14 },
+	"The Pirates of the Thunder Sea (Epic)":    { hub: "Three-Barrel Cove",   npc: "Three-Barrel Cove Tavern",      walk_Sec: 14 },
+	"Fables of the Feywild (Heroic)":           { hub: "The Feywild",         npc: "Wynwood Hall Saga Giver",       walk_Sec: 12 },
+	"Fables of the Feywild (Legendary)":        { hub: "The Feywild",         npc: "Wynwood Hall Saga Giver",       walk_Sec: 12 },
+	"Isle of Dread (Heroic)":                   { hub: "Isle of Dread",       npc: "Village of Tanaroa Saga Giver", walk_Sec: 12 },
+	"Isle of Dread (Legendary)":                { hub: "Isle of Dread",       npc: "Village of Tanaroa Saga Giver", walk_Sec: 12 },
+	"The Chill of Ravenloft (Heroic)":          { hub: "Lamordia",            npc: "Ludendorf Saga Giver",          walk_Sec: 12 },
+	"The Chill of Ravenloft (Legendary)":       { hub: "Lamordia",            npc: "Ludendorf Saga Giver",          walk_Sec: 12 },
+	"Mists of Ravenloft (Heroic)":              { hub: "Barovia",             npc: "Blood on the Vine Tavern",      walk_Sec: 12 },
+	"Mists of Ravenloft (Legendary)":           { hub: "Barovia",             npc: "Blood on the Vine Tavern",      walk_Sec: 12 },
+	"Terror of Demogorgon (Heroic)":            { hub: "The Darklake",        npc: "Darklake Hub Saga Giver",       walk_Sec: 12 },
+	"Terror of Demogorgon (Legendary)":         { hub: "The Darklake",        npc: "Darklake Hub Saga Giver",       walk_Sec: 12 },
+	"In the Wastes of Gianthold (Heroic)":      { hub: "Gianthold",           npc: "Gianthold Saga Giver",          walk_Sec: 12 },
+	"In the Wastes of Gianthold (Epic)":        { hub: "Gianthold",           npc: "Gianthold Saga Giver",          walk_Sec: 12 },
+	"Magic of Myth Drannor (Heroic)":           { hub: "Myth Drannor",        npc: "Myth Drannor Camp Saga Giver",  walk_Sec: 12 },
+	"Magic of Myth Drannor (Legendary)":        { hub: "Myth Drannor",        npc: "Myth Drannor Camp Saga Giver",  walk_Sec: 12 },
+	"Masterminds of Sharn (Heroic)":            { hub: "Sharn",               npc: "Clifftop District Saga Giver",  walk_Sec: 12 },
+	"Masterminds of Sharn (Legendary)":         { hub: "Sharn",               npc: "Clifftop District Saga Giver",  walk_Sec: 12 },
+	"Cogs Explorer Dungeons (Heroic)":          { hub: "Sharn",               npc: "Clifftop District Saga Giver",  walk_Sec: 12 },
+	"Cogs Explorer Dungeons (Legendary)":       { hub: "Sharn",               npc: "Clifftop District Saga Giver",  walk_Sec: 12 },
+	"Vecna Unleashed (Heroic)":                 { hub: "Morgrave University", npc: "Morgrave Commons Saga Giver",   walk_Sec: 12 },
+	"Vecna Unleashed (Legendary)":              { hub: "Morgrave University", npc: "Morgrave Commons Saga Giver",   walk_Sec: 12 },
+	"Honor of the Huntsilvers (Heroic)":        { hub: "Eveningstar",         npc: "Eveningstar Square Saga Giver", walk_Sec: 14 },
+	"Honor of the Huntsilvers (Epic)":          { hub: "Eveningstar",         npc: "Eveningstar Square Saga Giver", walk_Sec: 14 },
+	"Perils of Cormyr (Heroic)":                { hub: "Eveningstar",         npc: "Eveningstar Square Saga Giver", walk_Sec: 14 },
+	"Perils of Cormyr (Epic)":                  { hub: "Eveningstar",         npc: "Eveningstar Square Saga Giver", walk_Sec: 14 },
+	"Menace of the Underdark (Epic)":           { hub: "Eveningstar",         npc: "Eveningstar Square Saga Giver", walk_Sec: 14 },
+	"The End of Eberron (Epic)":                { hub: "Eveningstar",         npc: "Eveningstar Square Saga Giver", walk_Sec: 14 },
+	"The Planes-walker's Path (Epic)":          { hub: "Eveningstar",         npc: "Eveningstar Square Saga Giver", walk_Sec: 14 }
+};
+
+function get_Saga_TurnIn_Info(saga_Name)
+{
+	return DDO_SAGA_TURNIN_DATA[String(saga_Name || "").trim()] || { hub: "Eveningstar", npc: "Saga Giver", walk_Sec: 14 };
+}
+
 // Raid Flagging Prerequisites & Classic Story Chains (quest names match JSON_Table.js verbatim)
 const QUEST_CHAINS = [
 	{
@@ -532,7 +608,7 @@ const QUEST_TAG_CATALOG = [
 	{ name: "Heavy Swim",        cls: "tag_Swim",       tip: "Mandatory underwater swimming, submerged corridors, or swim checks (bring Underwater Action / Swim)" },
 	{ name: "Heavy Traps",       cls: "tag_Traps",      tip: "High density of deadly or random traps (Evasion / Rogue / Artificer strongly helpful)" },
 	{ name: "Escort / Protect",  cls: "tag_Escort",     tip: "Requires protecting or escorting an NPC who must survive" },
-	{ name: "Auto-Fail",         cls: "tag_Danger",     tip: "Contains an instant quest-failure condition (NPC death, killing forbidden mobs, or trigger fail)" },
+	{ name: "Failure Mechanic",  cls: "tag_Danger",     tip: "Contains a quest-failure condition (NPC death, killing forbidden enemies/NPCs, or trigger fail)" },
 	{ name: "Stealth / No-Kill", cls: "tag_Stealth",    tip: "Involves stealth sections, detection avoidance, or no-kill constraints" },
 	{ name: "Platforming",       cls: "tag_Platform",   tip: "Significant jumping, climbing, collapsible floors, or air-jet platforming (Feather Fall helpful)" },
 	{ name: "Multi-Player",      cls: "tag_Multi",      tip: "Requires multiple players, hirelings, or pets for simultaneous levers, pressure plates, or split paths" },
@@ -687,6 +763,7 @@ function get_Location_Hub_Info(raw_Location)
 /* ---------- DDO Loading-Zone Travel Graph & Dijkstra Shortest-Path Engine ---------- */
 const DDO_TRAVEL_ACCESS_DEFAULTS = {
 	guild_Airship: true,
+	guild_Airship_Teleporter: true,
 	marketplace_D12: true,
 	teleport_Spell: true,
 	royal_Guard_Mask: true,
@@ -704,6 +781,60 @@ const DDO_TRAVEL_ACCESS_DEFAULTS = {
 	lamordia_Teleport: true,
 	darklake_Teleport: true
 };
+
+// Exact 3-Zone Guild Airship Physics & Hub Service Registry (Trainers, Banks, Shops, Buffs)
+const DDO_AIRSHIP_PHYSICS_DEFAULTS = {
+	buff_Duration_Hours: 5.0,     // 3.0h to 5.0h in 30-min increments by guild level
+	buff_Refresh_Sec: 3,          // Pressing the buff bar right on the Airship arrival deck
+	captain_Walk_Sec: 5,          // Walk from deck arrival or below-deck stairs to Airship Captain
+	bank_Extra_Loads: 2,          // 1 load down to Cargo/Amenity Deck Banker + 1 load back to Captain deck
+	bank_Service_Sec: 18,         // Quick bank deposit/gear swap interaction time
+	teleporter_Extra_Loads: 1,    // Third loading zone on Airship for outbound-only Stormreach Teleporter
+	teleporter_Walk_Sec: 10       // Walk from arrival point to Airship Stormreach Teleporter
+};
+
+const DDO_HUB_SERVICES = {
+	"Marketplace":         { has_Trainers: true,  has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 16, bank_Sec: 14, shop_Sec: 10 },
+	"Harbor":              { has_Trainers: true,  has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 15, bank_Sec: 14, shop_Sec: 10 },
+	"Hall of Heroes":      { has_Trainers: true,  has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 12, bank_Sec: 12, shop_Sec: 10 },
+	"Eveningstar":         { has_Trainers: true,  has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 16, bank_Sec: 14, shop_Sec: 10 },
+	"Sharn":               { has_Trainers: true,  has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 16, bank_Sec: 14, shop_Sec: 10 },
+	"Korthos":             { has_Trainers: true,  has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 12, bank_Sec: 0,  shop_Sec: 10 },
+	"House Kundarak":      { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 12, shop_Sec: 10 },
+	"House Phiarlan":      { has_Trainers: true,  has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 18, bank_Sec: 0,  shop_Sec: 10 },
+	"House Jorasco":       { has_Trainers: true,  has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 18, bank_Sec: 0,  shop_Sec: 10 },
+	"House Deneith":       { has_Trainers: true,  has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 18, bank_Sec: 0,  shop_Sec: 10 },
+	"House Cannith":       { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
+	"The Twelve":          { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 12 },
+	"Gatekeeper's Grove":  { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 12 },
+	"Lordsmarch Plaza":    { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 12 },
+	"Gianthold":           { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
+	"Meridia":             { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
+	"The Necropolis":      { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 12 },
+	"Barovia":             { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
+	"The Feywild":         { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
+	"Saltmarsh":           { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
+	"Isle of Dread":       { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
+	"Morgrave University": { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
+	"Myth Drannor":        { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
+	"Lamordia":            { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
+	"The Darklake":        { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
+	"Three-Barrel Cove":   { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 14 },
+	"Ataraxia's Haven":    { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 14 },
+	"Reaver's Refuge":     { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 14 },
+	"Shavarath (Amrath)":  { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 14 },
+	"__Guild_Airship__":   { has_Trainers: false, has_Outdoor_Bank: false, has_Cargo_Bank: true, has_Shop: true, has_Buffs: true, trainer_Sec: 0, bank_Sec: 18, shop_Sec: 12 }
+};
+
+function get_Hub_Service_Capabilities(hub_Name)
+{
+	const h = String(hub_Name || "").trim();
+	const base = DDO_HUB_SERVICES[h] || { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true, trainer_Sec: 0, bank_Sec: 0, shop_Sec: 16 };
+	return Object.assign({
+		has_Airship_Tower: DDO_AIRSHIP_TOWER_DEPARTURE_NODES.includes(h),
+		has_Stormreach_Teleporter: DDO_STORMREACH_TELEPORTER_NODES.includes(h)
+	}, base);
+}
 
 function get_Character_Class_Teleport_Capabilities(classes_Arr)
 {
@@ -788,21 +919,22 @@ function resolve_Effective_Travel_Access_Config(raw_Cfg, effective_Level = 1, ch
 const DDO_STORMREACH_TELEPORTER_NODES = [
 	"Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
 	"House Deneith", "House Cannith", "The Twelve", "Hall of Heroes",
-	"Gatekeeper's Grove", "Lordsmarch Plaza"
+	"Gatekeeper's Grove"
 ];
 
 const DDO_AIRSHIP_TOWER_DEPARTURE_NODES = [
 	"Harbor", "Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
-	"House Deneith", "House Cannith", "The Twelve", "Korthos", "Sharn",
-	"Gianthold", "Sands of Menechtarun", "Meridia", "The Necropolis",
+	"House Deneith", "The Twelve", "Gatekeeper's Grove", "Hall of Heroes", "Sharn",
+	"Gianthold", "Sands of Menechtarun",
 	"Three-Barrel Cove", "Ataraxia's Haven", "Shavarath (Amrath)"
 ];
 
 const DDO_AIRSHIP_DESTINATION_NODES = [
 	"Harbor", "Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
-	"House Deneith", "House Cannith", "The Twelve", "Gianthold", "Sands of Menechtarun",
-	"Meridia", "Shavarath (Amrath)", "Three-Barrel Cove", "Ataraxia's Haven",
-	"The Necropolis", "Korthos", "Sharn", "Restless Isles", "Reaver's Refuge"
+	"House Deneith", "House Cannith", "The Twelve", "Gatekeeper's Grove", "Hall of Heroes",
+	"Gianthold", "Sands of Menechtarun", "Meridia", "Shavarath (Amrath)",
+	"Three-Barrel Cove", "Ataraxia's Haven", "The Necropolis", "Korthos", "Sharn",
+	"Restless Isles", "Reaver's Refuge"
 ];
 
 const DDO_TELEPORT_SPELL_DESTINATIONS = [
@@ -862,7 +994,6 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["House Jorasco", "Delera's Graveyard"],
 	["House Jorasco", "Barovia"],
 	["House Jorasco", "Lamordia"],
-	["House Kundarak", "House Cannith"],
 	["House Kundarak", "The Red Fens"],
 	["House Kundarak", "Black Anvil Forest"],
 	["House Kundarak", "Ataraxia's Haven"],
@@ -870,12 +1001,15 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["House Deneith", "Searing Heights"],
 	["House Deneith", "Ataraxia's Haven"],
 	["House Deneith", "Three-Barrel Cove"],
+	["Gatekeeper's Grove", "House Cannith"],
+	["Gatekeeper's Grove", "The Twelve"],
 	["Gatekeeper's Grove", "Keep on the Borderlands"],
 	["Gatekeeper's Grove", "Temple of Elemental Evil"],
 	["Gatekeeper's Grove", "Cerulean Hills"],
 	["Gatekeeper's Grove", "Saltmarsh"],
 	["Gatekeeper's Grove", "Myth Drannor"],
 	["Gatekeeper's Grove", "The Darklake"],
+	["Gatekeeper's Grove", "Wheloon"],
 	["Reaver's Refuge", "Aussircaex's Valley"],
 	["Reaver's Refuge", "Eerie Forest"],
 	["Reaver's Refuge", "Mount Reysalon"],
@@ -1461,7 +1595,7 @@ function get_Tumble_Mechanics_Profile(mobility_Cfg)
 }
 
 // Built-in hub portal coordinates in DDO global meters (populated via /loc imports; merged with user travel_Map.portal_Coords)
-const DDO_BUILTIN_PORTAL_COORDS = {"Marketplace":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":72,"lx":365,"ly":1650,"ox":114.58,"oy":40.52,"oz":143.14,"x":7314.58,"y":33000.52,"z":143.14},"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":72,"lx":366,"ly":1654,"ox":125.17,"oy":120.67,"oz":143.44,"x":7325.17,"y":33080.67,"z":143.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":72,"lx":366,"ly":1654,"ox":131.1,"oy":138.22,"oz":143.44,"x":7331.1,"y":33098.22,"z":143.44},"Harbor":{"label":"Harbor","r":1,"area_I":72,"lx":366,"ly":1644,"ox":136.48,"oy":91.37,"oz":134.21,"x":7336.48,"y":32891.37,"z":134.21},"The Twelve":{"label":"The Twelve","r":1,"area_I":72,"lx":361,"ly":1645,"ox":25.44,"oy":106.99,"oz":138.12,"x":7225.44,"y":32906.99,"z":138.12},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":72,"lx":360,"ly":1646,"ox":17.9,"oy":136.36,"oz":131.02,"x":7217.9,"y":32936.36,"z":131.02},"Lordsmarch Bank":{"label":"Lordsmarch Bank","r":1,"area_I":72,"lx":361,"ly":1649,"ox":24.26,"oy":39.6,"oz":142.49,"x":7224.26,"y":32999.6,"z":142.49},"House Phiarlan":{"label":"House Phiarlan","r":1,"area_I":72,"lx":361,"ly":1654,"ox":30.79,"oy":125.3,"oz":132.12,"x":7230.79,"y":33085.3,"z":132.12},"House Jorasco":{"label":"House Jorasco","r":1,"area_I":72,"lx":368,"ly":1653,"ox":19.38,"oy":102.97,"oz":134.07,"x":7379.38,"y":33062.97,"z":134.07},"House Kundarak":{"label":"House Kundarak","r":1,"area_I":72,"lx":370,"ly":1651,"ox":57.43,"oy":79.06,"oz":134.07,"x":7417.43,"y":33039.06,"z":134.07},"House Deneith":{"label":"House Deneith","r":1,"area_I":72,"lx":364,"ly":1655,"ox":84.87,"oy":149.48,"oz":134.32,"x":7284.87,"y":33109.48,"z":134.32},"Hall of Heroes":{"label":"Hall of Heroes","r":1,"area_I":72,"lx":364,"ly":1650,"ox":80.31,"oy":43.93,"oz":126.2,"x":7280.31,"y":33003.93,"z":126.2},"The Catacombs":{"label":"The Catacombs","r":1,"area_I":72,"lx":373,"ly":1650,"ox":109.63,"oy":58.84,"oz":130.27,"x":7469.63,"y":33018.84,"z":130.27},"House Cannith":{"label":"House Cannith","r":1,"area_I":72,"lx":373,"ly":1649,"ox":110.73,"oy":28.37,"oz":130.27,"x":7470.73,"y":32988.37,"z":130.27},"Steam Tunnels":{"label":"Steam Tunnels","r":1,"area_I":72,"lx":370,"ly":1645,"ox":49.85,"oy":118.18,"oz":118.86,"x":7409.85,"y":32918.18,"z":118.86},"The Subterrane":{"label":"The Subterrane","r":1,"area_I":72,"lx":367,"ly":1650,"ox":149.13,"oy":40.36,"oz":139.5,"x":7349.13,"y":33000.36,"z":139.5},"Searing Heights":{"label":"Searing Heights","r":1,"area_I":72,"lx":362,"ly":1644,"ox":58.14,"oy":95.08,"oz":134.25,"x":7258.14,"y":32895.08,"z":134.25},"Gianthold":{"label":"Gianthold","r":1,"area_I":72,"lx":362,"ly":1648,"ox":43.48,"oy":13.51,"oz":138.25,"x":7243.48,"y":32973.51,"z":138.25},"Sands of Menechtarun":{"label":"Sands of Menechtarun","r":1,"area_I":72,"lx":364,"ly":1654,"ox":99.05,"oy":126.38,"oz":135.32,"x":7299.05,"y":33086.38,"z":135.32},"Restless Isles":{"label":"Restless Isles","r":1,"area_I":72,"lx":365,"ly":1652,"ox":116.04,"oy":98.74,"oz":134.22,"x":7316.04,"y":33058.74,"z":134.22},"Reaver\u0027s Refuge":{"label":"Reaver\u0027s Refuge","r":1,"area_I":72,"lx":366,"ly":1655,"ox":124.54,"oy":144.31,"oz":164.09,"x":7324.54,"y":33104.31,"z":164.09}},"Harbor":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":12,"lx":516,"ly":1559,"ox":98.67,"oy":152.57,"oz":178.33,"x":10338.67,"y":31192.57,"z":178.33},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":12,"lx":512,"ly":1554,"ox":13.92,"oy":54.8,"oz":181.56,"x":10253.92,"y":31094.8,"z":181.56},"Marketplace":{"label":"Marketplace","r":1,"area_I":12,"lx":512,"ly":1550,"ox":11.4,"oy":131.87,"oz":176.13,"x":10251.4,"y":31011.87,"z":176.13},"Korthos":{"label":"Korthos","r":1,"area_I":12,"lx":526,"ly":1551,"ox":121.53,"oy":149.98,"oz":143.9,"x":10521.53,"y":31029.98,"z":143.9},"Waterworks":{"label":"Waterworks","r":1,"area_I":12,"lx":516,"ly":1550,"ox":90.66,"oy":136.46,"oz":145.3,"x":10330.66,"y":31016.46,"z":145.3},"Inspired Quarter":{"label":"Inspired Quarter","r":1,"area_I":12,"lx":516,"ly":1559,"ox":99.21,"oy":158.37,"oz":178.32,"x":10339.21,"y":31198.37,"z":178.32},"Spinner\u0027s Prison":{"label":"Spinner\u0027s Prison","r":1,"area_I":12,"lx":517,"ly":1553,"ox":108.93,"oy":21.49,"oz":145.41,"x":10348.93,"y":31061.49,"z":145.41},"Hut from Beyond":{"label":"Hut from Beyond","r":1,"area_I":12,"lx":520,"ly":1559,"ox":12.42,"oy":147.1,"oz":144.91,"x":10412.42,"y":31187.1,"z":144.91},"Cerulean Hills":{"label":"Cerulean Hills","r":1,"area_I":12,"lx":520,"ly":1546,"ox":11.97,"oy":47.41,"oz":143.69,"x":10411.97,"y":30927.41,"z":143.69},"Three-Barrel Cove":{"label":"Three-Barrel Cove","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.78,"oy":130.85,"oz":143.42,"x":10405.78,"y":31010.85,"z":143.42},"Ataraxia\u0027s Haven":{"label":"Ataraxia\u0027s Haven","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.81,"oy":130.81,"oz":143.42,"x":10405.81,"y":31010.81,"z":143.42},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":12,"lx":514,"ly":1553,"ox":42.2,"oy":28.19,"oz":146.22,"x":10282.2,"y":31068.19,"z":146.22},"Gatekeeper\u0027s Grove":{"label":"Gatekeeper\u0027s Grove","r":1,"area_I":12,"lx":523,"ly":1548,"ox":63.85,"oy":85.91,"oz":143.43,"x":10463.85,"y":30965.91,"z":143.43},"Isle of Dread":{"label":"Isle of Dread","r":1,"area_I":12,"lx":525,"ly":1559,"ox":116.89,"oy":150.8,"oz":144.64,"x":10516.89,"y":31190.8,"z":144.64},"Isle of Dread::in":{"label":"Isle of Dread","r":1,"area_I":12,"lx":522,"ly":1559,"ox":50.69,"oy":151.36,"oz":144.69,"x":10450.69,"y":31191.36,"z":144.69},"Sharn":{"label":"Sharn","r":1,"area_I":12,"lx":522,"ly":1555,"ox":44.65,"oy":70.03,"oz":144.8,"x":10444.65,"y":31110.03,"z":144.8},"The Wayward Lobster":{"label":"The Wayward Lobster","r":1,"area_I":12,"lx":515,"ly":1548,"ox":66.7,"oy":98.13,"oz":163.27,"x":10306.7,"y":30978.13,"z":163.27},"The Leaky Dinghy":{"label":"The Leaky Dinghy","r":1,"area_I":12,"lx":522,"ly":1557,"ox":57.27,"oy":116.51,"oz":159.19,"x":10457.27,"y":31156.51,"z":159.19}},"Eveningstar":{"__Teleport__":{"label":"Teleport Spawn","r":2,"area_I":92,"lx":1007,"ly":1058,"ox":156.84,"oy":40.43,"oz":218.86,"x":20156.84,"y":21160.43,"z":218.86},"Eveningstar Cavern":{"label":"Eveningstar Cavern","r":2,"area_I":92,"lx":1008,"ly":1041,"ox":9.72,"oy":25.14,"oz":189.95,"x":20169.72,"y":20825.14,"z":189.95},"Hall of Heroes":{"label":"Hall of Heroes","r":2,"area_I":92,"lx":1008,"ly":1059,"ox":2.36,"oy":70.4,"oz":214.84,"x":20162.36,"y":21190.4,"z":214.84},"King\u0027s Forest":{"label":"King\u0027s Forest","r":2,"area_I":92,"lx":1001,"ly":1057,"ox":23.29,"oy":28.26,"oz":208.29,"x":20023.29,"y":21148.26,"z":208.29},"The High Road":{"label":"The High Road","r":2,"area_I":92,"lx":1000,"ly":1057,"ox":18.66,"oy":23.96,"oz":208.42,"x":20018.66,"y":21143.96,"z":208.42},"Wheloon":{"label":"Wheloon","r":2,"area_I":92,"lx":1003,"ly":1066,"ox":66.96,"oy":47.84,"oz":191.73,"x":20066.96,"y":21327.84,"z":191.73},"Storm Horns":{"label":"Storm Horns","r":2,"area_I":92,"lx":1021,"ly":1070,"ox":112.26,"oy":124.85,"oz":208.52,"x":20432.26,"y":21404.85,"z":208.52},"Tethyamar":{"label":"Tethyamar","r":2,"area_I":92,"lx":1005,"ly":1057,"ox":103.61,"oy":20.51,"oz":212.35,"x":20103.61,"y":21140.51,"z":212.35},"Thunderholme":{"label":"Thunderholme","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":122.75,"oy":119.19,"oz":208.01,"x":20442.75,"y":21399.19,"z":208.01},"Myth Drannor":{"label":"Myth Drannor","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":133.21,"oy":109.59,"oz":208.4,"x":20453.21,"y":21389.59,"z":208.4}},"Sharn":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"__Teleport_Alt__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1570,"ly":1882,"ox":44.09,"oy":42.32,"oz":632.9,"x":31404.09,"y":37642.32,"z":632.9},"__Guild_Airship__::in":{"label":"Airship Tower","r":1,"area_I":115,"lx":1583,"ly":1883,"ox":148.2,"oy":76.1,"oz":653.44,"x":31668.2,"y":37676.1,"z":653.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":115,"lx":1585,"ly":1883,"ox":22.86,"oy":79.31,"oz":652.36,"x":31702.86,"y":37679.31,"z":652.36},"The Cogs":{"label":"The Cogs","r":1,"area_I":115,"lx":1572,"ly":1882,"ox":84.23,"oy":57.4,"oz":620.98,"x":31444.23,"y":37657.4,"z":620.98},"Morgrave University":{"label":"Morgrave University","r":1,"area_I":115,"lx":1582,"ly":1882,"ox":139.37,"oy":45.66,"oz":653.44,"x":31659.37,"y":37645.66,"z":653.44},"Morgrave University::upper":{"label":"Morgrave University - Upper","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Harbor":{"label":"Harbor","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Sharn Cliffside Docks":{"label":"Sharn Cliffside Docks","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48}},"Eveningstar Cavern":{"Hall of Heroes":{"label":"Hall of Heroes","r":2,"area_I":2049,"lx":0,"ly":40,"ox":17.03,"oy":-8,"oz":-199.94,"x":17.03,"y":792,"z":-199.94}}};
+const DDO_BUILTIN_PORTAL_COORDS = {"Marketplace":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":72,"lx":365,"ly":1650,"ox":114.58,"oy":40.52,"oz":143.14,"x":7314.58,"y":33000.52,"z":143.14},"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":72,"lx":366,"ly":1654,"ox":125.17,"oy":120.67,"oz":143.44,"x":7325.17,"y":33080.67,"z":143.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":72,"lx":366,"ly":1654,"ox":131.1,"oy":138.22,"oz":143.44,"x":7331.1,"y":33098.22,"z":143.44},"Harbor":{"label":"Harbor","r":1,"area_I":72,"lx":366,"ly":1644,"ox":136.48,"oy":91.37,"oz":134.21,"x":7336.48,"y":32891.37,"z":134.21},"The Twelve":{"label":"The Twelve","r":1,"area_I":72,"lx":361,"ly":1645,"ox":25.44,"oy":106.99,"oz":138.12,"x":7225.44,"y":32906.99,"z":138.12},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":72,"lx":360,"ly":1646,"ox":17.9,"oy":136.36,"oz":131.02,"x":7217.9,"y":32936.36,"z":131.02},"Lordsmarch Bank":{"label":"Lordsmarch Bank","r":1,"area_I":72,"lx":361,"ly":1649,"ox":24.26,"oy":39.6,"oz":142.49,"x":7224.26,"y":32999.6,"z":142.49},"House Phiarlan":{"label":"House Phiarlan","r":1,"area_I":72,"lx":361,"ly":1654,"ox":30.79,"oy":125.3,"oz":132.12,"x":7230.79,"y":33085.3,"z":132.12},"House Jorasco":{"label":"House Jorasco","r":1,"area_I":72,"lx":368,"ly":1653,"ox":19.38,"oy":102.97,"oz":134.07,"x":7379.38,"y":33062.97,"z":134.07},"House Kundarak":{"label":"House Kundarak","r":1,"area_I":72,"lx":370,"ly":1651,"ox":57.43,"oy":79.06,"oz":134.07,"x":7417.43,"y":33039.06,"z":134.07},"House Deneith":{"label":"House Deneith","r":1,"area_I":72,"lx":364,"ly":1655,"ox":84.87,"oy":149.48,"oz":134.32,"x":7284.87,"y":33109.48,"z":134.32},"Hall of Heroes":{"label":"Hall of Heroes","r":1,"area_I":72,"lx":364,"ly":1650,"ox":80.31,"oy":43.93,"oz":126.2,"x":7280.31,"y":33003.93,"z":126.2},"The Catacombs":{"label":"The Catacombs","r":1,"area_I":72,"lx":373,"ly":1650,"ox":109.63,"oy":58.84,"oz":130.27,"x":7469.63,"y":33018.84,"z":130.27},"House Cannith":{"label":"House Cannith","r":1,"area_I":72,"lx":373,"ly":1649,"ox":110.73,"oy":28.37,"oz":130.27,"x":7470.73,"y":32988.37,"z":130.27},"Steam Tunnels":{"label":"Steam Tunnels","r":1,"area_I":72,"lx":370,"ly":1645,"ox":49.85,"oy":118.18,"oz":118.86,"x":7409.85,"y":32918.18,"z":118.86},"The Subterrane":{"label":"The Subterrane","r":1,"area_I":72,"lx":367,"ly":1650,"ox":149.13,"oy":40.36,"oz":139.5,"x":7349.13,"y":33000.36,"z":139.5},"Searing Heights":{"label":"Searing Heights","r":1,"area_I":72,"lx":362,"ly":1644,"ox":58.14,"oy":95.08,"oz":134.25,"x":7258.14,"y":32895.08,"z":134.25},"Gianthold":{"label":"Gianthold","r":1,"area_I":72,"lx":362,"ly":1648,"ox":43.48,"oy":13.51,"oz":138.25,"x":7243.48,"y":32973.51,"z":138.25},"Sands of Menechtarun":{"label":"Sands of Menechtarun","r":1,"area_I":72,"lx":364,"ly":1654,"ox":99.05,"oy":126.38,"oz":135.32,"x":7299.05,"y":33086.38,"z":135.32},"Restless Isles":{"label":"Restless Isles","r":1,"area_I":72,"lx":365,"ly":1652,"ox":116.04,"oy":98.74,"oz":134.22,"x":7316.04,"y":33058.74,"z":134.22},"Reaver\u0027s Refuge":{"label":"Reaver\u0027s Refuge","r":1,"area_I":72,"lx":366,"ly":1655,"ox":124.54,"oy":144.31,"oz":164.09,"x":7324.54,"y":33104.31,"z":164.09}},"Harbor":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":12,"lx":516,"ly":1559,"ox":98.67,"oy":152.57,"oz":178.33,"x":10338.67,"y":31192.57,"z":178.33},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":12,"lx":512,"ly":1554,"ox":13.92,"oy":54.8,"oz":181.56,"x":10253.92,"y":31094.8,"z":181.56},"Marketplace":{"label":"Marketplace","r":1,"area_I":12,"lx":512,"ly":1550,"ox":11.4,"oy":131.87,"oz":176.13,"x":10251.4,"y":31011.87,"z":176.13},"Korthos":{"label":"Korthos","r":1,"area_I":12,"lx":526,"ly":1551,"ox":121.53,"oy":149.98,"oz":143.9,"x":10521.53,"y":31029.98,"z":143.9},"Waterworks":{"label":"Waterworks","r":1,"area_I":12,"lx":516,"ly":1550,"ox":90.66,"oy":136.46,"oz":145.3,"x":10330.66,"y":31016.46,"z":145.3},"Inspired Quarter":{"label":"Inspired Quarter","r":1,"area_I":12,"lx":516,"ly":1559,"ox":99.21,"oy":158.37,"oz":178.32,"x":10339.21,"y":31198.37,"z":178.32},"Spinner\u0027s Prison":{"label":"Spinner\u0027s Prison","r":1,"area_I":12,"lx":517,"ly":1553,"ox":108.93,"oy":21.49,"oz":145.41,"x":10348.93,"y":31061.49,"z":145.41},"Hut from Beyond":{"label":"Hut from Beyond","r":1,"area_I":12,"lx":520,"ly":1559,"ox":12.42,"oy":147.1,"oz":144.91,"x":10412.42,"y":31187.1,"z":144.91},"Cerulean Hills":{"label":"Cerulean Hills","r":1,"area_I":12,"lx":520,"ly":1546,"ox":11.97,"oy":47.41,"oz":143.69,"x":10411.97,"y":30927.41,"z":143.69},"Three-Barrel Cove":{"label":"Three-Barrel Cove","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.78,"oy":130.85,"oz":143.42,"x":10405.78,"y":31010.85,"z":143.42},"Ataraxia\u0027s Haven":{"label":"Ataraxia\u0027s Haven","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.81,"oy":130.81,"oz":143.42,"x":10405.81,"y":31010.81,"z":143.42},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":12,"lx":514,"ly":1553,"ox":42.2,"oy":28.19,"oz":146.22,"x":10282.2,"y":31068.19,"z":146.22},"Gatekeeper\u0027s Grove":{"label":"Gatekeeper\u0027s Grove","r":1,"area_I":12,"lx":523,"ly":1548,"ox":63.85,"oy":85.91,"oz":143.43,"x":10463.85,"y":30965.91,"z":143.43},"Isle of Dread":{"label":"Isle of Dread","r":1,"area_I":12,"lx":525,"ly":1559,"ox":116.89,"oy":150.8,"oz":144.64,"x":10516.89,"y":31190.8,"z":144.64},"Isle of Dread::in":{"label":"Isle of Dread","r":1,"area_I":12,"lx":522,"ly":1559,"ox":50.69,"oy":151.36,"oz":144.69,"x":10450.69,"y":31191.36,"z":144.69},"Sharn":{"label":"Sharn","r":1,"area_I":12,"lx":522,"ly":1555,"ox":44.65,"oy":70.03,"oz":144.8,"x":10444.65,"y":31110.03,"z":144.8},"The Wayward Lobster":{"label":"The Wayward Lobster","r":1,"area_I":12,"lx":515,"ly":1548,"ox":66.7,"oy":98.13,"oz":163.27,"x":10306.7,"y":30978.13,"z":163.27},"The Leaky Dinghy":{"label":"The Leaky Dinghy","r":1,"area_I":12,"lx":522,"ly":1557,"ox":57.27,"oy":116.51,"oz":159.19,"x":10457.27,"y":31156.51,"z":159.19}},"Eveningstar":{"__Teleport__":{"label":"Teleport Spawn","r":2,"area_I":92,"lx":1007,"ly":1058,"ox":156.84,"oy":40.43,"oz":218.86,"x":20156.84,"y":21160.43,"z":218.86},"Eveningstar Cavern":{"label":"Eveningstar Cavern","r":2,"area_I":92,"lx":1008,"ly":1041,"ox":9.72,"oy":25.14,"oz":189.95,"x":20169.72,"y":20825.14,"z":189.95},"Hall of Heroes":{"label":"Hall of Heroes","r":2,"area_I":92,"lx":1008,"ly":1059,"ox":2.36,"oy":70.4,"oz":214.84,"x":20162.36,"y":21190.4,"z":214.84},"King\u0027s Forest":{"label":"King\u0027s Forest","r":2,"area_I":92,"lx":1001,"ly":1057,"ox":23.29,"oy":28.26,"oz":208.29,"x":20023.29,"y":21148.26,"z":208.29},"The High Road":{"label":"The High Road","r":2,"area_I":92,"lx":1000,"ly":1057,"ox":18.66,"oy":23.96,"oz":208.42,"x":20018.66,"y":21143.96,"z":208.42},"Wheloon":{"label":"Wheloon","r":2,"area_I":92,"lx":1003,"ly":1066,"ox":66.96,"oy":47.84,"oz":191.73,"x":20066.96,"y":21327.84,"z":191.73},"Storm Horns":{"label":"Storm Horns","r":2,"area_I":92,"lx":1021,"ly":1070,"ox":112.26,"oy":124.85,"oz":208.52,"x":20432.26,"y":21404.85,"z":208.52},"Tethyamar":{"label":"Tethyamar","r":2,"area_I":92,"lx":1005,"ly":1057,"ox":103.61,"oy":20.51,"oz":212.35,"x":20103.61,"y":21140.51,"z":212.35},"Thunderholme":{"label":"Thunderholme","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":122.75,"oy":119.19,"oz":208.01,"x":20442.75,"y":21399.19,"z":208.01},"Myth Drannor":{"label":"Myth Drannor","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":133.21,"oy":109.59,"oz":208.4,"x":20453.21,"y":21389.59,"z":208.4}},"Sharn":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"__Teleport_Alt__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1570,"ly":1882,"ox":44.09,"oy":42.32,"oz":632.9,"x":31404.09,"y":37642.32,"z":632.9},"__Guild_Airship__::in":{"label":"Airship Tower","r":1,"area_I":115,"lx":1583,"ly":1883,"ox":148.2,"oy":76.1,"oz":653.44,"x":31668.2,"y":37676.1,"z":653.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":115,"lx":1585,"ly":1883,"ox":22.86,"oy":79.31,"oz":652.36,"x":31702.86,"y":37679.31,"z":652.36},"The Cogs":{"label":"The Cogs","r":1,"area_I":115,"lx":1572,"ly":1882,"ox":84.23,"oy":57.4,"oz":620.98,"x":31444.23,"y":37657.4,"z":620.98},"Morgrave University":{"label":"Morgrave University","r":1,"area_I":115,"lx":1582,"ly":1882,"ox":139.37,"oy":45.66,"oz":653.44,"x":31659.37,"y":37645.66,"z":653.44},"Morgrave University::upper":{"label":"Morgrave University - Upper","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Harbor":{"label":"Harbor","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Sharn Cliffside Docks":{"label":"Sharn Cliffside Docks","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48}},"The Twelve":{"Marketplace":{"label":"Marketplace","r":1,"area_I":62,"lx":436,"ly":1493,"ox":80.49,"oy":109.99,"oz":165.01,"x":8720.49,"y":29869.99,"z":165.01},"Tower of the Twelve":{"label":"Tower of the Twelve","r":1,"area_I":62,"lx":436,"ly":1484,"ox":86.71,"oy":93.54,"oz":163.7,"x":8726.71,"y":29693.54,"z":163.7},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":62,"lx":434,"ly":1492,"ox":41.01,"oy":85.51,"oz":159.92,"x":8681.01,"y":29845.51,"z":159.92}},"Gatekeeper\u0027s Grove":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":84,"lx":1333,"ly":1430,"ox":102.07,"oy":123.7,"oz":188.53,"x":26662.07,"y":28603.7,"z":188.53},"__Guild_Airship__":{"label":"Guild Airship","r":1,"area_I":84,"lx":1333,"ly":1427,"ox":104.03,"oy":75.53,"oz":188.5,"x":26664.03,"y":28555.53,"z":188.5},"Wheloon":{"label":"Wheloon Docks","r":1,"area_I":84,"lx":1333,"ly":1425,"ox":105.43,"oy":39.97,"oz":188.52,"x":26665.43,"y":28519.97,"z":188.52},"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":84,"lx":1333,"ly":1427,"ox":104.03,"oy":75.53,"oz":188.5,"x":26664.03,"y":28555.53,"z":188.5},"Harbor":{"label":"Harbor","r":1,"area_I":84,"lx":1333,"ly":1431,"ox":100.42,"oy":147.36,"oz":192.66,"x":26660.42,"y":28627.36,"z":192.66},"Temple of Elemental Evil::in":{"label":"Temple of Elemental Evil","r":1,"area_I":84,"lx":1334,"ly":1429,"ox":132.36,"oy":111.15,"oz":188.59,"x":26692.36,"y":28591.15,"z":188.59},"Temple of Elemental Evil":{"label":"Temple of Elemental Evil","r":1,"area_I":84,"lx":1335,"ly":1429,"ox":147.07,"oy":109.87,"oz":189.39,"x":26707.07,"y":28589.87,"z":189.39}},"House Phiarlan":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":41,"lx":592,"ly":1562,"ox":15.04,"oy":46.3,"oz":153.36,"x":11855.04,"y":31246.3,"z":153.36},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":41,"lx":586,"ly":1553,"ox":47.93,"oy":38.64,"oz":153.74,"x":11727.93,"y":31078.64,"z":153.74},"Marketplace":{"label":"Marketplace","r":1,"area_I":41,"lx":592,"ly":1554,"ox":6.76,"oy":43.1,"oz":140.06,"x":11846.76,"y":31083.1,"z":140.06},"The Necropolis":{"label":"The Necropolis","r":1,"area_I":41,"lx":590,"ly":1565,"ox":132.13,"oy":117.56,"oz":151.95,"x":11812.13,"y":31317.56,"z":151.95}},"House Jorasco":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":28,"lx":570,"ly":1584,"ox":59.53,"oy":0.6,"oz":133.72,"x":11419.53,"y":31680.6,"z":133.72},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":28,"lx":574,"ly":1581,"ox":128.29,"oy":102.16,"oz":158.3,"x":11488.29,"y":31622.16,"z":158.3},"Marketplace":{"label":"Marketplace","r":1,"area_I":28,"lx":564,"ly":1579,"ox":96.08,"oy":68.32,"oz":161.42,"x":11296.08,"y":31588.32,"z":161.42}},"House Kundarak":{"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":108,"lx":595,"ly":1533,"ox":77.38,"oy":116.53,"oz":142.68,"x":11917.38,"y":30676.53,"z":142.68},"Marketplace":{"label":"Marketplace","r":1,"area_I":108,"lx":588,"ly":1526,"ox":81.7,"oy":125.62,"oz":140.06,"x":11761.7,"y":30525.62,"z":140.06},"Black Anvil Forest":{"label":"Black Anvil Forest","r":1,"area_I":108,"lx":594,"ly":1541,"ox":52.17,"oy":100.29,"oz":147.26,"x":11892.17,"y":30820.29,"z":147.26}},"House Deneith":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":89,"lx":552,"ly":1558,"ox":11.85,"oy":138.96,"oz":160.11,"x":11051.85,"y":31178.96,"z":160.11},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":89,"lx":542,"ly":1556,"ox":133.52,"oy":83.78,"oz":161.69,"x":10853.52,"y":31123.78,"z":161.69},"Marketplace":{"label":"Marketplace","r":1,"area_I":89,"lx":549,"ly":1548,"ox":100.18,"oy":92.13,"oz":148.22,"x":10980.18,"y":30972.13,"z":148.22}},"Lordsmarch Plaza":{"Harbor":{"label":"Harbor","r":1,"area_I":62,"lx":605,"ly":1753,"ox":106.33,"oy":22.09,"oz":131.24,"x":12106.33,"y":35062.09,"z":131.24},"Marketplace":{"label":"Marketplace","r":1,"area_I":62,"lx":606,"ly":1756,"ox":135.12,"oy":80.11,"oz":131.15,"x":12135.12,"y":35120.11,"z":131.15},"The Twelve":{"label":"The Twelve","r":1,"area_I":62,"lx":604,"ly":1752,"ox":80.74,"oy":14.78,"oz":131.24,"x":12080.74,"y":35054.78,"z":131.24}},"House Cannith":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":94,"lx":716,"ly":1597,"ox":89.16,"oy":116.53,"oz":210.31,"x":14329.16,"y":31956.53,"z":210.31},"Marketplace":{"label":"Marketplace","r":1,"area_I":94,"lx":712,"ly":1595,"ox":2.29,"oy":61.79,"oz":200.53,"x":14242.29,"y":31901.79,"z":200.53},"Gatekeeper\u0027s Grove":{"label":"Gatekeeper\u0027s Grove","r":1,"area_I":94,"lx":712,"ly":1594,"ox":7.47,"oy":47.3,"oz":200.53,"x":14247.47,"y":31887.3,"z":200.53}},"Hall of Heroes":{"__Guild_Airship__":{"label":"Guild Airship","r":1,"area_I":20,"lx":472,"ly":40,"ox":221.33,"oy":89.18,"oz":-139.07,"x":9661.33,"y":889.18,"z":-139.07},"Marketplace":{"label":"Marketplace","r":1,"area_I":20,"lx":472,"ly":40,"ox":259.19,"oy":32.55,"oz":-142.25,"x":9699.19,"y":832.55,"z":-142.25}},"Eveningstar Cavern":{"Eveningstar":{"label":"Eveningstar","r":2,"area_I":2050,"lx":0,"ly":40,"ox":1.72,"oy":-76.14,"oz":-189.94,"x":1.72,"y":723.86,"z":-189.94},"The Underdark":{"label":"The Underdark","r":2,"area_I":2050,"lx":0,"ly":40,"ox":-13.89,"oy":14.65,"oz":-199.92,"x":-13.89,"y":814.65,"z":-199.92},"Sschindylryn":{"label":"Sschindylryn","r":2,"area_I":2050,"lx":0,"ly":40,"ox":45.95,"oy":-15.71,"oz":-199.53,"x":45.95,"y":784.29,"z":-199.53}},"The Necropolis":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":140,"lx":1186,"ly":1970,"ox":58.62,"oy":42.68,"oz":999.38,"x":23738.62,"y":39402.68,"z":999.38},"House Phiarlan":{"label":"House Phiarlan","r":1,"area_I":140,"lx":1188,"ly":1964,"ox":89.53,"oy":90.3,"oz":999.88,"x":23769.53,"y":39290.3,"z":999.88},"Orchard of the Macabre":{"label":"Orchard of the Macabre","r":1,"area_I":140,"lx":1182,"ly":1982,"ox":135.29,"oy":134.37,"oz":1002.13,"x":23655.29,"y":39654.37,"z":1002.13},"The Necropolis":{"label":"Farshifter (From Upper Necropolis) Arrival","r":1,"area_I":140,"lx":1186,"ly":1970,"ox":58.62,"oy":42.68,"oz":999.38,"x":23738.62,"y":39402.68,"z":999.38}},"Sharn Cliffside Docks":{"Harbor":{"label":"Harbor","r":1,"area_I":96,"lx":1549,"ly":1879,"ox":111.25,"oy":147.66,"oz":66.85,"x":30991.25,"y":37587.66,"z":66.85},"Sharn":{"label":"Sharn","r":1,"area_I":96,"lx":1550,"ly":1881,"ox":124.69,"oy":20.03,"oz":66.81,"x":31004.69,"y":37620.03,"z":66.81},"__Teleport__":{"label":"Sharn Docks Teleport Arrival Location","r":1,"area_I":96,"lx":1549,"ly":1879,"ox":111.32,"oy":147.72,"oz":66.85,"x":30991.32,"y":37587.72,"z":66.85}}};
 
 function make_Turn_Travel_Key(arr_Portal, through_Zone, exit_Node)
 {
@@ -1848,7 +1982,9 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 	const hoh_TP_Def = Number((min_Per_Load + hoh_Over_Min).toFixed(3));
 	const tp_Cost = get_Effective_Method_Cost("stormreach_Teleporter", min_Per_Load, travel_Map);
 	const ship_Board_Cost = get_Effective_Method_Cost("airship_Board", min_Per_Load, travel_Map);
-	const ship_Nav_Cost = get_Effective_Method_Cost("airship_Navigate", min_Per_Load, travel_Map);
+	const ship_Cap_Walk_Min = Number((DDO_AIRSHIP_PHYSICS_DEFAULTS.captain_Walk_Sec / 60).toFixed(3));
+	const ship_Nav_Cost = get_Effective_Method_Cost("airship_Navigate", Number((min_Per_Load + ship_Cap_Walk_Min).toFixed(3)), travel_Map);
+	const ship_TP_Deck_Min = Number(((2 * min_Per_Load) + (DDO_AIRSHIP_PHYSICS_DEFAULTS.teleporter_Walk_Sec / 60)).toFixed(3));
 	const spell_Tp_Cost = get_Effective_Method_Cost("teleport_Spell", std_TP_Def, travel_Map);
 	const mask_Tp_Cost = get_Effective_Method_Cost("royal_Guard_Mask", std_TP_Def, travel_Map);
 	const dm_Tp_Cost = get_Effective_Method_Cost("dragonmark_Passage", std_TP_Def, travel_Map);
@@ -1902,18 +2038,30 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 		add_Edge(a, b, 1, base_Walk_Min, min_Per_Load, "walk/gate", false, true, b, a, a, b);
 	}
 
-	// 2. Stormreach public teleporters (always available in-game; walk to __Teleporter__ in u, arrive at __Teleporter__ in v)
+	// 2. Stormreach public teleporters (always available in-game; Marketplace (North) is 2-way at __Teleporter__, while 'Marketplace' South is 1-way inbound landing at the Harbor gate!)
 	for(let i = 0; i < DDO_STORMREACH_TELEPORTER_NODES.length; i++)
 	{
 		for(let j = i + 1; j < DDO_STORMREACH_TELEPORTER_NODES.length; j++)
 		{
 			const a = DDO_STORMREACH_TELEPORTER_NODES[i];
 			const b = DDO_STORMREACH_TELEPORTER_NODES[j];
-			add_Edge(a, b, 1, tp_Cost, tp_Cost, "Stormreach Teleporter", false, false, "__Teleporter__", "__Teleporter__", "__Teleporter__", "__Teleporter__");
+			const lbl_AB = (b === "Marketplace") ? "Stormreach Teleporter (North)" : "Stormreach Teleporter";
+			const lbl_BA = (a === "Marketplace") ? "Stormreach Teleporter (North)" : "Stormreach Teleporter";
+			push_Directed(a, b, 1, tp_Cost, tp_Cost, lbl_AB, false, "__Teleporter__", "__Teleporter__", true);
+			push_Directed(b, a, 1, tp_Cost, tp_Cost, lbl_BA, false, "__Teleporter__", "__Teleporter__", true);
+			// One-way inbound 'Marketplace' South teleporter destination (lands at Marketplace's Harbor gate!)
+			if(b === "Marketplace")
+			{
+				push_Directed(a, "Marketplace", 1, tp_Cost, tp_Cost, "Stormreach Teleporter (Marketplace South 1-way)", false, "__Teleporter__", "Harbor", false);
+			}
+			else if(a === "Marketplace")
+			{
+				push_Directed(b, "Marketplace", 1, tp_Cost, tp_Cost, "Stormreach Teleporter (Marketplace South 1-way)", false, "__Teleporter__", "Harbor", false);
+			}
 		}
 	}
 
-	// 3. Guild Airship (walk to __Guild_Airship__ tower in u -> Airship -> arrive at __Guild_Airship__ in v)
+	// 3. Guild Airship (3-Zone model: Arrival Deck w/ 3s Buff Bar + 5s walk to Captain; optional outbound-only Stormreach Teleporter on 3rd deck: +1 load & ~10s walk)
 	const valid_Starts = (Array.isArray(start_Nodes) ? start_Nodes : [start_Nodes]).filter(Boolean);
 	const starts_On_Airship = valid_Starts.includes("__Guild_Airship__");
 	if(cfg.guild_Airship || starts_On_Airship)
@@ -1930,7 +2078,21 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 		for(let i = 0; i < DDO_AIRSHIP_DESTINATION_NODES.length; i++)
 		{
 			const dst = DDO_AIRSHIP_DESTINATION_NODES[i];
-			push_Directed(airship_Node, dst, 1, ship_Nav_Cost, ship_Nav_Cost, "Guild Airship", false, dst, "__Guild_Airship__", true);
+			push_Directed(airship_Node, dst, 1, ship_Nav_Cost, ship_Nav_Cost, "Guild Airship (Captain)", false, dst, "__Guild_Airship__", true);
+		}
+		// Optional outbound-only Guild Airship Stormreach Teleporter (3rd loading zone, ~10s walk; opens Gatekeeper's Grove, Lordsmarch Plaza, Hall of Heroes & Marketplace South 1-way!)
+		if(cfg.guild_Airship_Teleporter)
+		{
+			for(let i = 0; i < DDO_STORMREACH_TELEPORTER_NODES.length; i++)
+			{
+				const dst = DDO_STORMREACH_TELEPORTER_NODES[i];
+				const lbl = dst === "Marketplace" ? "Airship Teleporter (Marketplace North)" : "Airship Stormreach Teleporter";
+				push_Directed(airship_Node, dst, 2, ship_TP_Deck_Min, ship_TP_Deck_Min, lbl, false, dst, "__Teleporter__", false);
+				if(dst === "Marketplace")
+				{
+					push_Directed(airship_Node, "Marketplace", 2, ship_TP_Deck_Min, ship_TP_Deck_Min, "Airship Teleporter (Marketplace South 1-way)", false, dst, "Harbor", false);
+				}
+			}
 		}
 	}
 
@@ -2195,86 +2357,214 @@ function convert_Loading_Zones_To_Proximity_Score(loads, same_Exact_Zone = false
 	return 0.0;
 }
 
-/* ---------- Modern Percentage-Based Damage Reduction (DR) Knowledge Base ---------- */
-// Modern DDO DR rules:
-// - Physical type (Bludgeon / Slashing / Piercing): 25% physical DR unless bypassed (may scale in Epic/Leg)
-// - Material or Alignment (Silver, Cold Iron, Adamantine, Byeshk, Good, Lawful, Chaotic, Magic): 50% physical DR unless bypassed
+/* ---------- Modern Percentage-Based Damage Reduction (DR), Spell Mechanics & Elemental Immunities ---------- */
+// Modern DDO combat defense rules (trivial DR/Magic +1 weapon bypass & minor elemental resistances are omitted):
+// - Physical type (Bludgeon / Slashing / Piercing): 25% physical DR unless bypassed (may scale in Epic/Legendary)
+// - Material or Alignment (Silver, Cold Iron, Adamantine, Byeshk, Good, Lawful, Chaotic): 50% physical DR unless bypassed
 // - Unbypassable (DR/-): 25% flat physical DR (most spells & elemental weapon damage still bypass)
 // - Incorporeal (Ghost Touch): 50% miss chance unless bypassed by Ghost Touch / Ethereal
+// - Dispellable Mantle of Invulnerability (Magic -20%): grants +25 MRR (~20% magical dmg reduction incl. Force; Untyped/Bane bypass)
+// - Golem Energy Absorption (Energy Abs. 50%): ~50% reduced damage from most spells, with specific bypassing damage types
+// - Elemental Absorption (Fire/Acid/Elec Heals): specific element HEALS that enemy!
+// - Elemental Immunities (Fire/Cold/Elec/Acid Imm.): 100% immune to that element
 const MONSTER_TYPE_DR_TABLE = {
 	"Skeleton":          { bypass: "Bludgeon",             pct: 25, kind: "phys",     note: "25% physical DR (bypass: Bludgeon)" },
 	"Zombie":            { bypass: "Slashing",             pct: 25, kind: "phys",     note: "25% physical DR (bypass: Slashing)" },
-	"Mummy":             { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR (elemental/fire & spells bypass)" },
-	"Lich":              { bypass: "Bludgeon + Magic",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Bludgeon + Magic)" },
+	"Mummy":             { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR (spells & elemental damage bypass; vulnerable to Fire)" },
+	"Lich":              [
+		{ bypass: "Magic -20%", pct: 20,  kind: "mantle", label: "Magic -20%", note: "Dispellable Mantle of Invulnerability (+25 MRR): reduces magical damage by ~20% (applies to elemental & Force; Untyped/Bane bypass)" },
+		{ bypass: "Bludgeon",   pct: 25,  kind: "phys",   note: "25% physical DR (bypass: Bludgeon)" },
+		{ bypass: "Cold Imm.",  pct: 100, kind: "imm",    label: "Cold Imm.",  note: "Immune to Cold damage" },
+		{ bypass: "Elec Imm.",  pct: 100, kind: "imm",    label: "Elec Imm.",  note: "Immune to Electricity damage" }
+	],
 	"Wraith":            { bypass: "Ghost Touch",          pct: 50, kind: "incorp",   note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
 	"Shadow":            { bypass: "Ghost Touch",          pct: 50, kind: "incorp",   note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
-	"Forgewraith":       { bypass: "Ghost Touch",          pct: 50, kind: "incorp",   note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
+	"Forgewraith":       [
+		{ bypass: "Ghost Touch",  pct: 50,  kind: "incorp", note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
+		{ bypass: "Fire Imm.",    pct: 100, kind: "imm",    label: "Fire Imm.",    note: "Immune to Fire damage" }
+	],
 	"Quell":             { bypass: "Ghost Touch",          pct: 50, kind: "incorp",   note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
-	"Wheep":             { bypass: "Good",                 pct: 50, kind: "mat",      note: "50% physical DR (bypass: Good)" },
-	"Iron Golem":        { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine)" },
-	"Stone Golem":       { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine)" },
-	"Flesh Golem":       { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine)" },
-	"Clay Golem":        { bypass: "Adamantine + Bludgeon",pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine + Bludgeon)" },
+	"Wheep":             [
+		{ bypass: "Good",         pct: 50,  kind: "mat",    note: "50% physical DR (bypass: Good)" },
+		{ bypass: "Cold Imm.",    pct: 100, kind: "imm",    label: "Cold Imm.",    note: "Immune to Cold damage" }
+	],
+	"Iron Golem":        [
+		{ bypass: "Adamantine",     pct: 50,  kind: "mat",    note: "50% physical DR (bypass: Adamantine)" },
+		{ bypass: "Energy Abs. 50%", pct: 50, kind: "spell",  label: "Energy Abs. 50%", note: "Iron Golem Energy Absorption: ~50% reduced damage from most spells (Bypassed by: Force, Untyped, Sonic, Rust; Electricity slows)" },
+		{ bypass: "Fire Heals",     pct: 100, kind: "absorb", label: "Fire Heals",      note: "Elemental Absorption: Fire damage HEALS Iron Golems!" }
+	],
+	"Clay Golem":        [
+		{ bypass: "Adamantine + Bludgeon", pct: 50, kind: "mat", note: "50% physical DR (bypass: Adamantine + Bludgeon)" },
+		{ bypass: "Energy Abs. 50%", pct: 50, kind: "spell",  label: "Energy Abs. 50%", note: "Clay Golem Energy Absorption: ~50% reduced damage from most spells (Bypassed by: Force, Untyped, Disintegrate; Cold slows)" },
+		{ bypass: "Acid Heals",     pct: 100, kind: "absorb", label: "Acid Heals",      note: "Elemental Absorption: Acid damage HEALS Clay Golems!" }
+	],
+	"Flesh Golem":       [
+		{ bypass: "Adamantine",     pct: 50,  kind: "mat",    note: "50% physical DR (bypass: Adamantine)" },
+		{ bypass: "Energy Abs. 50%", pct: 50, kind: "spell",  label: "Energy Abs. 50%", note: "Flesh Golem Energy Absorption: ~50% reduced damage from most spells (Bypassed by: Force, Untyped, Sonic; Fire & Cold slow)" },
+		{ bypass: "Elec Heals",     pct: 100, kind: "absorb", label: "Elec Heals",      note: "Elemental Absorption: Electricity damage HEALS Flesh Golems!" }
+	],
+	"Stone Golem":       [
+		{ bypass: "Adamantine",     pct: 50,  kind: "mat",    note: "50% physical DR (bypass: Adamantine)" },
+		{ bypass: "Energy Abs. 50%", pct: 50, kind: "spell",  label: "Energy Abs. 50%", note: "Stone Golem Energy Absorption: ~50% reduced damage from most spells (Bypassed by: Force, Untyped, Sonic, Slow / Transmute Rock to Mud)" }
+	],
 	"Warforged Titan":   { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine)" },
-	"Iron Defender":     { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR on elites/higher (bypass: Adamantine)" },
+	"Iron Defender":     { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR on Elite/Reaper (bypass: Adamantine)" },
 	"Magefire Cannon":   { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine)" },
 	"Animated Object":   { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR / Hardness (bypass: Adamantine)" },
-	"Gargoyle":          { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine / Magic)" },
-	"Bearded Devil":     { bypass: "Silver + Good",        pct: 50, kind: "mat",      note: "50% physical DR (bypass: Silver + Good)" },
-	"Horned Devil":      { bypass: "Silver + Good",        pct: 50, kind: "mat",      note: "50% physical DR (bypass: Silver + Good)" },
-	"Orthon":            { bypass: "Silver + Good",        pct: 50, kind: "mat",      note: "50% physical DR (bypass: Silver + Good)" },
-	"Abishai":           { bypass: "Silver + Good",        pct: 50, kind: "mat",      note: "50% physical DR (bypass: Silver or Good / Silver + Good)" },
-	"Hellcat":           { bypass: "Good",                 pct: 50, kind: "mat",      note: "50% physical DR (bypass: Good)" },
-	"Dretch":            { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron or Good)" },
-	"Hezrou":            { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
-	"Glabrezu":          { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
-	"Marilith":          { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
-	"Succubus":          { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron or Good)" },
-	"Flesh Render":      { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
-	"Ice Flenser":       { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
-	"Fire Reaver":       { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
-	"Draegloth":         { bypass: "Cold Iron + Good",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Good)" },
-	"Rakshasa":          { bypass: "Piercing + Good",      pct: 50, kind: "mat",      note: "50% physical DR (bypass: Piercing + Good)" },
-	"Yugoloth":          { bypass: "Good",                 pct: 50, kind: "mat",      note: "50% physical DR (bypass: Good)" },
+	"Gargoyle":          { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine)" },
+	"Bearded Devil":     [
+		{ bypass: "Silver + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Silver + Good)" },
+		{ bypass: "Fire Imm.",     pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils are immune to Fire (high Acid/Cold resistance)" }
+	],
+	"Horned Devil":      [
+		{ bypass: "Silver + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Silver + Good)" },
+		{ bypass: "Fire Imm.",     pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils are immune to Fire (high Acid/Cold resistance)" }
+	],
+	"Orthon":            [
+		{ bypass: "Silver + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Silver + Good)" },
+		{ bypass: "Fire Imm.",     pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils are immune to Fire" }
+	],
+	"Abishai":           { bypass: "Good",                 pct: 50, kind: "mat",      note: "50% physical DR (bypass: Good); elemental immunity varies by color (Red=Fire, White=Cold, Blue=Elec, Black=Acid)" },
+	"Hellcat":           [
+		{ bypass: "Good",          pct: 50,  kind: "mat", note: "50% physical DR (bypass: Good)" },
+		{ bypass: "Fire Imm.",     pct: 100, kind: "imm", label: "Fire Imm.", note: "Immune to Fire" }
+	],
+	"Hell Hound":        { bypass: "Fire Imm.",            pct: 100, kind: "imm",     label: "Fire Imm.", note: "Immune to Fire (vulnerable to Cold)" },
+	"Efreet":            { bypass: "Fire Imm.",            pct: 100, kind: "imm",     label: "Fire Imm.", note: "Immune to Fire (vulnerable to Cold)" },
+	"Fire Giant":        { bypass: "Fire Imm.",            pct: 100, kind: "imm",     label: "Fire Imm.", note: "Immune to Fire (vulnerable to Cold)" },
+	"Dretch":            [
+		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron or Good)" },
+		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+	],
+	"Hezrou":            [
+		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
+		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+	],
+	"Glabrezu":          [
+		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
+		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+	],
+	"Marilith":          [
+		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
+		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+	],
+	"Succubus":          [
+		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron or Good)" },
+		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+	],
+	"Flesh Render":      [
+		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
+		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+	],
+	"Ice Flenser":       [
+		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
+		{ bypass: "Cold Imm.",        pct: 100, kind: "imm", label: "Cold Imm.", note: "Immune to Cold (vulnerable to Fire)" },
+		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+	],
+	"Fire Reaver":       [
+		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
+		{ bypass: "Fire Imm.",        pct: 100, kind: "imm", label: "Fire Imm.", note: "Immune to Fire (vulnerable to Cold)" },
+		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+	],
+	"Draegloth":         [
+		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
+		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Half-fiend demon: immune to Electricity" }
+	],
+	"Rakshasa":          { bypass: "Piercing + Good",      pct: 50, kind: "mat",      note: "50% physical DR (bypass: Piercing + Good); high Spell Resistance (requires Spell Penetration)" },
+	"Yugoloth":          [
+		{ bypass: "Good",      pct: 50,  kind: "mat", note: "50% physical DR (bypass: Good)" },
+		{ bypass: "Acid Imm.", pct: 100, kind: "imm", label: "Acid Imm.", note: "Yugoloths are immune to Acid" }
+	],
 	"Quori":             { bypass: "Good",                 pct: 50, kind: "mat",      note: "50% physical DR (bypass: Good)" },
-	"Eladrin":           { bypass: "Cold Iron + Evil",     pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron + Evil)" },
+	"Eladrin":           [
+		{ bypass: "Cold Iron + Evil", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Evil)" },
+		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Eladrin are immune to Electricity" }
+	],
 	"Mind Flayer":       { bypass: "Byeshk",               pct: 50, kind: "mat",      note: "50% physical DR on Daelkyr/Taken flayers (bypass: Byeshk)" },
 	"Werewolf":          { bypass: "Silver",               pct: 50, kind: "mat",      note: "50% physical DR (bypass: Silver)" },
 	"Satyr":             { bypass: "Cold Iron",            pct: 50, kind: "mat",      note: "50% physical DR (bypass: Cold Iron)" },
-	"Mephit":            { bypass: "Magic",                pct: 50, kind: "mat",      note: "50% physical DR (bypass: Magic)" },
-	"Earth Elemental":   { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR on larger elementals (spells/elemental bypass)" },
-	"Fire Elemental":    { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR on larger elementals (spells/elemental bypass)" },
-	"Air Elemental":     { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR on larger elementals (spells/elemental bypass)" },
-	"Water Elemental":   { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR on larger elementals (spells/elemental bypass)" },
-	"Dragon":            { bypass: "Magic",                pct: 50, kind: "mat",      note: "50% physical DR (bypass: Magic; raid bosses often also DR/-)" }
+	"Earth Elemental":   { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR on larger elementals (spells & elemental damage bypass)" },
+	"Fire Elemental":    [
+		{ bypass: "DR/-",      pct: 25,  kind: "unbypass", note: "25% flat physical DR on larger elementals (spells & elemental damage bypass)" },
+		{ bypass: "Fire Imm.", pct: 100, kind: "imm",      label: "Fire Imm.", note: "Immune to Fire (vulnerable to Cold)" }
+	],
+	"Air Elemental":     [
+		{ bypass: "DR/-",      pct: 25,  kind: "unbypass", note: "25% flat physical DR on larger elementals (spells & elemental damage bypass)" },
+		{ bypass: "Elec Imm.", pct: 100, kind: "imm",      label: "Elec Imm.", note: "Immune to Electricity" }
+	],
+	"Water Elemental":   [
+		{ bypass: "DR/-",      pct: 25,  kind: "unbypass", note: "25% flat physical DR on larger elementals (spells & elemental damage bypass)" },
+		{ bypass: "Cold Imm.", pct: 100, kind: "imm",      label: "Cold Imm.", note: "Immune to Cold (vulnerable to Fire)" }
+	]
 };
 
 const QUEST_BOSS_DR_OVERRIDES = {
-	"The Curse of Strahd":           [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Vampires / Strahd: 50% DR (bypass: Silver + Good)" }],
-	"An Invitation to Dinner":       [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Vampires / Strahd: 50% DR (bypass: Silver + Good)" }],
-	"Old Baba's Hut":                [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "50% DR (bypass: Cold Iron + Good)" }],
-	"The Shroud":                    [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Arraetrikos (Pit Fiend): 50% DR (Silver + Good)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Portals/Trash: 25% flat physical DR" }],
-	"The Legendary Shroud":          [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Arraetrikos: 50% DR (Silver + Good)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "25% flat physical DR" }],
-	"Tower of Despair":              [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Horoth / Suulomades: 50% DR (Silver + Good)" }],
-	"A Vision of Destruction":       [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Suulomades: 50% DR (Silver + Good)" }],
-	"Legendary Vision of Destruction":[{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Suulomades: 50% DR (Silver + Good)" }],
-	"The Lord Of Blades":            [{ bypass: "Adamantine", pct: 50, kind: "mat", note: "50% DR (Adamantine)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Lord of Blades: 25% flat physical DR" }],
-	"Legendary Lord of Blades":      [{ bypass: "Adamantine", pct: 50, kind: "mat", note: "50% DR (Adamantine)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Lord of Blades: 25% flat physical DR" }],
-	"The Jungle of Khyber":          [{ bypass: "Chaotic", pct: 50, kind: "mat", note: "Marut boss: 50% DR (bypass: Chaotic)" }],
-	"Plane of Night":                [{ bypass: "Magic", pct: 50, kind: "mat", note: "Velah: 50% DR (Magic)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "25% flat physical DR" }],
-	"In The Flesh":                  [{ bypass: "Byeshk", pct: 50, kind: "mat", note: "Yaulthoon / Daelkyr: 50% DR (Byeshk)" }],
-	"The Enemy Within":              [{ bypass: "Byeshk", pct: 50, kind: "mat", note: "Mind Flayer boss: 50% DR (Byeshk)" }],
-	"Mad Tea Party":                 [{ bypass: "Good", pct: 50, kind: "mat", note: "Boss: 50% DR (Good)" }],
-	"The Devil's Details":           [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Devils/Boss: 50% DR (Silver + Good)" }],
-	"Defiler of the Just":           [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Archons/Devils: 50% DR (Silver + Good)" }],
-	"The Mark of Death":             [{ bypass: "Bludgeon + Magic", pct: 50, kind: "mat", note: "Abbot (Lich): 50% DR (Bludgeon + Magic)" }, { bypass: "Silver + Good", pct: 50, kind: "mat", note: "Inferno/Vampires: 50% DR (Silver + Good)" }],
-	"Zawabi's Revenge":              [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Queen Lailat (Marilith): 50% DR (Cold Iron + Good)" }],
-	"Caught in the Web":             [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demons/Lolth: 50% DR (Cold Iron + Good)" }],
-	"Killing Time":                  [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Devils: 50% DR (Silver + Good)" }, { bypass: "Adamantine", pct: 50, kind: "mat", note: "Constructs: 50% DR (Adamantine)" }],
-	"A Sharn Welcome":               [{ bypass: "DR/-", pct: 25, kind: "unbypass", note: "Boss: 25% flat physical DR" }],
-	"And the Dead Shall Rise...":    [{ bypass: "DR/-", pct: 25, kind: "unbypass", note: "25% flat physical DR" }],
-	"Terror of the Demon Lords":     [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demon Lords: 50% DR (Cold Iron + Good)" }]
+	"The Curse of Strahd":            [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Vampires / Strahd: 50% DR (bypass: Silver + Good)" }],
+	"An Invitation to Dinner":        [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Vampires / Strahd: 50% DR (bypass: Silver + Good)" }],
+	"Old Baba's Hut":                 [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "50% DR (bypass: Cold Iron + Good)" }],
+	"The Shroud":                     [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Arraetrikos (Pit Fiend): 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Pit Fiend & Devils: immune to Fire" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Portals/Enemies: 25% flat physical DR" }],
+	"The Legendary Shroud":           [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Arraetrikos: 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Pit Fiend & Devils: immune to Fire" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "25% flat physical DR" }],
+	"Tower of Despair":               [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Horoth / Suulomades: 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils: immune to Fire" }],
+	"A Vision of Destruction":        [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Suulomades: 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils: immune to Fire" }],
+	"Legendary Vision of Destruction":[{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Suulomades: 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils: immune to Fire" }],
+	"The Lord Of Blades":             [{ bypass: "Adamantine", pct: 50, kind: "mat", note: "50% DR (Adamantine)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Lord of Blades: 25% flat physical DR" }],
+	"Legendary Lord of Blades":       [{ bypass: "Adamantine", pct: 50, kind: "mat", note: "50% DR (Adamantine)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Lord of Blades: 25% flat physical DR" }],
+	"The Master Artificer":           [{ bypass: "Adamantine", pct: 50, kind: "mat", note: "Titans / Constructs: 50% DR (Adamantine)" }, { bypass: "Energy Abs. -50%", pct: 50, kind: "spell", label: "Energy Abs. -50%", note: "Golems/Titans: reduced damage from nearly all elemental spells (Force/Untyped bypass)" }],
+	"The Jungle of Khyber":           [{ bypass: "Chaotic", pct: 50, kind: "mat", note: "Marut boss: 50% DR (bypass: Chaotic)" }],
+	"Plane of Night":                 [{ bypass: "DR/-", pct: 25, kind: "unbypass", note: "Velah: 25% flat physical DR" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Velah (Red Dragon): immune to Fire" }],
+	"In The Flesh":                   [{ bypass: "Byeshk", pct: 50, kind: "mat", note: "Yaulthoon / Daelkyr: 50% DR (Byeshk)" }],
+	"The Enemy Within":               [{ bypass: "Byeshk", pct: 50, kind: "mat", note: "Mind Flayer boss: 50% DR (Byeshk)" }],
+	"Mad Tea Party":                  [{ bypass: "Good", pct: 50, kind: "mat", note: "Boss: 50% DR (Good)" }],
+	"The Devil's Details":            [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Devils/Boss: 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils: immune to Fire" }],
+	"Defiler of the Just":            [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Archons/Devils: 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils: immune to Fire" }],
+	"Accursed Ascension":             [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Black Abbot (Lich) — Dispellable Mantle of Invulnerability (+25 MRR): ~20% magic damage reduction (incl. Force; Untyped/Bane bypass)" }, { bypass: "Bludgeon", pct: 25, kind: "phys", note: "Black Abbot (Lich): 25% DR (Bludgeon)" }, { bypass: "Cold Imm.", pct: 100, kind: "imm", label: "Cold Imm.", note: "Lich: immune to Cold" }, { bypass: "Elec Imm.", pct: 100, kind: "imm", label: "Elec Imm.", note: "Lich: immune to Electricity" }],
+	"The Mark of Death":              [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Abbot (Lich) — Dispellable Mantle of Invulnerability (+25 MRR): ~20% magic damage reduction (incl. Force; Untyped/Bane bypass)" }, { bypass: "Bludgeon", pct: 25, kind: "phys", note: "Abbot (Lich): 25% DR (Bludgeon)" }, { bypass: "Silver + Good", pct: 50, kind: "mat", note: "Inferno/Vampires: 50% DR (Silver + Good)" }, { bypass: "Cold Imm.", pct: 100, kind: "imm", label: "Cold Imm.", note: "Lich: immune to Cold" }, { bypass: "Elec Imm.", pct: 100, kind: "imm", label: "Elec Imm.", note: "Lich: immune to Electricity" }],
+	"Zawabi's Revenge":               [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Queen Lailat (Marilith): 50% DR (Cold Iron + Good)" }, { bypass: "Elec Imm.", pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons: immune to Electricity" }],
+	"Caught in the Web":              [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demons/Lolth: 50% DR (Cold Iron + Good)" }, { bypass: "Elec Imm.", pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons: immune to Electricity" }],
+	"Killing Time":                   [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Devils: 50% DR (Silver + Good)" }, { bypass: "Adamantine", pct: 50, kind: "mat", note: "Constructs: 50% DR (Adamantine)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils & Fire Dragons: immune to Fire" }],
+	"A Sharn Welcome":                [{ bypass: "DR/-", pct: 25, kind: "unbypass", note: "Boss: 25% flat physical DR" }],
+	"And the Dead Shall Rise...":     [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Lich boss — Dispellable Mantle of Invulnerability (+25 MRR): ~20% magic damage reduction (incl. Force; Untyped/Bane bypass)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Boss: 25% flat physical DR" }, { bypass: "Cold Imm.", pct: 100, kind: "imm", label: "Cold Imm.", note: "Lich: immune to Cold" }, { bypass: "Elec Imm.", pct: 100, kind: "imm", label: "Elec Imm.", note: "Lich: immune to Electricity" }],
+	"Terror of the Demon Lords":      [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demon Lords: 50% DR (Cold Iron + Good)" }, { bypass: "Elec Imm.", pct: 100, kind: "imm", label: "Elec Imm.", note: "Demon Lords: immune to Electricity" }]
 };
+
+function get_Standard_DR_Note_For_Pill(bypass, kind, pct, custom_Detail)
+{
+	if(custom_Detail) { return custom_Detail; }
+	if(kind === "mantle") { return "Dispellable Mantle of Invulnerability (+25 MRR): reduces magical damage by ~20% (applies to elemental & Force; Untyped/Bane bypass)"; }
+	if(kind === "absorb")
+	{
+		if(bypass === "Fire Heals")   { return "Elemental Absorption: Fire damage HEALS this enemy!"; }
+		if(bypass === "Acid Heals")   { return "Elemental Absorption: Acid damage HEALS this enemy!"; }
+		if(bypass === "Elec Heals")   { return "Elemental Absorption: Electricity damage HEALS this enemy!"; }
+		if(bypass === "Cold Heals")   { return "Elemental Absorption: Cold damage HEALS this enemy!"; }
+		if(bypass === "Poison Heals") { return "Elemental Absorption: Poison damage HEALS this enemy!"; }
+		if(bypass === "Force Heals")  { return "Force Absorption: Force damage HEALS this enemy!"; }
+		if(bypass === "Elem Heals")   { return "Prismatic Elemental Absorption: healed by its active/corresponding elemental form or aura!"; }
+		return "Elemental Absorption: matching elemental damage HEALS this enemy!";
+	}
+	if(kind === "spell") { return "Broad Energy Absorption: ~50% reduced damage from nearly all elemental/magic spells (Force, Untyped, Sonic/Rust/Disintegrate & weapons bypass)"; }
+	if(kind === "incorp") { return "Incorporeal: 50% miss chance (bypass: Ghost Touch / Ethereal)"; }
+	if(kind === "imm")
+	{
+		if(bypass === "Align Imm.")   { return "Immune to all Alignment damage (Good, Evil, Lawful & Chaotic)"; }
+		if(bypass === "Lawful Imm.")  { return "Immune to Lawful / Axiomatic alignment damage"; }
+		if(bypass === "Chaotic Imm.") { return "Immune to Chaotic / Anarchic alignment damage"; }
+		if(bypass === "Good Imm.")    { return "Immune to Good alignment damage"; }
+		if(bypass === "Evil Imm.")    { return "Immune to Evil alignment damage"; }
+		if(bypass === "Force Imm.")   { return "Immune to Force damage"; }
+		if(bypass === "Light Imm.")   { return "Immune to Light damage"; }
+		return "Immune to " + bypass.replace(/\s*Imm\.$/, "") + " damage";
+	}
+	if(kind === "unbypass") { return "25% flat physical DR (most spells & elemental weapon damage bypass)"; }
+	const epic_Suffix = /\bEpic\b/.test(bypass)
+		? "\nNote: DR/Epic is currently live (likely a developer oversight and may be changed) — currently only Calomel and Mournlode weapons bypass it."
+		: "";
+	const crystal_Suffix = /\bCrystal\b/.test(bypass)
+		? " (both Gem and Glass weapons count as Crystal)"
+		: "";
+	if(kind === "mat") { return "50% physical DR (bypass: " + bypass + crystal_Suffix + ")" + epic_Suffix; }
+	return pct + "% physical DR (bypass: " + bypass + ")" + epic_Suffix;
+}
 
 function get_Quest_Modern_DR_Entries(row)
 {
@@ -2286,11 +2576,49 @@ function get_Quest_Modern_DR_Entries(row)
 		let cur = by_Bypass.get(entry.bypass);
 		if(!cur)
 		{
-			cur = { bypass: entry.bypass, pct: entry.pct, kind: entry.kind, sources: [], note: entry.note || "" };
+			cur = { bypass: entry.bypass, label: entry.label || "", pct: entry.pct, kind: entry.kind, sources: [], note: entry.note || "" };
 			by_Bypass.set(entry.bypass, cur);
+		}
+		else if(entry.note && cur.note && !cur.note.includes(entry.note))
+		{
+			cur.note += "\n" + entry.note;
 		}
 		if(source_Name && !cur.sources.includes(source_Name)) { cur.sources.push(source_Name); }
 	};
+	const add_Monster_DR = (m_Name, source_Label) =>
+	{
+		const dr = MONSTER_TYPE_DR_TABLE[m_Name];
+		if(Array.isArray(dr))
+		{
+			for(let d = 0; d < dr.length; d++) { add_Entry(dr[d], source_Label); }
+		}
+		else if(dr)
+		{
+			add_Entry(dr, source_Label);
+		}
+	};
+
+	const qid = (typeof get_Row_ID === "function") ? get_Row_ID(row) : ((row.adventure_Tier || "Heroic") + "::" + (row.adventure_Name || ""));
+	const wiki_DR_List = (typeof DEFAULT_QUEST_WIKI_DR !== "undefined" && Array.isArray(DEFAULT_QUEST_WIKI_DR[qid])) ? DEFAULT_QUEST_WIKI_DR[qid] : null;
+
+	// 1. Exact stat-block-parsed DDO Wiki Bestiary DR, Magic -20% Mantle, Energy Abs., Heals & Immunities
+	if(wiki_DR_List && wiki_DR_List.length > 0)
+	{
+		for(let i = 0; i < wiki_DR_List.length; i++)
+		{
+			const w = wiki_DR_List[i];
+			const use_Label = (w.k === "mantle" || w.k === "absorb" || w.k === "spell" || w.k === "imm") ? w.b : "";
+			add_Entry({
+				bypass: w.b,
+				label: use_Label,
+				pct: w.p,
+				kind: w.k,
+				note: get_Standard_DR_Note_For_Pill(w.b, w.k, w.p, w.d || "")
+			}, w.s || "");
+		}
+	}
+
+	// 2. Boss/raid overrides for special mechanics not always repeated on every monster page
 	const boss_List = QUEST_BOSS_DR_OVERRIDES[row.adventure_Name];
 	if(Array.isArray(boss_List))
 	{
@@ -2299,14 +2627,56 @@ function get_Quest_Modern_DR_Entries(row)
 			add_Entry(boss_List[i], "Boss / Special");
 		}
 	}
-	const mk = (typeof get_Effective_Quest_Monster_Kills === "function") ? get_Effective_Quest_Monster_Kills(row) : (row.monster_Kills || {});
-	for(const m_Name of Object.keys(mk))
+
+	// 3. Fallback (or manually added enemies) via MONSTER_TYPE_DR_TABLE
+	if(!wiki_DR_List || row.monster_Kills_Manual === true)
 	{
-		if(Number(mk[m_Name] || 0) <= 0) { continue; }
-		const dr = MONSTER_TYPE_DR_TABLE[m_Name];
-		if(dr) { add_Entry(dr, m_Name); }
+		const main_Seen = new Set();
+		const mk = (typeof get_Effective_Quest_Monster_Kills === "function") ? get_Effective_Quest_Monster_Kills(row) : (row.monster_Kills || {});
+		for(const m_Name of Object.keys(mk))
+		{
+			if(Number(mk[m_Name] || 0) <= 0) { continue; }
+			main_Seen.add(m_Name);
+			add_Monster_DR(m_Name, m_Name);
+		}
+		if(!wiki_DR_List && typeof DEFAULT_QUEST_MONSTER_UNIQUES !== "undefined" && DEFAULT_QUEST_MONSTER_UNIQUES[qid])
+		{
+			const u_Map = DEFAULT_QUEST_MONSTER_UNIQUES[qid];
+			for(const m_Name of Object.keys(u_Map))
+			{
+				if(Number(u_Map[m_Name] || 0) > 0 && !main_Seen.has(m_Name))
+				{
+					main_Seen.add(m_Name);
+					add_Monster_DR(m_Name, m_Name + " (Boss/Rare)");
+				}
+			}
+		}
+		if(!wiki_DR_List && typeof DEFAULT_QUEST_OPTIONAL_UNIQUES !== "undefined" && DEFAULT_QUEST_OPTIONAL_UNIQUES[qid])
+		{
+			const opt_By_Idx = DEFAULT_QUEST_OPTIONAL_UNIQUES[qid];
+			for(const opt_Idx of Object.keys(opt_By_Idx))
+			{
+				const opt_Monsters = opt_By_Idx[opt_Idx];
+				if(!opt_Monsters || typeof opt_Monsters !== "object") { continue; }
+				for(const m_Name of Object.keys(opt_Monsters))
+				{
+					if(Number(opt_Monsters[m_Name] || 0) > 0 && !main_Seen.has(m_Name))
+					{
+						add_Monster_DR(m_Name, "Optional: " + m_Name);
+					}
+				}
+			}
+		}
 	}
-	const order = { mat: 0, incorp: 1, unbypass: 2, phys: 3 };
+
+	// Absorption (Heals) strictly supersedes Immunity for the same element/damage type
+	const heals_Override = { "Fire Heals": "Fire Imm.", "Acid Heals": "Acid Imm.", "Elec Heals": "Elec Imm.", "Cold Heals": "Cold Imm.", "Poison Heals": "Poison Imm.", "Force Heals": "Force Imm." };
+	for(const h_Key of Object.keys(heals_Override))
+	{
+		if(by_Bypass.has(h_Key)) { by_Bypass.delete(heals_Override[h_Key]); }
+	}
+
+	const order = { mantle: 0, absorb: 1, spell: 2, mat: 3, incorp: 4, imm: 5, unbypass: 6, phys: 7 };
 	return Array.from(by_Bypass.values()).sort((a, b) => (order[a.kind] ?? 9) - (order[b.kind] ?? 9) || b.pct - a.pct || a.bypass.localeCompare(b.bypass));
 }
 
@@ -2314,5 +2684,5 @@ function get_Quest_Modern_DR_Summary_Text(row)
 {
 	const list = get_Quest_Modern_DR_Entries(row);
 	if(list.length === 0) { return "-"; }
-	return list.map(e => e.bypass + " (" + e.pct + "%)").join(", ");
+	return list.map(e => e.label ? e.label : (e.bypass + " (" + e.pct + "%)")).join(", ");
 }

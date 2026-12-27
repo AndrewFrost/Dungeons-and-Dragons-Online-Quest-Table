@@ -2132,7 +2132,8 @@ body.dark_Mode #row_Difficulty_Popover .popover_Item_Hint
 	display: flex;
 	flex-direction: column;
 	gap: 3px;
-	max-width: 225px;
+	width: 100%;
+	max-width: 306px;
 }
 
 .columns_Resized .mm_Cell
@@ -2144,19 +2145,377 @@ body.dark_Mode #row_Difficulty_Popover .popover_Item_Hint
 .mm_Chips_Wrap
 {
 	display: flex;
-	flex-wrap: wrap;
+	flex-direction: column;
 	gap: 3px;
+	width: 100%;
+	min-width: 0;
+}
+
+.mm_Enemy_Row
+{
+	position: relative;
+	height: 22px;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	line-height: 1.25;
+}
+
+.mm_Enemy_Row_Content
+{
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 4px;
+	width: 100%;
+	max-width: 100%;
+	height: 22px;
+	padding-top: 1px;
+	overflow: hidden;
+	box-sizing: border-box;
+}
+
+.mm_Enemy_Row.is_Row_Clipped:hover,
+.mm_Enemy_Row.is_Row_Clipped:focus-within
+{
+	z-index: 65;
+}
+
+.mm_Enemy_Row.is_Row_Clipped:hover .mm_Enemy_Row_Content,
+.mm_Enemy_Row.is_Row_Clipped:focus-within .mm_Enemy_Row_Content
+{
+	position: absolute;
+	left: -5px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: max-content;
+	max-width: none;
+	height: auto;
+	overflow: visible;
+	z-index: 70;
+	padding: 2px 6px;
+	border-radius: 6px;
+	background: #ffffff;
+	border: 1px solid #94a3b8;
+	box-shadow: 0 4px 14px rgba(15, 23, 42, 0.28);
+}
+
+body.dark_Mode .mm_Enemy_Row.is_Row_Clipped:hover .mm_Enemy_Row_Content,
+body.dark_Mode .mm_Enemy_Row.is_Row_Clipped:focus-within .mm_Enemy_Row_Content
+{
+	background: #0f172a;
+	border-color: #475569;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+}
+
+.mm_Enemy_Row.is_Row_Clipped:hover .mm_Chip,
+.mm_Enemy_Row.is_Row_Clipped:focus-within .mm_Chip
+{
+	overflow: visible;
+	flex-shrink: 0;
+}
+
+.mm_Enemy_Row.is_Row_Clipped:hover .mm_Chip_Name,
+.mm_Enemy_Row.is_Row_Clipped:focus-within .mm_Chip_Name
+{
+	overflow: visible;
+	text-overflow: clip;
+}
+
+#table_Body td:nth-child(22):hover
+{
+	position: relative;
+	z-index: 25;
+}
+
+.mm_Enemy_DR_Badges
+{
+	display: inline-flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 3px;
+	padding-right: 3px;
+	flex-shrink: 0;
+	position: relative;
+}
+
+.mm_DR_Badge_Item
+{
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.mm_DR_Badge_Item.is_Overflow_Hidden
+{
+	display: none;
+}
+
+.mm_Enemy_Row.is_Row_Clipped:hover .mm_DR_Badge_Item.is_Overflow_Hidden,
+.mm_Enemy_Row.is_Row_Clipped:focus-within .mm_DR_Badge_Item.is_Overflow_Hidden
+{
+	display: inline-flex;
+}
+
+.mm_DR_More_Pill
+{
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 5px;
+	font-size: 11px;
+	font-weight: 900;
+	line-height: 1;
+	letter-spacing: -0.5px;
+	background: #e2e8f0;
+	color: #334155;
+	border: 1px dashed #64748b;
+	cursor: help;
+	flex-shrink: 0;
+}
+
+.mm_DR_More_Pill.is_Hidden_More,
+.mm_Enemy_Row.is_Row_Clipped:hover .mm_DR_More_Pill,
+.mm_Enemy_Row.is_Row_Clipped:focus-within .mm_DR_More_Pill
+{
+	display: none;
+}
+
+body.dark_Mode .mm_DR_More_Pill
+{
+	background: #1e293b;
+	color: #cbd5e1;
+	border-color: #64748b;
 }
 
 .mm_Chip
 {
+	display: inline-flex;
+	align-items: center;
 	font-size: 0.82em;
 	padding: 0 5px;
+	height: 18px;
+	box-sizing: border-box;
 	border-radius: 3px;
 	background-color: #f1f5f9;
 	border: 1px solid #cbd5e1;
 	color: #334155;
 	white-space: nowrap;
+	min-width: 0;
+	overflow: hidden;
+	flex: 0 1 auto;
+}
+
+.mm_Book_Slot
+{
+	display: inline-block;
+	width: 14px;
+	flex-shrink: 0;
+	text-align: center;
+	font-size: 0.9em;
+	margin-right: 2px;
+}
+
+.mm_Book_Slot.is_Unowned_Book
+{
+	opacity: 0.4;
+	filter: grayscale(0.9);
+}
+
+.mm_Chip_Count
+{
+	font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	white-space: pre;
+	flex-shrink: 0;
+	margin-right: 5px;
+}
+
+.mm_Chip_Count.is_Confirmed_Count
+{
+	color: #15803d;
+	font-weight: 700;
+}
+
+body.dark_Mode .mm_Chip_Count.is_Confirmed_Count
+{
+	color: #4ade80;
+}
+
+.mm_Tilde
+{
+	opacity: 0.72;
+}
+
+.mm_Chip_Name
+{
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	flex: 0 1 auto;
+}
+
+.mm_Chip.has_Special_Note
+{
+	border-left: 2.5px solid #d97706;
+	cursor: help;
+}
+
+.mm_Totals_Row
+{
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	margin-top: 2px;
+	padding-top: 2px;
+	border-top: 1px dashed rgba(148, 163, 184, 0.45);
+	font-size: 0.78em;
+	color: #475569;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	cursor: help;
+}
+
+body.dark_Mode .mm_Totals_Row
+{
+	color: #94a3b8;
+	border-top-color: rgba(148, 163, 184, 0.25);
+}
+
+.mm_Tot_Val
+{
+	font-weight: 700;
+	color: #1e293b;
+}
+
+body.dark_Mode .mm_Tot_Val
+{
+	color: #e2e8f0;
+}
+
+.mm_Tot_Val.is_Confirmed
+{
+	color: #15803d;
+}
+
+body.dark_Mode .mm_Tot_Val.is_Confirmed
+{
+	color: #4ade80;
+}
+
+.mm_Tot_Sep
+{
+	opacity: 0.55;
+}
+
+.mm_Partial_Tag
+{
+	font-size: 0.72em;
+	font-weight: 700;
+	padding: 0 4px;
+	border-radius: 3px;
+	background-color: #e0f2fe;
+	color: #0369a1;
+	border: 1px solid #7dd3fc;
+	white-space: nowrap;
+}
+
+body.dark_Mode .mm_Partial_Tag
+{
+	background-color: #0c4a6e;
+	color: #bae6fd;
+	border-color: #0284c7;
+}
+
+.mm_Chip.is_MM_Entry
+{
+	background-color: #fefce8;
+	border-color: #d97706;
+	color: #422006;
+}
+
+.mm_Chip.is_MM_Unowned
+{
+	background-color: #f8f6ef;
+	border: 1px dashed #b8a88a;
+	color: #645a48;
+}
+
+body.dark_Mode .mm_Chip.is_MM_Unowned
+{
+	background-color: #191815;
+	border: 1px dashed #6b614e;
+	color: #9c927d;
+}
+
+.mm_Pop_Enemy_Lbl.is_Unowned_MM_Lbl
+{
+	opacity: 0.65;
+	font-style: italic;
+}
+
+.mm_Book_Icon
+{
+	font-size: 0.88em;
+	margin-right: 2px;
+}
+
+.mm_Est_Tag
+{
+	font-size: 0.72em;
+	font-weight: 600;
+	padding: 0 4px;
+	border-radius: 3px;
+	background-color: #e2e8f0;
+	color: #475569;
+	border: 1px solid #cbd5e1;
+	white-space: nowrap;
+}
+
+.col_Cell_Btn
+{
+	min-width: 0;
+	width: auto;
+	padding: 2px 6px;
+	margin: 0;
+	border-radius: 4px;
+	border: 1px solid transparent;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: baseline;
+	gap: 2px;
+}
+
+.col_Cell_Btn:hover
+{
+	border-color: #94a3b8;
+	background-color: rgba(148, 163, 184, 0.14);
+}
+
+.col_Cell_Btn.is_Est_Col .col_Val_Text
+{
+	color: #475569;
+}
+
+.col_Max_Hint
+{
+	font-size: 0.78em;
+	color: #64748b;
+}
+
+.col_Logged_Dot
+{
+	font-size: 0.62em;
+	color: #16a34a;
+	margin-left: 2px;
 }
 
 .mm_Empty
@@ -2192,7 +2551,7 @@ body.dark_Mode #row_Difficulty_Popover .popover_Item_Hint
 {
 	position: fixed;
 	z-index: 1100;
-	width: 295px;
+	width: 375px;
 	padding: 10px 12px;
 	background-color: #ffffff;
 	color: #1e293b;
@@ -2200,6 +2559,114 @@ body.dark_Mode #row_Difficulty_Popover .popover_Item_Hint
 	border-radius: 8px;
 	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
 	font-size: 0.9em;
+}
+
+#collectables_Popover
+{
+	position: fixed;
+	z-index: 1100;
+	width: 285px;
+	padding: 10px 12px;
+	background-color: #ffffff;
+	color: #1e293b;
+	border: 1px solid #64748b;
+	border-radius: 8px;
+	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+	font-size: 0.9em;
+}
+
+.col_Pop_Grid
+{
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 6px 0 10px 0;
+}
+
+.col_Pop_Grid label
+{
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 0.92em;
+}
+
+.col_Pop_Grid input
+{
+	width: 72px;
+}
+
+.mm_Pop_Cols_Header
+{
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 0.78em;
+	font-weight: 700;
+	color: #64748b;
+	padding-bottom: 2px;
+	border-bottom: 1px solid #e2e8f0;
+}
+
+.mm_Pop_Col_Conf
+{
+	width: 18px;
+	text-align: center;
+	flex-shrink: 0;
+}
+
+.mm_Pop_Col_Name
+{
+	flex: 1 1 auto;
+}
+
+.mm_Pop_Conf_Cb
+{
+	width: 16px;
+	margin: 0;
+	flex-shrink: 0;
+	cursor: pointer;
+}
+
+.mm_Pop_Enemy_Lbl
+{
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mm_Pop_Totals_Summary
+{
+	font-size: 0.8em;
+	font-weight: 600;
+	color: #334155;
+	background: #f1f5f9;
+	border: 1px solid #cbd5e1;
+	border-radius: 5px;
+	padding: 3px 7px;
+	margin: 4px 0 6px 0;
+	font-variant-numeric: tabular-nums;
+}
+
+body.dark_Mode .mm_Pop_Totals_Summary
+{
+	background: #0f172a;
+	border-color: #334155;
+	color: #cbd5e1;
+}
+
+.mm_Pop_Col_Num
+{
+	width: 54px;
+	text-align: center;
+}
+
+.mm_Pop_Col_Act
+{
+	width: 24px;
 }
 
 #monster_Kills_Popover .popover_Item_Title
@@ -2233,29 +2700,41 @@ body.dark_Mode #row_Difficulty_Popover .popover_Item_Hint
 	white-space: nowrap;
 }
 
-.mm_Pop_Row input
+.mm_Pop_Row input[type="number"]
 {
-	width: 60px;
+	width: 54px;
+}
+
+.mm_Pop_Row button
+{
+	min-width: 0;
+	padding: 1px 6px;
 }
 
 .mm_Pop_Add_Row
 {
 	display: flex;
 	align-items: center;
-	gap: 5px;
+	gap: 4px;
 	padding-top: 6px;
 	border-top: 1px solid #e2e8f0;
 }
 
-#mm_Pop_Add_Select
+#mm_Pop_Add_Input
 {
 	flex: 1 1 auto;
 	min-width: 0;
 }
 
-#mm_Pop_Add_Count
+#mm_Pop_Add_Count,
+#mm_Pop_Add_Max
 {
-	width: 56px;
+	width: 52px;
+}
+
+.mm_Pop_Add_Row button
+{
+	min-width: 0;
 }
 
 .mm_Pop_Footer
@@ -2357,6 +2836,41 @@ body.dark_Mode .mm_Chip
 	color: #cbd5e1;
 }
 
+body.dark_Mode .mm_Chip.is_MM_Entry
+{
+	background-color: #29200a;
+	border-color: #b45309;
+	color: #fef3c7;
+}
+
+body.dark_Mode .mm_Est_Tag
+{
+	background-color: #1e293b;
+	border-color: #475569;
+	color: #94a3b8;
+}
+
+body.dark_Mode .col_Cell_Btn.is_Est_Col .col_Val_Text
+{
+	color: #cbd5e1;
+}
+
+body.dark_Mode .col_Max_Hint
+{
+	color: #94a3b8;
+}
+
+body.dark_Mode .col_Logged_Dot
+{
+	color: #4ade80;
+}
+
+body.dark_Mode .mm_Pop_Cols_Header
+{
+	color: #94a3b8;
+	border-color: #334155;
+}
+
 body.dark_Mode .mm_XP_Badge,
 body.dark_Mode .mm_Chip_Uniq
 {
@@ -2368,7 +2882,8 @@ body.dark_Mode .mm_Tracker_Row.is_Maxed .mm_Tracker_Prog
 	color: #4ade80;
 }
 
-body.dark_Mode #monster_Kills_Popover
+body.dark_Mode #monster_Kills_Popover,
+body.dark_Mode #collectables_Popover
 {
 	background-color: #1e293b;
 	border-color: #475569;
@@ -4232,7 +4747,7 @@ table:not(.columns_Resized) #table_Body td:nth-child(20) { width: 240px; min-wid
 table:not(.columns_Resized) #table_Header_Row th:nth-child(21),
 table:not(.columns_Resized) #table_Body td:nth-child(21) { width: 440px; min-width: 440px; max-width: 440px; } /* Optionals */
 table:not(.columns_Resized) #table_Header_Row th:nth-child(22),
-table:not(.columns_Resized) #table_Body td:nth-child(22) { width: 240px; min-width: 240px; max-width: 240px; } /* Monster Kills */
+table:not(.columns_Resized) #table_Body td:nth-child(22) { width: 320px; min-width: 320px; max-width: 320px; } /* Monster Kills */
 table:not(.columns_Resized) #table_Header_Row th:nth-child(23),
 table:not(.columns_Resized) #table_Body td:nth-child(23) { width: 118px; min-width: 118px; max-width: 118px; } /* Total Experience */
 table:not(.columns_Resized) #table_Header_Row th:nth-child(24),
@@ -4248,19 +4763,25 @@ table:not(.columns_Resized) #table_Body td:nth-child(29) { width: 78px; min-widt
 table:not(.columns_Resized) #table_Header_Row th:nth-child(30),
 table:not(.columns_Resized) #table_Body td:nth-child(30) { width: 74px; min-width: 74px; max-width: 74px; } /* Custom Weight */
 table:not(.columns_Resized) #table_Header_Row th:nth-child(31),
-table:not(.columns_Resized) #table_Body td:nth-child(31) { width: 76px; min-width: 76px; max-width: 76px; } /* Proximity */
+table:not(.columns_Resized) #table_Body td:nth-child(31) { width: 76px; min-width: 76px; max-width: 76px; } /* Cluster Density */
 table:not(.columns_Resized) #table_Header_Row th:nth-child(32),
 table:not(.columns_Resized) #table_Body td:nth-child(32) { width: 74px; min-width: 74px; max-width: 74px; } /* Total Weight */
 table:not(.columns_Resized) #table_Header_Row th:nth-child(33),
 table:not(.columns_Resized) #table_Body td:nth-child(33) { width: 74px; min-width: 74px; max-width: 74px; } /* Base Time */
 table:not(.columns_Resized) #table_Header_Row th:nth-child(34),
-table:not(.columns_Resized) #table_Body td:nth-child(34) { width: 74px; min-width: 74px; max-width: 74px; } /* Travel Time */
+table:not(.columns_Resized) #table_Body td:nth-child(34) { width: 74px; min-width: 74px; max-width: 74px; } /* Proximity */
 table:not(.columns_Resized) #table_Header_Row th:nth-child(35),
-table:not(.columns_Resized) #table_Body td:nth-child(35) { width: 74px; min-width: 74px; max-width: 74px; } /* Total Time */
+table:not(.columns_Resized) #table_Body td:nth-child(35) { width: 74px; min-width: 74px; max-width: 74px; } /* Travel Time */
 table:not(.columns_Resized) #table_Header_Row th:nth-child(36),
-table:not(.columns_Resized) #table_Body td:nth-child(36) { width: 78px; min-width: 78px; max-width: 78px; } /* Weight / Time */
+table:not(.columns_Resized) #table_Body td:nth-child(36) { width: 74px; min-width: 74px; max-width: 74px; } /* Total Time */
+table:not(.columns_Resized) #table_Header_Row th:nth-child(37),
+table:not(.columns_Resized) #table_Body td:nth-child(37) { width: 78px; min-width: 78px; max-width: 78px; } /* Weight / Time */
 table:not(.columns_Resized) #table_Header_Row th:nth-child(38),
-table:not(.columns_Resized) #table_Body td:nth-child(38) { width: 220px; min-width: 220px; max-width: 220px; } /* Notes */
+table:not(.columns_Resized) #table_Body td:nth-child(38) { width: 235px; min-width: 235px; max-width: 235px; } /* DR Info */
+table:not(.columns_Resized) #table_Header_Row th:nth-child(39),
+table:not(.columns_Resized) #table_Body td:nth-child(39) { width: 220px; min-width: 220px; max-width: 220px; } /* Notes */
+table:not(.columns_Resized) #table_Header_Row th:nth-child(40),
+table:not(.columns_Resized) #table_Body td:nth-child(40) { width: 175px; min-width: 175px; max-width: 175px; } /* Tags */
 
 /* Widths for optionally visible columns (used by Favor & Reaper / Column Options) */
 table:not(.columns_Resized) #table_Header_Row th:nth-child(3),
@@ -4277,10 +4798,6 @@ table:not(.columns_Resized) #table_Header_Row th:nth-child(19),
 table:not(.columns_Resized) #table_Body td:nth-child(19) { width: 90px; min-width: 90px; max-width: 90px; } /* Base Experience */
 table:not(.columns_Resized) #table_Header_Row th:nth-child(25),
 table:not(.columns_Resized) #table_Body td:nth-child(25) { width: 74px; min-width: 74px; max-width: 74px; } /* Total Favor */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(37),
-table:not(.columns_Resized) #table_Body td:nth-child(37) { width: 165px; min-width: 165px; max-width: 165px; } /* DR Info */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(39),
-table:not(.columns_Resized) #table_Body td:nth-child(39) { width: 175px; min-width: 175px; max-width: 175px; } /* Tags */
 
 /* Hover tooltip affordance for complicated options */
 .has_Tooltip
@@ -4745,13 +5262,50 @@ body.dark_Mode .tm_Portal_Chip
 }
 
 /* Modern Percentage DR Strip inside Monster Kills */
+.dr_Col_Cell
+{
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+	width: 100%;
+	max-width: 100%;
+	position: relative;
+	padding-right: 18px;
+}
+.dr_Col_Pills_Wrap
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 3px;
+	font-size: 0.78em;
+	line-height: 1.2;
+}
+.dr_Col_Custom_Note
+{
+	font-size: 0.8em;
+	color: #475569;
+	font-style: italic;
+}
+body.dark_Mode .dr_Col_Custom_Note { color: #cbd5e1; }
+.row_Edit_DR_Note_Btn
+{
+	position: absolute;
+	top: 0;
+	right: 0;
+	opacity: 0.35;
+}
+.dr_Col_Cell:hover .row_Edit_DR_Note_Btn { opacity: 1; }
 .mm_DR_Strip
 {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 3px;
-	margin-top: 3px;
+	margin-top: 4px;
+	padding-top: 3px;
+	border-top: 1px dashed rgba(148, 163, 184, 0.35);
 	font-size: 0.78em;
 	line-height: 1.2;
 }
@@ -4763,21 +5317,566 @@ body.dark_Mode .tm_Portal_Chip
 body.dark_Mode .mm_DR_Label { color: #94a3b8; }
 .mm_DR_Pill
 {
-	display: inline-block;
-	padding: 0 5px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	padding: 1px 6px;
 	border-radius: 7px;
-	font-weight: 600;
+	font-weight: 700;
 	white-space: nowrap;
 	border: 1px solid transparent;
+	line-height: 1.2;
+	position: relative;
 }
-.mm_DR_Mat { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
-.mm_DR_Incorp { background: #f3e8ff; color: #6b21a8; border-color: #c084fc; }
-.mm_DR_Flat { background: #fee2e2; color: #991b1b; border-color: #f87171; }
-.mm_DR_Phys { background: #e2e8f0; color: #334155; border-color: #94a3b8; }
-body.dark_Mode .mm_DR_Mat { background: #78350f; color: #fde68a; border-color: #d97706; }
-body.dark_Mode .mm_DR_Incorp { background: #581c87; color: #e9d5ff; border-color: #a855f7; }
-body.dark_Mode .mm_DR_Flat { background: #7f1d1d; color: #fecaca; border-color: #ef4444; }
-body.dark_Mode .mm_DR_Phys { background: #334155; color: #e2e8f0; border-color: #64748b; }
+.mm_DR_Icon_Badge
+{
+	width: 18px;
+	height: 18px;
+	padding: 0;
+	border-radius: 5px;
+	gap: 0;
+	flex-shrink: 0;
+}
+.mm_DR_Combo_Pill
+{
+	padding: 0;
+	gap: 0;
+	overflow: hidden;
+	border: 1px solid rgba(100, 116, 139, 0.85);
+}
+.mm_DR_Combo_Icon_Badge
+{
+	width: 36px;
+	height: 18px;
+	padding: 0;
+	border-radius: 5px;
+	gap: 0;
+	overflow: hidden;
+	flex-shrink: 0;
+	border: 1px solid rgba(100, 116, 139, 0.85);
+}
+.mm_DR_Combo_Bg_Left,
+.mm_DR_Combo_Bg_Right
+{
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	pointer-events: none;
+	border: none !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+.mm_DR_Combo_Bg_Right
+{
+	-webkit-mask-image: linear-gradient(to right, transparent calc(var(--combo-split, 50%) - 12%), #000 calc(var(--combo-split, 50%) + 12%));
+	mask-image: linear-gradient(to right, transparent calc(var(--combo-split, 50%) - 12%), #000 calc(var(--combo-split, 50%) + 12%));
+}
+.mm_DR_Combo_Fg
+{
+	position: relative;
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	background: none !important;
+	border: none !important;
+	box-shadow: none !important;
+}
+.mm_DR_Combo_Pill .mm_DR_Combo_Fg_Left  { padding: 1px 2px 1px 6px; }
+.mm_DR_Combo_Pill .mm_DR_Combo_Fg_Right { padding: 1px 6px 1px 2px; }
+.mm_DR_Combo_Icon_Badge .mm_DR_Combo_Fg
+{
+	flex: 1 1 0;
+	justify-content: center;
+	height: 100%;
+	padding: 0;
+	gap: 0;
+}
+.mm_DR_Combo_Plus
+{
+	position: relative;
+	z-index: 2;
+	font-weight: 900;
+	font-size: 0.92em;
+	line-height: 1;
+	padding: 0 2px;
+	color: #ffffff;
+	text-shadow: -1px -1px 0 #0f172a, 1px -1px 0 #0f172a, -1px 1px 0 #0f172a, 1px 1px 0 #0f172a, 0 0 3px #0f172a;
+}
+.mm_DR_Combo_Icon_Badge .mm_DR_Combo_Plus
+{
+	font-size: 9px;
+	padding: 0;
+	margin: 0 -2px;
+}
+.mm_DR_Combo_Icon_Badge .mm_DR_Wpn_Icon
+{
+	width: 11px;
+	height: 11px;
+	vertical-align: 0;
+}
+.mm_DR_Combo_Icon_Badge .mm_DR_Sprite_Icon
+{
+	width: 13px;
+	height: 13px;
+	vertical-align: 0;
+}
+.mm_DR_Wpn_Icon
+{
+	width: 11px;
+	height: 11px;
+	flex-shrink: 0;
+	display: inline-block;
+	vertical-align: -1px;
+}
+.mm_DR_Icon_Badge .mm_DR_Wpn_Icon
+{
+	width: 12px;
+	height: 12px;
+	vertical-align: 0;
+}
+.mm_DR_Sprite_Icon
+{
+	width: 13px;
+	height: 13px;
+	object-fit: contain;
+	flex-shrink: 0;
+	display: inline-block;
+	vertical-align: -2px;
+	filter: drop-shadow(0 0 1.2px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 0.7px rgba(0, 0, 0, 0.9));
+}
+.mm_DR_Icon_Badge .mm_DR_Sprite_Icon
+{
+	width: 15px;
+	height: 15px;
+	vertical-align: 0;
+}
+.mm_DR_Imm_Cold .mm_DR_Sprite_Icon,
+.mm_DR_Absorb_Cold .mm_DR_Sprite_Icon
+{
+	filter: drop-shadow(0 0 1.5px rgba(8, 47, 73, 0.98)) drop-shadow(0 0 0.9px rgba(8, 47, 73, 0.95));
+}
+.mm_DR_Imm_Minus
+{
+	position: absolute;
+	top: -2px;
+	right: -2px;
+	width: 9px;
+	height: 9px;
+	line-height: 8.5px;
+	font-size: 9px;
+	font-weight: 900;
+	text-align: center;
+	border-radius: 50%;
+	background: #1e293b;
+	color: #ffffff;
+	border: 1px solid #ffffff;
+	box-shadow: 0 0 2px rgba(0, 0, 0, 0.85);
+}
+.mm_DR_Absorb_Cross
+{
+	position: absolute;
+	top: -2px;
+	right: -2px;
+	width: 9px;
+	height: 9px;
+	line-height: 8.5px;
+	font-size: 8.5px;
+	font-weight: 900;
+	text-align: center;
+	border-radius: 50%;
+	background: #dc2626;
+	color: #ffffff;
+	border: 1px solid #ffffff;
+	box-shadow: 0 0 3px rgba(220, 38, 38, 0.9), 0 0 2px rgba(0, 0, 0, 0.85);
+}
+
+/* Mantle, Golem Energy Absorption, Incorporeal (Ghostly Grey), Flat DR/- */
+.mm_DR_Mantle { background: linear-gradient(135deg, #9d174d 0%, #db2777 55%, #be185d 100%); color: #fdf2f8; border-color: #f472b6; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.65); }
+.mm_DR_Absorb { background: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%); color: #ffffff; border-color: #fde047; box-shadow: 0 0 6px rgba(249, 115, 22, 0.7); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65); }
+.mm_DR_Spell { background: linear-gradient(135deg, #0e7490 0%, #06b6d4 55%, #155e75 100%); color: #ecfeff; border-color: #67e8f9; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); }
+.mm_DR_Incorp
+{
+	background:
+		radial-gradient(ellipse at 28% 25%, rgba(248, 250, 252, 0.36) 0%, transparent 58%),
+		radial-gradient(ellipse at 76% 78%, rgba(203, 213, 225, 0.28) 0%, transparent 56%),
+		linear-gradient(135deg, #4b5563 0%, #6b7280 48%, #374151 100%);
+	color: #f8fafc;
+	border-color: #cbd5e1;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+	text-shadow: 0 1px 2px rgba(15, 23, 42, 0.85);
+}
+.mm_DR_Flat { background: linear-gradient(180deg, #991b1b 0%, #7f1d1d 100%); color: #fee2e2; border-color: #f87171; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); }
+
+/* Martial Physical DR (Bludgeoning / Slashing / Piercing): Forged Metal-Grey */
+.mm_DR_Phys
+{
+	background: linear-gradient(180deg, #cbd5e1 0%, #94a3b8 50%, #64748b 100%);
+	color: #0f172a;
+	border-color: #475569;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* Alignment & Specialty Materials */
+.mm_DR_Mat { background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%); color: #451a03; border-color: #b45309; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.mm_DR_Mat_Epic
+{
+	background: linear-gradient(135deg, #240829 0%, #4c1159 50%, #1c0521 100%);
+	color: #fff0ff;
+	border-color: #FF33FF;
+	box-shadow: 0 0 4px rgba(255, 51, 255, 0.55), inset 0 1px 0 rgba(255, 179, 255, 0.3);
+	text-shadow: 0 1px 2px rgba(24, 0, 32, 0.9);
+}
+
+/* Unique Alignment Backgrounds */
+.mm_DR_Align_Good
+{
+	background: linear-gradient(135deg, #fffbeb 0%, #fde68a 45%, #f59e0b 100%);
+	color: #451a03;
+	border-color: #d97706;
+	box-shadow: inset 0 1px 0 #ffffff;
+}
+.mm_DR_Align_Evil
+{
+	background:
+		radial-gradient(circle at 12px 50%, #fecaca 0%, #ef4444 22%, rgba(127, 29, 29, 0.45) 45%, transparent 65%),
+		linear-gradient(135deg, #2b060c 0%, #7f1d1d 55%, #1c0307 100%);
+	color: #fee2e2;
+	border-color: #dc2626;
+	text-shadow: -1px -1px 0 #240307, 1px 1px 0 #240307, 0 0 3px #000000;
+}
+.mm_DR_Icon_Badge.mm_DR_Align_Evil
+{
+	background: radial-gradient(circle at 50% 50%, #fecaca 0%, #f87171 42%, #7f1d1d 76%, #2b060c 100%);
+	border-color: #dc2626;
+}
+.mm_DR_Align_Evil .mm_DR_Sprite_Icon
+{
+	filter: drop-shadow(0 0 1.4px rgba(255, 228, 230, 0.95)) drop-shadow(0 0 0.8px rgba(0, 0, 0, 0.85));
+}
+.mm_DR_Align_Lawful
+{
+	background: linear-gradient(180deg, #1b365d 0%, #2c5282 50%, #172e4f 100%);
+	color: #f1f5f9;
+	border-color: #93c5fd;
+	box-shadow: inset 0 1px 0 rgba(191, 219, 254, 0.35);
+	text-shadow: 0 1px 1px rgba(0, 0, 0, 0.75);
+}
+.mm_DR_Align_Chaotic
+{
+	background: linear-gradient(125deg, #7c2d12 0%, #ea580c 36%, #9333ea 74%, #4c1d95 100%);
+	color: #fff7ed;
+	border-color: #fb923c;
+	text-shadow: -1px -1px 0 #2e1065, 1px 1px 0 #2e1065, 0 0 3px #1e0a3c;
+}
+
+/* Adamantine: Dark metallic obsidian-black with green sheen only */
+.mm_DR_Mat_Adamantine
+{
+	background: linear-gradient(128deg, #030504 0%, #070e0b 28%, #0d3022 48%, #070f0c 70%, #020303 100%);
+	color: #ecfdf5;
+	border-color: #163327;
+	box-shadow: inset 0 1px 0 rgba(52, 211, 153, 0.28), inset 0 -1px 0 rgba(6, 78, 59, 0.35);
+	text-shadow: -1px -1px 0 #000000, 1px 1px 0 #000000, 0 0 3px #000000;
+}
+
+/* Mithral: Silver-white with subtle green-to-purple iridescent sheen */
+.mm_DR_Mat_Mithral
+{
+	background: linear-gradient(125deg, #ffffff 0%, #d1fae5 34%, #ede9fe 68%, #f8fafc 100%);
+	color: #0f172a;
+	border-color: #a78bfa;
+	box-shadow: inset 0 1px 0 #ffffff, 0 0 2px rgba(167, 139, 250, 0.4);
+}
+
+/* Cold Iron: Dark matte grey (flat, non-glossy forged iron) */
+.mm_DR_Mat_ColdIron
+{
+	background: #374151;
+	color: #e5e7eb;
+	border-color: #4b5563;
+}
+
+/* Silver: Reflective mirror silver, pure neutral metallic with no color sheen */
+.mm_DR_Mat_Silver
+{
+	background: linear-gradient(135deg, #8c96a4 0%, #ffffff 28%, #c7ced6 48%, #ffffff 70%, #7d8794 100%);
+	color: #0f172a;
+	border-color: #64748b;
+	box-shadow: inset 0 1px 0 #ffffff;
+}
+
+/* Byeshk: Heavy dark purple iron (deep lustrous violet-iron sheen, inverted from bright white) */
+.mm_DR_Mat_Byeshk
+{
+	background: linear-gradient(132deg, #1b0729 0%, #3b1259 26%, #6b21a8 46%, #2e0a47 68%, #14051f 100%);
+	color: #f3e8ff;
+	border-color: #9333ea;
+	box-shadow: inset 0 1px 0 rgba(192, 132, 252, 0.32), inset 0 -1px 0 rgba(88, 28, 135, 0.65);
+	text-shadow: -1px -1px 0 #140421, 1px 1px 0 #140421, 0 0 3px #140421;
+}
+
+/* Crystal: Rich faceted deep sapphire-aqua translucent quartz crystal */
+.mm_DR_Mat_Crystal
+{
+	background: linear-gradient(130deg, #0c4a6e 0%, #0284c7 28%, #38bdf8 50%, #0369a1 74%, #082f49 100%);
+	color: #f0f9ff;
+	border-color: #7dd3fc;
+	box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.55), 0 0 4px rgba(56, 189, 248, 0.4);
+	text-shadow: -1px -1px 0 #082f49, 1px 1px 0 #082f49, 0 0 3px #082f49;
+}
+
+/* Elemental & Poison Immunities */
+.mm_DR_Imm { background: #4338ca; color: #eef2ff; border-color: #818cf8; }
+
+/* Fire Immunity: Red with flame look */
+.mm_DR_Imm_Fire
+{
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 20' preserveAspectRatio='none'%3E%3Cpath fill='%23fbbf24' fill-opacity='0.45' d='M0 20 Q6 8 12 16 Q18 4 25 15 Q33 2 40 14 Q48 6 54 16 Q57 10 60 20 Z'/%3E%3C/svg%3E"),
+		linear-gradient(180deg, #991b1b 0%, #dc2626 52%, #ea580c 100%);
+	background-size: 100% 100%, 100% 100%;
+	color: #ffffff;
+	border-color: #f97316;
+	text-shadow: -1px -1px 0 #450a0a, 1px 1px 0 #450a0a, 0 0 3px #450a0a;
+}
+
+/* Electric Immunity: Blue with horizontal jagged lightning bolt + high-contrast outlined text */
+.mm_DR_Imm_Elec
+{
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 20' preserveAspectRatio='none'%3E%3Cpolyline fill='none' stroke='%2338bdf8' stroke-width='2.6' stroke-opacity='0.55' points='0,11 12,8 22,13 35,7 47,13 60,8 70,12 80,9'/%3E%3Cpolyline fill='none' stroke='%23e0f2fe' stroke-width='1.1' stroke-opacity='0.85' points='0,11 12,8 22,13 35,7 47,13 60,8 70,12 80,9'/%3E%3C/svg%3E"),
+		linear-gradient(180deg, #0b1e54 0%, #1d4ed8 50%, #0b1e54 100%);
+	background-size: 100% 100%, 100% 100%;
+	color: #fef08a;
+	border-color: #38bdf8;
+	text-shadow: -1px -1px 0 #050e2b, 1px -1px 0 #050e2b, -1px 1px 0 #050e2b, 1px 1px 0 #050e2b, 0 0 4px #050e2b;
+}
+.mm_DR_Icon_Badge.mm_DR_Imm_Elec
+{
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' preserveAspectRatio='none'%3E%3Cpolyline fill='none' stroke='%2338bdf8' stroke-width='2.2' stroke-opacity='0.5' points='0,10 6,7 11,13 15,8 20,10'/%3E%3C/svg%3E"),
+		linear-gradient(180deg, #0b1e54 0%, #1d4ed8 50%, #0b1e54 100%);
+	color: #fef08a;
+}
+
+/* Cold Immunity: Crisp icy white */
+.mm_DR_Imm_Cold
+{
+	background:
+		linear-gradient(120deg, rgba(255, 255, 255, 0.95) 0%, rgba(224, 242, 254, 0.7) 45%, rgba(186, 230, 253, 0.8) 72%, #ffffff 100%);
+	color: #082f49;
+	border-color: #7dd3fc;
+	box-shadow: inset 0 1px 0 #ffffff;
+}
+
+/* Acid Immunity: Pitch black with pronounced neon-green corrosion eating away at the edges */
+.mm_DR_Imm_Acid
+{
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 20' preserveAspectRatio='none'%3E%3Cpath fill='%2384cc16' fill-opacity='0.82' d='M0,0 L14,0 Q11,5 6,4 Q2,7 0,5 Z M66,0 L80,0 L80,6 Q74,7 71,3 Q68,4 66,0 Z M28,20 Q33,15 38,17 Q43,14 48,20 Z M0,14 Q4,16 6,20 L0,20 Z M73,20 Q76,15 80,15 L80,20 Z'/%3E%3Ccircle cx='17' cy='17' r='1.5' fill='%234ade80' fill-opacity='0.85'/%3E%3Ccircle cx='58' cy='17' r='1.8' fill='%2384cc16' fill-opacity='0.85'/%3E%3Ccircle cx='49' cy='2.5' r='1.4' fill='%234ade80' fill-opacity='0.8'/%3E%3C/svg%3E"),
+		linear-gradient(180deg, #010201 0%, #050805 100%);
+	background-size: 100% 100%, 100% 100%;
+	color: #d9f99d;
+	border-color: #65a30d;
+	text-shadow: -1px -1px 0 #000000, 1px -1px 0 #000000, -1px 1px 0 #000000, 1px 1px 0 #000000, 0 0 4px #000000;
+}
+
+/* Poison Immunity: Emerald green with soft gaseous vapor clouds (distinct from black Acid) */
+.mm_DR_Imm_Poison
+{
+	background:
+		radial-gradient(ellipse at 22% 35%, rgba(167, 243, 208, 0.36) 0%, transparent 56%),
+		radial-gradient(ellipse at 76% 68%, rgba(110, 231, 183, 0.34) 0%, transparent 58%),
+		radial-gradient(ellipse at 50% 15%, rgba(187, 247, 208, 0.25) 0%, transparent 50%),
+		linear-gradient(135deg, #14532d 0%, #15803d 52%, #065f46 100%);
+	color: #f0fdf4;
+	border-color: #34d399;
+	text-shadow: 0 1px 2px rgba(2, 44, 34, 0.9);
+}
+
+/* Sonic Immunity */
+.mm_DR_Imm_Sonic
+{
+	background: linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #6366f1 100%);
+	color: #eef2ff;
+	border-color: #a5b4fc;
+}
+
+/* Force Immunity: Kinetic arcane magenta-violet energy pulse */
+.mm_DR_Imm_Force
+{
+	background:
+		radial-gradient(ellipse at 30% 30%, rgba(232, 121, 249, 0.42) 0%, transparent 56%),
+		linear-gradient(135deg, #3b0764 0%, #7e22ce 52%, #581c87 100%);
+	color: #fae8ff;
+	border-color: #e879f9;
+	text-shadow: -1px -1px 0 #2e054e, 1px 1px 0 #2e054e, 0 0 3px #2e054e;
+}
+
+/* Light Immunity: Radiant solar white-gold sunburst (brighter/more solar than Good's antique gold) */
+.mm_DR_Imm_Light
+{
+	background:
+		radial-gradient(circle at 28% 35%, #ffffff 0%, rgba(254, 249, 195, 0.9) 42%, transparent 72%),
+		linear-gradient(135deg, #fefce8 0%, #fef08a 48%, #facc15 100%);
+	color: #422006;
+	border-color: #eab308;
+	box-shadow: inset 0 1px 0 #ffffff, 0 0 4px rgba(250, 204, 21, 0.45);
+}
+
+/* Combined All-4 Alignment Immunity (Good + Evil + Lawful + Chaotic) */
+.mm_DR_Imm_Align
+{
+	background:
+		linear-gradient(125deg, #ca8a04 0%, #991b1b 34%, #1e3a8a 68%, #6b21a8 100%);
+	color: #ffffff;
+	border-color: #f87171;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+	text-shadow: -1px -1px 0 #0f172a, 1px -1px 0 #0f172a, -1px 1px 0 #0f172a, 1px 1px 0 #0f172a, 0 0 4px #0f172a;
+}
+
+/* Alignment Damage Immunities (parent alignment finish + crisp dark-red ward outline to distinguish from Alignment Weapon DR) */
+.mm_DR_Imm_Good
+{
+	background: linear-gradient(135deg, #fffbeb 0%, #fde68a 45%, #f59e0b 100%);
+	color: #451a03;
+	border-color: #b91c1c;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+.mm_DR_Imm_Evil
+{
+	background:
+		radial-gradient(circle at 12px 50%, #fecaca 0%, #ef4444 22%, rgba(127, 29, 29, 0.45) 45%, transparent 65%),
+		linear-gradient(135deg, #2b060c 0%, #7f1d1d 55%, #1c0307 100%);
+	color: #fee2e2;
+	border-color: #fca5a5;
+	text-shadow: -1px -1px 0 #240307, 1px 1px 0 #240307, 0 0 3px #000000;
+}
+.mm_DR_Icon_Badge.mm_DR_Imm_Evil
+{
+	background: radial-gradient(circle at 50% 50%, #fecaca 0%, #f87171 42%, #7f1d1d 76%, #2b060c 100%);
+	border-color: #fca5a5;
+}
+.mm_DR_Imm_Evil .mm_DR_Sprite_Icon
+{
+	filter: drop-shadow(0 0 1.4px rgba(255, 228, 230, 0.95)) drop-shadow(0 0 0.8px rgba(0, 0, 0, 0.85));
+}
+.mm_DR_Imm_Lawful
+{
+	background: linear-gradient(180deg, #1b365d 0%, #2c5282 50%, #172e4f 100%);
+	color: #f1f5f9;
+	border-color: #f87171;
+	box-shadow: inset 0 1px 0 rgba(191, 219, 254, 0.35);
+	text-shadow: 0 1px 1px rgba(0, 0, 0, 0.75);
+}
+.mm_DR_Imm_Chaotic
+{
+	background: linear-gradient(125deg, #7c2d12 0%, #ea580c 36%, #9333ea 74%, #4c1d95 100%);
+	color: #fff7ed;
+	border-color: #f87171;
+	text-shadow: -1px -1px 0 #2e1065, 1px 1px 0 #2e1065, 0 0 3px #1e0a3c;
+}
+
+/* Elemental & Poison Absorptions (Heals!): More pronounced, glowing variants */
+.mm_DR_Absorb_Fire
+{
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 20' preserveAspectRatio='none'%3E%3Cpath fill='%23fef08a' fill-opacity='0.68' d='M0 20 Q5 4 12 14 Q18 1 25 13 Q33 0 41 12 Q49 2 55 14 Q58 6 60 20 Z'/%3E%3C/svg%3E"),
+		linear-gradient(180deg, #b91c1c 0%, #f97316 55%, #facc15 100%);
+	background-size: 100% 100%, 100% 100%;
+	color: #ffffff;
+	border-color: #fde047;
+	box-shadow: 0 0 7px rgba(249, 115, 22, 0.85), inset 0 0 4px rgba(254, 240, 138, 0.6);
+	text-shadow: -1px -1px 0 #450a0a, 1px 1px 0 #450a0a, 0 0 4px #450a0a;
+}
+
+.mm_DR_Absorb_Elec
+{
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 20' preserveAspectRatio='none'%3E%3Cpolyline fill='none' stroke='%237dd3fc' stroke-width='3.4' stroke-opacity='0.68' points='0,10 11,6 22,14 35,5 47,14 60,6 70,13 80,8'/%3E%3Cpolyline fill='none' stroke='%23ffffff' stroke-width='1.4' stroke-opacity='0.92' points='0,10 11,6 22,14 35,5 47,14 60,6 70,13 80,8'/%3E%3C/svg%3E"),
+		linear-gradient(180deg, #172554 0%, #2563eb 50%, #0284c7 100%);
+	background-size: 100% 100%, 100% 100%;
+	color: #fef08a;
+	border-color: #bae6fd;
+	box-shadow: 0 0 7px rgba(56, 189, 248, 0.9), inset 0 0 4px rgba(186, 230, 253, 0.65);
+	text-shadow: -1px -1px 0 #050e2b, 1px -1px 0 #050e2b, -1px 1px 0 #050e2b, 1px 1px 0 #050e2b, 0 0 4px #050e2b;
+}
+.mm_DR_Icon_Badge.mm_DR_Absorb_Elec
+{
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' preserveAspectRatio='none'%3E%3Cpolyline fill='none' stroke='%23bae6fd' stroke-width='2.6' stroke-opacity='0.68' points='0,10 5,6 10,14 15,6 20,10'/%3E%3C/svg%3E"),
+		linear-gradient(180deg, #172554 0%, #2563eb 50%, #0284c7 100%);
+	color: #fef08a;
+}
+
+.mm_DR_Absorb_Cold
+{
+	background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 35%, #7dd3fc 68%, #ffffff 100%);
+	color: #082f49;
+	border-color: #38bdf8;
+	box-shadow: 0 0 7px rgba(125, 211, 252, 0.95), inset 0 0 4px #ffffff;
+}
+
+.mm_DR_Absorb_Acid
+{
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 20' preserveAspectRatio='none'%3E%3Cpath fill='%2384cc16' fill-opacity='0.95' d='M0,0 L18,0 Q15,7 8,5 Q3,9 0,7 Z M62,0 L80,0 L80,8 Q73,9 69,4 Q65,5 62,0 Z M24,20 Q30,13 38,16 Q45,12 52,20 Z M0,13 Q5,15 7,20 L0,20 Z M72,20 Q75,14 80,14 L80,20 Z'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%234ade80' fill-opacity='0.95'/%3E%3Ccircle cx='60' cy='16' r='2.4' fill='%23a3e635' fill-opacity='0.95'/%3E%3Ccircle cx='46' cy='3' r='1.8' fill='%234ade80' fill-opacity='0.92'/%3E%3C/svg%3E"),
+		linear-gradient(180deg, #000000 0%, #040704 100%);
+	background-size: 100% 100%, 100% 100%;
+	color: #ecfccb;
+	border-color: #a3e635;
+	box-shadow: 0 0 7px rgba(132, 204, 22, 0.95), inset 0 0 5px rgba(74, 222, 128, 0.65);
+	text-shadow: -1px -1px 0 #000000, 1px -1px 0 #000000, -1px 1px 0 #000000, 1px 1px 0 #000000, 0 0 4px #000000;
+}
+
+.mm_DR_Absorb_Poison
+{
+	background:
+		radial-gradient(ellipse at 20% 30%, rgba(167, 243, 208, 0.62) 0%, transparent 55%),
+		radial-gradient(ellipse at 78% 70%, rgba(110, 231, 183, 0.58) 0%, transparent 56%),
+		radial-gradient(ellipse at 50% 18%, rgba(209, 250, 229, 0.45) 0%, transparent 50%),
+		linear-gradient(135deg, #065f46 0%, #16a34a 52%, #15803d 100%);
+	color: #ffffff;
+	border-color: #6ee7b7;
+	box-shadow: 0 0 7px rgba(52, 211, 153, 0.9), inset 0 0 5px rgba(167, 243, 208, 0.5);
+	text-shadow: 0 1px 2px rgba(2, 44, 34, 0.95);
+}
+
+/* Force Heals: Luminous glowing kinetic fuchsia-violet */
+.mm_DR_Absorb_Force
+{
+	background:
+		radial-gradient(ellipse at 28% 30%, rgba(245, 208, 254, 0.6) 0%, transparent 55%),
+		linear-gradient(135deg, #701a75 0%, #c026d3 52%, #9333ea 100%);
+	color: #ffffff;
+	border-color: #f5d0fe;
+	box-shadow: 0 0 7px rgba(217, 70, 239, 0.92), inset 0 0 4px rgba(245, 208, 254, 0.6);
+	text-shadow: -1px -1px 0 #3b0764, 1px 1px 0 #3b0764, 0 0 4px #3b0764;
+}
+
+/* Prismatic Elem Heals (Shifting / Active Elemental Absorption): Quad-elemental rainbow glow */
+.mm_DR_Absorb_Elem
+{
+	background:
+		linear-gradient(112deg, #dc2626 0%, #ea580c 22%, #16a34a 48%, #0284c7 74%, #6366f1 100%);
+	color: #ffffff;
+	border-color: #fef08a;
+	box-shadow: 0 0 7px rgba(250, 204, 21, 0.8), inset 0 0 4px rgba(255, 255, 255, 0.45);
+	text-shadow: -1px -1px 0 #0f172a, 1px -1px 0 #0f172a, -1px 1px 0 #0f172a, 1px 1px 0 #0f172a, 0 0 4px #0f172a;
+}
+
+/* Dark Mode Adjustments (keeping custom elemental/material finishes vibrant & legible) */
+body.dark_Mode .mm_DR_Phys
+{
+	background: linear-gradient(180deg, #94a3b8 0%, #64748b 50%, #475569 100%);
+	color: #0f172a;
+	border-color: #cbd5e1;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+body.dark_Mode .mm_DR_Mat_ColdIron { background: #2d3440; color: #d1d5db; border-color: #6b7280; }
+body.dark_Mode .mm_DR_Mat_Adamantine { border-color: #1f4a38; }
 
 /* Optional Auto-Save Toggle Pill */
 .auto_Save_Toggle_Label
@@ -4923,6 +6022,7 @@ body.dark_Mode .hm_Route_Start_Tag.is_Live_Inside { color: #34d399; }
 .hm_Start_Sub { opacity: 0.8; font-size: 0.92em; }
 .hm_Route_Inline_Btn
 {
+	min-width: 0;
 	padding: 1px 6px;
 	border-radius: 10px;
 	border: 1px solid #94a3b8;
@@ -4952,6 +6052,7 @@ body.dark_Mode .hm_Route_Inline_Btn:hover { border-color: #38bdf8; background: #
 .hm_Route_Arrow_Txt { color: #64748b; font-weight: 700; }
 .hm_Route_Step_Chip
 {
+	min-width: 0;
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
@@ -5356,7 +6457,18 @@ tr.hm_Row_Flash { animation: hm_Flash_Anim 1.8s ease-out; }
 	overflow: hidden;
 	background: radial-gradient(circle at 46% 36%, #f6eed8 0%, #e7d8b5 62%, #d4be90 100%);
 	user-select: none;
+	cursor: grab;
 }
+.hm_World_Viewport.is_Panning { cursor: grabbing; }
+.hm_Atlas_Water { fill: rgba(56, 189, 248, 0.22); stroke: rgba(14, 116, 144, 0.35); stroke-width: 1.2; }
+.hm_Atlas_Wave { fill: none; stroke: rgba(14, 116, 144, 0.32); stroke-width: 1.4; stroke-linecap: round; }
+.hm_Atlas_Mtn { fill: none; stroke: rgba(120, 92, 52, 0.35); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.hm_Atlas_Underdark_Arc { fill: none; stroke: rgba(107, 33, 168, 0.35); stroke-width: 1.8; stroke-dasharray: 5 4; }
+.hm_Atlas_City_Ring { fill: none; stroke: rgba(180, 120, 40, 0.25); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.hm_Atlas_Sprite { pointer-events: none; }
+body.dark_Mode .hm_Atlas_Water { fill: rgba(14, 116, 144, 0.28); stroke: rgba(56, 189, 248, 0.3); }
+body.dark_Mode .hm_Atlas_Mtn { stroke: rgba(148, 163, 184, 0.25); }
+body.dark_Mode .hm_Atlas_City_Ring { stroke: rgba(96, 165, 250, 0.24); }
 body.dark_Mode .hm_World_Viewport
 {
 	border-color: #334155;
@@ -5505,13 +6617,16 @@ body.dark_Mode .hm_Atlas_Label
 /* Skip This Life Row Button & Visual Tint */
 .skip_This_Life_Toggle_Btn
 {
+	min-width: 0;
+	width: auto;
+	height: 18px;
 	border: 1px solid rgba(148, 163, 184, 0.55);
 	background: transparent;
 	color: #64748b;
 	border-radius: 4px;
-	font-size: 0.78em;
-	line-height: 1;
-	padding: 2px 4px;
+	font-size: 0.72em;
+	line-height: 16px;
+	padding: 0 3px;
 	cursor: pointer;
 	opacity: 0.65;
 	transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
@@ -5577,6 +6692,7 @@ body.dark_Mode .hm_Ctx_Header { border-bottom-color: #334155; }
 }
 .hm_Ctx_Item
 {
+	min-width: 0;
 	display: block;
 	width: 100%;
 	text-align: left;
@@ -5628,3 +6744,109 @@ body.dark_Mode .hm_Ctx_Num { background: #1e293b; color: #f8fafc; border-color: 
 	margin: 4px 2px;
 }
 body.dark_Mode .hm_Ctx_Sep { background: #334155; }
+
+/* Full-Cycle Reincarnation Router, Service Rows, Multi-Pass Hub Switcher & Exit Handoff */
+.fc_Options_Panel
+{
+	background: #f8fafc;
+	border: 1px solid #cbd5e1;
+	border-radius: 6px;
+	padding: 6px 8px;
+	margin: 4px 0 6px 0;
+}
+body.dark_Mode .fc_Options_Panel
+{
+	background: #0f172a;
+	border-color: #334155;
+}
+.opt_Route_Service_Row td
+{
+	background: #f0fdf4;
+	color: #166534;
+	font-size: 0.92em;
+}
+.opt_Route_Service_Row.is_Svc_trainer td { background: #eff6ff; color: #1e40af; }
+.opt_Route_Service_Row.is_Svc_bank td,
+.opt_Route_Service_Row.is_Svc_start_prep td { background: #fefce8; color: #854d0e; }
+.opt_Route_Service_Row.is_Svc_shop td { background: #f8fafc; color: #334155; }
+.opt_Route_Service_Row.is_Svc_airship_buff td { background: #ecfeff; color: #155e75; }
+.opt_Route_Service_Row.is_Svc_favor_pickup td { background: #faf5ff; color: #6b21a8; }
+.opt_Route_Service_Row.is_Svc_saga_claim td { background: #fff7ed; color: #9a3412; }
+body.dark_Mode .opt_Route_Service_Row td { background: #052e16; color: #86efac; }
+body.dark_Mode .opt_Route_Service_Row.is_Svc_trainer td { background: #172554; color: #93c5fd; }
+body.dark_Mode .opt_Route_Service_Row.is_Svc_bank td,
+body.dark_Mode .opt_Route_Service_Row.is_Svc_start_prep td { background: #422006; color: #fde68a; }
+body.dark_Mode .opt_Route_Service_Row.is_Svc_shop td { background: #1e293b; color: #cbd5e1; }
+body.dark_Mode .opt_Route_Service_Row.is_Svc_airship_buff td { background: #083344; color: #67e8f9; }
+body.dark_Mode .opt_Route_Service_Row.is_Svc_favor_pickup td { background: #3b0764; color: #e9d5ff; }
+body.dark_Mode .opt_Route_Service_Row.is_Svc_saga_claim td { background: #431407; color: #fed7aa; }
+.fc_Favor_Mode_Sel { font-size: 0.9em; padding: 1px 4px; border-radius: 4px; }
+
+.hm_Hub_Pass_Bar
+{
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	flex-wrap: wrap;
+	margin-bottom: 6px;
+	padding: 4px 8px;
+	background: #f1f5f9;
+	border: 1px solid #cbd5e1;
+	border-radius: 6px;
+	font-size: 0.85em;
+}
+body.dark_Mode .hm_Hub_Pass_Bar
+{
+	background: #0f172a;
+	border-color: #334155;
+}
+.hm_Pass_Pill
+{
+	min-width: 0;
+	padding: 2px 8px;
+	border-radius: 12px;
+	border: 1px solid #94a3b8;
+	background: #ffffff;
+	color: #1e293b;
+	cursor: pointer;
+	font-size: 0.94em;
+	font-weight: 600;
+}
+.hm_Pass_Pill:hover { background: #e0f2fe; border-color: #0284c7; }
+.hm_Pass_Pill.is_Active { background: #0284c7; border-color: #0369a1; color: #ffffff; }
+.hm_Pass_Pill.is_Done { opacity: 0.7; text-decoration: line-through; }
+body.dark_Mode .hm_Pass_Pill { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+body.dark_Mode .hm_Pass_Pill:hover { background: #1e3a8a; border-color: #38bdf8; }
+body.dark_Mode .hm_Pass_Pill.is_Active { background: #0284c7; border-color: #38bdf8; color: #ffffff; }
+
+.hm_Exit_Handoff_Halo { fill: none; stroke: rgba(15, 23, 42, 0.78); stroke-width: 5.5; stroke-dasharray: 6 4; stroke-linecap: round; }
+.hm_Exit_Handoff_Line { fill: none; stroke: #f59e0b; stroke-width: 2.8; stroke-dasharray: 6 4; stroke-linecap: round; }
+.hm_Exit_Handoff_Label
+{
+	font-size: 9.5px;
+	font-weight: 800;
+	fill: #fef3c7;
+	paint-order: stroke;
+	stroke: #0f172a;
+	stroke-width: 3px;
+	text-anchor: middle;
+	pointer-events: none;
+}
+.hm_Exit_Handoff_Chip
+{
+	min-width: 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 9px;
+	border-radius: 14px;
+	border: 1.5px solid #d97706;
+	background: #fef3c7;
+	color: #92400e;
+	font-weight: 700;
+	font-size: 0.92em;
+	cursor: pointer;
+}
+.hm_Exit_Handoff_Chip:hover { background: #fde68a; }
+body.dark_Mode .hm_Exit_Handoff_Chip { background: #451a03; border-color: #f59e0b; color: #fde68a; }
+body.dark_Mode .hm_Exit_Handoff_Chip:hover { background: #78350f; }
