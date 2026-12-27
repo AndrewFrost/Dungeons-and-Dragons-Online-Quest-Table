@@ -1475,10 +1475,22 @@ const DDO_BASE_RUN_SPEED_MPS = 25000 / 3600; // 25 km/h = 6.9444 m/s (matches em
 
 const DDO_INDOOR_NO_MOUNT_NODES = new Set([
 	"__Guild_Airship__", "Tower of the Twelve", "Hall of Heroes", "Lordsmarch Bank", "The Catacombs",
-	"The Subterrane", "Steam Tunnels", "Waterworks", "Spinner's Prison",
-	"Hut from Beyond", "Eveningstar Cavern", "The Underdark", "The Demonweb",
-	"Sschindylryn", "Morgrave University", "The Cogs", "The Darklake"
+	"Steam Tunnels", "Waterworks", "Restless Isles", "The Restless Isles",
+	"Spinner's Prison", "Hut from Beyond", "Eveningstar Cavern", "Morgrave University"
 ]);
+
+// Quests disable mounts by default, with two known mount-allowed exceptions:
+const DDO_MOUNTABLE_QUESTS = new Set([
+	"Gateway to Khyber",
+	"The Path to Madness"
+]);
+
+// Zones with an unmarked tavern / food-vendor mount suppression boundary (no tavern map icon)
+const DDO_UNMARKED_TAVERN_ZONES = new Set([
+	"Isle of Forgotten Dreams"
+]);
+
+const DDO_GLOBAL_LEAP_CD_SEC = 3.0;
 
 const DDO_WILDERNESS_COMBAT_NODES = new Set([
 	"Cerulean Hills", "Waterworks", "Searing Heights", "Tangleroot Gorge",
@@ -1501,7 +1513,7 @@ const DDO_LEAP_CATALOG = [
 	{ id: "misty_Step",        name: "Misty Step (Horizon Walker T5)",     dist: 15, cd: 12, charges: 1,  recharge: 12, public_Fast: false, note: "15m, 12s CD (+1.25 m/s)" },
 	{ id: "spread_Wings",      name: "Spread Your Wings (Draconic T5)",    dist: 15, cd: 15, charges: 1,  recharge: 15, public_Fast: false, note: "15m, 15s CD (+1.0 m/s)" },
 	{ id: "vault",             name: "Vault (Thief-Acrobat T5)",           dist: 15, cd: 15, charges: 1,  recharge: 15, public_Fast: false, note: "15m, 15s CD (+1.0 m/s)" },
-	{ id: "spring_Attack",     name: "Spring Attack (Feat)",               dist: 15, cd: 20, charges: 1,  recharge: 20, public_Fast: false, note: "15m, 20s CD (+0.75 m/s)" },
+	{ id: "spring_Attack",     name: "Spring Attack (Feat)",               dist: 15, cd: 20, charges: 1,  recharge: 20, public_Fast: false, bypasses_Global_Leap_CD: true, note: "15m, 20s CD (+0.75 m/s) — independent of the 3s global leap CD; chains back-to-back with other leaps!" },
 	{ id: "misty_Escape",      name: "Misty Escape (Fey Warlock 15)",      dist: 15, cd: 25, charges: 1,  recharge: 25, public_Fast: false, note: "15m, 25s CD (+0.6 m/s)" }
 ];
 
@@ -1527,7 +1539,7 @@ const DDO_MOBILITY_DEFAULTS = {
 	sprint_Boost_Pct: 0,
 	sprint_Uptime_Pct: 50,
 	mount_Speed_Pct: 200,
-	mount_Summon_Sec: 1.5,
+	mount_Summon_Sec: 3.0,
 	pathing_Factor: 1.2,
 	leaps: [],
 	tumble_Skill: 0,
@@ -1536,46 +1548,149 @@ const DDO_MOBILITY_DEFAULTS = {
 	tumble_Feat_Trick_Shot: false,
 	tumble_Feat_Leg_Trick_Shot: false,
 	jump_Skill: 40,
-	feather_Fall: true
+	feather_Fall: true,
+	swim_Skill: 10,
+	vip_Public_Speed: false
 };
 
 const DDO_MOBILITY_PRESETS = {
-	standard_mount:   { label: "Standard (130% + 200% Mount)",                 sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
-	standard_180:     { label: "Standard (130% + 180% Older Mount)",           sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 180, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
-	standard_no_mount:{ label: "Standard On-Foot (130%, No Mount)",            sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
-	fvs_ea_wings:     { label: "FvS / Exalted Angel (130% + Leap of Faith)",   sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["leap_Of_Faith"], tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
-	monk_20:          { label: "Monk 20 (165% + Sprint + Step + Tumble 36+)",  sustained_Speed_Pct: 165, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["abundant_Step"], tumble_Skill: 36, tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
-	monk18_druid2:    { label: "Monk 18 / Druid 2 (175% + Step + Tumble 36+)", sustained_Speed_Pct: 175, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["abundant_Step"], tumble_Skill: 36, tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
-	druid_20:         { label: "Druid 20 (210% w/ Snowslide + Tumble 36+)",    sustained_Speed_Pct: 210, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["snowslide"],     tumble_Skill: 36, tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
-	druid19_barb1:    { label: "Druid 19 / Barb 1 (219% + Snow + Tumble 36+)", sustained_Speed_Pct: 219, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["snowslide"],     tumble_Skill: 36, tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
-	sorc_air_20:      { label: "Air Savant Sorc 20 (130% + Falconry + Wind)",  sustained_Speed_Pct: 130, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["wind_Dance"],    tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
-	alchemist_20:     { label: "Alchemist 20 (130% + Alch Sprint 20/24s)",     sustained_Speed_Pct: 130, sprint_Boost_Pct: 50, sprint_Uptime_Pct: 83, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
-	low_level:        { label: "Low Level (100% No Striding, No Mount)",       sustained_Speed_Pct: 100, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 10, feather_Fall: false }
+	standard_mount:   { label: "Standard (130% + 200% Mount)",                 sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 3.0, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true,  swim_Skill: 10 },
+	standard_180:     { label: "Standard (130% + 180% Older Mount)",           sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 180, mount_Summon_Sec: 3.0, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true,  swim_Skill: 10 },
+	standard_no_mount:{ label: "Standard On-Foot (130%, No Mount)",            sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 3.0, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true,  swim_Skill: 10 },
+	fvs_ea_wings:     { label: "FvS / Exalted Angel (130% + Leap of Faith)",   sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 3.0, pathing_Factor: 1.2, leaps: ["leap_Of_Faith"], tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true,  swim_Skill: 10 },
+	monk_20:          { label: "Monk 20 (165% + Sprint + Step + Tumble 36+)",  sustained_Speed_Pct: 165, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 3.0, pathing_Factor: 1.2, leaps: ["abundant_Step"], tumble_Skill: 36, tumble_Charges: 2, jump_Skill: 40, feather_Fall: true,  swim_Skill: 25 },
+	monk18_druid2:    { label: "Monk 18 / Druid 2 (175% + Step + Tumble 36+)", sustained_Speed_Pct: 175, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 3.0, pathing_Factor: 1.2, leaps: ["abundant_Step"], tumble_Skill: 36, tumble_Charges: 2, jump_Skill: 40, feather_Fall: true,  swim_Skill: 25 },
+	druid_20:         { label: "Druid 20 (210% w/ Snowslide + Tumble 36+)",    sustained_Speed_Pct: 210, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 3.0, pathing_Factor: 1.2, leaps: ["snowslide"],     tumble_Skill: 36, tumble_Charges: 2, jump_Skill: 40, feather_Fall: true,  swim_Skill: 20 },
+	druid19_barb1:    { label: "Druid 19 / Barb 1 (219% + Snow + Tumble 36+)", sustained_Speed_Pct: 219, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 3.0, pathing_Factor: 1.2, leaps: ["snowslide"],     tumble_Skill: 36, tumble_Charges: 2, jump_Skill: 40, feather_Fall: true,  swim_Skill: 20 },
+	sorc_air_20:      { label: "Air Savant Sorc 20 (130% + Falconry + Wind)",  sustained_Speed_Pct: 130, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 3.0, pathing_Factor: 1.2, leaps: ["wind_Dance"],    tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true,  swim_Skill: 10 },
+	alchemist_20:     { label: "Alchemist 20 (130% + Alch Sprint 20/24s)",     sustained_Speed_Pct: 130, sprint_Boost_Pct: 50, sprint_Uptime_Pct: 83, mount_Speed_Pct: 200, mount_Summon_Sec: 3.0, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true,  swim_Skill: 10 },
+	low_level:        { label: "Low Level (100% No Striding, No Mount)",       sustained_Speed_Pct: 100, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 3.0, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 10, feather_Fall: false, swim_Skill: 0  }
 };
 
-// Measured in-game DDO Jump height via /loc oz on level ground: 66.80 -> 70.55 = 3.75m apex at 40 Jump (hard DDO cap);
-// flat-ledge mantle grab adds ~50% (+1.88m -> 5.63m total climb reach at 40 Jump). Feather Fall negates all fall damage
-// and preserves full horizontal air speed (only disabling Tumble mid-air).
-function get_Jump_Physics_Profile(mobility_Cfg)
+// Measured in-game DDO Jump, Ledge-Grab, Feather Fall, and Normal Gravity physics via /loc oz:
+// - Direct jump apex on level ground: oz 66.80 -> 70.55 = 3.75m at 40 Jump (hard DDO cap)
+// - Flat-ledge mantle grab on foot:   oz 126.84 -> 130.55 (hang, +3.71m) -> 132.60 (top, +5.76m = apex + 2.01m fixed mantle reach!)
+// - Mounted restriction:              mounts CANNOT grab ledges, tumble, use leaps, or hold Block to cancel Feather Fall (dismounts!)
+// - Feather Fall descent velocity:    oz 153.06 -> 129.06 in 4.639s = 5.1735 m/s constant flat terminal speed (~5.17 m/s)
+// - Normal unmounted fall (Block-cancel FF):
+//     Drop 1: oz 178.40 -> 171.40 (-7.00m) -> 155.65 (-22.75m) in 0.573s => g = 27.48 m/s^2 (avg 27.49 m/s over 7m..22.75m!)
+//     Drop 2: oz 194.79 -> 164.79 (-30.00m) in ~1.48s free-fall (+0.17s run-off) => confirms g ~= 27.5 m/s^2 (~35 m/s terminal cap)
+//     Unmounted players hold Block during drops to fall at full gravity and release just before landing (0 fall damage);
+//     mounted players stay capped at 5.17 m/s Feather Fall since Block dismounts!
+const DDO_LEDGE_GRAB_MANTLE_M = 2.01;
+const DDO_FEATHER_FALL_DESCENT_MPS = 5.17;
+const DDO_NORMAL_FALL_GRAVITY_MPS2 = 27.5;
+const DDO_NORMAL_FALL_TERMINAL_MPS = 35.0;
+const DDO_UNASSISTED_FALL_AVG_MPS = 22.0;
+
+function compute_Vertical_Drop_Sec(drop_Height_M, is_Mounted = false, feather_Fall = true)
+{
+	const dz = Math.max(0, Number(drop_Height_M || 0));
+	if(dz <= 0) { return 0; }
+	// Mounted + Feather Fall: cannot hold Block without dismounting -> constant 5.17 m/s glide
+	if(is_Mounted && feather_Fall)
+	{
+		return dz / DDO_FEATHER_FALL_DESCENT_MPS;
+	}
+	// Unmounted (holding Block cancels FF mid-air) or no Feather Fall: full gravity g = 27.5 m/s^2 up to terminal cap
+	const t_Acc = DDO_NORMAL_FALL_TERMINAL_MPS / DDO_NORMAL_FALL_GRAVITY_MPS2;
+	const h_Acc = 0.5 * DDO_NORMAL_FALL_GRAVITY_MPS2 * t_Acc * t_Acc;
+	if(dz <= h_Acc)
+	{
+		return Math.sqrt((2.0 * dz) / DDO_NORMAL_FALL_GRAVITY_MPS2);
+	}
+	return t_Acc + (dz - h_Acc) / DDO_NORMAL_FALL_TERMINAL_MPS;
+}
+
+function compute_Feather_Fall_Glide_Range_M(drop_Height_M, horiz_Speed_MPS, jump_Apex_M = 0)
+{
+	const dz = Math.max(0, Number(drop_Height_M || 0)) + Math.max(0, Number(jump_Apex_M || 0));
+	const vh = Math.max(0, Number(horiz_Speed_MPS || 0));
+	if(dz <= 0 || vh <= 0) { return 0; }
+	return Number(((dz / DDO_FEATHER_FALL_DESCENT_MPS) * vh).toFixed(1));
+}
+
+function get_Jump_Physics_Profile(mobility_Cfg, is_Mounted = false)
 {
 	const cfg = Object.assign({}, DDO_MOBILITY_DEFAULTS, mobility_Cfg || {});
 	const raw_Jump = cfg.jump_Skill !== undefined ? Number(cfg.jump_Skill) : 40;
 	const eff_Jump = Math.max(0, Math.min(40, Math.round(Number.isFinite(raw_Jump) ? raw_Jump : 40)));
 	const feather_Fall = cfg.feather_Fall !== false;
+	const mounted = Boolean(is_Mounted);
 	const direct_Height_M = Number((1.25 + (eff_Jump / 40.0) * 2.50).toFixed(2)); // 1.25m at 0 Jump -> 3.75m at 40 Jump
-	const ledge_Grab_M = Number((direct_Height_M * 1.5).toFixed(2));              // 1.88m at 0 Jump -> 5.63m at 40 Jump
-	const can_Jump_Terrace = ledge_Grab_M >= 3.2;   // Jump >= 15: hop up stepped terraces / Bazaar Tent apron
-	const can_Vault_Low_Roof = ledge_Grab_M >= 4.5; // Jump >= 28: climb low rooftops & flat-ledge vaults
-	const drop_Penalty_M = feather_Fall ? 1.2 : 4.5;
+	const ledge_Grab_M = mounted ? direct_Height_M : Number((direct_Height_M + DDO_LEDGE_GRAB_MANTLE_M).toFixed(2)); // 5.76m at 40 Jump on foot; mounted: NO ledge grab!
+	const can_Jump_Terrace = mounted ? (direct_Height_M >= 2.8) : (ledge_Grab_M >= 3.2);
+	const can_Vault_Low_Roof = mounted ? (direct_Height_M >= 4.2) : (ledge_Grab_M >= 4.5); // Mounts cannot mantle high roofs
+	const can_Block_Fast_Fall = !mounted;
+	const drop_Penalty_M = feather_Fall ? (mounted ? 1.4 : 0.6) : 4.5;
+	// Effective 10m drop velocity: mounted+FF = 5.17 m/s; unmounted Block-cancel FF = ~11.7 m/s at 10m (faster at 20-30m!)
+	const drop_10m_Sec = compute_Vertical_Drop_Sec(10.0, mounted, feather_Fall);
+	const descent_MPS = Number((10.0 / Math.max(0.1, drop_10m_Sec)).toFixed(2));
 	return {
 		jump_Skill: eff_Jump,
+		is_Mounted: mounted,
+		can_Ledge_Grab: !mounted,
+		can_Block_Fast_Fall: can_Block_Fast_Fall,
 		direct_Height_M: direct_Height_M,
+		mantle_Reach_M: mounted ? 0 : DDO_LEDGE_GRAB_MANTLE_M,
 		ledge_Grab_M: ledge_Grab_M,
 		feather_Fall: feather_Fall,
+		descent_MPS: descent_MPS,
+		glide_Sec_Per_10m_Drop: Number(drop_10m_Sec.toFixed(2)),
 		can_Jump_Terrace: can_Jump_Terrace,
 		can_Vault_Low_Roof: can_Vault_Low_Roof,
 		drop_Penalty_M: drop_Penalty_M,
-		cache_Tag: (can_Vault_Low_Roof ? "R" : (can_Jump_Terrace ? "T" : "N")) + (feather_Fall ? "F" : "X")
+		cache_Tag: (can_Vault_Low_Roof ? "R" : (can_Jump_Terrace ? "T" : "N")) + (feather_Fall ? "F" : "X") + (mounted ? "M" : "G")
+	};
+}
+
+// DDO Water & Swim Physics:
+// - On foot: speed = 1 + (baseSpeed * Swim / 100), Tumble disabled, hop-out leaps + tiny Jump/FF surface hop allowed
+// - Mounts: ~150% movement speed on water (200% mount -> 150%, 180% mount -> 135%) + tiny Jump/FF surface hop
+function get_Water_Physics_Profile(mobility_Cfg)
+{
+	const cfg = Object.assign({}, DDO_MOBILITY_DEFAULTS, mobility_Cfg || {});
+	const raw_Swim = cfg.swim_Skill !== undefined ? Number(cfg.swim_Skill) : 10;
+	const swim_Skill = Math.max(0, Math.min(120, Math.round(Number.isFinite(raw_Swim) ? raw_Swim : 10)));
+	const eff_Swim = Math.min(99, swim_Skill);
+	const jp = get_Jump_Physics_Profile(cfg);
+	const hop_FF_Mult = (jp.feather_Fall && jp.jump_Skill >= 20) ? 1.05 : (jp.jump_Skill >= 15 ? 1.02 : 1.0);
+
+	const base_Swim_MPS = 1.0 + (DDO_BASE_RUN_SPEED_MPS * (eff_Swim / 100));
+	let leap_Water_Bonus_MPS = 0;
+	const leap_Ids = Array.isArray(cfg.leaps) ? cfg.leaps : [];
+	for(let i = 0; i < leap_Ids.length; i++)
+	{
+		const def = DDO_LEAP_BY_ID.get(leap_Ids[i]);
+		if(!def) { continue; }
+		const eff_Rech = def.public_Fast ? def.cd : def.recharge;
+		leap_Water_Bonus_MPS = Math.max(leap_Water_Bonus_MPS, (def.dist / Math.max(2, eff_Rech)) * 0.75);
+	}
+	const foot_Water_MPS = Number(((base_Swim_MPS + leap_Water_Bonus_MPS) * hop_FF_Mult).toFixed(2));
+
+	const mount_Pct = Math.max(0, Number(cfg.mount_Speed_Pct || 0));
+	const mount_Water_Pct = mount_Pct > 0 ? Math.min(165, mount_Pct * 0.75) : 0;
+	const mount_Water_MPS = mount_Water_Pct > 0
+		? Number((DDO_BASE_RUN_SPEED_MPS * (mount_Water_Pct / 100) * (jp.feather_Fall ? 1.03 : 1.0)).toFixed(2))
+		: 0;
+
+	const land_Sim = (typeof simulate_Distance_Transit_Seconds === "function")
+		? simulate_Distance_Transit_Seconds(120, "Marketplace", cfg)
+		: { effective_MPS: DDO_BASE_RUN_SPEED_MPS * 1.3 };
+	const land_MPS = Math.max(4.0, Number(land_Sim.effective_MPS || (DDO_BASE_RUN_SPEED_MPS * 1.3)));
+	const use_Mount_Water = mount_Water_MPS > foot_Water_MPS;
+	const best_Water_MPS = Math.max(1.0, use_Mount_Water ? mount_Water_MPS : foot_Water_MPS);
+	const water_Weight = Number(Math.max(1.08, Math.min(7.5, land_MPS / best_Water_MPS)).toFixed(2));
+
+	return {
+		swim_Skill: swim_Skill,
+		base_Swim_MPS: Number(base_Swim_MPS.toFixed(2)),
+		foot_Water_MPS: foot_Water_MPS,
+		mount_Water_MPS: mount_Water_MPS,
+		best_Water_MPS: Number(best_Water_MPS.toFixed(2)),
+		mode: use_Mount_Water ? ("Mount ~" + Math.round(mount_Water_Pct) + "%") : ("Swim" + (leap_Water_Bonus_MPS > 0 ? "+Leap" : "")),
+		water_Weight: water_Weight,
+		cache_Tag: "W" + Math.round(water_Weight * 10)
 	};
 }
 
@@ -1858,34 +1973,101 @@ function compute_Portal_Distance_Meters(pt_A, pt_B)
 	return Number((Math.hypot(dx, dy) + (0.5 * dz)).toFixed(1));
 }
 
-function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg)
+const _transit_Sim_Cache = new Map();
+
+function get_Mobility_Cache_Signature(cfg)
+{
+	return (cfg.sustained_Speed_Pct || 130) + "|" + (cfg.sprint_Boost_Pct || 0) + "|" + (cfg.sprint_Uptime_Pct || 0)
+		+ "|" + (cfg.mount_Speed_Pct || 0) + "|" + (cfg.mount_Summon_Sec || 0) + "|" + (cfg.pathing_Factor || 1.2)
+		+ "|" + (cfg.vip_Public_Speed ? 1 : 0) + "|" + (cfg.tumble_Skill || 0) + "|" + (cfg.tumble_Charges || 2)
+		+ "|" + (cfg.tumble_Feat_Defensive ? 1 : 0) + (cfg.tumble_Feat_Trick_Shot ? 1 : 0) + (cfg.tumble_Feat_Leg_Trick_Shot ? 1 : 0)
+		+ "|" + (Array.isArray(cfg.leaps) ? cfg.leaps.join(",") : "");
+}
+
+function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg, opts = null)
 {
 	const cfg = Object.assign({}, DDO_MOBILITY_DEFAULTS, mobility_Cfg || {});
-	const path_Mult = Math.max(1.0, Number(cfg.pathing_Factor || 1.2));
+	const force_Mode = (opts && typeof opts.force_Mode === "string") ? opts.force_Mode : "";
+	const is_Quest_Instance = Boolean(opts && opts.is_Quest === true);
+	const path_Mult = (opts && opts.raw_Path_Exact === true) ? 1.0 : Math.max(1.0, Number(cfg.pathing_Factor || 1.2));
 	const eff_Dist = Math.max(0, Number(raw_Meters || 0)) * path_Mult;
 	if(eff_Dist <= 0.1)
 	{
-		return { seconds: 0, minutes: 0, mode: "foot", effective_MPS: 0, eff_Meters: 0, foot_Sec: 0, mount_Sec: null };
+		return { seconds: 0, minutes: 0, mode: force_Mode === "mount" ? "mount" : "foot", effective_MPS: 0, eff_Meters: 0, foot_Sec: 0, mount_Sec: null };
 	}
 
-	const is_Indoor = DDO_INDOOR_NO_MOUNT_NODES.has(zone_Node);
-	const is_Wilderness = DDO_WILDERNESS_COMBAT_NODES.has(zone_Node);
+	// Mounts are disabled in quests (EXCEPT Gateway to Khyber & The Path to Madness) and in indoor/no-mount hubs
+	// (All Wilderness areas EXCEPT The Restless Isles and Waterworks allow mounts!)
+	const quest_Name = (opts && typeof opts.quest_Name === "string") ? opts.quest_Name.trim() : "";
+	const can_Mount_Quest = is_Quest_Instance && Boolean(quest_Name) && DDO_MOUNTABLE_QUESTS.has(quest_Name);
+	const is_Indoor = (is_Quest_Instance && !can_Mount_Quest) || (!is_Quest_Instance && DDO_INDOOR_NO_MOUNT_NODES.has(zone_Node));
+	const is_Wilderness = !is_Quest_Instance && DDO_WILDERNESS_COMBAT_NODES.has(zone_Node);
+	const tavern_Exit_M = Math.max(0, Number((opts && opts.tavern_Delay_M) || 0));
+	const already_Mounted = Boolean(opts && opts.already_Mounted === true);
+	const cache_Key = Math.round(eff_Dist * 4) + "|" + Math.round(tavern_Exit_M) + (already_Mounted ? "M" : "N") + "|" + (is_Indoor ? "I" : "O") + (is_Wilderness ? "W" : "P") + (is_Quest_Instance ? "Q" : "") + "|" + force_Mode + "|" + get_Mobility_Cache_Signature(cfg);
+	const cached_Sim = _transit_Sim_Cache.get(cache_Key);
+	if(cached_Sim) { return cached_Sim; }
 
-	// 1. Mount time (outdoor hubs & wilderness only; sets speed to 180% or 200%, no leaps/sprints)
-	let mount_Sec = Infinity;
-	const mount_Pct = Math.max(0, Number(cfg.mount_Speed_Pct || 0));
-	if(mount_Pct > 0 && !is_Indoor)
-	{
-		const mount_MPS = DDO_BASE_RUN_SPEED_MPS * (mount_Pct / 100);
-		mount_Sec = Math.max(0, Number(cfg.mount_Summon_Sec || 0)) + (eff_Dist / mount_MPS);
-	}
+	// VIP subscription grants +10% additive movement speed in public hubs (applies while mounted too; inactive in wilderness/quests)
+	const vip_Bonus_Pct = (cfg.vip_Public_Speed && !is_Wilderness && !is_Quest_Instance) ? 10 : 0;
 
-	// 2. On-Foot (+ Sprint Boost + Leaps) simulation
+	// Sustained on-foot speed (also used during the 3s moving mount cast and while exiting a tavern suppression aura)
 	const sust_Pct = Math.max(40, Number(cfg.sustained_Speed_Pct || 130));
 	const sprint_Pct = Math.max(0, Number(cfg.sprint_Boost_Pct || 0));
 	const sprint_Up = Math.max(0, Math.min(100, Number(cfg.sprint_Uptime_Pct || 0))) / 100;
-	const foot_MPS = Math.max(1.0, DDO_BASE_RUN_SPEED_MPS * ((sust_Pct + (sprint_Pct * sprint_Up)) / 100));
+	const foot_MPS = Math.max(1.0, DDO_BASE_RUN_SPEED_MPS * ((sust_Pct + vip_Bonus_Pct + (sprint_Pct * sprint_Up)) / 100));
+	const cast_Run_MPS = Math.max(1.0, DDO_BASE_RUN_SPEED_MPS * ((sust_Pct + vip_Bonus_Pct) / 100));
+	const tumble_Prof = get_Tumble_Mechanics_Profile(cfg);
 
+	// 1. Mount time:
+	// - Moving ~3.0s mount cast at on-foot speed (no leaps/tumble during cast)
+	// - Tavern suppression pauses your mount WITHOUT dismounting you (tumbling while suppressed preserves it;
+	//   leaps & Spring Attack cancel it). Once you exit the tavern aura: already_Mounted snaps back in 0s, else casts 3s while moving!
+	let mount_Sec = Infinity;
+	const mount_Pct = Math.max(0, Number(cfg.mount_Speed_Pct || 0));
+	if(mount_Pct > 0 && !is_Indoor && force_Mode !== "foot")
+	{
+		const mount_MPS = DDO_BASE_RUN_SPEED_MPS * ((mount_Pct + vip_Bonus_Pct) / 100);
+		const cast_Sec = already_Mounted ? 0 : Math.max(0, Number(cfg.mount_Summon_Sec !== undefined ? cfg.mount_Summon_Sec : DDO_MOBILITY_DEFAULTS.mount_Summon_Sec));
+		// While walking out of a tavern suppression zone, tumbling is allowed without losing suppressed mount!
+		let tav_Run_M = Math.min(eff_Dist, tavern_Exit_M);
+		let tav_Sec = 0;
+		if(tav_Run_M > 0.05)
+		{
+			const can_Tumble_Out = tumble_Prof.enabled && tumble_Prof.extra_Dist_M > 0;
+			const eff_Tav_MPS = can_Tumble_Out
+				? (cast_Run_MPS + Math.min(tumble_Prof.burst_Bonus_MPS * 0.55, tumble_Prof.extra_Dist_M / Math.max(0.8, tav_Run_M / cast_Run_MPS)))
+				: cast_Run_MPS;
+			tav_Sec = tav_Run_M / Math.max(1.0, eff_Tav_MPS);
+		}
+		const rem_After_Tav = Math.max(0, eff_Dist - tav_Run_M);
+		const cast_Dist_M = cast_Sec * cast_Run_MPS;
+		if(rem_After_Tav <= cast_Dist_M)
+		{
+			mount_Sec = tav_Sec + (rem_After_Tav / cast_Run_MPS);
+		}
+		else
+		{
+			mount_Sec = tav_Sec + cast_Sec + ((rem_After_Tav - cast_Dist_M) / mount_MPS);
+		}
+	}
+	if(force_Mode === "mount")
+	{
+		const m_Res = {
+			seconds: Number.isFinite(mount_Sec) ? Number(mount_Sec.toFixed(1)) : Infinity,
+			minutes: Number.isFinite(mount_Sec) ? Number((mount_Sec / 60).toFixed(2)) : Infinity,
+			mode: "mount",
+			effective_MPS: (Number.isFinite(mount_Sec) && mount_Sec > 0) ? Number((eff_Dist / mount_Sec).toFixed(2)) : 0,
+			eff_Meters: Math.round(eff_Dist),
+			foot_Sec: null,
+			mount_Sec: Number.isFinite(mount_Sec) ? Number(mount_Sec.toFixed(1)) : null
+		};
+		if(_transit_Sim_Cache.size > 4000) { _transit_Sim_Cache.clear(); }
+		_transit_Sim_Cache.set(cache_Key, m_Res);
+		return m_Res;
+	}
+
+	// 2. On-Foot (+ Sprint Boost + VIP public bonus + Leaps w/ 3s global leap CD & independent Spring Attack + Tumble) simulation
 	const active_Moves = [];
 	const leap_Ids = Array.isArray(cfg.leaps) ? cfg.leaps : [];
 	for(let i = 0; i < leap_Ids.length; i++)
@@ -1896,6 +2078,7 @@ function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg)
 		active_Moves.push({
 			kind: "leap",
 			is_Additive: false,
+			bypasses_Global_CD: Boolean(def.bypasses_Global_Leap_CD),
 			dist: def.dist,
 			anim_Sec: 0.55,
 			cd: def.cd,
@@ -1906,12 +2089,12 @@ function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg)
 			recharge_Queue: []
 		});
 	}
-	const tumble_Prof = get_Tumble_Mechanics_Profile(cfg);
 	if(tumble_Prof.enabled && tumble_Prof.extra_Dist_M > 0)
 	{
 		active_Moves.push({
 			kind: "tumble",
 			is_Additive: true,
+			bypasses_Global_CD: true,
 			dist: tumble_Prof.extra_Dist_M,
 			anim_Sec: tumble_Prof.anim_Sec,
 			cd: tumble_Prof.anim_Sec + DDO_TUMBLE_CONFIG.recovery_Sec,
@@ -1930,7 +2113,8 @@ function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg)
 	{
 		let t = 0;
 		let pos = 0;
-		let global_Lock_Until = 0; // Enforces landing on ground before chaining another leap or tumble
+		let global_Lock_Until = 0;    // Enforces landing on ground before chaining another leap or tumble
+		let global_Leap_CD_Until = 0; // Shared 3s global leap CD (bypassed & untouched by Spring Attack!)
 		for(let step = 0; step < 120 && pos < eff_Dist - 0.05; step++)
 		{
 			// Find earliest time any move is available (tie-break toward higher net distance gain)
@@ -1948,6 +2132,10 @@ function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg)
 					mv.charges = Math.min(mv.max_Charges, mv.charges + 1);
 				}
 				let ready_T = Math.max(t, global_Lock_Until, mv.next_CD);
+				if(mv.kind === "leap" && !mv.bypasses_Global_CD)
+				{
+					ready_T = Math.max(ready_T, global_Leap_CD_Until);
+				}
 				if(mv.charges <= 0)
 				{
 					if(mv.recharge_Queue.length > 0) { ready_T = Math.max(ready_T, mv.recharge_Queue[0]); }
@@ -1994,6 +2182,10 @@ function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg)
 			t += mv.anim_Sec;
 			global_Lock_Until = t + 0.15;
 			mv.next_CD = t_Start + mv.cd;
+			if(mv.kind === "leap" && !mv.bypasses_Global_CD)
+			{
+				global_Leap_CD_Until = Math.max(global_Leap_CD_Until, t_Start + DDO_GLOBAL_LEAP_CD_SEC);
+			}
 			if(mv.max_Charges < 50)
 			{
 				mv.charges = Math.max(0, mv.charges - 1);
@@ -2008,7 +2200,7 @@ function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg)
 	const mount_Wins = Number.isFinite(mount_Sec) && mount_Sec < foot_Sec;
 	const best_Sec = mount_Wins ? mount_Sec : foot_Sec;
 	const foot_Mode = (used_Leap && used_Tumble) ? "foot+leap+tumble" : (used_Leap ? "foot+leap" : (used_Tumble ? "foot+tumble" : "foot"));
-	return {
+	const sim_Res = {
 		seconds: Number(best_Sec.toFixed(1)),
 		minutes: Number((best_Sec / 60).toFixed(2)),
 		mode: mount_Wins ? "mount" : foot_Mode,
@@ -2017,6 +2209,9 @@ function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg)
 		foot_Sec: Number(foot_Sec.toFixed(1)),
 		mount_Sec: Number.isFinite(mount_Sec) ? Number(mount_Sec.toFixed(1)) : null
 	};
+	if(_transit_Sim_Cache.size > 4000) { _transit_Sim_Cache.clear(); }
+	_transit_Sim_Cache.set(cache_Key, sim_Res);
+	return sim_Res;
 }
 
 function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules, travel_Map, mobility_Cfg, start_Entry_Portal = "")
@@ -2228,7 +2423,7 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 		return { minutes: e.default_Min, is_Custom: false, used_Portal: false };
 	};
 
-	// Turn-Aware State-Space Dijkstra over (zone || arrival_Portal)
+	// Turn-Aware State-Space Dijkstra over (zone || arrival_Portal) with Binary Min-Heap (O((V+E) log V))
 	const make_State = (z, arr) => z + "||" + arr;
 	const cost_Map = new Map();
 	const min_Map = new Map();
@@ -2238,6 +2433,50 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 	const portal_Used_Map = new Map();
 	const prev = new Map();
 	const visited = new Set();
+
+	const heap_St = [];
+	const heap_C = [];
+	const heap_Push = (st, c) =>
+	{
+		let idx = heap_St.length;
+		heap_St.push(st);
+		heap_C.push(c);
+		while(idx > 0)
+		{
+			const par = (idx - 1) >> 1;
+			if(heap_C[par] <= c) { break; }
+			heap_St[idx] = heap_St[par];
+			heap_C[idx] = heap_C[par];
+			idx = par;
+		}
+		heap_St[idx] = st;
+		heap_C[idx] = c;
+	};
+	const heap_Pop = () =>
+	{
+		const top_St = heap_St[0];
+		const top_C = heap_C[0];
+		const last_St = heap_St.pop();
+		const last_C = heap_C.pop();
+		const n = heap_St.length;
+		if(n > 0)
+		{
+			let idx = 0;
+			const half = n >> 1;
+			while(idx < half)
+			{
+				let ch = (idx << 1) + 1;
+				if(ch + 1 < n && heap_C[ch + 1] < heap_C[ch]) { ch++; }
+				if(last_C <= heap_C[ch]) { break; }
+				heap_St[idx] = heap_St[ch];
+				heap_C[idx] = heap_C[ch];
+				idx = ch;
+			}
+			heap_St[idx] = last_St;
+			heap_C[idx] = last_C;
+		}
+		return [top_St, top_C];
+	};
 
 	const init_Arr = start_Entry_Portal || "__Default__";
 	for(let i = 0; i < valid_Starts.length; i++)
@@ -2249,21 +2488,13 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 		walks_Map.set(sk, 0);
 		custom_Used_Map.set(sk, false);
 		portal_Used_Map.set(sk, false);
+		heap_Push(sk, 0);
 	}
 
-	while(true)
+	while(heap_St.length > 0)
 	{
-		let u_State = null;
-		let best_C = Infinity;
-		for(const [st, c] of cost_Map.entries())
-		{
-			if(!visited.has(st) && c < best_C)
-			{
-				best_C = c;
-				u_State = st;
-			}
-		}
-		if(u_State === null) { break; }
+		const [u_State, best_C] = heap_Pop();
+		if(visited.has(u_State)) { continue; }
 		visited.add(u_State);
 
 		const sep = u_State.indexOf("||");
@@ -2294,6 +2525,7 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 				custom_Used_Map.set(v_State, u_Custom || leg.is_Custom);
 				portal_Used_Map.set(v_State, u_Portal || leg.used_Portal);
 				prev.set(v_State, { from_State: u_State, from_Zone: u, label: e.label });
+				heap_Push(v_State, nc);
 			}
 		}
 
@@ -2320,6 +2552,7 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 						custom_Used_Map.set(v_State, false);
 						portal_Used_Map.set(v_State, false);
 						prev.set(v_State, { from_State: u_State, from_Zone: u, label: g.label });
+						heap_Push(v_State, jump_Cost);
 					}
 				}
 			}
@@ -2413,19 +2646,19 @@ function convert_Loading_Zones_To_Proximity_Score(loads, same_Exact_Zone = false
 // - Material or Alignment (Silver, Cold Iron, Adamantine, Byeshk, Good, Lawful, Chaotic): 50% physical DR unless bypassed
 // - Unbypassable (DR/-): 25% flat physical DR (most spells & elemental weapon damage still bypass)
 // - Incorporeal (Ghost Touch): 50% miss chance unless bypassed by Ghost Touch / Ethereal
-// - Dispellable Mantle of Invulnerability (Magic -20%): grants +25 MRR (~20% magical dmg reduction incl. Force; Untyped/Bane bypass)
-// - Golem Energy Absorption (Energy Abs. 50%): ~50% reduced damage from most spells, with specific bypassing damage types
-// - Elemental Absorption (Fire/Acid/Elec Heals): specific element HEALS that enemy!
-// - Elemental Immunities (Fire/Cold/Elec/Acid Imm.): 100% immune to that element
+// - Dispellable Mantle of Invulnerability (Magic -20%): grants +25 MRR (~20% magical dmg reduction; Untyped, Bane, and Physical spell damage bypass)
+// - Golem Energy Absorption (Energy Absorption -50%): ~50% reduced damage from most spells, with specific bypassing damage types
+// - Elemental Absorption (Fire/Acid/Electric Absorption): specific element HEALS that enemy!
+// - Elemental Immunities (Fire/Cold/Electric/Acid Immunity): 100% immune to that element
 const MONSTER_TYPE_DR_TABLE = {
 	"Skeleton":          { bypass: "Bludgeon",             pct: 25, kind: "phys",     note: "25% physical DR (bypass: Bludgeon)" },
 	"Zombie":            { bypass: "Slashing",             pct: 25, kind: "phys",     note: "25% physical DR (bypass: Slashing)" },
 	"Mummy":             { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR (spells & elemental damage bypass; vulnerable to Fire)" },
 	"Lich":              [
-		{ bypass: "Magic -20%", pct: 20,  kind: "mantle", label: "Magic -20%", note: "Dispellable Mantle of Invulnerability (+25 MRR): reduces magical damage by ~20% (applies to elemental & Force; Untyped/Bane bypass)" },
+		{ bypass: "Magic -20%", pct: 20,  kind: "mantle", label: "Magic -20%", note: "Dispellable Mantle of Invulnerability (+25 MRR): reduces magical damage by ~20% (Untyped, Bane, and Physical spell damage bypass)" },
 		{ bypass: "Bludgeon",   pct: 25,  kind: "phys",   note: "25% physical DR (bypass: Bludgeon)" },
-		{ bypass: "Cold Immune",  pct: 100, kind: "imm",    label: "Cold Immune",  note: "Immune to Cold damage" },
-		{ bypass: "Elec Immune",  pct: 100, kind: "imm",    label: "Elec Immune",  note: "Immune to Electricity damage" }
+		{ bypass: "Cold Immune",  pct: 100, kind: "imm",    label: "Cold Immunity",  note: "Immune to Cold damage" },
+		{ bypass: "Elec Immune",  pct: 100, kind: "imm",    label: "Electric Immunity",  note: "Immune to Electric damage" }
 	],
 	"Wraith":            { bypass: "Ghost Touch",          pct: 50, kind: "incorp",   note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
 	"Shadow":            { bypass: "Ghost Touch",          pct: 50, kind: "incorp",   note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
@@ -2567,43 +2800,44 @@ const QUEST_BOSS_DR_OVERRIDES = {
 	"Mad Tea Party":                  [{ bypass: "Good", pct: 50, kind: "mat", note: "Boss: 50% DR (Good)" }],
 	"The Devil's Details":            [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Devils/Boss: 50% DR (Silver + Good)" }, { bypass: "Fire Immune", pct: 100, kind: "imm", label: "Fire Immune", note: "Devils: immune to Fire" }],
 	"Defiler of the Just":            [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Archons/Devils: 50% DR (Silver + Good)" }, { bypass: "Fire Immune", pct: 100, kind: "imm", label: "Fire Immune", note: "Devils: immune to Fire" }],
-	"Accursed Ascension":             [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Black Abbot (Lich) — Dispellable Mantle of Invulnerability (+25 MRR): ~20% magic damage reduction (incl. Force; Untyped/Bane bypass)" }, { bypass: "Bludgeon", pct: 25, kind: "phys", note: "Black Abbot (Lich): 25% DR (Bludgeon)" }, { bypass: "Cold Immune", pct: 100, kind: "imm", label: "Cold Immune", note: "Lich: immune to Cold" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Elec Immune", note: "Lich: immune to Electricity" }],
-	"The Mark of Death":              [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Abbot (Lich) — Dispellable Mantle of Invulnerability (+25 MRR): ~20% magic damage reduction (incl. Force; Untyped/Bane bypass)" }, { bypass: "Bludgeon", pct: 25, kind: "phys", note: "Abbot (Lich): 25% DR (Bludgeon)" }, { bypass: "Silver + Good", pct: 50, kind: "mat", note: "Inferno/Vampires: 50% DR (Silver + Good)" }, { bypass: "Cold Immune", pct: 100, kind: "imm", label: "Cold Immune", note: "Lich: immune to Cold" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Elec Immune", note: "Lich: immune to Electricity" }],
-	"Zawabi's Revenge":               [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Queen Lailat (Marilith): 50% DR (Cold Iron + Good)" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Elec Immune", note: "Demons: immune to Electricity" }],
-	"Caught in the Web":              [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demons/Lolth: 50% DR (Cold Iron + Good)" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Elec Immune", note: "Demons: immune to Electricity" }],
-	"Killing Time":                   [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Devils: 50% DR (Silver + Good)" }, { bypass: "Adamantine", pct: 50, kind: "mat", note: "Constructs: 50% DR (Adamantine)" }, { bypass: "Fire Immune", pct: 100, kind: "imm", label: "Fire Immune", note: "Devils & Fire Dragons: immune to Fire" }],
+	"Accursed Ascension":             [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Black Abbot (Lich) — Dispellable Mantle of Invulnerability (+25 MRR): reduces magical damage by ~20% (Untyped, Bane, and Physical spell damage bypass)" }, { bypass: "Bludgeon", pct: 25, kind: "phys", note: "Black Abbot (Lich): 25% DR (Bludgeon)" }, { bypass: "Cold Immune", pct: 100, kind: "imm", label: "Cold Immunity", note: "Lich: immune to Cold" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Electric Immunity", note: "Lich: immune to Electric" }],
+	"The Mark of Death":              [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Abbot (Lich) — Dispellable Mantle of Invulnerability (+25 MRR): reduces magical damage by ~20% (Untyped, Bane, and Physical spell damage bypass)" }, { bypass: "Bludgeon", pct: 25, kind: "phys", note: "Abbot (Lich): 25% DR (Bludgeon)" }, { bypass: "Silver + Good", pct: 50, kind: "mat", note: "Inferno/Vampires: 50% DR (Silver + Good)" }, { bypass: "Cold Immune", pct: 100, kind: "imm", label: "Cold Immunity", note: "Lich: immune to Cold" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Electric Immunity", note: "Lich: immune to Electric" }],
+	"Zawabi's Revenge":               [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Queen Lailat (Marilith): 50% DR (Cold Iron + Good)" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Electric Immunity", note: "Demons: immune to Electric" }],
+	"Caught in the Web":              [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demons/Lolth: 50% DR (Cold Iron + Good)" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Electric Immunity", note: "Demons: immune to Electric" }],
+	"Killing Time":                   [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Devils: 50% DR (Silver + Good)" }, { bypass: "Adamantine", pct: 50, kind: "mat", note: "Constructs: 50% DR (Adamantine)" }, { bypass: "Fire Immune", pct: 100, kind: "imm", label: "Fire Immunity", note: "Devils & Fire Dragons: immune to Fire" }],
 	"A Sharn Welcome":                [{ bypass: "DR/-", pct: 25, kind: "unbypass", note: "Boss: 25% flat physical DR" }],
-	"And the Dead Shall Rise...":     [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Lich boss — Dispellable Mantle of Invulnerability (+25 MRR): ~20% magic damage reduction (incl. Force; Untyped/Bane bypass)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Boss: 25% flat physical DR" }, { bypass: "Cold Immune", pct: 100, kind: "imm", label: "Cold Immune", note: "Lich: immune to Cold" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Elec Immune", note: "Lich: immune to Electricity" }],
-	"Terror of the Demon Lords":      [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demon Lords: 50% DR (Cold Iron + Good)" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Elec Immune", note: "Demon Lords: immune to Electricity" }]
+	"And the Dead Shall Rise...":     [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Lich boss — Dispellable Mantle of Invulnerability (+25 MRR): reduces magical damage by ~20% (Untyped, Bane, and Physical spell damage bypass)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Boss: 25% flat physical DR" }, { bypass: "Cold Immune", pct: 100, kind: "imm", label: "Cold Immunity", note: "Lich: immune to Cold" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Electric Immunity", note: "Lich: immune to Electric" }],
+	"Terror of the Demon Lords":      [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demon Lords: 50% DR (Cold Iron + Good)" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Electric Immunity", note: "Demon Lords: immune to Electric" }]
 };
 
 function get_Standard_DR_Note_For_Pill(bypass, kind, pct, custom_Detail)
 {
 	if(custom_Detail) { return custom_Detail; }
-	if(kind === "mantle") { return "Dispellable Mantle of Invulnerability (+25 MRR): reduces magical damage by ~20% (applies to elemental & Force; Untyped/Bane bypass)"; }
+	if(kind === "mantle") { return "Dispellable Mantle of Invulnerability (+25 MRR): reduces magical damage by ~20% (Untyped, Bane, and Physical spell damage bypass)"; }
 	if(kind === "absorb")
 	{
-		if(bypass === "Fire Absorbs")   { return "Elemental Absorption: Fire damage HEALS this enemy!"; }
-		if(bypass === "Acid Absorbs")   { return "Elemental Absorption: Acid damage HEALS this enemy!"; }
-		if(bypass === "Elec Absorbs")   { return "Elemental Absorption: Electricity damage HEALS this enemy!"; }
-		if(bypass === "Cold Absorbs")   { return "Elemental Absorption: Cold damage HEALS this enemy!"; }
-		if(bypass === "Poison Absorbs") { return "Elemental Absorption: Poison damage HEALS this enemy!"; }
-		if(bypass === "Force Absorbs")  { return "Force Absorption: Force damage HEALS this enemy!"; }
-		if(bypass === "Elem Absorbs")   { return "Prismatic Elemental Absorption: healed by its active/corresponding elemental form or aura!"; }
+		if(/Fire/i.test(bypass))   { return "Elemental Absorption: Fire damage HEALS this enemy!"; }
+		if(/Acid/i.test(bypass))   { return "Elemental Absorption: Acid damage HEALS this enemy!"; }
+		if(/Elec/i.test(bypass))   { return "Elemental Absorption: Electric damage HEALS this enemy!"; }
+		if(/Cold/i.test(bypass))   { return "Elemental Absorption: Cold damage HEALS this enemy!"; }
+		if(/Poison/i.test(bypass)) { return "Elemental Absorption: Poison damage HEALS this enemy!"; }
+		if(/Force/i.test(bypass))  { return "Force Absorption: Force damage HEALS this enemy!"; }
+		if(/Elem/i.test(bypass))   { return "Prismatic Elemental Absorption: healed by its active/corresponding elemental form or aura!"; }
 		return "Elemental Absorption: matching elemental damage HEALS this enemy!";
 	}
 	if(kind === "spell") { return "Broad Energy Absorption: ~50% reduced damage from nearly all elemental/magic spells (Force, Untyped, Sonic/Rust/Disintegrate & weapons bypass)"; }
 	if(kind === "incorp") { return "Incorporeal: 50% miss chance (bypass: Ghost Touch / Ethereal)"; }
 	if(kind === "imm")
 	{
-		if(bypass === "Align Immune")   { return "Immune to all Alignment damage (Good, Evil, Lawful & Chaotic)"; }
-		if(bypass === "Lawful Immune")  { return "Immune to Lawful / Axiomatic alignment damage"; }
-		if(bypass === "Chaotic Immune") { return "Immune to Chaotic / Anarchic alignment damage"; }
-		if(bypass === "Good Immune")    { return "Immune to Good alignment damage"; }
-		if(bypass === "Evil Immune")    { return "Immune to Evil alignment damage"; }
-		if(bypass === "Force Immune")   { return "Immune to Force damage"; }
-		if(bypass === "Light Immune")   { return "Immune to Light damage"; }
-		return "Immune to " + bypass.replace(/\s*(?:Imm\.|Immune)$/, "") + " damage";
+		if(/Align/i.test(bypass))   { return "Immune to all Alignment damage (Good, Evil, Lawful & Chaotic)"; }
+		if(/Lawful/i.test(bypass))  { return "Immune to Lawful / Axiomatic alignment damage"; }
+		if(/Chaotic/i.test(bypass)) { return "Immune to Chaotic / Anarchic alignment damage"; }
+		if(/\bGood\b/i.test(bypass)){ return "Immune to Good alignment damage"; }
+		if(/\bEvil\b/i.test(bypass)){ return "Immune to Evil alignment damage"; }
+		if(/Force/i.test(bypass))   { return "Immune to Force damage"; }
+		if(/Light/i.test(bypass))   { return "Immune to Light damage"; }
+		if(/Elec/i.test(bypass))    { return "Immune to Electric damage"; }
+		return "Immune to " + bypass.replace(/\s*(?:Imm\.|Immune|Immunity)$/, "") + " damage";
 	}
 	if(kind === "unbypass") { return "25% flat physical DR (most spells & elemental weapon damage bypass)"; }
 	const epic_Suffix = /\bEpic\b/.test(bypass)
@@ -2747,21 +2981,43 @@ const COMBAT_DIFFICULTY_LEVELS = {
 };
 
 const _CD_CURSED_CARDS_CLIFFTOP_RE = /^(Astral Ambush|Horde of the Illithid Controller|Pilgrims' Peril|Stolen Power)$/i;
-const _CD_VERY_HIGH_SPIKE_RE = /\b(Proof is in the Poison|The Pit|The Crucible|Temple of Elemental Evil|Curse of Strahd|Too Hot to Handle|Dryad and the Demigod|Project Nemesis|Killing Time|Riding the Storm Out|Master Artificer|Lord of Blades|Defiler of the Just|Vision of Destruction|Hound of Xoriat|Tower of Despair|Fire on Thunder Peak|Skeletons in the Closet|Threats Old and New|Chronoscope)\b/i;
-const _CD_MOD_SPIKE_RE = /(\b(Slave Lords|Lords of Dust|Servants of the Overlord|Spinner of Shadows|Ghost of a Chance|Xorian Cipher|Cabal for One|Madstone Crater|Coalescence Chamber|Rainbow in the Dark|Running with the Devils|The Shroud|Amber Temple|Death House|What Goes Up|Through a Mirror Darkly|Just Business|Reach for the Sky|Blown Deadline|Soul Survivor|Grim and Barett|Subversion|Haunted Halls|Study in Sable|Good Intentions|In the Flesh|Acute Delirium|Terminal Delirium|Fleshmaker|Ghosts of Perdition|Inferno of the Damned|Desecrated Temple of Vol|Litany of the Dead|Shadow Crypt|Cursed Crypt|Sins of Attrition|Bastion of Power|Genesis Point|New Invasion|Weapon Shipment|Devil Assault|The Newcomers|Black and Blue|Tower of Frost)\b|\bInvaders!)/i;
+// Community-notorious Hardcore League run-enders & at-level player-killers (Reddit r/ddo, DDO Forums, DDO Wiki)
+const _CD_VERY_HIGH_SPIKE_RE = /\b(Proof is in the Poison|The Pit|Spies in the House|Thrall of the Necromancer|Tomb of the Tormented|The Crucible|Temple of Elemental Evil|Sins of Attrition|Terminal Delirium|Acute Delirium|Precious Cargo|Stealthy Repossession|House of Pain|Taming the Flames|White Plume Mountain|Enter the Kobold|Slave Pits of the Undercity|Secret of the Slavers' Stockade|Assault on the Aerie of the Slave Lords|What Goes Up|Genesis Point|Bastion of Power|Weapons? Shipment|The Shroud|Curse of Strahd|Too Hot to Handle|Dryad and the Demigod|Project Nemesis|Killing Time|Riding the Storm Out|Master Artificer|Lord of Blades|Defiler of the Just|Vision of Destruction|Hound of Xoriat|Tower of Despair|Fire on Thunder Peak|Skeletons in the Closet|Threats Old and New|Chronoscope|Plane of Night|The Titan Awakes|The Reaver's Fate|Accursed Ascension|Caught in the Web|Fall of Truth|Temple of the Deathwyrm|Old Baba's Hut|Hunt or Be Hunted|The Mark of Death)\b/i;
+// Notable at-level combat, trap, beholder, or boss spikes relative to peers
+const _CD_MOD_SPIKE_RE = /(\b(Garrison's Missing Pack|The Swiped Signet|The Kobold's New Ringleader|Kobold Assault|Freshen the Air|Irestone Inlet|Where There's Smoke|Tear of Dhakaan|Gwylan's Stand|Mired in Kobolds|A Relic of a Sovereign Past|Enemy Within|Dreams of Insanity|The Prisoner|Slave Lords|Lords of Dust|Servants of the Overlord|Spinner of Shadows|Ghost of a Chance|Xorian Cipher|The Jungle of Khyber|Haywire Foundry|Vault of Night|Cabal for One|Madstone Crater|Gianthold Tor|Coalescence Chamber|Rainbow in the Dark|Running with the Devils|A Frosty Reception|Make Believe|The Endless Revels|Immortal Lessons|Amber Temple|Death House|An Invitation to Dinner|Fresh-baked Dreams|Through a Mirror Darkly|Just Business|Reach for the Sky|Blown Deadline|Soul Survivor|Grim and Barett|Subversion|Haunted Halls|Study in Sable|Good Intentions|In the Flesh|Fleshmaker|Ghosts of Perdition|Inferno of the Damned|Desecrated Temple of Vol|Litany of the Dead|Shadow Crypt|Cursed Crypt|Tomb of the Blighted|Tomb of the Forbidden|New Invasion|Devil Assault|The Newcomers|Black and Blue|Tower of Frost|A Cry for Help|Schemes of the Enemy|Power Play|Blown to Bits|Monastery of the Scorpion|Prey on the Hunter|Stealer of Souls|Tempest's Spine|The Twilight Forge|Ascension Chamber)\b|\bInvaders!)/i;
+// Consistently chill / low-lethality quests at level
+const _CD_CHILL_SAFE_RE = /\b(Heyton's Rest|The Storehouse's Secret|The Cannith Crystal|The Collaborator|Miller's Debt|Haverdasher|An Explosive Situation|Information is Key|Durk's Got a Secret|Walk the Butcher's Path|Bringing the Light|The Sunken Sewer|Redfang the Unruled|The Smuggler's Warehouse|Stopping the Sahuagin|Sacrifices|Redemption|Misery's Peak|The Snitch|Partycrashers|Under the Big Top|Bargain of Blood|Watch Your Step|Keep on the Borderlands|Caged Trolls|Purge the Heretics|The Captives)\b/i;
 const _CD_MODERN_PACK_RE = /(Masterminds of Sharn|Sharn Docks|The Dragons' Hand|Feywild|Saltmarsh|Isle of Dread|Vecna Unleashed|Myth Drannor|Lamordia|Chill of Ravenloft|Terror of Demogorgon|Ravenloft|Morgrave|Grip of the Hidden Hand|Peril of the Planar Eyes|Hunter and Hunted|Sinister Secret)/i;
 const _CD_APEX_ENEMY_RE = /\b(Beholder|Armored Beholder|Chaos Beholder|Frost Beholder|Shadow Beholder|Black Dragon|Blue Dragon|Fang Dragon|Green Dragon|Red Dragon|Silver Dragon|White Dragon|Dracolich|Flesh Render|Iron Golem|Marilith|Pit Fiend|Lich|Mind Flayer|Daelkyr|Kalaraq Quori|Horned Devil|Shadow Demon|Eye Horror)\b/i;
 const _CD_HIGH_ENEMY_RE = /\b(Vampire|Adamantine Golem|Stone Golem|Clay Golem|Flesh Golem|Lamordian Flesh Golem|Mithral Golem|Rakshasa|Rust Monster|Coldlight Walker|Will o' Wisp|Wraith|Spectre|Forgewraith|Abishai|Efreet|Medusa|Cloud Giant|Storm Giant|Fire Giant|Frost Giant|Hashalaq Quori|Drider|Bearded Devil)\b/i;
 const _CD_PRIESTESS_NAME_RE = /(Drow.*Priestess|Priestess|Matron)/i;
 
-function compute_Auto_Combat_Difficulty(row)
+let _CD_Peer_Bracket_Stats_Cache = null;
+
+function invalidate_Combat_Difficulty_Peer_Cache()
 {
-	if(!row) { return { rating: 2, reasons: ["Default baseline"] }; }
+	_CD_Peer_Bracket_Stats_Cache = null;
+	if(typeof table_Body_Array !== "undefined" && Array.isArray(table_Body_Array))
+	{
+		for(let i = 0; i < table_Body_Array.length; i++)
+		{
+			if(table_Body_Array[i])
+			{
+				table_Body_Array[i]._auto_CD_Raw_Cache = null;
+				table_Body_Array[i]._auto_CD_Cache = null;
+			}
+		}
+	}
+}
+
+function compute_Raw_Combat_Lethality_Score(row)
+{
+	if(!row) { return { raw_Score: 2.0, reasons: ["Default baseline"], is_Cursed_Cards: false, is_Very_High: false, is_Raid: false, is_Solo: false, is_Non_Combat: false }; }
 	const tags = Array.isArray(row.quest_Tags) ? row.quest_Tags : [];
 	const tag_Sig = tags.join("|");
-	if(row._auto_CD_Cache && row._auto_CD_Cache.sig === tag_Sig)
+	if(row._auto_CD_Raw_Cache && row._auto_CD_Raw_Cache.sig === tag_Sig)
 	{
-		return row._auto_CD_Cache.res;
+		return row._auto_CD_Raw_Cache.res;
 	}
 
 	let score = 2.0;
@@ -2769,39 +3025,50 @@ function compute_Auto_Combat_Difficulty(row)
 	const name = String(row.adventure_Name || "");
 	const pack = String(row.adventure_Pack || "");
 	const adv_Type = String(row.adventure_Type || "");
-	const lvl = Number(row.level || 1);
 	const tier = String(row.adventure_Tier || "Heroic");
 	const has_Tag = (re) => tags.some(t => re.test(t));
 
+	if(adv_Type === "Adventure Area" || adv_Type === "Non-Adventure")
+	{
+		const nc = { raw_Score: 2.0, reasons: [adv_Type + " (non-standard combat bracket)"], is_Cursed_Cards: false, is_Very_High: false, is_Raid: false, is_Solo: false, is_Non_Combat: true };
+		row._auto_CD_Raw_Cache = { sig: tag_Sig, res: nc };
+		return nc;
+	}
+
 	const is_Extreme = has_Tag(/extreme challenge/i);
 	const is_Traps = has_Tag(/heavy traps/i);
+	const is_Fail_Mech = has_Tag(/failure mechanic/i);
 	const is_Raid = adv_Type === "Raid" || has_Tag(/^raid$/i);
+	const is_Solo = adv_Type === "Solo Quest";
 	const is_Cursed_Cards = _CD_CURSED_CARDS_CLIFFTOP_RE.test(name);
 
-	// 1. Unique top-tier mechanics (Sharn Clifftop Cursed Cards) & community-known lethality spikes
+	// 1. Top-tier unique mechanics (Sharn Clifftop Cursed Cards) & community-verified Hardcore / at-level lethality spikes
 	if(is_Cursed_Cards)
 	{
-		score += 2.45;
-		reasons.push("+2.45 Sharn Clifftop Cursed Cards mechanics (top-tier difficulty)");
+		score += 2.80;
+		reasons.push("+2.80 Sharn Clifftop Cursed Cards mechanics (top-tier lethality)");
 	}
 	else if(is_Extreme)
 	{
-		score += 1.35;
-		reasons.push("+1.35 Extreme Challenge");
+		score += 1.25;
+		reasons.push("+1.25 Extreme Challenge");
 	}
-	if(is_Traps) { score += 0.45; reasons.push("+0.45 Heavy Traps"); }
+	if(is_Traps) { score += 0.55; reasons.push("+0.55 Heavy Traps (high at-level/HC lethality)"); }
+	if(is_Fail_Mech) { score += 0.25; reasons.push("+0.25 Failure Mechanic / wipe risk"); }
 	if(is_Raid) { score += 0.75; reasons.push("+0.75 Raid encounter"); }
-	if(adv_Type === "Solo Quest") { score -= 0.90; reasons.push("-0.90 Solo Quest"); }
+	if(is_Solo) { score -= 1.00; reasons.push("-1.00 Solo Quest"); }
 
 	const is_Very_High = !is_Cursed_Cards && _CD_VERY_HIGH_SPIKE_RE.test(name);
 	const is_Mod_Spike = !is_Cursed_Cards && !is_Very_High && _CD_MOD_SPIKE_RE.test(name);
-	if(is_Very_High) { score += 1.55; reasons.push("+1.55 Community-notorious lethality / boss spike"); }
-	else if(is_Mod_Spike) { score += 0.65; reasons.push("+0.65 Known combat / trap spike"); }
+	const is_Chill_Safe = !is_Cursed_Cards && !is_Very_High && !is_Mod_Spike && !is_Extreme && !is_Raid && _CD_CHILL_SAFE_RE.test(name);
+	if(is_Very_High) { score += 1.85; reasons.push("+1.85 Notorious at-level / Hardcore killer"); }
+	else if(is_Mod_Spike) { score += 0.85; reasons.push("+0.85 Known at-level combat / trap spike"); }
+	else if(is_Chill_Safe) { score -= 0.75; reasons.push("-0.75 Consistently safe at level"); }
 
 	if(_CD_MODERN_PACK_RE.test(pack))
 	{
-		score += 0.50;
-		reasons.push("+0.50 Modern high-scaling pack");
+		score += 0.45;
+		reasons.push("+0.45 Modern high-scaling pack");
 	}
 
 	// 2. Count-scaled dangerous bestiary analysis (Beholders, Dragons, Drow Priestesses, Flesh Renders, Iron Golems, etc.)
@@ -2826,7 +3093,6 @@ function compute_Auto_Combat_Difficulty(row)
 			}
 			else if(/Drow/i.test(g) && named_List.some(nm => _CD_PRIESTESS_NAME_RE.test(nm)))
 			{
-				// Estimate Drow Priestess presence within the Drow group
 				const p_Matches = named_List.filter(nm => _CD_PRIESTESS_NAME_RE.test(nm)).length;
 				const share = Math.max(1, Math.round(k * Math.min(0.65, p_Matches / Math.max(1, named_List.length))));
 				threat_Weight += share * 1.65;
@@ -2875,26 +3141,132 @@ function compute_Auto_Combat_Difficulty(row)
 		reasons.push("+0.25 Spell Mantle / Broad Energy Absorption");
 	}
 
-	// 3. Starter & short low-hazard easing
-	if(tier === "Heroic" && lvl <= 3 && !is_Extreme && !is_Traps && !is_Very_High && !is_Mod_Spike && !is_Raid && threat_Weight < 4)
+	// 3. Short low-hazard easing (peer normalization handles bracket-wide scaling automatically!)
+	if(String(row.adventure_Length || "") === "Short" && !is_Traps && !is_Raid && !is_Very_High && !is_Mod_Spike && !is_Extreme && threat_Weight < 4)
 	{
-		score -= 0.85;
-		reasons.push("-0.85 Starter quest (L1–L3)");
-	}
-	else if(String(row.adventure_Length || "") === "Short" && score <= 2.15 && !is_Traps && !is_Raid && threat_Weight < 4)
-	{
-		score -= 0.35;
-		reasons.push("-0.35 Short low-hazard quest");
-	}
-	if(tier === "Legendary" && lvl >= 32 && !is_Cursed_Cards && !is_Very_High && score < 3.0)
-	{
-		score += 0.35;
-		reasons.push("+0.35 High Legendary scaling (L32+)");
+		score -= 0.40;
+		reasons.push("-0.40 Short low-hazard quest");
 	}
 
-	const rating = Math.max(1, Math.min(5, Math.round(score)));
-	if(reasons.length === 0) { reasons.push("Standard baseline for level"); }
-	const res = { rating: rating, raw_Score: Number(score.toFixed(2)), reasons: reasons };
+	const res = {
+		raw_Score: Number(score.toFixed(2)),
+		reasons: reasons,
+		is_Cursed_Cards: is_Cursed_Cards,
+		is_Very_High: is_Very_High,
+		is_Raid: is_Raid,
+		is_Solo: is_Solo,
+		is_Non_Combat: false
+	};
+	row._auto_CD_Raw_Cache = { sig: tag_Sig, res: res };
+	return res;
+}
+
+function get_Combat_Difficulty_Peer_Stats(tier_Group, base_Level)
+{
+	if(!_CD_Peer_Bracket_Stats_Cache)
+	{
+		_CD_Peer_Bracket_Stats_Cache = { by_Group: { Heroic: [], EpicLeg: [] }, stats: new Map() };
+		if(typeof table_Body_Array !== "undefined" && Array.isArray(table_Body_Array))
+		{
+			for(let i = 0; i < table_Body_Array.length; i++)
+			{
+				const r = table_Body_Array[i];
+				if(!r || r.adventure_Type === "Adventure Area" || r.adventure_Type === "Non-Adventure" || r.adventure_Type === "Challenge") { continue; }
+				const tg = String(r.adventure_Tier || "Heroic") === "Heroic" ? "Heroic" : "EpicLeg";
+				const raw = compute_Raw_Combat_Lethality_Score(r);
+				if(!raw.is_Non_Combat)
+				{
+					_CD_Peer_Bracket_Stats_Cache.by_Group[tg].push({ lvl: Math.max(1, Number(r.level || 1)), score: raw.raw_Score });
+				}
+			}
+		}
+	}
+	const key = tier_Group + "|" + base_Level;
+	if(_CD_Peer_Bracket_Stats_Cache.stats.has(key))
+	{
+		return _CD_Peer_Bracket_Stats_Cache.stats.get(key);
+	}
+	const list = _CD_Peer_Bracket_Stats_Cache.by_Group[tier_Group] || [];
+	let win = 2;
+	let peers = list.filter(p => Math.abs(p.lvl - base_Level) <= win).map(p => p.score);
+	if(peers.length < 8)
+	{
+		win = 3;
+		peers = list.filter(p => Math.abs(p.lvl - base_Level) <= win).map(p => p.score);
+	}
+	if(peers.length < 4)
+	{
+		peers = list.map(p => p.score);
+	}
+	let median = 2.0;
+	let sigma = 0.70;
+	if(peers.length > 0)
+	{
+		peers.sort((a, b) => a - b);
+		const mid = Math.floor(peers.length / 2);
+		median = (peers.length % 2 === 1) ? peers[mid] : ((peers[mid - 1] + peers[mid]) * 0.5);
+		let sum_Sq = 0;
+		const mean = peers.reduce((a, b) => a + b, 0) / peers.length;
+		for(let i = 0; i < peers.length; i++) { const d = peers[i] - mean; sum_Sq += d * d; }
+		const std = Math.sqrt(sum_Sq / peers.length);
+		sigma = Math.max(0.55, Math.min(1.15, std));
+	}
+	const lo_L = Math.max(tier_Group === "Heroic" ? 1 : 20, base_Level - win);
+	const hi_L = Math.min(tier_Group === "Heroic" ? 20 : 36, base_Level + win);
+	const stat = {
+		n: peers.length,
+		median: Number(median.toFixed(2)),
+		sigma: Number(sigma.toFixed(2)),
+		label: (tier_Group === "Heroic" ? "Heroic" : "Epic/Leg") + " L" + lo_L + "–L" + hi_L
+	};
+	_CD_Peer_Bracket_Stats_Cache.stats.set(key, stat);
+	return stat;
+}
+
+function compute_Auto_Combat_Difficulty(row)
+{
+	if(!row) { return { rating: 2, raw_Score: 2.0, peer_Z: 0, reasons: ["Default baseline"] }; }
+	const tags = Array.isArray(row.quest_Tags) ? row.quest_Tags : [];
+	const tag_Sig = tags.join("|");
+	if(row._auto_CD_Cache && row._auto_CD_Cache.sig === tag_Sig)
+	{
+		return row._auto_CD_Cache.res;
+	}
+
+	const raw = compute_Raw_Combat_Lethality_Score(row);
+	if(raw.is_Non_Combat)
+	{
+		const res_NC = { rating: 2, raw_Score: 2.0, peer_Z: 0, reasons: raw.reasons };
+		row._auto_CD_Cache = { sig: tag_Sig, res: res_NC };
+		return res_NC;
+	}
+
+	const tier_Group = String(row.adventure_Tier || "Heroic") === "Heroic" ? "Heroic" : "EpicLeg";
+	const lvl = Math.max(1, Number(row.level || 1));
+	const peer = get_Combat_Difficulty_Peer_Stats(tier_Group, lvl);
+	const z = (raw.raw_Score - peer.median) / Math.max(0.55, peer.sigma);
+
+	// Peer-relative mapping answering: "Does this quest kill you if you run it at level?"
+	// Target tapering distribution per bracket: ~15% Easy (1), ~42% Std (2), ~24% Tough (3), ~13% Danger (4), ~6% Brutal (5)
+	let rating = 2;
+	if(z <= -0.52) { rating = 1; }
+	else if(z <= 0.22) { rating = 2; }
+	else if(z <= 0.90) { rating = 3; }
+	else if(z <= 1.92) { rating = 4; }
+	else { rating = 5; }
+
+	// Anchor guarantees so notorious Hardcore killers & Cursed Cards never get diluted by noisy neighbors
+	if(raw.is_Cursed_Cards) { rating = 5; }
+	else if(raw.is_Very_High) { rating = Math.max(rating, (z >= 1.62 || raw.raw_Score >= 4.45) ? 5 : 4); }
+	if(raw.is_Raid && !raw.is_Solo) { rating = Math.max(rating, 3); }
+	if(raw.is_Solo) { rating = Math.min(rating, 2); }
+
+	const meta = COMBAT_DIFFICULTY_LEVELS[rating] || COMBAT_DIFFICULTY_LEVELS[2];
+	const reasons = raw.reasons.slice();
+	const z_Sign = z >= 0 ? "+" : "";
+	reasons.push("Peer-calibrated vs " + peer.label + " (n=" + peer.n + "): raw " + raw.raw_Score.toFixed(2) + " vs median " + peer.median.toFixed(2) + " (" + z_Sign + z.toFixed(2) + "σ → " + meta.short + ")");
+
+	const res = { rating: rating, raw_Score: raw.raw_Score, peer_Z: Number(z.toFixed(2)), reasons: reasons };
 	row._auto_CD_Cache = { sig: tag_Sig, res: res };
 	return res;
 }

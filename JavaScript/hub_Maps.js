@@ -5,6 +5,7 @@ const DDO_HUB_MAP_DATA = {
 		id: "Marketplace",
 		label: "The Marketplace",
 		image: "Images/Maps/marketplace.jpg",
+		ortho_Image: "Images/Maps/marketplace_3d_ortho.jpg",
 		width: 810,
 		height: 695,
 		crop_X: 150,
@@ -60,75 +61,92 @@ const DDO_HUB_MAP_DATA = {
 			["tent_s", "harbor"], ["tent_s", "se_tavern"], ["se_tavern", "se_alcove"]
 		],
 		portals: [
-			{ key: "__Teleport__",        label: "Teleport Spawn",                          u: 371.7, v: 347.9, z: 1, kind: "teleport"   },
-			{ key: "__Teleporter__",      label: "Marketplace (North) Teleporter",          u: 389.0, v: 200.8, disp_U: 388.9, disp_V: 201.1, kind: "teleporter" },
-			{ key: "__Teleporter_South__",label: "Marketplace South Teleporter (1-way · Harbor Gate)", u: 410.0, v: 563.8, disp_U: 409.8, disp_V: 564.0, kind: "teleporter", arrival_Only: true },
-			{ key: "__Guild_Airship__",   label: "Airship Tower",                           u: 401.6, v: 154.1, disp_U: 401.8, disp_V: 154.6, kind: "airship"    },
-			{ key: "Harbor",              label: "Harbor",                u: 410.0, v: 563.8, disp_U: 409.8, disp_V: 564.0, kind: "hub"        },
-			{ key: "The Twelve",          label: "The Twelve",            u: 201.0, v: 531.8, disp_U: 200.8, disp_V: 532.2, kind: "hub"        },
-			{ key: "Lordsmarch Plaza",    label: "Lordsmarch Plaza",      u: 182.0, v: 471.8, disp_U: 181.8, disp_V: 471.8, kind: "hub"        },
-			{ key: "Lordsmarch Bank",     label: "Lordsmarch Bank",       u: 194.8, v: 349.7, kind: "hub"        },
-			{ key: "House Phiarlan",      label: "House Phiarlan",        u: 206.0, v: 182.8, disp_U: 205.9, disp_V: 183.0, kind: "hub"        },
-			{ key: "House Jorasco",       label: "House Jorasco",         u: 498.6, v: 223.7, kind: "hub"        },
-			{ key: "House Kundarak",      label: "House Kundarak",        u: 573.1, v: 271.2, kind: "hub"        },
-			{ key: "House Deneith",       label: "House Deneith",         u: 315.0, v: 118.8, disp_U: 315.0, disp_V: 119.0, kind: "hub"        },
-			{ key: "Hall of Heroes",      label: "Hall of Heroes",        u: 309.0, v: 335.8, disp_U: 309.0, disp_V: 335.8, kind: "hub"        },
-			{ key: "The Catacombs",       label: "The Catacombs",         u: 676.0, v: 306.8, disp_U: 675.8, disp_V: 307.2, kind: "hub"        },
-			{ key: "House Cannith",       label: "House Cannith",         u: 680.0, v: 384.8, disp_U: 679.8, disp_V: 384.8, kind: "hub"        },
-			{ key: "Steam Tunnels",       label: "Steam Tunnels",         u: 558.2, v: 511.6, disp_U: 564.1, disp_V: 504.2, kind: "wilderness" },
-			{ key: "The Subterrane",      label: "The Subterrane",        u: 434.0, v: 349.8, disp_U: 434.0, disp_V: 349.8, z: 1, kind: "wilderness" },
-			{ key: "Searing Heights",     label: "Searing Heights",       u: 261.2, v: 557.5, disp_U: 263.9, disp_V: 545.8, kind: "wilderness" },
-			{ key: "Gianthold",           label: "Gianthold",             u: 232.5, v: 401.6, kind: "hub"        },
-			{ key: "Sands of Menechtarun",label: "Sands of Menechtarun",  u: 341.3, v: 177.1, kind: "hub"        },
-			{ key: "Restless Isles",      label: "Restless Isles",        u: 374.5, v: 232.1, disp_U: 373.8, disp_V: 238.2, kind: "hub"        },
-			{ key: "Reaver's Refuge",     label: "Reaver's Refuge",       u: 391.2, v: 141.5, kind: "hub"        }
+			{ key: "__Teleport__",        label: "Teleport Spawn",                          u: 371.7, v: 347.9, oz: 143.1, z: 1, kind: "teleport"   },
+			{ key: "__Teleporter__",      label: "Marketplace (North) Teleporter",          u: 392.5, v: 188.5, oz: 143.4, disp_U: 388.9, disp_V: 201.1, kind: "teleporter" },
+			{ key: "__Teleporter_South__",label: "Marketplace South Teleporter (1-way · Harbor Gate)", u: 414.6, v: 564.9, oz: 134.2, disp_U: 409.8, disp_V: 564.0, kind: "teleporter", arrival_Only: true },
+			{ key: "__Guild_Airship__",   label: "Airship Tower",                           u: 404.1, v: 153.6, oz: 143.4, disp_U: 401.8, disp_V: 154.6, kind: "airship"    },
+			{ key: "Harbor",              label: "Harbor",                u: 414.6, v: 564.9, oz: 134.2, disp_U: 409.8, disp_V: 564.0, kind: "hub"        },
+			{ key: "The Twelve",          label: "The Twelve",            u: 197.2, v: 533.8, oz: 138.1, disp_U: 200.8, disp_V: 532.2, kind: "hub"        },
+			{ key: "Lordsmarch Plaza",    label: "Lordsmarch Plaza",      u: 175.7, v: 475.4, oz: 130.7, disp_U: 181.8, disp_V: 471.8, kind: "hub"        },
+			{ key: "Lordsmarch Bank",     label: "Lordsmarch Bank",       u: 194.9, v: 349.7, oz: 142.5, kind: "hub"        },
+			{ key: "House Phiarlan",      label: "House Phiarlan",        u: 207.7, v: 179.3, oz: 132.1, disp_U: 205.9, disp_V: 183.0, kind: "hub"        },
+			{ key: "House Jorasco",       label: "House Jorasco",         u: 498.6, v: 223.7, oz: 134.1, kind: "hub"        },
+			{ key: "House Kundarak",      label: "House Kundarak",        u: 573.1, v: 271.2, oz: 134.1, kind: "hub"        },
+			{ key: "House Deneith",       label: "House Deneith",         u: 313.6, v: 131.2, oz: 134.3, disp_U: 315.0, disp_V: 119.0, kind: "hub"        },
+			{ key: "Hall of Heroes",      label: "Hall of Heroes",        u: 312.9, v: 345.1, oz: 127.7, disp_U: 309.0, disp_V: 335.8, kind: "hub"        },
+			{ key: "The Catacombs",       label: "The Catacombs",         u: 675.4, v: 311.4, oz: 130.3, disp_U: 675.8, disp_V: 307.2, kind: "hub"        },
+			{ key: "House Cannith",       label: "House Cannith",         u: 677.5, v: 372.0, oz: 130.3, disp_U: 679.8, disp_V: 384.8, kind: "hub"        },
+			{ key: "Steam Tunnels",       label: "Steam Tunnels",         u: 558.3, v: 511.6, oz: 118.9, disp_U: 564.1, disp_V: 504.2, kind: "wilderness" },
+			{ key: "The Subterrane",      label: "The Subterrane",        u: 439.4, v: 348.2, oz: 139.5, disp_U: 434.0, disp_V: 349.8, z: 1, kind: "wilderness" },
+			{ key: "Searing Heights",     label: "Searing Heights",       u: 261.2, v: 557.5, oz: 134.3, disp_U: 263.9, disp_V: 545.8, kind: "wilderness" },
+			{ key: "Gianthold",           label: "Gianthold",             u: 226.5, v: 400.2, oz: 138.2, disp_U: 232.5, disp_V: 401.6, kind: "hub"        },
+			{ key: "Sands of Menechtarun",label: "Sands of Menechtarun",  u: 345.4, v: 179.6, oz: 135.4, disp_U: 341.3, disp_V: 177.1, kind: "hub"        },
+			{ key: "Restless Isles",      label: "Restless Isles",        u: 377.1, v: 228.1, oz: 134.3, disp_U: 373.8, disp_V: 238.2, kind: "hub"        },
+			{ key: "Reaver's Refuge",     label: "Reaver's Refuge",       u: 391.2, v: 141.5, oz: 164.1, kind: "hub"        }
 		],
 		pois: [
-			{ name: "Marketplace Bank & Mailbox",     category: "Bank",      u: 185.0, v: 353.0, r: 12, detail: "Kundarak Bank branch, Shared Bank & Mailbox (right beside Lordsmarch Bank entrance)." },
-			{ name: "Stone of Change (Crafting)",     category: "Crafting",  u: 204.0, v: 323.0, r: 10, detail: "Altar of Change — bind & attune items, Force/Adamantine rituals, and basic crafting." },
-			{ name: "Bank Patron Agent",              category: "Patron",    u: 194.0, v: 341.0, r: 9,  detail: "Patron representative near the Marketplace Bank plaza." },
-			{ name: "Coin Lords Patron Agent",        category: "Patron",    u: 248.0, v: 421.0, r: 10, detail: "Montague Goudreau — Coin Lords Favor rewards (extra Inventory Tabs & Finishing School)." },
-			{ name: "Silver Flame Patron Agent",      category: "Patron",    u: 613.0, v: 337.0, r: 11, detail: "Silver Flame Favor rewards & vendors inside the Catacombs courtyard." },
-			{ name: "Marketplace Auctioneer",         category: "Auction",   u: 396.0, v: 252.0, r: 11, detail: "Auction House & Astral Shard Exchange right beside the Stormreach Teleporter." },
-			{ name: "Bazaar Tent Vendors",            category: "Shops",     u: 436.0, v: 365.0, r: 18, detail: "Potions, Arcane/Divine Scrolls (levels 1–4), Wands, Spell Components, Arrows & Repairs." },
-			{ name: "Pawn Shop Brokers",              category: "Shops",     u: 425.0, v: 465.0, r: 20, detail: "Weapons, Armor, Clothing & Jewelry Pawn Brokers — buy/sell high-value random loot." },
-			{ name: "Hireling Vendors (L1–L20)",      category: "Hirelings", u: 485.0, v: 476.0, r: 18, detail: "Contract vendors for Heroic Hirelings (Clerics, Fighters, Wizards, Rogues, Favored Souls, etc.)." },
-			{ name: "Class Trainers Plaza",           category: "Trainers",  u: 418.0, v: 530.0, r: 24, detail: "All Heroic Class Trainers (Fighter, Wizard, Cleric, Rogue, Paladin, Ranger, Barbarian, Bard, Monk, Sorcerer, FvS, Artificer, Druid, Warlock, Alchemist)." },
-			{ name: "The Phoenix Tavern",             category: "Tavern",    u: 550.0, v: 449.0, r: 11, detail: "Rest, Tavern Food/Drink, Spirit Binder & tavern vendor on the SE plaza." },
-			{ name: "Lockania (Mark of the Dragon)",  category: "Quest NPC", u: 329.0, v: 240.0, r: 11, detail: "Special Dragonmark feat quest giver & entrance (grants access to Dragonmark feats)." },
-			{ name: "North & NW Collectable Traders", category: "Traders",   u: 246.0, v: 196.0, r: 14, detail: "Collectable turn-in NPCs & specialty traders along the NW Bazaar ramp." },
-			{ name: "Bazaar North Traders",           category: "Traders",   u: 360.0, v: 175.0, r: 14, detail: "Guild/Specialty traders & quest givers north of the central Bazaar." },
-			{ name: "Heroic Hound of Xoriat Giver",   category: "Raid NPC",  u: 435.0, v: 335.0, r: 9,  detail: "Quest giver for Heroic Hound of Xoriat (L18). Actual raid entrance requires traversing deep into The Subterrane." }
+			{ name: "Marketplace Bank",               category: "Bank",      u: 184.0, v: 351.0, oz: 142.5, r: 11, detail: "Kundarak Bank branch, Shared Bank & Reincarnation Cache (right beside Lordsmarch Bank entrance)." },
+			{ name: "Marketplace Mailbox",            category: "Mailbox",   u: 193.0, v: 361.0, oz: 142.4, r: 9,  detail: "Mailbox — send and receive mail & Auction House returns." },
+			{ name: "Stone of Change (Crafting)",     category: "Crafting",  u: 204.0, v: 323.0, oz: 138.2, r: 10, detail: "Altar of Change — bind & attune items, Force/Adamantine rituals, and basic crafting." },
+			{ name: "Montague Goudreau (Coin Lords)", category: "Patron",    u: 191.8, v: 337.2, oz: 142.4, r: 10, detail: "Coin Lords Patron — Inventory Tab #1 (75 favor), Tab #2 prereq (150 favor), and Finishing School (+2 HP/feat at 400)." },
+			{ name: "Genecia (Argonnessen Patron)",   category: "Patron",    u: 239.0, v: 409.1, oz: 138.2, r: 9,  detail: "Agents of Argonnessen Patron representative near the Gianthold plaza." },
+			{ name: "Silver Flame Patron Agent",      category: "Patron",    u: 633.7, v: 325.3, oz: 130.2, r: 11, detail: "Silver Flame Favor rewards & vendors inside the Catacombs courtyard." },
+			{ name: "Marketplace Auctioneer",         category: "Auction",   u: 394.7, v: 241.8, oz: 134.1, r: 11, detail: "Auction House & Astral Shard Exchange right beside the Stormreach Teleporter." },
+			{ name: "Bazaar General & Scroll Vendors",category: "Shops",     u: 417.7, v: 363.7, oz: 137.1, r: 14, detail: "Potions, Arcane/Divine Scrolls (levels 1–4), Wands, Spell Components, Arrows & Repairs." },
+			{ name: "Pawn Shop Brokers",              category: "Shops",     u: 425.0, v: 465.0, oz: 127.0, r: 15, detail: "Weapons, Armor, Clothing & Jewelry Pawn Brokers — buy/sell high-value random loot." },
+			{ name: "Hireling Contract Vendors",      category: "Hirelings", u: 485.0, v: 476.0, oz: 126.7, r: 14, detail: "Contract vendors for Heroic Hirelings (L1–L20 Clerics, Fighters, Wizards, Rogues, Favored Souls, etc.)." },
+			{ name: "The Phoenix Tavern",             category: "Tavern",    u: 567.4, v: 457.8, oz: 121.5, r: 11, detail: "Rest, Tavern Food/Drink, Spirit Binder & tavern vendor on the SE plaza." },
+			{ name: "Lockania (Mark of the Dragon)",  category: "Quest NPC", u: 354.5, v: 234.9, oz: 133.8, r: 11, detail: "Special Dragonmark feat quest giver & entrance (grants access to Dragonmark feats)." },
+			{ name: "NW Collectable Traders",         category: "Traders",   u: 247.9, v: 200.6, oz: 132.1, r: 12, detail: "Collectable turn-in NPCs & specialty traders along the NW Bazaar ramp." },
+			{ name: "Bazaar North Traders",           category: "Traders",   u: 349.9, v: 169.7, oz: 135.5, r: 12, detail: "Guild/Specialty traders & quest givers north of the central Bazaar." },
+			{ name: "Heroic Hound of Xoriat Giver",   category: "Raid NPC",  u: 439.0, v: 335.0, oz: 137.1, r: 9,  detail: "Quest giver for Heroic Hound of Xoriat (L18). Actual raid entrance requires traversing deep into The Subterrane." },
+			// Individual Class Trainers (snapped to the real South Marketplace Trainers Courtyard semicircle + exact .dat Fatespinner)
+			{ name: "The Fatespinner (Epic Trainer)", category: "Trainers",  trainer_Class: "Epic",         class_Short: "Epic", u: 350.8, v: 440.6, oz: 127.6, r: 10, detail: "Epic Level Trainer (L21–L36) & Epic Destinies manager (exact .dat position)." },
+			{ name: "Fighter Trainer (Dorian Billgreave)", category: "Trainers", trainer_Class: "Fighter",  class_Short: "Ftr",  u: 373.1, v: 504.3, oz: 133.5, r: 8,  detail: "Fighter Class Trainer — level up Fighter, reset Fighter enhancements & swap feats." },
+			{ name: "Monk Trainer",                   category: "Trainers",  trainer_Class: "Monk",         class_Short: "Mnk",  u: 370.3, v: 527.1, oz: 134.0, r: 8,  detail: "Monk Class Trainer — level up Monk and manage Ki/stance enhancements." },
+			{ name: "Wizard Trainer",                 category: "Trainers",  trainer_Class: "Wizard",       class_Short: "Wiz",  u: 374.8, v: 540.8, oz: 134.2, r: 8,  detail: "Wizard Class Trainer — level up Wizard, learn bonus metamagic feats & enhancements." },
+			{ name: "Alchemist Trainer",              category: "Trainers",  trainer_Class: "Alchemist",    class_Short: "Alc",  u: 391.0, v: 508.3, oz: 133.5, r: 8,  detail: "Alchemist Class Trainer — level up Alchemist and manage Apothecary/Bombardier enhancements." },
+			{ name: "Artificer Trainer",              category: "Trainers",  trainer_Class: "Artificer",    class_Short: "Art",  u: 405.7, v: 512.3, oz: 133.5, r: 8,  detail: "Artificer Class Trainer — level up Artificer and manage Rune Arm/Iron Defender upgrades." },
+			{ name: "Bard Trainer",                   category: "Trainers",  trainer_Class: "Bard",         class_Short: "Brd",  u: 387.5, v: 546.0, oz: 134.2, r: 8,  detail: "Bard Class Trainer — level up Bard, swap spells & manage songs/enhancements." },
+			{ name: "Warlock Trainer",                category: "Trainers",  trainer_Class: "Warlock",      class_Short: "Wlk",  u: 398.5, v: 547.5, oz: 134.2, r: 8,  detail: "Warlock Class Trainer — level up Warlock, swap spells & pact enhancements." },
+			{ name: "Barbarian Trainer",              category: "Trainers",  trainer_Class: "Barbarian",    class_Short: "Brb",  u: 420.8, v: 507.4, oz: 133.5, r: 8,  detail: "Barbarian Class Trainer — level up Barbarian and manage Rage/Frenzied Berserker trees." },
+			{ name: "Druid Trainer",                  category: "Trainers",  trainer_Class: "Druid",        class_Short: "Drd",  u: 433.5, v: 511.0, oz: 133.5, r: 8,  detail: "Druid Class Trainer — level up Druid, Wild Shape forms & Nature's Warrior/Season's Herald." },
+			{ name: "Ranger Trainer",                 category: "Trainers",  trainer_Class: "Ranger",       class_Short: "Rgr",  u: 444.0, v: 517.5, oz: 133.8, r: 8,  detail: "Ranger Class Trainer — level up Ranger, Favored Enemies & Tempest/Deepwood trees." },
+			{ name: "Favored Soul Trainer",           category: "Trainers",  trainer_Class: "Favored Soul", class_Short: "FvS",  u: 445.5, v: 526.5, oz: 134.0, r: 8,  detail: "Favored Soul Class Trainer — level up Favored Soul, swap spells & Beacon/Angel trees." },
+			{ name: "Rogue Trainer",                  category: "Trainers",  trainer_Class: "Rogue",        class_Short: "Rog",  u: 442.5, v: 536.0, oz: 134.2, r: 8,  detail: "Rogue Class Trainer — level up Rogue and manage Assassin/Mechanic/Acrobat trees." },
+			{ name: "Sorcerer Trainer",               category: "Trainers",  trainer_Class: "Sorcerer",     class_Short: "Sor",  u: 439.0, v: 543.5, oz: 134.2, r: 8,  detail: "Sorcerer Class Trainer — level up Sorcerer, swap spells & Savant trees." },
+			{ name: "Cleric Trainer",                 category: "Trainers",  trainer_Class: "Cleric",       class_Short: "Clr",  u: 431.5, v: 547.5, oz: 134.2, r: 8,  detail: "Cleric Class Trainer — level up Cleric, Domains & Radiant Servant/Warpriest trees." },
+			{ name: "Paladin Trainer",                category: "Trainers",  trainer_Class: "Paladin",      class_Short: "Pal",  u: 423.0, v: 548.5, oz: 134.2, r: 8,  detail: "Paladin Class Trainer — level up Paladin and manage Knight of the Chalice/Sacred Defender." }
 		],
 		quests: [
-			{ name: "Come Out and Slay",               u: 247.0, v: 160.0, disp_U: 245.6, disp_V: 160.6, kind: "door" },
-			{ name: "The Bookbinder Rescue",           u: 184.0, v: 228.0, disp_U: 183.3, disp_V: 228.0, kind: "door" },
-			{ name: "The Stormreaver Fresco",          u: 178.0, v: 315.0, disp_U: 177.2, disp_V: 315.0, kind: "door" },
-			{ name: "Repossession",                    u: 333.0, v: 326.0, disp_U: 332.4, disp_V: 326.0, kind: "door" },
-			{ name: "Freshen The Air",                 u: 511.4, v: 366.0, disp_U: 511.3, disp_V: 365.7, kind: "door" },
-			{ name: "Dirty Laundry",                   u: 351.0, v: 380.0, disp_U: 350.4, disp_V: 380.0, kind: "door" },
-			{ name: "Redfang the Unruled",             u: 537.0, v: 386.0, disp_U: 535.7, disp_V: 386.2, kind: "door" },
-			{ name: "The Swiped Signet",               u: 336.0, v: 400.0, disp_U: 335.4, disp_V: 399.9, kind: "door" },
-			{ name: "The Sane Asylum",                 u: 126.0, v: 406.0, disp_U: 125.4, disp_V: 405.8, kind: "door" },
-			{ name: "Missing in Action",               u: 584.0, v: 485.0, disp_U: 583.4, disp_V: 485.0, kind: "door" },
-			{ name: "Stand Your Ground",               u: 305.0, v: 486.0, disp_U: 303.9, disp_V: 485.3, kind: "door" },
-			{ name: "Devil Assault",                   u: 347.0, v: 487.0, disp_U: 346.5, disp_V: 486.6, kind: "door" },
-			{ name: "The Sunken Sewer",                u: 569.0, v: 490.0, disp_U: 568.2, disp_V: 489.9, kind: "door" },
-			{ name: "The Covered Culvert",             u: 559.0, v: 495.5, disp_U: 558.7, disp_V: 496.9, kind: "npc" },
-			{ name: "Proof is in the Poison",          u: 348.0, v: 523.0, disp_U: 347.2, disp_V: 522.9, kind: "door" },
-			{ name: "The Chronoscope",                 u: 387.0, v: 137.0, disp_U: 387.3, disp_V: 137.1, kind: "raid_npc" },
-			{ name: "The Chronoscope (Legendary)",     u: 372.0, v: 151.0, disp_U: 371.6, disp_V: 150.7, kind: "raid_npc" },
-			{ name: "Legendary Vision of Destruction", u: 422.0, v: 305.0, disp_U: 421.1, disp_V: 304.8, z: 1, kind: "raid_npc" },
-			{ name: "A Vision of Destruction",         u: 408.0, v: 308.0, disp_U: 407.6, disp_V: 307.6, z: 1, kind: "raid_npc" },
-			{ name: "Legendary Hound of Xoriat",       u: 442.0, v: 335.0, disp_U: 441.0, disp_V: 334.0, z: 1, kind: "raid_npc" },
-			{ name: "Gladewatch Outpost Defense",      u: 301.5, v: 141.0, kind: "npc" },
-			{ name: "Archer Point Defense",            u: 327.5, v: 145.0, kind: "npc" },
-			{ name: "Catastrophe",                     u: 230.5, v: 197.0, disp_U: 230.2, disp_V: 194.5, kind: "npc" },
-			{ name: "The Newcomers",                   u: 241.0, v: 439.5, kind: "npc" },
-			{ name: "Riding the Storm Out",            u: 249.0, v: 440.5, kind: "raid_npc" },
-			{ name: "Killing Time",                    u: 255.0, v: 438.5, kind: "raid_npc" },
-			{ name: "Black and Blue",                  u: 261.0, v: 438.5, kind: "npc" },
-			{ name: "Tower of Frost",                  u: 251.0, v: 450.0, kind: "npc" }
+			{ name: "Come Out and Slay",               u: 240.4, v: 143.8, oz: 132.0, disp_U: 245.6, disp_V: 160.6, kind: "door" },
+			{ name: "The Bookbinder Rescue",           u: 175.8, v: 220.6, oz: 131.8, disp_U: 183.3, disp_V: 228.0, kind: "door" },
+			{ name: "The Stormreaver Fresco",          u: 170.0, v: 311.5, oz: 136.0, disp_U: 177.2, disp_V: 315.0, kind: "door" },
+			{ name: "Repossession",                    u: 345.1, v: 328.0, oz: 126.2, disp_U: 332.4, disp_V: 326.0, kind: "door" },
+			{ name: "Freshen The Air",                 u: 518.3, v: 360.0, oz: 133.7, disp_U: 511.3, disp_V: 365.7, kind: "door" },
+			{ name: "Dirty Laundry",                   u: 362.5, v: 380.3, oz: 126.4, disp_U: 350.4, disp_V: 380.0, kind: "door" },
+			{ name: "Redfang the Unruled",             u: 550.1, v: 385.1, oz: 132.9, disp_U: 535.7, disp_V: 386.2, kind: "door" },
+			{ name: "The Swiped Signet",               u: 345.0, v: 400.0, oz: 126.4, disp_U: 335.4, disp_V: 399.9, kind: "door" },
+			{ name: "The Sane Asylum",                 u: 116.1, v: 408.3, oz: 143.2, disp_U: 125.4, disp_V: 405.8, kind: "door" },
+			{ name: "Missing in Action",               u: 592.9, v: 487.8, oz: 117.8, disp_U: 583.4, disp_V: 485.0, kind: "door" },
+			{ name: "Stand Your Ground",               u: 306.0, v: 486.0, oz: 126.6, disp_U: 303.9, disp_V: 485.3, kind: "door" },
+			{ name: "Devil Assault",                   u: 337.8, v: 494.3, oz: 126.6, disp_U: 346.5, disp_V: 486.6, kind: "door" },
+			{ name: "The Sunken Sewer",                u: 568.0, v: 492.0, oz: 117.8, disp_U: 568.2, disp_V: 489.9, kind: "door" },
+			{ name: "The Covered Culvert",             u: 552.1, v: 496.7, oz: 117.8, disp_U: 558.7, disp_V: 496.9, kind: "npc" },
+			{ name: "Proof is in the Poison",          u: 350.7, v: 526.0, oz: 137.4, disp_U: 347.2, disp_V: 522.9, kind: "door" },
+			{ name: "The Chronoscope",                 u: 382.1, v: 121.7, oz: 144.2, disp_U: 387.3, disp_V: 137.1, kind: "raid_npc" },
+			{ name: "The Chronoscope (Legendary)",     u: 368.7, v: 128.7, oz: 144.0, disp_U: 371.6, disp_V: 150.7, kind: "raid_npc" },
+			{ name: "Legendary Vision of Destruction", u: 431.0, v: 308.2, oz: 137.6, disp_U: 421.1, disp_V: 304.8, z: 1, kind: "raid_npc" },
+			{ name: "A Vision of Destruction",         u: 415.7, v: 302.2, oz: 137.8, disp_U: 407.6, disp_V: 307.6, z: 1, kind: "raid_npc" },
+			{ name: "Legendary Hound of Xoriat",       u: 449.5, v: 338.5, oz: 137.1, disp_U: 441.0, disp_V: 334.0, z: 1, kind: "raid_npc" },
+			{ name: "Gladewatch Outpost Defense",      u: 298.2, v: 127.5, oz: 134.2, disp_U: 301.5, disp_V: 141.0, kind: "npc" },
+			{ name: "Archer Point Defense",            u: 331.4, v: 128.4, oz: 134.4, disp_U: 327.5, disp_V: 145.0, kind: "npc" },
+			{ name: "Catastrophe",                     u: 235.5, v: 181.3, oz: 132.1, disp_U: 230.2, disp_V: 194.5, kind: "npc" },
+			{ name: "The Newcomers",                   u: 234.3, v: 429.6, oz: 138.3, disp_U: 241.0, disp_V: 439.5, kind: "npc" },
+			{ name: "Riding the Storm Out",            u: 239.4, v: 431.2, oz: 138.2, disp_U: 249.0, disp_V: 440.5, kind: "raid_npc" },
+			{ name: "Killing Time",                    u: 242.6, v: 431.2, oz: 138.2, disp_U: 255.0, disp_V: 438.5, kind: "raid_npc" },
+			{ name: "Black and Blue",                  u: 247.7, v: 429.4, oz: 138.2, disp_U: 261.0, disp_V: 438.5, kind: "npc" },
+			{ name: "Tower of Frost",                  u: 238.1, v: 439.6, oz: 135.5, disp_U: 251.0, disp_V: 450.0, kind: "npc" }
 		],
 		// Auto-generated multi-Z weighted terrain grid (Scripts/analyze_hub_terrain.ps1, 10px cells = ~5.1m/cell, 1,724 Z-expanded walkable/jumpable nodes)
 		// Codes: '.' blocked tall wall/perimeter, 'o' open Z=0, 'r' wall-buffer Z=0, 'w' water Z=0, 'b' raised Z=1 platform, 'u' overpass Z=1 + underpass Z=0, 's' two-way stairs Z=0<->Z=1, 'j' jumpable low roof/terrace Z=1
@@ -212,16 +230,66 @@ const DDO_HUB_MAP_DATA = {
 	}
 };
 
-// Optional high-res in-game icon sprite overrides (populate Images/MapIcons/*.png when provided)
-const DDO_HUB_MAP_ICON_SPRITES = {};
+// Bundled authentic in-game DDO pixel-art map legend icons (Images/Icons/Map/*.png)
+const DDO_HUB_MAP_ICON_SPRITES = {
+	hub:        "Images/Icons/Map/hub.png",
+	wilderness: "Images/Icons/Map/wilderness.png",
+	airship:    "Images/Icons/Map/airship.png",
+	teleporter: "Images/Icons/Map/teleporter.png",
+	teleport:   "Images/Icons/Map/teleport.png",
+	door:       "Images/Icons/Map/door.png",
+	raid:       "Images/Icons/Map/raid.png",
+	raid_npc:   "Images/Icons/Map/raid.png",
+	npc:        "Images/Icons/Map/npc.png",
+	challenge:  "Images/Icons/Map/challenge.png",
+	tavern:     "Images/Icons/Map/tavern.png",
+	trainer:    "Images/Icons/Map/trainer.png",
+	collector:  "Images/Icons/Map/collector.png",
+	bank:       "Images/Icons/Map/bank.png",
+	auction:    "Images/Icons/Map/auction.png",
+	patron:     "Images/Icons/Map/patron.png",
+	mailbox:    "Images/Icons/Map/mailbox.png",
+	crafting:   "Images/Icons/Map/crafting.png",
+	shrine:     "Images/Icons/Map/shrine.png",
+	vendor:     "Images/Icons/Map/vendor.png"
+};
+
+let active_Hub_Map_Pin_Style = "pixel"; // "pixel" (Original DDO .dat icons) | "vector" (Remastered SVG)
+
+function use_Pixel_Hub_Map_Icons()
+{
+	return active_Hub_Map_Pin_Style !== "vector";
+}
+
+function get_Hub_POI_Sprite_Key(category)
+{
+	const cat = String(category || "").toLowerCase();
+	if(cat.includes("tavern")) { return "tavern"; }
+	if(cat.includes("trainer")) { return "trainer"; }
+	if(cat.includes("collector")) { return "collector"; }
+	if(cat.includes("bank")) { return "bank"; }
+	if(cat.includes("auction")) { return "auction"; }
+	if(cat.includes("patron")) { return "patron"; }
+	if(cat.includes("mail")) { return "mailbox"; }
+	if(cat.includes("craft") || cat.includes("alter") || cat.includes("altar")) { return "crafting"; }
+	if(cat.includes("shrine")) { return "shrine"; }
+	if(cat.includes("raid")) { return "raid"; }
+	if(cat.includes("quest")) { return "npc"; }
+	if(cat.includes("shop") || cat.includes("vendor") || cat.includes("hireling") || cat.includes("trader")) { return "vendor"; }
+	return "vendor";
+}
 
 function get_Hub_Display_UV(pt)
 {
 	if(!pt) { return { u: 0, v: 0 }; }
-	return {
-		u: (pt.disp_U !== undefined && pt.disp_U !== null) ? Number(pt.disp_U) : Number(pt.u || 0),
-		v: (pt.disp_V !== undefined && pt.disp_V !== null) ? Number(pt.disp_V) : Number(pt.v || 0)
-	};
+	// On 3D Textured Ortho, 3D Vector & Blend maps, ALWAYS render icons at exact true-3D projected (u, v)!
+	// Classic parchment disp_U/disp_V icon snapping is ONLY for legacy hand-drawn "image" parchment mode.
+	const use_Classic_Snap = (typeof active_Hub_Map_Base_Mode !== "undefined" && active_Hub_Map_Base_Mode === "image");
+	if(use_Classic_Snap && pt.disp_U !== undefined && pt.disp_U !== null && pt.disp_V !== undefined && pt.disp_V !== null)
+	{
+		return { u: Number(pt.disp_U), v: Number(pt.disp_V) };
+	}
+	return { u: Number(pt.u || 0), v: Number(pt.v || 0) };
 }
 
 function convert_Hub_UV_To_Meters(hub_Data, u, v)
@@ -247,6 +315,7 @@ const _hub_Waypoint_Matrix_Cache = new Map();
 const _hub_Route_Leg_Cache = new Map();
 const _hub_NavGrid_Parsed_Cache = new Map();
 const _hub_NavGrid_Field_Cache = new Map();
+const _hub_Vector_Carto_Cache = new Map();
 
 function invalidate_Hub_Obstacle_Route_Cache(hub_Name = "")
 {
@@ -256,6 +325,7 @@ function invalidate_Hub_Obstacle_Route_Cache(hub_Name = "")
 		_hub_Route_Leg_Cache.clear();
 		_hub_NavGrid_Parsed_Cache.clear();
 		_hub_NavGrid_Field_Cache.clear();
+		_hub_Vector_Carto_Cache.clear();
 		return;
 	}
 	_hub_Waypoint_Matrix_Cache.delete(hub_Name);
@@ -269,6 +339,10 @@ function invalidate_Hub_Obstacle_Route_Cache(hub_Name = "")
 	{
 		if(k.startsWith(pfx)) { _hub_NavGrid_Field_Cache.delete(k); }
 	}
+	for(const k of Array.from(_hub_Vector_Carto_Cache.keys()))
+	{
+		if(k.startsWith(pfx)) { _hub_Vector_Carto_Cache.delete(k); }
+	}
 }
 
 /* ---------- Multi-Z Weighted Navigation Grid Pathfinder (2-Layer Z=0/Z=1, Jump/Feather Fall, Overpasses & String-Pulling) ---------- */
@@ -281,6 +355,16 @@ function invalidate_Hub_Obstacle_Route_Cache(hub_Name = "")
 //   'u' = Overpass Z=1 + Walkable Underpass Z=0 (1.0x on BOTH layers; 1-way drop-down Z=1 -> Z=0 off sides)
 //   's' = Two-way Stairs / Ramp linking Z=0 <-> Z=1 (1.05x)
 //   'j' = Jumpable low rooftop / stepped elevated terrace Z=1 (1.32x; climbable from Z=0 with sufficient Jump + flat-ledge mantle, 1-way drop-down Z=1 -> Z=0)
+//   'l' = Survivable lava hazard Z=0 (5.5x heavy deterrent so routers always prefer safe bridges unless forced)
+
+const _Z3D_ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const _Z3D_DECODE = (function()
+{
+	const lut = new Int8Array(128);
+	lut.fill(-1);
+	for(let i = 0; i < _Z3D_ALPHA.length; i++) { lut[_Z3D_ALPHA.charCodeAt(i)] = i; }
+	return lut;
+})();
 
 function get_Parsed_Hub_NavGrid(hub_Name)
 {
@@ -300,8 +384,8 @@ function get_Parsed_Hub_NavGrid(hub_Name)
 	const cols = ng.grid[0].length;
 	const total = rows * cols;
 	const cells = new Uint8Array(total);
-	// Code enum: 0='.', 1='o', 2='r', 3='w', 4='b', 5='u', 6='s', 7='j'
-	const map_Ch = { ".": 0, "o": 1, "r": 2, "w": 3, "b": 4, "u": 5, "s": 6, "j": 7 };
+	// Code enum: 0='.', 1='o', 2='r', 3='w', 4='b', 5='u', 6='s', 7='j', 8='l'
+	const map_Ch = { ".": 0, "o": 1, "r": 2, "w": 3, "b": 4, "u": 5, "s": 6, "j": 7, "l": 8 };
 	for(let y = 0; y < rows; y++)
 	{
 		const line = ng.grid[y];
@@ -309,6 +393,38 @@ function get_Parsed_Hub_NavGrid(hub_Name)
 		for(let x = 0; x < cols; x++)
 		{
 			cells[off + x] = map_Ch[line[x]] || 0;
+		}
+	}
+	// Decode optional 3D elevation grids (zBase + zStep * index) into flat Float32Arrays
+	const has_3D = Boolean(ng.is3D && Array.isArray(ng.zGrid) && ng.zGrid.length === rows);
+	let z0 = null;
+	let z1 = null;
+	if(has_3D)
+	{
+		const z_Base = Number(ng.zBase || 0);
+		const z_Step = Number(ng.zStep || 1.0);
+		z0 = new Float32Array(total);
+		z1 = new Float32Array(total);
+		z0.fill(-9999);
+		z1.fill(-9999);
+		const has_Top = Array.isArray(ng.zTopGrid) && ng.zTopGrid.length === rows;
+		for(let y = 0; y < rows; y++)
+		{
+			const z_Row = ng.zGrid[y];
+			const t_Row = has_Top ? ng.zTopGrid[y] : null;
+			const off = y * cols;
+			for(let x = 0; x < cols; x++)
+			{
+				const c0 = z_Row.charCodeAt(x);
+				const idx0 = (c0 < 128) ? _Z3D_DECODE[c0] : -1;
+				if(idx0 >= 0) { z0[off + x] = z_Base + idx0 * z_Step; }
+				if(t_Row)
+				{
+					const c1 = t_Row.charCodeAt(x);
+					const idx1 = (c1 < 128) ? _Z3D_DECODE[c1] : -1;
+					if(idx1 >= 0) { z1[off + x] = z_Base + idx1 * z_Step; }
+				}
+			}
 		}
 	}
 	// Pre-tag which 'j' cells are stepped terrace collars adjacent (within 2 cells) to raised 'b' platforms (lower climb threshold!)
@@ -336,24 +452,30 @@ function get_Parsed_Hub_NavGrid(hub_Name)
 	const step_Mx = Math.abs(Number(cal.ax || 0.5)) * cs;
 	const step_My = Math.abs(Number(cal.ay || 0.5)) * cs;
 	const step_M = (step_Mx + step_My) * 0.5;
-	const parsed = { cs: cs, cols: cols, rows: rows, total: total, cells: cells, is_Terrace: is_Terrace, step_M: step_M };
+	const parsed = { cs: cs, cols: cols, rows: rows, total: total, cells: cells, is_Terrace: is_Terrace, step_M: step_M, has_3D: has_3D, z0: z0, z1: z1 };
 	_hub_NavGrid_Parsed_Cache.set(hub_Name, parsed);
 	return parsed;
 }
 
-function get_Effective_NavGrid_Jump_Profile(mob_Cfg)
+function get_Effective_NavGrid_Jump_Profile(mob_Cfg, is_Mounted = false)
 {
-	if(typeof get_Jump_Physics_Profile === "function")
-	{
-		return get_Jump_Physics_Profile(mob_Cfg);
-	}
-	return { jump_Skill: 40, direct_Height_M: 3.75, ledge_Grab_M: 5.63, feather_Fall: true, can_Jump_Terrace: true, can_Vault_Low_Roof: true, drop_Penalty_M: 1.2, cache_Tag: "RF" };
+	const mounted = Boolean(is_Mounted);
+	const jp = (typeof get_Jump_Physics_Profile === "function")
+		? Object.assign({}, get_Jump_Physics_Profile(mob_Cfg, mounted))
+		: { jump_Skill: 40, is_Mounted: mounted, can_Ledge_Grab: !mounted, direct_Height_M: 3.75, mantle_Reach_M: mounted ? 0 : 2.01, ledge_Grab_M: mounted ? 3.75 : 5.76, feather_Fall: true, descent_MPS: 5.17, can_Jump_Terrace: true, can_Vault_Low_Roof: !mounted, drop_Penalty_M: 1.2, cache_Tag: mounted ? "TFM" : "RFG" };
+	const wp = (typeof get_Water_Physics_Profile === "function")
+		? get_Water_Physics_Profile(mob_Cfg)
+		: { water_Weight: 2.6, best_Water_MPS: 3.0, cache_Tag: "W26" };
+	jp.water_Weight = Number(wp.water_Weight || 2.6);
+	jp.water_MPS = Number(wp.best_Water_MPS || 3.0);
+	jp.cache_Tag = String(jp.cache_Tag || "RFG") + "_" + String(wp.cache_Tag || "W26");
+	return jp;
 }
 
 function navGrid_Can_Walk(code, z, jump_Prof, is_Terrace_Cell = 0)
 {
 	if(code === 0) { return false; }
-	if(z === 0) { return code === 1 || code === 2 || code === 3 || code === 5 || code === 6; }
+	if(z === 0) { return code === 1 || code === 2 || code === 3 || code === 5 || code === 6 || code === 8; }
 	if(code === 4 || code === 5 || code === 6) { return true; }
 	if(code === 7)
 	{
@@ -363,14 +485,15 @@ function navGrid_Can_Walk(code, z, jump_Prof, is_Terrace_Cell = 0)
 	return false;
 }
 
-function navGrid_Cell_Search_Weight(code, z, is_Terrace_Cell = 0)
+function navGrid_Cell_Search_Weight(code, z, is_Terrace_Cell = 0, jump_Prof = null)
 {
 	if(z === 0)
 	{
 		if(code === 1 || code === 5) { return 1.0; }
 		if(code === 6) { return 1.05; }
 		if(code === 2) { return 1.22; }
-		if(code === 3) { return 2.6; }
+		if(code === 3) { return (jump_Prof && jump_Prof.water_Weight) ? jump_Prof.water_Weight : 2.6; }
+		if(code === 8) { return 5.5; }
 		return 999;
 	}
 	if(code === 4 || code === 5) { return 1.0; }
@@ -385,6 +508,52 @@ function snap_Hub_Point_To_NavGrid_Node(ng, pt, jump_Prof)
 	const gy0 = Math.max(0, Math.min(ng.rows - 1, Math.floor(Number(pt.v || 0) / ng.cs)));
 	const f0 = gy0 * ng.cols + gx0;
 	const c0 = ng.cells[f0];
+
+	// Elevation-aware 3D snapping: when pt.oz is known (e.g., Harbor Haverdasher 185.3m vs Arachnophobia 144.9m!),
+	// pick the nearest walkable cell & Z-layer matching pt.oz so elevated cliff quests NEVER snap to docks 40m below!
+	const has_OZ = Boolean(ng.has_3D && ng.z0 && pt && pt.oz !== undefined && pt.oz !== null && Number.isFinite(Number(pt.oz)));
+	if(has_OZ)
+	{
+		const target_OZ = Number(pt.oz);
+		const step_M = ng.step_M || 3.0;
+		let best_Id = -1;
+		let best_Score = Infinity;
+		for(let rad = 0; rad <= 8; rad++)
+		{
+			for(let dy = -rad; dy <= rad; dy++)
+			{
+				const ny = gy0 + dy;
+				if(ny < 0 || ny >= ng.rows) { continue; }
+				for(let dx = -rad; dx <= rad; dx++)
+				{
+					if(rad > 0 && Math.abs(dx) !== rad && Math.abs(dy) !== rad) { continue; }
+					const nx = gx0 + dx;
+					if(nx < 0 || nx >= ng.cols) { continue; }
+					const nf = ny * ng.cols + nx;
+					const cv = ng.cells[nf];
+					if(cv === 0) { continue; }
+					const h_Dist = Math.hypot(dx, dy) * step_M;
+					for(let try_Z = 0; try_Z < 2; try_Z++)
+					{
+						if(!navGrid_Can_Walk(cv, try_Z, jump_Prof, ng.is_Terrace[nf])) { continue; }
+						const node_Z = (try_Z === 1 && ng.z1 && ng.z1[nf] > -500) ? ng.z1[nf] : ng.z0[nf];
+						if(node_Z < -500) { continue; }
+						const z_Diff = Math.abs(node_Z - target_OZ);
+						const score = h_Dist + z_Diff * 3.0 + (z_Diff > 6.5 ? 90.0 : 0.0);
+						if(score < best_Score)
+						{
+							best_Score = score;
+							best_Id = try_Z * ng.total + nf;
+						}
+					}
+				}
+			}
+			// Early exit once we've found a clean same-elevation match within radius
+			if(best_Id !== -1 && best_Score < (rad + 1) * step_M + 10.0) { return best_Id; }
+		}
+		if(best_Id !== -1) { return best_Id; }
+	}
+
 	const pref_Z = (pt.z === 1 || pt.z === 0) ? pt.z : ((c0 === 4 || c0 === 7) ? 1 : 0);
 	if(navGrid_Can_Walk(c0, pref_Z, jump_Prof, ng.is_Terrace[f0]))
 	{
@@ -395,7 +564,7 @@ function snap_Hub_Point_To_NavGrid_Node(ng, pt, jump_Prof)
 		const try_Z = pass === 0 ? pref_Z : (1 - pref_Z);
 		let best_Id = -1;
 		let best_D2 = Infinity;
-		for(let rad = 1; rad <= 6; rad++)
+		for(let rad = 1; rad <= 8; rad++)
 		{
 			for(let dy = -rad; dy <= rad; dy++)
 			{
@@ -434,12 +603,19 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 	prev.fill(-1);
 	const closed = new Uint8Array(N);
 
-	// Compact binary min-heap (flat typed arrays — zero GC churn!)
-	const h_Nodes = new Int32Array(N + 4);
-	const h_Costs = new Float32Array(N + 4);
+	// Compact binary min-heap (flat typed arrays — zero GC churn; 4x capacity handles duplicate pushes cleanly)
+	let h_Cap = Math.max(256, N * 4);
+	let h_Nodes = new Int32Array(h_Cap);
+	let h_Costs = new Float32Array(h_Cap);
 	let h_Size = 0;
 	const heap_Push = (node, cost) =>
 	{
+		if(h_Size >= h_Cap)
+		{
+			h_Cap *= 2;
+			const nn = new Int32Array(h_Cap); nn.set(h_Nodes); h_Nodes = nn;
+			const nc = new Float32Array(h_Cap); nc.set(h_Costs); h_Costs = nc;
+		}
 		let idx = h_Size++;
 		while(idx > 0)
 		{
@@ -477,11 +653,30 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 	heap_Push(start_Id, 0);
 
 	const cols = ng.cols, rows = ng.rows, total = ng.total, cells = ng.cells, is_Terrace = ng.is_Terrace, step_M = ng.step_M;
+	const has_3D = Boolean(ng.has_3D && ng.z0);
+	const z0_Arr = ng.z0, z1_Arr = ng.z1;
+	const direct_Jump_M = jump_Prof ? Number(jump_Prof.direct_Height_M || 3.75) : 3.75;
+	const ledge_Grab_M = jump_Prof ? Number(jump_Prof.ledge_Grab_M || 5.76) : 5.76;
+	const descent_MPS = jump_Prof ? Number(jump_Prof.descent_MPS || 5.17) : 5.17;
 	const DIRS = [
 		[1, 0, 1.0], [-1, 0, 1.0], [0, 1, 1.0], [0, -1, 1.0],
 		[1, 1, 1.41421356], [-1, 1, 1.41421356], [1, -1, 1.41421356], [-1, -1, 1.41421356]
 	];
 	const DROP_PENALTY_M = jump_Prof ? Number(jump_Prof.drop_Penalty_M || 1.2) : 1.2;
+	const is_Mounted_Prof = Boolean(jump_Prof && jump_Prof.is_Mounted);
+	const has_FF_Prof = !jump_Prof || jump_Prof.feather_Fall !== false;
+	const calc_Drop_Extra_M = (drop_H, step_Horiz_M) =>
+	{
+		// Exact measured physics: unmounted holds Block mid-air -> g = 27.5 m/s^2 (release before landing for 0 dmg);
+		// mounted stays capped at 5.17 m/s Feather Fall (blocking dismounts!). Horizontal travel continues in parallel!
+		const drop_Sec = (typeof compute_Vertical_Drop_Sec === "function")
+			? compute_Vertical_Drop_Sec(drop_H, is_Mounted_Prof, has_FF_Prof)
+			: (is_Mounted_Prof && has_FF_Prof ? (drop_H / 5.17) : Math.sqrt((2.0 * drop_H) / 27.5));
+		const ref_MPS = is_Mounted_Prof ? 12.6 : 9.2;
+		const horiz_Sec = step_Horiz_M / ref_MPS;
+		const net_Extra_M = Math.max(0, drop_Sec - horiz_Sec) * ref_MPS;
+		return has_FF_Prof ? Math.max(DROP_PENALTY_M, net_Extra_M) : (DROP_PENALTY_M + net_Extra_M + drop_H * 0.25);
+	};
 	const STAIR_LINK_M = 1.5;
 	const TERRACE_JUMP_M = 2.5;
 	const ROOF_JUMP_M = 4.5;
@@ -497,22 +692,32 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 		const gy = (flat / cols) | 0;
 		const gx = flat - gy * cols;
 		const cu = cells[flat];
-		const wu = navGrid_Cell_Search_Weight(cu, z, is_Terrace[flat]);
+		const wu = navGrid_Cell_Search_Weight(cu, z, is_Terrace[flat], jump_Prof);
+		const zu_M = has_3D ? ((z === 1 && z1_Arr && z1_Arr[flat] > -500) ? z1_Arr[flat] : z0_Arr[flat]) : 0;
 
-		// 1. Two-way vertical transition on Stairs / Ramps ('s' = 6)
+		// 1. Two-way vertical transition on Stairs / Ramps ('s' = 6) — enforce realistic stair elevation span in 3D!
 		if(cu === 6)
 		{
-			const v_Vert = (1 - z) * total + flat;
-			const nd = du + STAIR_LINK_M;
-			if(!closed[v_Vert] && nd < dist[v_Vert])
+			let allow_Stair_Link = true;
+			if(has_3D && z0_Arr[flat] > -500 && z1_Arr && z1_Arr[flat] > -500)
 			{
-				dist[v_Vert] = nd;
-				prev[v_Vert] = u;
-				heap_Push(v_Vert, nd);
+				const dz_St = Math.abs(z1_Arr[flat] - z0_Arr[flat]);
+				if(dz_St > 5.5) { allow_Stair_Link = false; }
+			}
+			if(allow_Stair_Link)
+			{
+				const v_Vert = (1 - z) * total + flat;
+				const nd = du + STAIR_LINK_M;
+				if(!closed[v_Vert] && nd < dist[v_Vert])
+				{
+					dist[v_Vert] = nd;
+					prev[v_Vert] = u;
+					heap_Push(v_Vert, nd);
+				}
 			}
 		}
 
-		// 2. 8-connected horizontal moves on same Z + Feather Fall drop-downs (Z=1->Z=0) + Jump/ledge-grab climbs (Z=0->Z=1)
+		// 2. 8-connected horizontal moves on same Z + Feather Fall drop-downs + 3D Jump/Ledge-Grab climbs
 		for(let d = 0; d < 8; d++)
 		{
 			const dx = DIRS[d][0], dy = DIRS[d][1], mult = DIRS[d][2];
@@ -522,50 +727,140 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 			const cv = cells[n_Flat];
 			if(cv === 0) { continue; }
 			const nv_Terr = is_Terrace[n_Flat];
+			const horiz_M = step_M * mult;
 
-			// Same-Z horizontal step
-			if(navGrid_Can_Walk(cv, z, jump_Prof, nv_Terr))
+			// Same-Z horizontal step (with true 3D directional dz slope / Jump / Ledge-Grab / Feather-Fall physics!)
+			let same_Z_OK = navGrid_Can_Walk(cv, z, jump_Prof, nv_Terr);
+			if(same_Z_OK && dx !== 0 && dy !== 0)
 			{
-				if(dx !== 0 && dy !== 0)
+				const f1 = gy * cols + nx, f2 = ny * cols + gx;
+				if(!navGrid_Can_Walk(cells[f1], z, jump_Prof, is_Terrace[f1]) && !navGrid_Can_Walk(cells[f2], z, jump_Prof, is_Terrace[f2])) { same_Z_OK = false; }
+			}
+			if(same_Z_OK)
+			{
+				let vert_Extra = (z === 1 && cu === 7 && (cv === 4 || cv === 5)) ? 1.5 : 0;
+				let blocked_3D = false;
+				if(has_3D && zu_M > -500)
 				{
-					const f1 = gy * cols + nx, f2 = ny * cols + gx;
-					if(!navGrid_Can_Walk(cells[f1], z, jump_Prof, is_Terrace[f1]) && !navGrid_Can_Walk(cells[f2], z, jump_Prof, is_Terrace[f2])) { continue; }
+					const zv_M = (z === 1 && z1_Arr && z1_Arr[n_Flat] > -500) ? z1_Arr[n_Flat] : z0_Arr[n_Flat];
+					if(zv_M > -500)
+					{
+						const dz = zv_M - zu_M;
+						if(dz > 0.05)
+						{
+							const on_Stair_Edge = (cu === 6 || cv === 6);
+							const both_Stair = (cu === 6 && cv === 6);
+							const on_Bridge = (z === 1 && (cu === 5 || cv === 5));
+							const max_Stair_DZ = both_Stair ? 6.5 : (on_Stair_Edge ? 5.5 : 4.5);
+							const slope = dz / Math.max(1.0, horiz_M);
+							if(((on_Stair_Edge || on_Bridge) && dz <= max_Stair_DZ) || slope <= 0.85 || dz <= 1.35)
+							{
+								vert_Extra += dz * 0.35; // gentle uphill grade or continuous ramp/stair
+							}
+							else if(dz <= direct_Jump_M)
+							{
+								vert_Extra += TERRACE_JUMP_M; // Direct Jump up steep ledge
+							}
+							else if(dz <= ledge_Grab_M)
+							{
+								vert_Extra += ROOF_JUMP_M; // Flat-ledge mantle climb
+							}
+							else
+							{
+								blocked_3D = true; // Sheer impassable cliff upward (still drop-downable in reverse!)
+							}
+						}
+						else if(dz < -2.6 && cu !== 6 && cv !== 6)
+						{
+							// True 3D drop-down cost: unmounted Block-cancel gravity (27.5 m/s^2) vs mounted Feather Fall (5.17 m/s)
+							vert_Extra += calc_Drop_Extra_M(-dz, horiz_M);
+						}
+					}
 				}
-				const wv = navGrid_Cell_Search_Weight(cv, z, nv_Terr);
-				const step_Extra = (z === 1 && cu === 7 && (cv === 4 || cv === 5)) ? 1.5 : 0;
-				const nd = du + step_M * mult * ((wu + wv) * 0.5) + step_Extra;
-				const v_Same = z * total + n_Flat;
-				if(!closed[v_Same] && nd < dist[v_Same])
+				if(!blocked_3D)
 				{
-					dist[v_Same] = nd;
-					prev[v_Same] = u;
-					heap_Push(v_Same, nd);
+					const wv = navGrid_Cell_Search_Weight(cv, z, nv_Terr, jump_Prof);
+					const nd = du + horiz_M * ((wu + wv) * 0.5) + vert_Extra;
+					const v_Same = z * total + n_Flat;
+					if(!closed[v_Same] && nd < dist[v_Same])
+					{
+						dist[v_Same] = nd;
+						prev[v_Same] = u;
+						heap_Push(v_Same, nd);
+					}
 				}
 			}
 
-			// One-way drop-down from raised Z=1 ('b'=4, 'u'=5, or 'j'=7) onto adjacent Z=0 ground ('o'=1, 'r'=2, 'w'=3)
-			if(z === 1 && (cu === 4 || cu === 5 || cu === 7) && (cv === 1 || cv === 2 || cv === 3))
+			// Cross-layer Z=1 -> Z=0 step / ramp entry / Feather Fall drop-down onto ANY walkable Z=0 cell ('o'=1, 'r'=2, 'w'=3, 'u'=5, 's'=6)
+			// Enforces true 3D elevation difference so lower docks (145m) NEVER jump up onto a 185m cliff, while connecting piers/bridges seamlessly to ramp feet!
+			if(z === 1 && (cu === 4 || cu === 5 || cu === 6 || cu === 7) && (cv === 1 || cv === 2 || cv === 3 || cv === 5 || cv === 6))
 			{
-				const wv0 = navGrid_Cell_Search_Weight(cv, 0, 0);
-				const nd = du + step_M * mult * ((1.0 + wv0) * 0.5) + DROP_PENALTY_M;
-				const v_Drop = n_Flat;
-				if(!closed[v_Drop] && nd < dist[v_Drop])
+				let allow_Drop = true;
+				let drop_Extra = DROP_PENALTY_M;
+				if(has_3D && zu_M > -500 && z0_Arr[n_Flat] > -500)
 				{
-					dist[v_Drop] = nd;
-					prev[v_Drop] = u;
-					heap_Push(v_Drop, nd);
+					const dz_Drop = z0_Arr[n_Flat] - zu_M;
+					const on_Stair_Edge = (cu === 6 || cv === 6);
+					const max_St_DZ = (cu === 6 && cv === 6) ? 6.5 : 5.5;
+					if(dz_Drop <= 1.35 && dz_Drop >= -2.6)
+					{
+						drop_Extra = Math.max(0.3, Math.max(0, dz_Drop) * 0.35);
+					}
+					else if(on_Stair_Edge && dz_Drop > 0 && dz_Drop <= max_St_DZ)
+					{
+						drop_Extra = dz_Drop * 0.35;
+					}
+					else if(dz_Drop > ledge_Grab_M) { allow_Drop = false; }
+					else if(dz_Drop > direct_Jump_M) { drop_Extra = ROOF_JUMP_M; }
+					else if(dz_Drop > 1.35) { drop_Extra = TERRACE_JUMP_M; }
+					else if(dz_Drop < -2.6)
+					{
+						drop_Extra = calc_Drop_Extra_M(-dz_Drop, horiz_M);
+					}
+				}
+				if(allow_Drop)
+				{
+					const wv0 = navGrid_Cell_Search_Weight(cv, 0, 0, jump_Prof);
+					const nd = du + horiz_M * ((1.0 + wv0) * 0.5) + drop_Extra;
+					const v_Drop = n_Flat;
+					if(!closed[v_Drop] && nd < dist[v_Drop])
+					{
+						dist[v_Drop] = nd;
+						prev[v_Drop] = u;
+						heap_Push(v_Drop, nd);
+					}
 				}
 			}
 
-			// Jump / flat-ledge mantle climb from Z=0 ('o'=1, 'r'=2, 'u'=5) up onto adjacent 'j'=7 (Z=1)
-			if(z === 0 && (cu === 1 || cu === 2 || cu === 5) && cv === 7)
+			// Cross-layer Z=0 -> Z=1 ramp / bridge / jump / flat-ledge mantle climb onto ANY walkable Z=1 cell ('b'=4, 'u'=5, 's'=6, 'j'=7)
+			if(z === 0 && (cu === 1 || cu === 2 || cu === 5 || cu === 6) && (cv === 7 || (has_3D && (cv === 4 || cv === 5 || cv === 6))))
 			{
-				const can_Climb = nv_Terr ? (jump_Prof && jump_Prof.can_Jump_Terrace) : (jump_Prof && jump_Prof.can_Vault_Low_Roof);
+				let can_Climb = false;
+				let climb_Cost = ROOF_JUMP_M;
+				if(has_3D && zu_M > -500 && z1_Arr && z1_Arr[n_Flat] > -500)
+				{
+					const dz_Up = z1_Arr[n_Flat] - zu_M;
+					const on_Stair_Edge = (cu === 6 || cv === 6);
+					const max_St_DZ = (cu === 6 && cv === 6) ? 6.5 : 5.5;
+					if(dz_Up <= 1.35 && dz_Up >= -2.6) { can_Climb = true; climb_Cost = 0.4; }
+					else if(on_Stair_Edge && dz_Up > 0 && dz_Up <= max_St_DZ) { can_Climb = true; climb_Cost = dz_Up * 0.35; }
+					else if(dz_Up > 0 && dz_Up <= direct_Jump_M) { can_Climb = true; climb_Cost = TERRACE_JUMP_M; }
+					else if(dz_Up > 0 && dz_Up <= ledge_Grab_M) { can_Climb = true; climb_Cost = ROOF_JUMP_M; }
+					else if(dz_Up < -2.6)
+					{
+						can_Climb = true;
+						climb_Cost = calc_Drop_Extra_M(-dz_Up, horiz_M);
+					}
+				}
+				else if(cv === 7)
+				{
+					can_Climb = nv_Terr ? Boolean(jump_Prof && jump_Prof.can_Jump_Terrace) : Boolean(jump_Prof && jump_Prof.can_Vault_Low_Roof);
+					climb_Cost = nv_Terr ? TERRACE_JUMP_M : ROOF_JUMP_M;
+				}
 				if(can_Climb)
 				{
-					const climb_Cost = nv_Terr ? TERRACE_JUMP_M : ROOF_JUMP_M;
-					const wv1 = navGrid_Cell_Search_Weight(cv, 1, nv_Terr);
-					const nd = du + step_M * mult * ((wu + wv1) * 0.5) + climb_Cost;
+					const wv1 = navGrid_Cell_Search_Weight(cv, 1, nv_Terr, jump_Prof);
+					const nd = du + horiz_M * ((wu + wv1) * 0.5) + climb_Cost;
 					const v_Up = total + n_Flat;
 					if(!closed[v_Up] && nd < dist[v_Up])
 					{
@@ -584,12 +879,23 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 	return res;
 }
 
-function navGrid_Has_SameZ_LOS(ng, x0, y0, x1, y1, z, allow_Water, jump_Prof)
+function navGrid_Has_SameZ_LOS(ng, x0, y0, x1, y1, z, allow_Water, jump_Prof, allow_Lava = false)
 {
 	const dx = x1 - x0;
 	const dy = y1 - y0;
-	const steps = Math.max(2, Math.ceil(Math.hypot(dx, dy) * 2.5));
+	const cell_Dist = Math.hypot(dx, dy);
+	const steps = Math.max(2, Math.ceil(cell_Dist * 2.5));
+	const sample_M = Math.max(0.5, (cell_Dist * ng.step_M) / steps);
 	const cols = ng.cols, rows = ng.rows, cells = ng.cells, is_Terrace = ng.is_Terrace;
+	const has_3D = Boolean(ng.has_3D && ng.z0);
+	const z_Arr = (z === 1 && ng.z1) ? ng.z1 : ng.z0;
+	let prev_Z = -9999;
+	let prev_F = -1;
+	if(has_3D)
+	{
+		prev_F = Math.max(0, Math.min(rows - 1, Math.floor(y0 + 0.5))) * cols + Math.max(0, Math.min(cols - 1, Math.floor(x0 + 0.5)));
+		prev_Z = (z_Arr[prev_F] > -500) ? z_Arr[prev_F] : ng.z0[prev_F];
+	}
 	for(let s = 1; s < steps; s++)
 	{
 		const t = s / steps;
@@ -602,13 +908,25 @@ function navGrid_Has_SameZ_LOS(ng, x0, y0, x1, y1, z, allow_Water, jump_Prof)
 		const c = cells[f];
 		if(!navGrid_Can_Walk(c, z, jump_Prof, is_Terrace[f])) { return false; }
 		if(z === 0 && c === 3 && !allow_Water) { return false; }
+		if(z === 0 && c === 8 && !allow_Lava) { return false; }
+		if(has_3D && f !== prev_F)
+		{
+			const cz = (z_Arr[f] > -500) ? z_Arr[f] : ng.z0[f];
+			if(prev_Z > -500 && cz > -500)
+			{
+				const dz = cz - prev_Z;
+				if(dz > 5.0 || (c !== 6 && dz > 1.35 && (dz / Math.max(sample_M, ng.step_M * 0.7)) > 0.80)) { return false; }
+			}
+			if(cz > -500) { prev_Z = cz; }
+			prev_F = f;
+		}
 	}
 	return true;
 }
 
-function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B, mob_Cfg)
+function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B, mob_Cfg, is_Mounted = false)
 {
-	const jump_Prof = get_Effective_NavGrid_Jump_Profile(mob_Cfg);
+	const jump_Prof = get_Effective_NavGrid_Jump_Profile(mob_Cfg, is_Mounted);
 	const start_Id = snap_Hub_Point_To_NavGrid_Node(ng, pt_A, jump_Prof);
 	const end_Id = snap_Hub_Point_To_NavGrid_Node(ng, pt_B, jump_Prof);
 	if(start_Id === -1 || end_Id === -1 || start_Id === end_Id)
@@ -629,7 +947,8 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 	let cur = end_Id;
 	let guard = 0;
 	let uses_Water = false;
-	while(cur !== -1 && guard++ < 600)
+	let uses_Lava = false;
+	while(cur !== -1 && guard++ < 4000)
 	{
 		const z = cur >= total ? 1 : 0;
 		const flat = z === 1 ? (cur - total) : cur;
@@ -637,6 +956,7 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 		const gx = flat - gy * cols;
 		const c = cells[flat];
 		if(z === 0 && c === 3) { uses_Water = true; }
+		if(z === 0 && c === 8) { uses_Lava = true; }
 		raw.push({ gx: gx, gy: gy, z: z, c: c });
 		if(cur === start_Id) { break; }
 		cur = field.prev[cur];
@@ -665,7 +985,7 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 			let farthest = i + 1;
 			for(let j = seg_End; j > i + 1; j--)
 			{
-				if(navGrid_Has_SameZ_LOS(ng, raw[i].gx, raw[i].gy, raw[j].gx, raw[j].gy, seg_Z, uses_Water, jump_Prof))
+				if(navGrid_Has_SameZ_LOS(ng, raw[i].gx, raw[i].gy, raw[j].gx, raw[j].gy, seg_Z, uses_Water, jump_Prof, uses_Lava))
 				{
 					farthest = j;
 					break;
@@ -690,6 +1010,23 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 		}
 		seg_Start = seg_End + 1;
 	}
+	if(ng.has_3D && ng.z0 && raw.length >= 2)
+	{
+		for(let k = 0; k < raw.length - 1; k++)
+		{
+			const a = raw[k], b = raw[k + 1];
+			if(a.c === 6 || b.c === 6) { continue; }
+			const fa = a.gy * cols + a.gx, fb = b.gy * cols + b.gx;
+			const za = (a.z === 1 && ng.z1 && ng.z1[fa] > -500) ? ng.z1[fa] : ng.z0[fa];
+			const zb = (b.z === 1 && ng.z1 && ng.z1[fb] > -500) ? ng.z1[fb] : ng.z0[fb];
+			if(za > -500 && zb > -500)
+			{
+				const dz = zb - za;
+				if(dz < -2.8) { has_Drop = true; drop_Count++; }
+				else if(dz > 1.6 && (dz / Math.max(1.0, ng.step_M)) > 0.85) { has_Jump = true; jump_Count++; }
+			}
+		}
+	}
 
 	const pts = [disp_A];
 	const cs = ng.cs;
@@ -712,13 +1049,22 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 	{
 		let water_Cells = 0;
 		for(let k = 0; k < raw.length; k++) { if(raw[k].z === 0 && raw[k].c === 3) { water_Cells++; } }
-		phys_M += water_Cells * ng.step_M * 1.5;
+		const extra_Water_Factor = Math.max(0.08, Number(jump_Prof.water_Weight || 2.6) - 1.0);
+		phys_M += water_Cells * ng.step_M * extra_Water_Factor;
+	}
+	if(uses_Lava)
+	{
+		let lava_Cells = 0;
+		for(let k = 0; k < raw.length; k++) { if(raw[k].z === 0 && raw[k].c === 8) { lava_Cells++; } }
+		phys_M += lava_Cells * ng.step_M * 4.5;
 	}
 	return {
 		points: pts,
 		meters: Number(phys_M.toFixed(1)),
 		has_Drop: has_Drop,
-		has_Jump: has_Jump
+		has_Jump: has_Jump,
+		uses_Water: uses_Water,
+		uses_Lava: uses_Lava
 	};
 }
 
@@ -738,7 +1084,8 @@ function render_Hub_NavGrid_Overlay_SVG(hub_Name, edit_Mode = false)
 		"b": "rgba(34, 211, 238, 0.42)",
 		"u": "rgba(168, 85, 247, 0.44)",
 		"s": "rgba(250, 204, 21, 0.58)",
-		"j": "rgba(249, 115, 22, 0.36)"
+		"j": "rgba(249, 115, 22, 0.36)",
+		"l": "rgba(250, 204, 21, 0.62)"
 	};
 	const parts = ["<g class = \"hm_NavGrid_Overlay" + (edit_Mode ? " is_Editable" : "") + "\">"];
 	// Horizontal run-length merge per row so SVG stays super lightweight (~450 rects instead of 5,670!)
@@ -761,6 +1108,415 @@ function render_Hub_NavGrid_Overlay_SVG(hub_Name, edit_Mode = false)
 	}
 	parts.push("</g>");
 	return parts.join("");
+}
+
+function render_Hub_Vector_3D_Cartography_SVG(hub_Name, dark_Theme = true, is_Blend_Overlay = false)
+{
+	// Procedural 100% Pin-Free Architectural 3D Vector Cartography generated directly from each hub's .dat NavGrid & Z elevation mesh.
+	// Crisp at 600% zoom, zero baked-in raster pins, run-length merged & cached per (hub, theme, blend) for <0.2ms redraws!
+	const hub = DDO_HUB_MAP_DATA[hub_Name];
+	const ng = get_Parsed_Hub_NavGrid(hub_Name);
+	if(!hub || !ng) { return ""; }
+	const cache_Key = hub_Name + "|" + (dark_Theme ? "D" : "L") + "|" + (is_Blend_Overlay ? "B" : "V");
+	if(_hub_Vector_Carto_Cache.has(cache_Key))
+	{
+		return _hub_Vector_Carto_Cache.get(cache_Key);
+	}
+
+	const cs = ng.cs;
+	const cols = ng.cols;
+	const rows = ng.rows;
+	const total = ng.total;
+	const cells = ng.cells;
+	const z0 = ng.z0;
+	const has_3D = Boolean(ng.has_3D && z0);
+	const W = Number(hub.width || (cols * cs));
+	const H = Number(hub.height || (rows * cs));
+
+	// Compute walkable ground Z range for clean 6-band elevation contour shading
+	let z_Min = Infinity;
+	let z_Max = -Infinity;
+	if(has_3D)
+	{
+		for(let i = 0; i < total; i++)
+		{
+			const c = cells[i];
+			if(c === 1 || c === 2 || c === 4 || c === 5 || c === 6 || c === 7)
+			{
+				const zv = z0[i];
+				if(zv > -500)
+				{
+					if(zv < z_Min) { z_Min = zv; }
+					if(zv > z_Max) { z_Max = zv; }
+				}
+			}
+		}
+	}
+	if(!Number.isFinite(z_Min) || !Number.isFinite(z_Max) || (z_Max - z_Min) < 1.0)
+	{
+		z_Min = 0;
+		z_Max = 10;
+	}
+	const z_Span = Math.max(1.0, z_Max - z_Min);
+
+	// Differentiate interior city buildings/walls (within 2 cells of playable terrain) vs outer map void
+	const is_Building = new Uint8Array(total);
+	for(let y = 0; y < rows; y++)
+	{
+		const off = y * cols;
+		for(let x = 0; x < cols; x++)
+		{
+			if(cells[off + x] !== 0) { continue; }
+			let near_Play = false;
+			for(let dy = -2; dy <= 2 && !near_Play; dy++)
+			{
+				const ny = y + dy;
+				if(ny < 0 || ny >= rows) { continue; }
+				const noff = ny * cols;
+				for(let dx = -2; dx <= 2; dx++)
+				{
+					const nx = x + dx;
+					if(nx >= 0 && nx < cols && cells[noff + nx] !== 0) { near_Play = true; break; }
+				}
+			}
+			if(near_Play) { is_Building[off + x] = 1; }
+		}
+	}
+
+	// Detect coastal vs deep water so shorelines have crisp depth framing
+	const is_Shallow_Water = new Uint8Array(total);
+	for(let y = 0; y < rows; y++)
+	{
+		const off = y * cols;
+		for(let x = 0; x < cols; x++)
+		{
+			if(cells[off + x] !== 3) { continue; }
+			let near_Land = false;
+			for(let dy = -1; dy <= 1 && !near_Land; dy++)
+			{
+				const ny = y + dy;
+				if(ny < 0 || ny >= rows) { continue; }
+				const noff = ny * cols;
+				for(let dx = -1; dx <= 1; dx++)
+				{
+					const nx = x + dx;
+					if(nx >= 0 && nx < cols)
+					{
+						const nc = cells[noff + nx];
+						if(nc !== 3 && nc !== 0) { near_Land = true; break; }
+					}
+				}
+			}
+			if(near_Land) { is_Shallow_Water[off + x] = 1; }
+		}
+	}
+
+	const pal = dark_Theme
+		? {
+			void_BG: "#101622",
+			grid_Line: "rgba(148, 163, 184, 0.06)",
+			bldg_Fill: "#1e2636",
+			bldg_Hatch: "rgba(9, 13, 22, 0.42)",
+			ground_Bands: ["#2a3242", "#323b4e", "#3b465c", "#45516a", "#505d79", "#5c6a88"],
+			curb_Fill: "#283040",
+			water_Deep: "#0d3556",
+			water_Shallow: "#154b76",
+			water_Wave: "rgba(125, 211, 252, 0.14)",
+			shore_Stroke: "#38bdf8",
+			lava_Fill: "#b8320a",
+			lava_Core: "#f97316",
+			stair_Fill: "#8f6f3c",
+			stair_Tread: "rgba(254, 240, 138, 0.34)",
+			terrace_Fill: "#5c6d8c",
+			bridge_Fill: "#6b5d4c",
+			bridge_Rail: "#cbd5e1",
+			roof_Fill: "#4d3f4a",
+			roof_Hatch: "rgba(245, 158, 11, 0.14)",
+			wall_Edge: "#070b13",
+			cliff_Dark: "rgba(5, 9, 18, 0.72)",
+			cliff_Light: "rgba(203, 213, 225, 0.24)",
+			frame_Stroke: "rgba(148, 163, 184, 0.24)",
+			hud_BG: "rgba(15, 23, 42, 0.82)",
+			hud_Border: "rgba(148, 163, 184, 0.38)",
+			hud_Text: "#e2e8f0",
+			hud_Accent: "#facc15"
+		}
+		: {
+			void_BG: "#cec0a2",
+			grid_Line: "rgba(71, 55, 34, 0.08)",
+			bldg_Fill: "#a49375",
+			bldg_Hatch: "rgba(68, 52, 32, 0.22)",
+			ground_Bands: ["#d5c7ab", "#ddd1b8", "#e5dac3", "#ece3cf", "#f2ead8", "#f7f1e2"],
+			curb_Fill: "#cbba9b",
+			water_Deep: "#5a93b8",
+			water_Shallow: "#7ab3d4",
+			water_Wave: "rgba(255, 255, 255, 0.24)",
+			shore_Stroke: "#2b648a",
+			lava_Fill: "#c23b0c",
+			lava_Core: "#fb923c",
+			stair_Fill: "#c69e56",
+			stair_Tread: "rgba(68, 44, 14, 0.30)",
+			terrace_Fill: "#f5eedc",
+			bridge_Fill: "#b7996e",
+			bridge_Rail: "#5c472c",
+			roof_Fill: "#b5967e",
+			roof_Hatch: "rgba(92, 54, 34, 0.18)",
+			wall_Edge: "#4a3c28",
+			cliff_Dark: "rgba(58, 44, 26, 0.56)",
+			cliff_Light: "rgba(255, 252, 240, 0.48)",
+			frame_Stroke: "rgba(74, 60, 40, 0.36)",
+			hud_BG: "rgba(247, 241, 226, 0.90)",
+			hud_Border: "rgba(92, 74, 48, 0.45)",
+			hud_Text: "#2e2418",
+			hud_Accent: "#b45309"
+		};
+
+	const parts = [];
+	const pat_ID_Pfx = "hm_V3D_" + (dark_Theme ? "D" : "L") + "_";
+	parts.push("<defs>"
+		+ "<pattern id = \"" + pat_ID_Pfx + "bldg\" width = \"8\" height = \"8\" patternUnits = \"userSpaceOnUse\" patternTransform = \"rotate(45)\">"
+		+ "<line x1 = \"0\" y1 = \"0\" x2 = \"0\" y2 = \"8\" stroke = \"" + pal.bldg_Hatch + "\" stroke-width = \"2.2\"/>"
+		+ "</pattern>"
+		+ "<pattern id = \"" + pat_ID_Pfx + "water\" width = \"18\" height = \"10\" patternUnits = \"userSpaceOnUse\">"
+		+ "<path d = \"M 0,5 Q 4.5,2.5 9,5 T 18,5\" fill = \"none\" stroke = \"" + pal.water_Wave + "\" stroke-width = \"1.1\"/>"
+		+ "</pattern>"
+		+ "<pattern id = \"" + pat_ID_Pfx + "stairs\" width = \"5\" height = \"5\" patternUnits = \"userSpaceOnUse\">"
+		+ "<line x1 = \"0\" y1 = \"2.5\" x2 = \"5\" y2 = \"2.5\" stroke = \"" + pal.stair_Tread + "\" stroke-width = \"1.1\"/>"
+		+ "</pattern>"
+		+ "<pattern id = \"" + pat_ID_Pfx + "roof\" width = \"7\" height = \"7\" patternUnits = \"userSpaceOnUse\" patternTransform = \"rotate(-45)\">"
+		+ "<line x1 = \"0\" y1 = \"0\" x2 = \"0\" y2 = \"7\" stroke = \"" + pal.roof_Hatch + "\" stroke-width = \"1.8\"/>"
+		+ "</pattern>"
+		+ "</defs>");
+
+	parts.push("<g class = \"hm_Vector_3D_Base\" pointer-events = \"none\">");
+
+	if(!is_Blend_Overlay)
+	{
+		// 1. Solid cartography backdrop + calibrated 50m survey grid
+		parts.push("<rect x = \"0\" y = \"0\" width = \"" + W + "\" height = \"" + H + "\" fill = \"" + pal.void_BG + "\"/>");
+		const cal = hub.calibration || { ax: 0.55 };
+		const grid_Step_Px = Math.max(36, Math.min(140, 50 / Math.max(0.15, Math.abs(Number(cal.ax || 0.55)))));
+		const grid_D = [];
+		for(let gx = grid_Step_Px; gx < W; gx += grid_Step_Px) { grid_D.push("M " + gx.toFixed(1) + ",0 L " + gx.toFixed(1) + "," + H); }
+		for(let gy = grid_Step_Px; gy < H; gy += grid_Step_Px) { grid_D.push("M 0," + gy.toFixed(1) + " L " + W + "," + gy.toFixed(1)); }
+		if(grid_D.length > 0)
+		{
+			parts.push("<path d = \"" + grid_D.join(" ") + "\" fill = \"none\" stroke = \"" + pal.grid_Line + "\" stroke-width = \"1\"/>");
+		}
+
+		// 2. Run-length merged terrain & elevation fills (super fast SVG DOM!)
+		const get_Cell_Style_Key = (idx) =>
+		{
+			const c = cells[idx];
+			if(c === 0) { return is_Building[idx] ? "B" : ""; }
+			if(c === 3) { return is_Shallow_Water[idx] ? "WS" : "WD"; }
+			if(c === 8) { return "L"; }
+			if(c === 6) { return "S"; }
+			if(c === 5) { return "U"; }
+			if(c === 4) { return "T"; }
+			if(c === 7) { return "J"; }
+			if(c === 2 && !has_3D) { return "R"; }
+			if(has_3D && z0[idx] > -500)
+			{
+				const norm = Math.max(0, Math.min(0.999, (z0[idx] - z_Min) / z_Span));
+				const b_Idx = Math.floor(norm * pal.ground_Bands.length);
+				return "G" + b_Idx;
+			}
+			return "G2";
+		};
+
+		const fill_By_Key = {
+			B: pal.bldg_Fill,
+			WD: pal.water_Deep,
+			WS: pal.water_Shallow,
+			L: pal.lava_Fill,
+			S: pal.stair_Fill,
+			U: pal.bridge_Fill,
+			T: pal.terrace_Fill,
+			J: pal.roof_Fill,
+			R: pal.curb_Fill
+		};
+		for(let b = 0; b < pal.ground_Bands.length; b++) { fill_By_Key["G" + b] = pal.ground_Bands[b]; }
+
+		const hatch_Overlay_Rects = [];
+		for(let y = 0; y < rows; y++)
+		{
+			const off = y * cols;
+			const py = y * cs;
+			let x = 0;
+			while(x < cols)
+			{
+				const k = get_Cell_Style_Key(off + x);
+				let x2 = x + 1;
+				while(x2 < cols && get_Cell_Style_Key(off + x2) === k) { x2++; }
+				if(k)
+				{
+					const px = x * cs;
+					const rw = (x2 - x) * cs;
+					parts.push("<rect x = \"" + px + "\" y = \"" + py + "\" width = \"" + rw + "\" height = \"" + cs + "\" fill = \"" + fill_By_Key[k] + "\"/>");
+					if(k === "B")
+					{
+						hatch_Overlay_Rects.push("<rect x = \"" + px + "\" y = \"" + py + "\" width = \"" + rw + "\" height = \"" + cs + "\" fill = \"url(#" + pat_ID_Pfx + "bldg)\"/>");
+					}
+					else if(k === "WD" || k === "WS")
+					{
+						hatch_Overlay_Rects.push("<rect x = \"" + px + "\" y = \"" + py + "\" width = \"" + rw + "\" height = \"" + cs + "\" fill = \"url(#" + pat_ID_Pfx + "water)\"/>");
+					}
+					else if(k === "S")
+					{
+						hatch_Overlay_Rects.push("<rect x = \"" + px + "\" y = \"" + py + "\" width = \"" + rw + "\" height = \"" + cs + "\" fill = \"url(#" + pat_ID_Pfx + "stairs)\"/>");
+					}
+					else if(k === "J")
+					{
+						hatch_Overlay_Rects.push("<rect x = \"" + px + "\" y = \"" + py + "\" width = \"" + rw + "\" height = \"" + cs + "\" fill = \"url(#" + pat_ID_Pfx + "roof)\"/>");
+					}
+					else if(k === "L")
+					{
+						hatch_Overlay_Rects.push("<rect x = \"" + (px + 1.5) + "\" y = \"" + (py + 1.5) + "\" width = \"" + Math.max(2, rw - 3) + "\" height = \"" + Math.max(2, cs - 3) + "\" fill = \"" + pal.lava_Core + "\" opacity = \"0.65\"/>");
+					}
+				}
+				x = x2;
+			}
+		}
+		if(hatch_Overlay_Rects.length > 0)
+		{
+			parts.push(hatch_Overlay_Rects.join(""));
+		}
+	}
+
+	// 3. Crisp Architectural Edge Strokes (Building outlines, Shorelines, Bridge rails & 3D Elevation Cliff Contours!)
+	const wall_Segs = [];
+	const shore_Segs = [];
+	const bridge_Segs = [];
+	const cliff_Dark_Segs = [];
+	const cliff_Light_Segs = [];
+	const CLIFF_DZ_M = 2.2;
+
+	for(let y = 0; y < rows; y++)
+	{
+		const off = y * cols;
+		const py = y * cs;
+		const py1 = py + cs;
+		for(let x = 0; x < cols; x++)
+		{
+			const i = off + x;
+			const c = cells[i];
+			const px = x * cs;
+			const px1 = px + cs;
+
+			// Right neighbor edge (x -> x + 1)
+			if(x + 1 < cols)
+			{
+				const j = i + 1;
+				const c2 = cells[j];
+				if((c === 0) !== (c2 === 0))
+				{
+					wall_Segs.push("M " + px1 + "," + py + " L " + px1 + "," + py1);
+				}
+				else if((c === 3) !== (c2 === 3) && c !== 0 && c2 !== 0)
+				{
+					shore_Segs.push("M " + px1 + "," + py + " L " + px1 + "," + py1);
+				}
+				else if((c === 5) !== (c2 === 5) && c !== 0 && c2 !== 0)
+				{
+					bridge_Segs.push("M " + px1 + "," + py + " L " + px1 + "," + py1);
+				}
+				else if(has_3D && c !== 0 && c2 !== 0 && c !== 3 && c2 !== 3 && z0[i] > -500 && z0[j] > -500)
+				{
+					const dz = z0[j] - z0[i];
+					if(Math.abs(dz) >= CLIFF_DZ_M)
+					{
+						cliff_Dark_Segs.push("M " + px1 + "," + py + " L " + px1 + "," + py1);
+						const ox = dz > 0 ? (px1 + 1.1) : (px1 - 1.1);
+						cliff_Light_Segs.push("M " + ox.toFixed(1) + "," + py + " L " + ox.toFixed(1) + "," + py1);
+					}
+				}
+			}
+			// Bottom neighbor edge (y -> y + 1)
+			if(y + 1 < rows)
+			{
+				const j = i + cols;
+				const c2 = cells[j];
+				if((c === 0) !== (c2 === 0))
+				{
+					wall_Segs.push("M " + px + "," + py1 + " L " + px1 + "," + py1);
+				}
+				else if((c === 3) !== (c2 === 3) && c !== 0 && c2 !== 0)
+				{
+					shore_Segs.push("M " + px + "," + py1 + " L " + px1 + "," + py1);
+				}
+				else if((c === 5) !== (c2 === 5) && c !== 0 && c2 !== 0)
+				{
+					bridge_Segs.push("M " + px + "," + py1 + " L " + px1 + "," + py1);
+				}
+				else if(has_3D && c !== 0 && c2 !== 0 && c !== 3 && c2 !== 3 && z0[i] > -500 && z0[j] > -500)
+				{
+					const dz = z0[j] - z0[i];
+					if(Math.abs(dz) >= CLIFF_DZ_M)
+					{
+						cliff_Dark_Segs.push("M " + px + "," + py1 + " L " + px1 + "," + py1);
+						const oy = dz > 0 ? (py1 + 1.1) : (py1 - 1.1);
+						cliff_Light_Segs.push("M " + px + "," + oy.toFixed(1) + " L " + px1 + "," + oy.toFixed(1));
+					}
+				}
+			}
+		}
+	}
+
+	const edge_Op = is_Blend_Overlay ? "0.62" : "1.0";
+	if(cliff_Light_Segs.length > 0)
+	{
+		parts.push("<path d = \"" + cliff_Light_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.cliff_Light + "\" stroke-width = \"1.1\" opacity = \"" + edge_Op + "\"/>");
+	}
+	if(cliff_Dark_Segs.length > 0)
+	{
+		parts.push("<path d = \"" + cliff_Dark_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.cliff_Dark + "\" stroke-width = \"1.35\" opacity = \"" + edge_Op + "\"/>");
+	}
+	if(shore_Segs.length > 0)
+	{
+		parts.push("<path d = \"" + shore_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.shore_Stroke + "\" stroke-width = \"1.7\" stroke-linecap = \"round\" opacity = \"" + edge_Op + "\"/>");
+	}
+	if(bridge_Segs.length > 0)
+	{
+		parts.push("<path d = \"" + bridge_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.bridge_Rail + "\" stroke-width = \"1.6\" stroke-linecap = \"round\" opacity = \"" + edge_Op + "\"/>");
+	}
+	if(wall_Segs.length > 0)
+	{
+		parts.push("<path d = \"" + wall_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.wall_Edge + "\" stroke-width = \"" + (is_Blend_Overlay ? "1.3" : "1.9") + "\" stroke-linecap = \"square\" opacity = \"" + edge_Op + "\"/>");
+	}
+
+	// 4. Clean Architectural Map Border, Compass Rose (top-right, clear of Zoom buttons) & True-Metric 50m Scale Bar (bottom-left)
+	if(!is_Blend_Overlay)
+	{
+		parts.push("<rect x = \"3\" y = \"3\" width = \"" + (W - 6) + "\" height = \"" + (H - 6) + "\" rx = \"4\" fill = \"none\" stroke = \"" + pal.frame_Stroke + "\" stroke-width = \"1.5\"/>");
+	}
+	const cal_Scale = hub.calibration || { ax: 0.55 };
+	const px_50m = Math.max(36, Math.min(150, 50 / Math.max(0.15, Math.abs(Number(cal_Scale.ax || 0.55)))));
+	const sb_X = 14;
+	const sb_Y = H - 30;
+	const sb_W = px_50m + 24;
+	parts.push("<g class = \"hm_Carto_HUD\" opacity = \"0.92\">"
+		// True-metric 50m Scale Bar (bottom-left)
+		+ "<rect x = \"" + sb_X + "\" y = \"" + sb_Y + "\" width = \"" + sb_W.toFixed(1) + "\" height = \"20\" rx = \"4\" fill = \"" + pal.hud_BG + "\" stroke = \"" + pal.hud_Border + "\" stroke-width = \"1\"/>"
+		+ "<line x1 = \"" + (sb_X + 12) + "\" y1 = \"" + (sb_Y + 13.5) + "\" x2 = \"" + (sb_X + 12 + px_50m).toFixed(1) + "\" y2 = \"" + (sb_Y + 13.5) + "\" stroke = \"" + pal.hud_Accent + "\" stroke-width = \"2\"/>"
+		+ "<line x1 = \"" + (sb_X + 12) + "\" y1 = \"" + (sb_Y + 9.5) + "\" x2 = \"" + (sb_X + 12) + "\" y2 = \"" + (sb_Y + 16) + "\" stroke = \"" + pal.hud_Accent + "\" stroke-width = \"1.4\"/>"
+		+ "<line x1 = \"" + (sb_X + 12 + px_50m * 0.5).toFixed(1) + "\" y1 = \"" + (sb_Y + 11) + "\" x2 = \"" + (sb_X + 12 + px_50m * 0.5).toFixed(1) + "\" y2 = \"" + (sb_Y + 15.5) + "\" stroke = \"" + pal.hud_Text + "\" stroke-width = \"1\"/>"
+		+ "<line x1 = \"" + (sb_X + 12 + px_50m).toFixed(1) + "\" y1 = \"" + (sb_Y + 9.5) + "\" x2 = \"" + (sb_X + 12 + px_50m).toFixed(1) + "\" y2 = \"" + (sb_Y + 16) + "\" stroke = \"" + pal.hud_Accent + "\" stroke-width = \"1.4\"/>"
+		+ "<text x = \"" + (sb_X + 12 + px_50m * 0.5).toFixed(1) + "\" y = \"" + (sb_Y + 9.5) + "\" text-anchor = \"middle\" font-size = \"8.5\" font-weight = \"700\" fill = \"" + pal.hud_Text + "\">50m · 3D .dat Vector</text>"
+		// Minimalist Compass Rose (bottom-right)
+		+ "<g transform = \"translate(" + (W - 28).toFixed(1) + "," + (H - 28).toFixed(1) + ")\">"
+		+ "<circle cx = \"0\" cy = \"0\" r = \"15\" fill = \"" + pal.hud_BG + "\" stroke = \"" + pal.hud_Border + "\" stroke-width = \"1\"/>"
+		+ "<polygon points = \"0,-11 3.2,-1 0,2.5 -3.2,-1\" fill = \"" + pal.hud_Accent + "\"/>"
+		+ "<polygon points = \"0,11 2.6,1 0,-1.5 -2.6,1\" fill = \"" + pal.hud_Text + "\" opacity = \"0.55\"/>"
+		+ "<line x1 = \"-9\" y1 = \"0\" x2 = \"9\" y2 = \"0\" stroke = \"" + pal.hud_Text + "\" stroke-width = \"0.9\" opacity = \"0.5\"/>"
+		+ "<text x = \"0\" y = \"-12.5\" text-anchor = \"middle\" font-size = \"7.5\" font-weight = \"800\" fill = \"" + pal.hud_Accent + "\">N</text>"
+		+ "</g>"
+		+ "</g>");
+
+	parts.push("</g>");
+	const out = parts.join("");
+	_hub_Vector_Carto_Cache.set(cache_Key, out);
+	return out;
 }
 
 const _hub_NavGrid_Default_Snapshots = new Map();
@@ -795,7 +1551,7 @@ function paint_Hub_NavGrid_Cell(hub_Name, u, v, brush_Char)
 	const gx = Math.floor(Number(u) / cs);
 	const gy = Math.floor(Number(v) / cs);
 	if(gy < 0 || gy >= ng.grid.length || gx < 0 || gx >= ng.grid[0].length) { return false; }
-	const valid = ".orwbusj";
+	const valid = ".orwbusjl";
 	if(!valid.includes(brush_Char)) { return false; }
 	const row_Str = ng.grid[gy];
 	if(row_Str[gx] === brush_Char) { return false; }
@@ -905,7 +1661,7 @@ function find_Nearest_Two_Waypoints(mat, m_Pt)
 	return res;
 }
 
-function compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B, mob_Cfg = null)
+function compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B, mob_Cfg = null, is_Mounted = false)
 {
 	const hub = DDO_HUB_MAP_DATA[hub_Name];
 	if(!hub || !pt_A || !pt_B)
@@ -914,9 +1670,9 @@ function compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B, mob_Cfg = null)
 	}
 	const disp_A = get_Hub_Display_UV(pt_A);
 	const disp_B = get_Hub_Display_UV(pt_B);
-	const jump_Prof = get_Effective_NavGrid_Jump_Profile(mob_Cfg);
-	const cache_Key = hub_Name + "|" + jump_Prof.cache_Tag + "|" + Number(pt_A.u).toFixed(1) + "," + Number(pt_A.v).toFixed(1) + "," + (pt_A.z ?? "") + "|" + disp_A.u.toFixed(1) + "," + disp_A.v.toFixed(1)
-		+ "->" + Number(pt_B.u).toFixed(1) + "," + Number(pt_B.v).toFixed(1) + "," + (pt_B.z ?? "") + "|" + disp_B.u.toFixed(1) + "," + disp_B.v.toFixed(1);
+	const jump_Prof = get_Effective_NavGrid_Jump_Profile(mob_Cfg, is_Mounted);
+	const cache_Key = hub_Name + "|" + jump_Prof.cache_Tag + "|" + Number(pt_A.u).toFixed(1) + "," + Number(pt_A.v).toFixed(1) + "," + (pt_A.z ?? "") + "," + (pt_A.oz ?? "") + "|" + disp_A.u.toFixed(1) + "," + disp_A.v.toFixed(1)
+		+ "->" + Number(pt_B.u).toFixed(1) + "," + Number(pt_B.v).toFixed(1) + "," + (pt_B.z ?? "") + "," + (pt_B.oz ?? "") + "|" + disp_B.u.toFixed(1) + "," + disp_B.v.toFixed(1);
 	const cached = _hub_Route_Leg_Cache.get(cache_Key);
 	if(cached) { return cached; }
 
@@ -924,7 +1680,7 @@ function compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B, mob_Cfg = null)
 	const ng = get_Parsed_Hub_NavGrid(hub_Name);
 	if(ng)
 	{
-		const ng_Res = compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B, mob_Cfg);
+		const ng_Res = compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B, mob_Cfg, is_Mounted);
 		if(_hub_Route_Leg_Cache.size > 8000) { _hub_Route_Leg_Cache.clear(); }
 		_hub_Route_Leg_Cache.set(cache_Key, ng_Res);
 		return ng_Res;
@@ -1017,111 +1773,336 @@ function get_Hub_Map_Portal_UV(hub_Name, portal_Key)
 
 function render_Hub_Portal_Marker_SVG(portal_Kind, cx, cy, is_Start)
 {
-	// Supports high-res in-game PNG sprites via DDO_HUB_MAP_ICON_SPRITES[kind], with crisp pixel-faithful fallback SVGs:
-	// - "hub" / "teleporter": Bold 8-point lime-green compass star (4 long cardinal + 4 shorter diagonal points, black outline)
-	// - "wilderness": Khaki-gold hollow-square 4-corner outward-arrow Exit X with heavy black outline
-	// - "airship": Chunky emerald-green nautical anchor with black outline
-	// - "teleport": Distinct glowing violet/cyan arcane Teleport arrival sigil
+	// Museum-grade vector remasters traced directly from DDO's official 10x10 / 11x11 map legend textures:
+	// - "hub"        (0x4102B18A): Bright lime-green 8-point compass star with neon highlight cross & black outline
+	// - "wilderness" (0x410080E1): Warm golden-yellow 4-corner flared X-frame with hollow center square & ochre shading
+	// - "airship"    (0x4102CF73): Upright chunky emerald-green anchor with flat crossbar, squared U-flukes & lime highlight
+	// - "teleporter" (0x41009E23): Faceted icy-blue crystal globe with white specular glints & sapphire shadow
+	// - "teleport"   (0x41058BEE): Deep indigo/electric-blue concentric arcane portal ring with glowing center pip
 	const x = cx.toFixed(1);
 	const y = cy.toFixed(1);
-	const s = is_Start ? 1.25 : 1.0;
+	const s = is_Start ? 1.24 : 1.0;
+	const f = (v) => v.toFixed(2);
 
-	const sprite_Key = portal_Kind === "teleporter" ? "hub" : portal_Kind;
-	if(DDO_HUB_MAP_ICON_SPRITES[sprite_Key])
+	const hit_Circle = "<circle class = \"hm_Portal_Hit\" cx = \"" + x + "\" cy = \"" + y + "\" r = \"" + (is_Start ? "11.5" : "10.0") + "\" fill = \"transparent\"/>";
+	if(use_Pixel_Hub_Map_Icons() && DDO_HUB_MAP_ICON_SPRITES[portal_Kind])
 	{
-		const sz = 16 * s;
-		return (is_Start ? ("<circle class = \"hm_Portal_Start_Ring\" cx = \"" + x + "\" cy = \"" + y + "\" r = \"" + (sz * 0.65).toFixed(1) + "\"/>") : "")
-			+ "<image class = \"hm_Portal_Sprite\" href = \"" + DDO_HUB_MAP_ICON_SPRITES[sprite_Key] + "\" x = \"" + (cx - sz / 2).toFixed(1) + "\" y = \"" + (cy - sz / 2).toFixed(1) + "\" width = \"" + sz.toFixed(1) + "\" height = \"" + sz.toFixed(1) + "\" preserveAspectRatio = \"xMidYMid meet\"/>";
+		const sz = (is_Start ? 17.5 : 14.0);
+		return hit_Circle
+			+ (is_Start ? ("<circle class = \"hm_Portal_Start_Ring\" cx = \"" + x + "\" cy = \"" + y + "\" r = \"" + (sz * 0.62).toFixed(1) + "\"/>") : "")
+			+ "<image class = \"hm_Portal_Sprite\" href = \"" + DDO_HUB_MAP_ICON_SPRITES[portal_Kind] + "\" x = \"" + (cx - sz / 2).toFixed(1) + "\" y = \"" + (cy - sz / 2).toFixed(1) + "\" width = \"" + sz.toFixed(1) + "\" height = \"" + sz.toFixed(1) + "\" preserveAspectRatio = \"xMidYMid meet\"/>";
 	}
+
+	const start_Ring = hit_Circle + (is_Start
+		? ("<circle class = \"hm_Portal_Start_Ring\" cx = \"" + x + "\" cy = \"" + y + "\" r = \"" + (10.5 * s).toFixed(1) + "\"/>")
+		: "");
 
 	if(portal_Kind === "wilderness")
 	{
-		// In-game khaki-gold hollow-square "Exit" icon with 4 stubby corner diagonal arrowheads & heavy dark outline
-		const sq = 3.2 * s;
-		const tip = 6.8 * s;
-		const arm = 2.7 * s;
-		return "<g class = \"hm_Portal_Exit_Group\">"
-			+ "<rect class = \"hm_Portal_Wild_Outline\" x = \"" + (cx - sq).toFixed(1) + "\" y = \"" + (cy - sq).toFixed(1) + "\" width = \"" + (sq * 2).toFixed(1) + "\" height = \"" + (sq * 2).toFixed(1) + "\"/>"
-			+ "<path class = \"hm_Portal_Wild_Outline\" d = \"M " + (cx - tip).toFixed(1) + "," + (cy - tip).toFixed(1) + " L " + (cx - sq).toFixed(1) + "," + (cy - sq).toFixed(1) + " M " + (cx + tip).toFixed(1) + "," + (cy - tip).toFixed(1) + " L " + (cx + sq).toFixed(1) + "," + (cy - sq).toFixed(1) + " M " + (cx - tip).toFixed(1) + "," + (cy + tip).toFixed(1) + " L " + (cx - sq).toFixed(1) + "," + (cy + sq).toFixed(1) + " M " + (cx + tip).toFixed(1) + "," + (cy + tip).toFixed(1) + " L " + (cx + sq).toFixed(1) + "," + (cy + sq).toFixed(1) + "\"/>"
-			+ "<path class = \"hm_Portal_Wild_X\" d = \""
-			+ "M " + (cx - tip).toFixed(1) + "," + (cy - tip).toFixed(1) + " L " + (cx - sq).toFixed(1) + "," + (cy - sq).toFixed(1) + " "
-			+ "M " + (cx + tip).toFixed(1) + "," + (cy - tip).toFixed(1) + " L " + (cx + sq).toFixed(1) + "," + (cy - sq).toFixed(1) + " "
-			+ "M " + (cx - tip).toFixed(1) + "," + (cy + tip).toFixed(1) + " L " + (cx - sq).toFixed(1) + "," + (cy + sq).toFixed(1) + " "
-			+ "M " + (cx + tip).toFixed(1) + "," + (cy + tip).toFixed(1) + " L " + (cx + sq).toFixed(1) + "," + (cy + sq).toFixed(1) + " "
-			+ "M " + (cx - tip).toFixed(1) + "," + (cy - tip + arm).toFixed(1) + " L " + (cx - tip).toFixed(1) + "," + (cy - tip).toFixed(1) + " L " + (cx - tip + arm).toFixed(1) + "," + (cy - tip).toFixed(1) + " "
-			+ "M " + (cx + tip - arm).toFixed(1) + "," + (cy - tip).toFixed(1) + " L " + (cx + tip).toFixed(1) + "," + (cy - tip).toFixed(1) + " L " + (cx + tip).toFixed(1) + "," + (cy - tip + arm).toFixed(1) + " "
-			+ "M " + (cx - tip).toFixed(1) + "," + (cy + tip - arm).toFixed(1) + " L " + (cx - tip).toFixed(1) + "," + (cy + tip).toFixed(1) + " L " + (cx - tip + arm).toFixed(1) + "," + (cy + tip).toFixed(1) + " "
-			+ "M " + (cx + tip - arm).toFixed(1) + "," + (cy + tip).toFixed(1) + " L " + (cx + tip).toFixed(1) + "," + (cy + tip).toFixed(1) + " L " + (cx + tip).toFixed(1) + "," + (cy + tip - arm).toFixed(1)
-			+ "\"/>"
-			+ "<rect class = \"hm_Portal_Wild_Hollow\" x = \"" + (cx - sq).toFixed(1) + "\" y = \"" + (cy - sq).toFixed(1) + "\" width = \"" + (sq * 2).toFixed(1) + "\" height = \"" + (sq * 2).toFixed(1) + "\"/>"
+		// Pixel-faithful remaster of 0x410080E1 (10x10): bold bright gold 4-corner flared X-frame with crisp hollow center
+		const o = 6.15 * s;  // outer corner extent
+		const e = 2.05 * s;  // chunky corner block inner edge
+		const n = 3.15 * s;  // pinched N/E/S/W side bridge
+		const h = 1.45 * s;  // hollow center square half-size
+		const d_Outer = ""
+			+ "M " + f(-o) + "," + f(-o) + " L " + f(-e) + "," + f(-o)
+			+ " L " + f(-e) + "," + f(-n) + " L " + f(e) + "," + f(-n)
+			+ " L " + f(e) + "," + f(-o) + " L " + f(o) + "," + f(-o)
+			+ " L " + f(o) + "," + f(-e) + " L " + f(n) + "," + f(-e)
+			+ " L " + f(n) + "," + f(e) + " L " + f(o) + "," + f(e)
+			+ " L " + f(o) + "," + f(o) + " L " + f(e) + "," + f(o)
+			+ " L " + f(e) + "," + f(n) + " L " + f(-e) + "," + f(n)
+			+ " L " + f(-e) + "," + f(o) + " L " + f(-o) + "," + f(o)
+			+ " L " + f(-o) + "," + f(e) + " L " + f(-n) + "," + f(e)
+			+ " L " + f(-n) + "," + f(-e) + " L " + f(-o) + "," + f(-e) + " Z";
+		const d_Hole = "M " + f(-h) + "," + f(-h) + " L " + f(-h) + "," + f(h)
+			+ " L " + f(h) + "," + f(h) + " L " + f(h) + "," + f(-h) + " Z";
+		const d_Hi = "M " + f(-5.2 * s) + "," + f(-5.1 * s) + " L " + f(-2.9 * s) + "," + f(-5.1 * s)
+			+ " M " + f(2.9 * s) + "," + f(-5.1 * s) + " L " + f(5.2 * s) + "," + f(-5.1 * s)
+			+ " M " + f(-2.2 * s) + "," + f(-2.3 * s) + " L " + f(2.2 * s) + "," + f(-2.3 * s)
+			+ " M " + f(-5.1 * s) + "," + f(2.9 * s) + " L " + f(-5.1 * s) + "," + f(5.1 * s);
+		const d_Sh = "M " + f(-5.2 * s) + "," + f(5.2 * s) + " L " + f(-2.9 * s) + "," + f(5.2 * s)
+			+ " M " + f(2.9 * s) + "," + f(5.2 * s) + " L " + f(5.2 * s) + "," + f(5.2 * s)
+			+ " M " + f(5.2 * s) + "," + f(2.9 * s) + " L " + f(5.2 * s) + "," + f(5.2 * s);
+		return start_Ring + "<g class = \"hm_Portal_Exit_Group\" transform = \"translate(" + x + "," + y + ")\">"
+			+ "<path class = \"hm_Portal_Wild_Shape\" fill-rule = \"evenodd\" d = \"" + d_Outer + " " + d_Hole + "\"/>"
+			+ "<path d = \"" + d_Hi + "\" fill = \"none\" stroke = \"#fff9a8\" stroke-width = \"" + f(1.1 * s) + "\" stroke-linecap = \"square\" pointer-events = \"none\"/>"
+			+ "<path d = \"" + d_Sh + "\" fill = \"none\" stroke = \"#b87c06\" stroke-width = \"" + f(1.0 * s) + "\" stroke-linecap = \"square\" pointer-events = \"none\"/>"
+			+ "<rect x = \"" + f(-h) + "\" y = \"" + f(-h) + "\" width = \"" + f(2 * h) + "\" height = \"" + f(2 * h) + "\" fill = \"none\" stroke = \"#050503\" stroke-width = \"" + f(0.95 * s) + "\" pointer-events = \"none\"/>"
 			+ "</g>";
 	}
 
 	if(portal_Kind === "airship")
 	{
-		// Chunky in-game emerald-green Anchor with thick black outline and barbed flukes
-		const h = 6.8 * s;
-		const w = 5.0 * s;
-		const fl = 2.0 * s;
-		const d_Str = "M " + x + "," + (cy - h + 2.8 * s).toFixed(1) + " L " + x + "," + (cy + h - 0.5 * s).toFixed(1)
-			+ " M " + (cx - 3.2 * s).toFixed(1) + "," + (cy - 2.0 * s).toFixed(1) + " L " + (cx + 3.2 * s).toFixed(1) + "," + (cy - 2.0 * s).toFixed(1)
-			+ " M " + (cx - w).toFixed(1) + "," + (cy + 1.5 * s).toFixed(1) + " Q " + x + "," + (cy + h + 2.4 * s).toFixed(1) + " " + (cx + w).toFixed(1) + "," + (cy + 1.5 * s).toFixed(1)
-			+ " M " + (cx - w - fl * 0.4).toFixed(1) + "," + (cy + 2.6 * s).toFixed(1) + " L " + (cx - w).toFixed(1) + "," + (cy + 1.0 * s).toFixed(1) + " L " + (cx - w + fl).toFixed(1) + "," + (cy + 2.2 * s).toFixed(1)
-			+ " M " + (cx + w - fl).toFixed(1) + "," + (cy + 2.2 * s).toFixed(1) + " L " + (cx + w).toFixed(1) + "," + (cy + 1.0 * s).toFixed(1) + " L " + (cx + w + fl * 0.4).toFixed(1) + "," + (cy + 2.6 * s).toFixed(1);
-		return "<g class = \"hm_Portal_Airship_Group\">"
-			+ "<circle class = \"hm_Portal_Anchor_Outline\" cx = \"" + x + "\" cy = \"" + (cy - h + 1.3 * s).toFixed(1) + "\" r = \"" + (1.7 * s).toFixed(1) + "\"/>"
-			+ "<path class = \"hm_Portal_Anchor_Outline\" d = \"" + d_Str + "\"/>"
-			+ "<circle class = \"hm_Portal_Anchor\" cx = \"" + x + "\" cy = \"" + (cy - h + 1.3 * s).toFixed(1) + "\" r = \"" + (1.7 * s).toFixed(1) + "\"/>"
-			+ "<path class = \"hm_Portal_Anchor\" d = \"" + d_Str + "\"/>"
+		// Pixel-faithful remaster of 0x4102CF73 (10x10): tall bright neon-emerald upright anchor with crossbar, squared U-flukes & bottom keel point
+		const d_Body = ""
+			+ "M " + f(-1.35 * s) + "," + f(-6.2 * s)
+			+ " L " + f(1.35 * s) + "," + f(-6.2 * s)
+			+ " L " + f(1.35 * s) + "," + f(-3.75 * s)
+			+ " L " + f(3.55 * s) + "," + f(-3.75 * s)
+			+ " L " + f(3.55 * s) + "," + f(-1.55 * s)
+			+ " L " + f(1.35 * s) + "," + f(-1.55 * s)
+			+ " L " + f(1.35 * s) + "," + f(2.85 * s)
+			+ " L " + f(3.25 * s) + "," + f(2.85 * s)
+			+ " L " + f(3.25 * s) + "," + f(-0.15 * s)
+			+ " L " + f(5.65 * s) + "," + f(-0.15 * s)
+			+ " L " + f(5.65 * s) + "," + f(3.65 * s)
+			+ " C " + f(5.65 * s) + "," + f(5.05 * s) + " " + f(4.45 * s) + "," + f(5.45 * s) + " " + f(1.75 * s) + "," + f(5.45 * s)
+			+ " L " + f(0.9 * s) + "," + f(6.2 * s)
+			+ " L " + f(-0.9 * s) + "," + f(6.2 * s)
+			+ " L " + f(-1.75 * s) + "," + f(5.45 * s)
+			+ " C " + f(-4.45 * s) + "," + f(5.45 * s) + " " + f(-5.65 * s) + "," + f(5.05 * s) + " " + f(-5.65 * s) + "," + f(3.65 * s)
+			+ " L " + f(-5.65 * s) + "," + f(-0.15 * s)
+			+ " L " + f(-3.25 * s) + "," + f(-0.15 * s)
+			+ " L " + f(-3.25 * s) + "," + f(2.85 * s)
+			+ " L " + f(-1.35 * s) + "," + f(2.85 * s)
+			+ " L " + f(-1.35 * s) + "," + f(-1.55 * s)
+			+ " L " + f(-3.55 * s) + "," + f(-1.55 * s)
+			+ " L " + f(-3.55 * s) + "," + f(-3.75 * s)
+			+ " L " + f(-1.35 * s) + "," + f(-3.75 * s) + " Z";
+		const d_Hi = "M " + f(-0.25 * s) + "," + f(-5.2 * s) + " L " + f(-0.25 * s) + "," + f(4.6 * s)
+			+ " M " + f(-2.65 * s) + "," + f(-2.65 * s) + " L " + f(2.65 * s) + "," + f(-2.65 * s)
+			+ " M " + f(-4.45 * s) + "," + f(0.85 * s) + " L " + f(-4.45 * s) + "," + f(4.0 * s) + " L " + f(4.45 * s) + "," + f(4.0 * s) + " L " + f(4.45 * s) + "," + f(0.85 * s);
+		return start_Ring + "<g class = \"hm_Portal_Airship_Group\" transform = \"translate(" + x + "," + y + ")\">"
+			+ "<path class = \"hm_Portal_Anchor_Shape\" d = \"" + d_Body + "\"/>"
+			+ "<path d = \"" + d_Hi + "\" fill = \"none\" stroke = \"#88ff70\" stroke-width = \"" + f(1.25 * s) + "\" stroke-linecap = \"round\" stroke-linejoin = \"round\" pointer-events = \"none\"/>"
+			+ "</g>";
+	}
+
+	if(portal_Kind === "teleporter")
+	{
+		// Pixel-faithful remaster of 0x41009E23 (10x10): faceted crystal-ice & cobalt globe with blazing white top-left facets
+		const r = 6.6 * s;
+		return start_Ring + "<g class = \"hm_Portal_Globe_Group\" transform = \"translate(" + x + "," + y + ")\">"
+			+ "<circle class = \"hm_Portal_Globe_Rim\" cx = \"0\" cy = \"0\" r = \"" + f(r) + "\"/>"
+			+ "<circle cx = \"0\" cy = \"0\" r = \"" + f(r * 0.88) + "\" fill = \"#60bdf8\" pointer-events = \"none\"/>"
+			+ "<path d = \"M " + f(-r * 0.82) + "," + f(r * 0.15) + " A " + f(r * 0.85) + "," + f(r * 0.85) + " 0 0 1 " + f(r * 0.72) + "," + f(-r * 0.42) + " L " + f(r * 0.52) + "," + f(r * 0.35) + " L " + f(-r * 0.45) + "," + f(r * 0.65) + " Z\" fill = \"#dff6ff\" pointer-events = \"none\"/>"
+			+ "<polygon points = \"" + f(-r * 0.62) + "," + f(-r * 0.42) + " " + f(r * 0.25) + "," + f(-r * 0.75) + " " + f(r * 0.68) + "," + f(-r * 0.08) + " " + f(r * 0.12) + "," + f(r * 0.48) + " " + f(-r * 0.64) + "," + f(r * 0.22) + "\" fill = \"#ffffff\" pointer-events = \"none\"/>"
+			+ "<polygon points = \"" + f(-r * 0.18) + "," + f(-r * 0.12) + " " + f(r * 0.44) + "," + f(-r * 0.36) + " " + f(r * 0.56) + "," + f(r * 0.26) + " " + f(-r * 0.05) + "," + f(r * 0.42) + "\" fill = \"#7ccdf8\" pointer-events = \"none\"/>"
+			+ "<polygon points = \"" + f(-r * 0.58) + "," + f(r * 0.26) + " " + f(-r * 0.08) + "," + f(r * 0.22) + " " + f(r * 0.08) + "," + f(r * 0.78) + " " + f(-r * 0.52) + "," + f(r * 0.64) + "\" fill = \"#3b82f6\" pointer-events = \"none\"/>"
+			+ "<path d = \"M " + f(-r * 0.55) + "," + f(r * 0.62) + " A " + f(r * 0.84) + "," + f(r * 0.84) + " 0 0 0 " + f(r * 0.82) + "," + f(-r * 0.22) + "\" fill = \"none\" stroke = \"#164494\" stroke-width = \"" + f(1.55 * s) + "\" stroke-linecap = \"round\" pointer-events = \"none\"/>"
 			+ "</g>";
 	}
 
 	if(portal_Kind === "teleport")
 	{
-		// Distinct glowing violet/cyan Teleport Arrival Rune
-		const r = 8.2 * s;
-		const d = 5.2 * s;
-		return "<circle class = \"hm_Portal_TP_Outer\" cx = \"" + x + "\" cy = \"" + y + "\" r = \"" + r.toFixed(1) + "\"/>"
-			+ "<path class = \"hm_Portal_TP_Cross\" d = \"M " + x + "," + (cy - r - 1.5).toFixed(1) + " L " + x + "," + (cy + r + 1.5).toFixed(1) + " M " + (cx - r - 1.5).toFixed(1) + "," + y + " L " + (cx + r + 1.5).toFixed(1) + "," + y + " M " + (cx - d).toFixed(1) + "," + (cy - d).toFixed(1) + " L " + (cx + d).toFixed(1) + "," + (cy + d).toFixed(1) + " M " + (cx + d).toFixed(1) + "," + (cy - d).toFixed(1) + " L " + (cx - d).toFixed(1) + "," + (cy + d).toFixed(1) + "\"/>"
-			+ "<circle class = \"hm_Portal_TP_Inner\" cx = \"" + x + "\" cy = \"" + y + "\" r = \"" + (3.6 * s).toFixed(1) + "\"/>";
+		// Pixel-faithful remaster of 0x41058BEE (11x11): deep indigo outer rim, bright cobalt-blue ring, dark navy trench & crisp white center pip
+		const r = 6.9 * s;
+		return start_Ring + "<g class = \"hm_Portal_TP_Group\" transform = \"translate(" + x + "," + y + ")\">"
+			+ "<circle class = \"hm_Portal_TP_Rim\" cx = \"0\" cy = \"0\" r = \"" + f(r) + "\"/>"
+			+ "<circle class = \"hm_Portal_TP_Halo\" cx = \"0\" cy = \"0\" r = \"" + f(r * 0.74) + "\"/>"
+			+ "<circle cx = \"0\" cy = \"0\" r = \"" + f(r * 0.46) + "\" fill = \"#09103c\" pointer-events = \"none\"/>"
+			+ "<circle class = \"hm_Portal_TP_Inner\" cx = \"0\" cy = \"0\" r = \"" + f(r * 0.21) + "\"/>"
+			+ "</g>";
 	}
 
-	// In-game bright lime-green 8-point compass star (4 bold cardinal points + 4 compact minor diagonal points, crisp black border)
+	// Pixel-faithful remaster of 0x4102B18A (10x10): full bold neon-green 8-point compass diamond star with crisp black border & bright core cross
 	const R_Maj = 8.4 * s;
-	const R_Min = 4.6 * s;
-	const R_In  = 2.6 * s;
+	const R_Min = 6.1 * s;
+	const R_In  = 4.2 * s;
 	const pts = [];
 	for(let i = 0; i < 16; i++)
 	{
 		const ang = (i * Math.PI / 8) - (Math.PI / 2);
 		const rad = (i % 4 === 0) ? R_Maj : ((i % 2 === 0) ? R_Min : R_In);
-		pts.push((cx + Math.cos(ang) * rad).toFixed(1) + "," + (cy + Math.sin(ang) * rad).toFixed(1));
+		pts.push(f(Math.cos(ang) * rad) + "," + f(Math.sin(ang) * rad));
 	}
-	return (portal_Kind === "teleporter" ? ("<circle class = \"hm_Portal_Teleporter_Ring\" cx = \"" + x + "\" cy = \"" + y + "\" r = \"" + (R_Maj + 2.0).toFixed(1) + "\"/>") : "")
+	return start_Ring + "<g transform = \"translate(" + x + "," + y + ")\">"
 		+ "<polygon class = \"hm_Portal_Compass\" points = \"" + pts.join(" ") + "\"/>"
-		+ "<circle class = \"hm_Portal_Compass_Core\" cx = \"" + x + "\" cy = \"" + y + "\" r = \"" + (1.5 * s).toFixed(1) + "\"/>";
+		+ "<polygon points = \"0," + f(-4.6 * s) + " " + f(4.6 * s) + ",0 0," + f(4.6 * s) + " " + f(-4.6 * s) + ",0\" fill = \"#108a10\" opacity = \"0.45\" pointer-events = \"none\"/>"
+		+ "<path class = \"hm_Portal_Compass_Core\" d = \"M 0," + f(-5.9 * s) + " L 0," + f(5.9 * s) + " M " + f(-5.9 * s) + ",0 L " + f(5.9 * s) + ",0\"/>"
+		+ "<circle cx = \"0\" cy = \"0\" r = \"" + f(1.55 * s) + "\" fill = \"#e2ffd6\" pointer-events = \"none\"/>"
+		+ "</g>";
 }
 
 function render_Hub_Quest_Mini_Icon_SVG(quest_Kind, cx, cy)
 {
-	if(DDO_HUB_MAP_ICON_SPRITES[quest_Kind])
+	const sprite_Key = DDO_HUB_MAP_ICON_SPRITES[quest_Kind] ? quest_Kind : "door";
+	if(use_Pixel_Hub_Map_Icons() && DDO_HUB_MAP_ICON_SPRITES[sprite_Key])
 	{
-		const sz = 11.5;
-		return "<image class = \"hm_Mini_Sprite\" href = \"" + DDO_HUB_MAP_ICON_SPRITES[quest_Kind] + "\" x = \"" + (cx - sz / 2).toFixed(1) + "\" y = \"" + (cy - sz / 2).toFixed(1) + "\" width = \"" + sz.toFixed(1) + "\" height = \"" + sz.toFixed(1) + "\" preserveAspectRatio = \"xMidYMid meet\"/>";
+		const sz = 12.5;
+		return "<image class = \"hm_Mini_Sprite\" href = \"" + DDO_HUB_MAP_ICON_SPRITES[sprite_Key] + "\" x = \"" + (cx - sz / 2).toFixed(1) + "\" y = \"" + (cy - sz / 2).toFixed(1) + "\" width = \"" + sz.toFixed(1) + "\" height = \"" + sz.toFixed(1) + "\" preserveAspectRatio = \"xMidYMid meet\"/>";
 	}
 	const x = cx.toFixed(1);
 	const y = cy.toFixed(1);
-	if(quest_Kind === "raid_npc")
+	if(quest_Kind === "raid_npc" || quest_Kind === "raid")
 	{
-		return "<rect class = \"hm_Mini_Raid_Box\" x = \"" + (cx - 4.4).toFixed(1) + "\" y = \"" + (cy - 4.4).toFixed(1) + "\" width = \"8.8\" height = \"8.8\" rx = \"0.8\"/>"
-			+ "<path class = \"hm_Mini_Chalice\" d = \"M " + (cx - 2.6).toFixed(1) + "," + (cy - 2.8).toFixed(1) + " L " + (cx + 2.6).toFixed(1) + "," + (cy - 2.8).toFixed(1) + " L " + x + "," + (cy + 0.6).toFixed(1) + " Z M " + x + "," + (cy + 0.6).toFixed(1) + " L " + x + "," + (cy + 3.0).toFixed(1) + " M " + (cx - 2.0).toFixed(1) + "," + (cy + 3.0).toFixed(1) + " L " + (cx + 2.0).toFixed(1) + "," + (cy + 3.0).toFixed(1) + "\"/>";
+		// Pixel-faithful remaster of 0x41058BEA (11x11): bright neon-yellow door frame, rich crimson door, twin white panes & dark knob
+		return "<g transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<rect class = \"hm_Mini_Raid_Frame\" x = \"-4.6\" y = \"-5.5\" width = \"9.2\" height = \"11.0\" rx = \"0.3\" paint-order = \"stroke\"/>"
+			+ "<rect class = \"hm_Mini_Raid_Panel\" x = \"-2.9\" y = \"-3.8\" width = \"5.8\" height = \"7.8\"/>"
+			+ "<rect x = \"-2.9\" y = \"0.4\" width = \"5.8\" height = \"3.6\" fill = \"#8c0e0e\"/>"
+			+ "<rect class = \"hm_Mini_Door_Win\" x = \"-2.0\" y = \"-2.8\" width = \"1.6\" height = \"1.7\"/>"
+			+ "<rect class = \"hm_Mini_Door_Win\" x = \"0.4\" y = \"-2.8\" width = \"1.6\" height = \"1.7\"/>"
+			+ "<circle class = \"hm_Mini_Door_Knob\" cx = \"1.6\" cy = \"0.9\" r = \"0.75\"/>"
+			+ "</g>";
+	}
+	if(quest_Kind === "challenge")
+	{
+		// Pixel-faithful remaster of 0x41031110 (10x10): exact chunky bright-yellow runner with warm ochre head & trailing back leg
+		return "<g transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<path d = \"M -4.6,-2.7 L 0.5,-2.7 L 0.5,-4.6 L 2.9,-4.6 L 2.9,-1.2 L 1.8,-1.2 L 1.8,-0.2 L 4.5,-0.2 L 4.5,1.6 L 1.8,1.6 L 1.8,3.2 L 3.0,3.2 L 3.0,5.0 L 0.2,5.0 L 0.2,1.6 L -1.2,1.6 L -1.2,3.4 L -2.3,3.4 L -2.3,4.2 L -1.2,4.2 L -1.2,5.0 L -3.5,5.0 L -3.5,1.8 L -2.5,1.8 L -2.5,-0.2 L -1.4,-0.2 L -1.4,-1.2 L -3.2,-1.2 L -3.2,0.2 L -4.6,0.2 Z\" fill = \"#fff024\" stroke = \"#050503\" stroke-width = \"1.6\" stroke-linejoin = \"miter\" paint-order = \"stroke\"/>"
+			+ "<rect x = \"0.5\" y = \"-4.6\" width = \"2.4\" height = \"2.4\" fill = \"#ca9428\"/>"
+			+ "<path d = \"M -2.5,-0.2 L -1.2,-0.2 L -1.2,3.4 L -2.3,3.4 L -2.3,4.2 L -1.2,4.2 L -1.2,5.0 L -3.5,5.0 L -3.5,1.8 L -2.5,1.8 Z\" fill = \"#c88e24\"/>"
+			+ "</g>";
 	}
 	if(quest_Kind === "npc")
 	{
-		return "<path class = \"hm_Mini_Chalice\" d = \"M " + (cx - 3.1).toFixed(1) + "," + (cy - 3.8).toFixed(1) + " L " + (cx + 3.1).toFixed(1) + "," + (cy - 3.8).toFixed(1) + " L " + x + "," + (cy + 0.6).toFixed(1) + " Z M " + x + "," + (cy + 0.6).toFixed(1) + " L " + x + "," + (cy + 3.8).toFixed(1) + " M " + (cx - 2.3).toFixed(1) + "," + (cy + 3.8).toFixed(1) + " L " + (cx + 2.3).toFixed(1) + "," + (cy + 3.8).toFixed(1) + "\"/>";
+		// Pixel-faithful remaster of 0x41003403 (10x10): chunky golden goblet with bold cup, thick stem & wide pedestal
+		return "<g transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<path d = \"M -4.4,-5.1 L 4.4,-5.1 L 4.4,-2.0 L 2.5,0.9 L 1.7,0.9 L 1.7,3.1 L 3.7,3.5 L 3.7,5.2 L -3.7,5.2 L -3.7,3.5 L -1.7,3.1 L -1.7,0.9 L -2.5,0.9 L -4.4,-2.0 Z\" fill = \"#ecc818\" stroke = \"#050503\" stroke-width = \"1.5\" stroke-linejoin = \"miter\" paint-order = \"stroke\"/>"
+			+ "<path d = \"M -3.5,-4.3 L 0.2,-4.3 L -0.4,0.2 L -2.3,-0.1 Z M -1.0,1.0 L 0.1,1.0 L 0.1,4.3 L -2.7,4.3 L -1.0,3.7 Z\" fill = \"#fff475\"/>"
+			+ "<path d = \"M 1.0,-4.3 L 3.5,-4.3 L 2.2,-0.1 L 0.6,0.2 Z M 0.3,1.0 L 1.1,1.0 L 1.1,3.7 L 2.7,4.3 L 0.3,4.3 Z\" fill = \"#9a700a\"/>"
+			+ "</g>";
 	}
-	return "<rect class = \"hm_Mini_Door\" x = \"" + (cx - 2.7).toFixed(1) + "\" y = \"" + (cy - 4.5).toFixed(1) + "\" width = \"5.4\" height = \"9.0\" rx = \"0.5\"/>"
-		+ "<circle class = \"hm_Mini_Door_Knob\" cx = \"" + (cx + 1.2).toFixed(1) + "\" cy = \"" + y + "\" r = \"0.85\"/>";
+	// Pixel-faithful remaster of 0x41058BEC (11x11): bright neon-yellow door frame, rich golden-brown wood panel, cream pane & dark knob
+	return "<g transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+		+ "<rect class = \"hm_Mini_Door_Frame\" x = \"-4.5\" y = \"-5.5\" width = \"9.0\" height = \"11.0\" rx = \"0.3\" paint-order = \"stroke\"/>"
+		+ "<rect class = \"hm_Mini_Door_Panel\" x = \"-2.7\" y = \"-3.8\" width = \"5.4\" height = \"7.8\"/>"
+		+ "<rect x = \"-2.7\" y = \"0.3\" width = \"5.4\" height = \"3.7\" fill = \"#784f0e\"/>"
+		+ "<rect class = \"hm_Mini_Door_Win\" x = \"-1.6\" y = \"-2.8\" width = \"2.5\" height = \"2.0\"/>"
+		+ "<circle class = \"hm_Mini_Door_Knob\" cx = \"1.5\" cy = \"0.9\" r = \"0.75\"/>"
+		+ "</g>";
+}
+
+function render_Hub_POI_Marker_SVG(category, cx, cy)
+{
+	const hit_Circle = "<circle class = \"hm_POI_Hit\" cx = \"" + cx.toFixed(1) + "\" cy = \"" + cy.toFixed(1) + "\" r = \"9.0\" fill = \"transparent\"/>";
+	if(use_Pixel_Hub_Map_Icons())
+	{
+		const s_Key = get_Hub_POI_Sprite_Key(category);
+		const href = DDO_HUB_MAP_ICON_SPRITES[s_Key];
+		if(href)
+		{
+			const sz = 12.0;
+			return hit_Circle + "<image class = \"hm_POI_Sprite hm_POI_Glyph\" href = \"" + href + "\" x = \"" + (cx - sz / 2).toFixed(1) + "\" y = \"" + (cy - sz / 2).toFixed(1) + "\" width = \"" + sz.toFixed(1) + "\" height = \"" + sz.toFixed(1) + "\" preserveAspectRatio = \"xMidYMid meet\"/>";
+		}
+	}
+	// Pixel-faithful vector remasters matched 1:1 against DDO's official 10x10 map legend textures
+	const cat = String(category || "").toLowerCase();
+	const x = cx.toFixed(1);
+	const y = cy.toFixed(1);
+	if(cat.includes("tavern"))
+	{
+		// Pixel-faithful remaster of 0x41007D0D (10x10): wide bright neon-green frothy tankard with bold bright-green handle
+		return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<path d = \"M 1.9,-2.8 L 5.4,-2.8 L 5.4,2.6 L 1.9,2.6\" fill = \"none\" stroke = \"#040804\" stroke-width = \"3.3\" stroke-linejoin = \"miter\"/>"
+			+ "<path d = \"M 1.9,-2.8 L 5.4,-2.8 L 5.4,2.6 L 1.9,2.6\" fill = \"none\" stroke = \"#34f440\" stroke-width = \"1.7\" stroke-linejoin = \"miter\"/>"
+			+ "<rect x = \"-5.2\" y = \"-5.2\" width = \"7.8\" height = \"10.4\" rx = \"0.6\" fill = \"#1ce02a\" stroke = \"#040804\" stroke-width = \"1.5\" paint-order = \"stroke\"/>"
+			+ "<rect x = \"-4.2\" y = \"-4.2\" width = \"2.9\" height = \"8.4\" fill = \"#7eff78\"/>"
+			+ "<rect x = \"0.5\" y = \"-4.2\" width = \"1.6\" height = \"8.4\" fill = \"#107e18\"/>"
+			+ "<line x1 = \"-4.4\" y1 = \"-4.4\" x2 = \"1.9\" y2 = \"-4.4\" stroke = \"#d6ffd2\" stroke-width = \"1.15\"/>"
+			+ "</g>";
+	}
+	if(cat.includes("trainer"))
+	{
+		// Pixel-faithful remaster of 0x41007A78 (10x10): vibrant cyan-teal-blue serrated diagonal leaf (in-game Class Trainer & Fatespinner icon!)
+		return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<path d = \"M -5.0,-5.0 L -1.2,-4.6 L -0.4,-3.6 L 1.6,-3.2 L 2.2,-1.6 L 4.0,-0.4 L 3.8,1.4 L 4.8,3.2 L 5.5,5.3 L 3.5,4.9 L 1.6,4.2 L -0.4,3.8 L -1.6,2.2 L -3.4,1.4 L -3.8,-0.6 L -4.8,-1.8 Z\" fill = \"#0c84c8\" stroke = \"#040710\" stroke-width = \"1.5\" stroke-linejoin = \"miter\" paint-order = \"stroke\"/>"
+			+ "<path d = \"M -4.2,-4.2 L -1.2,-3.9 L 1.2,-2.6 L 3.3,-0.2 L 3.7,2.8 L -0.2,0.0 Z\" fill = \"#28dcf4\"/>"
+			+ "<path d = \"M -3.8,-3.8 L 3.8,3.8 M -1.2,-1.2 L 0.8,-2.5 M 0.8,0.8 L 2.5,-0.5 M -1.2,-1.2 L -2.5,0.8 M 0.8,0.8 L -0.5,2.5\" fill = \"none\" stroke = \"#074878\" stroke-width = \"0.85\" stroke-linecap = \"round\"/>"
+			+ "</g>";
+	}
+	if(cat.includes("collector"))
+	{
+		// Pixel-faithful remaster of 0x41007D0E (10x10): stacked 6-block vivid royal-blue box pyramid (in-game Collector icon!)
+		const tiles = [
+			[0, -3.7], [-1.85, -0.2], [1.85, -0.2], [-3.7, 3.3], [0, 3.3], [3.7, 3.3]
+		];
+		return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ tiles.map(d =>
+				"<rect x = \"" + (d[0] - 1.75).toFixed(2) + "\" y = \"" + (d[1] - 1.65).toFixed(2) + "\" width = \"3.5\" height = \"3.3\" fill = \"#5c82ff\" stroke = \"#040610\" stroke-width = \"1.3\" paint-order = \"stroke\"/>"
+				+ "<rect x = \"" + (d[0] - 1.25).toFixed(2) + "\" y = \"" + (d[1] - 1.15).toFixed(2) + "\" width = \"2.2\" height = \"1.6\" fill = \"#e4eeff\"/>"
+				+ "<rect x = \"" + (d[0] - 0.85).toFixed(2) + "\" y = \"" + (d[1] + 0.45).toFixed(2) + "\" width = \"2.1\" height = \"0.85\" fill = \"#2440b8\"/>"
+			).join("")
+			+ "</g>";
+	}
+	if(cat.includes("bank"))
+	{
+		// Pixel-faithful remaster of 0x4102B18B (10x10): wide ruffled golden-orange cinched money pouch with glowing gold belly
+		return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<path d = \"M -3.7,-5.4 L -1.2,-4.7 L 0,-5.5 L 1.2,-4.7 L 3.7,-5.4 L 2.3,-2.2 C 5.3,-0.9 5.7,3.2 4.2,4.7 C 2.5,5.7 -2.5,5.7 -4.2,4.7 C -5.7,3.2 -5.3,-0.9 -2.3,-2.2 Z\" fill = \"#f2a820\" stroke = \"#060402\" stroke-width = \"1.5\" stroke-linejoin = \"round\" paint-order = \"stroke\"/>"
+			+ "<ellipse cx = \"-0.7\" cy = \"1.2\" rx = \"2.9\" ry = \"2.7\" fill = \"#ffe268\"/>"
+			+ "<path d = \"M 1.7,-1.5 C 4.0,-0.4 4.4,3.0 2.9,4.2 C 1.4,5.0 -1.3,5.0 -3.0,4.3 C 0.2,4.1 2.0,2.5 1.7,-1.5 Z\" fill = \"#98520e\"/>"
+			+ "<line x1 = \"-2.4\" y1 = \"-2.2\" x2 = \"2.4\" y2 = \"-2.2\" stroke = \"#5c2c06\" stroke-width = \"1.35\"/>"
+			+ "</g>";
+	}
+	if(cat.includes("auction"))
+	{
+		// Pixel-faithful remaster of 0x4100BF60 (10x10): fiery red-orange gavel angled UP-RIGHT over bold crimson sounding bar
+		return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<rect x = \"-5.3\" y = \"2.8\" width = \"10.6\" height = \"2.7\" rx = \"0.3\" fill = \"#ee3e14\" stroke = \"#060302\" stroke-width = \"1.45\" paint-order = \"stroke\"/>"
+			+ "<line x1 = \"-4.4\" y1 = \"3.5\" x2 = \"4.4\" y2 = \"3.5\" stroke = \"#ffae68\" stroke-width = \"1.0\"/>"
+			+ "<line x1 = \"-1.2\" y1 = \"1.3\" x2 = \"4.3\" y2 = \"-4.6\" stroke = \"#060302\" stroke-width = \"3.1\" stroke-linecap = \"round\"/>"
+			+ "<line x1 = \"-1.2\" y1 = \"1.3\" x2 = \"4.3\" y2 = \"-4.6\" stroke = \"#ff9e56\" stroke-width = \"1.55\" stroke-linecap = \"round\"/>"
+			+ "<path d = \"M -3.8,-1.8 L -0.7,-4.7 L 2.8,-1.2 L -0.3,1.7 Z\" fill = \"#ec3010\" stroke = \"#060302\" stroke-width = \"1.45\" stroke-linejoin = \"miter\" paint-order = \"stroke\"/>"
+			+ "<line x1 = \"-2.5\" y1 = \"-1.9\" x2 = \"-0.4\" y2 = \"-3.8\" stroke = \"#ffb674\" stroke-width = \"1.1\" stroke-linecap = \"round\"/>"
+			+ "</g>";
+	}
+	if(cat.includes("patron"))
+	{
+		// Pixel-faithful remaster of 0x41030C99 (10x10): 4-quadrant sky-blue & cobalt heraldic kite shield with bright cross
+		return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<path d = \"M 0,-5.7 L 4.4,-3.8 L 4.2,1.9 L 0,5.7 L -4.2,1.9 L -4.4,-3.8 Z\" fill = \"#3470d6\" stroke = \"#040812\" stroke-width = \"1.5\" stroke-linejoin = \"miter\" paint-order = \"stroke\"/>"
+			+ "<path d = \"M 0,-4.9 L -3.6,-3.2 L -3.4,-0.4 L 0,-0.4 Z\" fill = \"#d2ebff\"/>"
+			+ "<path d = \"M 0,-0.4 L -3.4,-0.4 L -3.3,1.6 L 0,4.8 Z\" fill = \"#6cb8ff\"/>"
+			+ "<path d = \"M 0,-4.9 L 3.6,-3.2 L 3.4,-0.4 L 0,-0.4 Z\" fill = \"#5ca2f8\"/>"
+			+ "<line x1 = \"0\" y1 = \"-4.8\" x2 = \"0\" y2 = \"4.8\" stroke = \"#183a7c\" stroke-width = \"0.9\"/>"
+			+ "<line x1 = \"-3.5\" y1 = \"-0.4\" x2 = \"3.5\" y2 = \"-0.4\" stroke = \"#183a7c\" stroke-width = \"0.9\"/>"
+			+ "</g>";
+	}
+	if(cat.includes("shop") || cat.includes("vendor") || cat.includes("hireling") || cat.includes("trader"))
+	{
+		// Pixel-faithful remaster of 0x41007A79 (10x10): gleaming embossed warm copper-gold coin with subtle inner cross & bronze shadow
+		return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<circle cx = \"0\" cy = \"0\" r = \"5.5\" fill = \"#d68238\" stroke = \"#060302\" stroke-width = \"1.5\" paint-order = \"stroke\"/>"
+			+ "<path d = \"M -4.2,2.8 A 4.8,4.8 0 0 0 4.2,-2.8 A 4.3,4.3 0 0 1 -4.2,2.8 Z\" fill = \"#783c10\"/>"
+			+ "<circle cx = \"-0.7\" cy = \"-0.7\" r = \"3.8\" fill = \"#f0a85c\"/>"
+			+ "<circle cx = \"0.8\" cy = \"-1.3\" r = \"2.1\" fill = \"#ffe6aa\"/>"
+			+ "<path d = \"M 0.2,-3.0 L 0.2,2.0 M -2.3,-0.5 L 2.7,-0.5\" stroke = \"#fff4d2\" stroke-width = \"1.1\" stroke-linecap = \"round\" opacity = \"0.88\"/>"
+			+ "</g>";
+	}
+	if(cat.includes("craft") || cat.includes("alter") || cat.includes("altar"))
+	{
+		// Pixel-faithful remaster of 0x41003407 (10x10): large luminous 4-facet amethyst diamond (Crafting Altar / Eldritch Device)
+		return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<polygon points = \"0,-5.9 5.8,0 0,5.9 -5.8,0\" fill = \"#a434ec\" stroke = \"#06030a\" stroke-width = \"1.5\" stroke-linejoin = \"miter\" paint-order = \"stroke\"/>"
+			+ "<polygon points = \"0,-5.2 5.1,0 0,0\" fill = \"#ffffff\"/>"
+			+ "<polygon points = \"0,-5.2 0,0 -5.1,0\" fill = \"#e070ff\"/>"
+			+ "<polygon points = \"0,0 5.1,0 0,5.2\" fill = \"#5c1298\"/>"
+			+ "<polygon points = \"0,0 -5.1,0 0,5.2\" fill = \"#9828e0\"/>"
+			+ "</g>";
+	}
+	if(cat.includes("mail"))
+	{
+		// Pixel-faithful remaster of 0x41031111 (10x10): full-size bold warm tan-wood slatted crate/mailbox
+		return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<rect x = \"-5.4\" y = \"-5.2\" width = \"10.8\" height = \"10.4\" rx = \"0.3\" fill = \"#c8ae80\" stroke = \"#060402\" stroke-width = \"1.5\" paint-order = \"stroke\"/>"
+			+ "<rect x = \"-4.5\" y = \"-4.4\" width = \"9.0\" height = \"1.8\" fill = \"#f2e4c0\"/>"
+			+ "<rect x = \"-4.5\" y = \"-1.9\" width = \"9.0\" height = \"1.8\" fill = \"#dfc798\"/>"
+			+ "<rect x = \"-4.5\" y = \"0.6\" width = \"9.0\" height = \"1.8\" fill = \"#c8ae80\"/>"
+			+ "<rect x = \"-4.5\" y = \"3.0\" width = \"9.0\" height = \"1.6\" fill = \"#a28658\"/>"
+			+ "<line x1 = \"-4.5\" y1 = \"-2.2\" x2 = \"4.5\" y2 = \"-2.2\" stroke = \"#4a351c\" stroke-width = \"0.95\"/>"
+			+ "<line x1 = \"-4.5\" y1 = \"0.3\" x2 = \"4.5\" y2 = \"0.3\" stroke = \"#4a351c\" stroke-width = \"0.95\"/>"
+			+ "<line x1 = \"-4.5\" y1 = \"2.7\" x2 = \"4.5\" y2 = \"2.7\" stroke = \"#4a351c\" stroke-width = \"0.95\"/>"
+			+ "<line x1 = \"-4.3\" y1 = \"-4.6\" x2 = \"-4.3\" y2 = \"4.6\" stroke = \"#6e5432\" stroke-width = \"1.0\"/>"
+			+ "<line x1 = \"4.3\" y1 = \"-4.6\" x2 = \"4.3\" y2 = \"4.6\" stroke = \"#6e5432\" stroke-width = \"1.0\"/>"
+			+ "</g>";
+	}
+	if(cat.includes("shrine"))
+	{
+		// Pixel-faithful remaster of 0x4102AF14 (10x10): tall stepped tiered glowing cyan Rest Shrine monolith
+		return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<path d = \"M -4.7,5.6 L -4.7,3.2 L -3.7,2.7 L -3.7,-1.8 L -2.4,-2.6 L -1.9,-5.6 L 1.9,-5.6 L 2.4,-2.6 L 3.7,-1.8 L 3.7,2.7 L 4.7,3.2 L 4.7,5.6 Z\" fill = \"#1ce2f0\" stroke = \"#04080e\" stroke-width = \"1.5\" stroke-linejoin = \"miter\" paint-order = \"stroke\"/>"
+			+ "<path d = \"M -2.4,2.6 L -2.4,-1.6 L -1.2,-4.7 L 1.2,-4.7 L 2.4,-1.6 L 2.4,2.6 Z\" fill = \"#98fcff\"/>"
+			+ "<rect x = \"-3.7\" y = \"3.0\" width = \"7.4\" height = \"1.8\" fill = \"#1274b4\"/>"
+			+ "<line x1 = \"-2.9\" y1 = \"0.2\" x2 = \"2.9\" y2 = \"0.2\" stroke = \"#1488b4\" stroke-width = \"0.85\"/>"
+			+ "</g>";
+	}
+	// Default Quest / NPC indicator dot
+	return "<g class = \"hm_POI_Glyph\" pointer-events = \"none\">"
+		+ "<circle cx = \"" + x + "\" cy = \"" + y + "\" r = \"3.2\" fill = \"#fde047\" stroke = \"#000\" stroke-width = \"1.1\"/>"
+		+ "</g>";
 }
 
 function get_Available_Mid_Hub_Teleport_Options(hub_Name, access_Cfg, time_Rules, travel_Map)
@@ -1199,12 +2180,61 @@ function get_Available_Mid_Hub_Teleport_Options(hub_Name, access_Cfg, time_Rules
 	return out;
 }
 
+function get_Hub_Tavern_Mount_Suppression_Meters(hub_Name, pt_A)
+{
+	// Areas around indoor and outdoor taverns suppress mounting until you clear the ~16m tavern aura
+	const hub = DDO_HUB_MAP_DATA[hub_Name];
+	if(!hub || !pt_A || !Array.isArray(hub.pois) || hub.pois.length === 0) { return 0; }
+	const TAVERN_AURA_M = 16.0;
+	const mA = convert_Hub_UV_To_Meters(hub, pt_A.u, pt_A.v);
+	let max_Exit_M = 0;
+	for(let i = 0; i < hub.pois.length; i++)
+	{
+		const poi = hub.pois[i];
+		if(!poi || !/tavern/i.test(String(poi.category || ""))) { continue; }
+		const mP = convert_Hub_UV_To_Meters(hub, poi.u, poi.v);
+		const d = Math.hypot(mP.x - mA.x, mP.y - mA.y);
+		if(d < TAVERN_AURA_M)
+		{
+			max_Exit_M = Math.max(max_Exit_M, TAVERN_AURA_M - d);
+		}
+	}
+	return Number(max_Exit_M.toFixed(1));
+}
+
+function compute_Hub_Best_Ground_Leg(hub_Name, pt_A, pt_B, mob_Cfg)
+{
+	// Evaluate both legal ground movement modes in 3D:
+	// - On-Foot: allows flat-ledge mantling/grabbing, Tumble, Sprints & Leaps (with 3s global leap CD + independent Spring Attack)
+	// - Mounted (outdoor mountable hubs only): moving ~3s cast (delayed if starting inside a Tavern suppression aura), disables ledge-grabbing, Tumble & Leaps!
+	const foot_Route = compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B, mob_Cfg, false);
+	const foot_Sim = (typeof simulate_Distance_Transit_Seconds === "function")
+		? simulate_Distance_Transit_Seconds(foot_Route.meters, hub_Name, mob_Cfg, { force_Mode: "foot", raw_Path_Exact: true })
+		: { seconds: Number((foot_Route.meters / 9.0).toFixed(1)), mode: "foot" };
+	let best_Route = foot_Route;
+	let best_Sim = foot_Sim;
+
+	const cfg = Object.assign({}, typeof DDO_MOBILITY_DEFAULTS !== "undefined" ? DDO_MOBILITY_DEFAULTS : {}, mob_Cfg || {});
+	const can_Mount_Hub = Number(cfg.mount_Speed_Pct || 0) > 0 && !(typeof DDO_INDOOR_NO_MOUNT_NODES !== "undefined" && DDO_INDOOR_NO_MOUNT_NODES.has(hub_Name));
+	if(can_Mount_Hub && typeof simulate_Distance_Transit_Seconds === "function")
+	{
+		const tavern_Delay_M = get_Hub_Tavern_Mount_Suppression_Meters(hub_Name, pt_A);
+		const mount_Route = compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B, mob_Cfg, true);
+		const mount_Sim = simulate_Distance_Transit_Seconds(mount_Route.meters, hub_Name, mob_Cfg, { force_Mode: "mount", raw_Path_Exact: true, tavern_Delay_M: tavern_Delay_M });
+		if(Number.isFinite(mount_Sim.seconds) && mount_Sim.seconds < Number(foot_Sim.seconds || Infinity))
+		{
+			best_Route = mount_Route;
+			best_Sim = mount_Sim;
+		}
+	}
+	return { route: best_Route, sim: best_Sim };
+}
+
 function compute_Hub_Optimal_Leg(hub_Name, pt_A, pt_B, mob_Cfg, mid_TP_Options = [], from_Inside_Quest = true)
 {
-	const walk_Route = compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B, mob_Cfg);
-	const walk_Sim = (typeof simulate_Distance_Transit_Seconds === "function")
-		? simulate_Distance_Transit_Seconds(walk_Route.meters, hub_Name, mob_Cfg)
-		: { seconds: Number((walk_Route.meters / 9.0).toFixed(1)), mode: "foot" };
+	const ground = compute_Hub_Best_Ground_Leg(hub_Name, pt_A, pt_B, mob_Cfg);
+	const walk_Route = ground.route;
+	const walk_Sim = ground.sim;
 	const walk_Sec = Number(walk_Sim.seconds || 0);
 
 	// When leaving a quest (from_Inside_Quest = true), BOTH Recall->Walk and Direct-TP-from-Inside-Quest pay 1 loading screen:
@@ -1221,12 +2251,11 @@ function compute_Hub_Optimal_Leg(hub_Name, pt_A, pt_B, mob_Cfg, mid_TP_Options =
 		for(let i = 0; i < mid_TP_Options.length; i++)
 		{
 			const tp = mid_TP_Options[i];
-			const dist_From_TP = compute_Hub_Obstacle_Route(hub_Name, pt_A, tp, mob_Cfg).meters;
+			const dist_From_TP = compute_Hub_Obstacle_Route(hub_Name, pt_A, tp, mob_Cfg, false).meters;
 			if(dist_From_TP < 18) { continue; }
-			const post_Route = compute_Hub_Obstacle_Route(hub_Name, tp, pt_B, mob_Cfg);
-			const post_Sim = (typeof simulate_Distance_Transit_Seconds === "function")
-				? simulate_Distance_Transit_Seconds(post_Route.meters, hub_Name, mob_Cfg)
-				: { seconds: Number((post_Route.meters / 9.0).toFixed(1)), mode: "foot" };
+			const post_Ground = compute_Hub_Best_Ground_Leg(hub_Name, tp, pt_B, mob_Cfg);
+			const post_Route = post_Ground.route;
+			const post_Sim = post_Ground.sim;
 			const post_Sec = Number(post_Sim.seconds || 0);
 			const exit_Delta_Sec = from_Inside_Quest
 				? Number(tp.in_Quest_Delta_Sec !== undefined ? tp.in_Quest_Delta_Sec : 0)
@@ -1272,11 +2301,6 @@ function compute_Hub_Optimal_Leg(hub_Name, pt_A, pt_B, mob_Cfg, mid_TP_Options =
 		mode: walk_Sim.mode,
 		closest_TP_Miss: closest_TP_Miss
 	};
-}
-
-function get_Hub_Map_Available_Hub_Keys()
-{
-	return Object.keys(DDO_HUB_MAP_DATA);
 }
 
 /* ---------- Zoomed-Out World Atlas Layout (Marketplace-Exit Directional Feel + Realms) ---------- */
@@ -1379,22 +2403,43 @@ const DDO_WORLD_ATLAS_NODES = [
 
 const DDO_WORLD_ATLAS_NODE_BY_ID = new Map(DDO_WORLD_ATLAS_NODES.map(n => [n.id, n]));
 
+// Hubs with automated Multi-Z terrain NavGrids already analyzed (ready for quest-door mapping)
+const DDO_NAVGRID_READY_HUBS = new Set([
+	"Marketplace", "Harbor", "Eveningstar", "The Twelve",
+	"House Jorasco", "House Phiarlan", "House Kundarak", "House Deneith", "House Cannith",
+	"Korthos", "Sharn", "Lordsmarch Plaza", "Gatekeeper's Grove"
+]);
+
 function render_World_Atlas_Cartography_Backdrop_SVG()
 {
-	// Stylized fantasy cartography backdrops: Stormreach coastline/bay, mountain ridges, misty veil, Underdark cavern arc
+	// Stylized fantasy cartography backdrops: Stormreach coastline/bay, Marketplace radial gate roads,
+	// Sharn clouds, Mists of Ravenloft fog swirls, Eveningstar river, mountain ridges, & Underdark rift
 	return "<g class = \"hm_Atlas_Decor\" pointer-events = \"none\">"
+		// Subtle decorative outer cartography frame
+		+ "<rect class = \"hm_Atlas_Frame\" x = \"6\" y = \"6\" width = \"1208\" height = \"728\" rx = \"14\"/>"
+		// Sharn floating-spire cloud layers (NW)
+		+ "<path class = \"hm_Atlas_Cloud\" d = \"M 34,126 Q 55,112 78,122 Q 102,108 130,122 Q 154,116 176,128 M 162,88 Q 186,74 214,84 Q 240,76 266,90\"/>"
 		// Stormreach Harbor water bay & river inlet
 		+ "<path class = \"hm_Atlas_Water\" d = \"M 304,485 Q 410,438 518,450 Q 620,460 778,485 L 788,485 L 788,470 Q 650,420 520,425 Q 395,430 304,468 Z\"/>"
+		// Stormreach central road ring + radial boulevard hints radiating from Marketplace (538, 248)
+		+ "<circle class = \"hm_Atlas_City_Ring\" cx = \"538\" cy = \"248\" r = \"72\"/>"
+		+ "<circle class = \"hm_Atlas_City_Ring\" cx = \"538\" cy = \"248\" r = \"132\" opacity = \"0.55\"/>"
+		// Stylized Stormreach parchment ribbon banner under Harbor
+		+ "<path class = \"hm_Atlas_Banner\" d = \"M 462,469 Q 522,461 582,469 L 577,481 Q 522,473 467,481 Z\"/>"
 		// Sea waves inside Sea/Islands panel
-		+ "<path class = \"hm_Atlas_Wave\" d = \"M 55,610 Q 75,603 95,610 T 135,610 M 325,602 Q 345,595 365,602 T 405,602 M 440,695 Q 460,688 480,695 T 520,695\"/>"
+		+ "<path class = \"hm_Atlas_Wave\" d = \"M 46,612 Q 68,604 90,612 T 134,612 M 212,616 Q 234,608 256,616 T 300,616 M 336,602 Q 358,594 380,602 T 424,602 M 438,696 Q 460,688 482,696 T 526,696\"/>"
 		// Xen'drik mountain range silhouettes
-		+ "<path class = \"hm_Atlas_Mtn\" d = \"M 40,342 L 54,322 L 66,342 M 132,300 L 146,280 L 160,300 M 142,408 L 154,390 L 166,408\"/>"
+		+ "<path class = \"hm_Atlas_Mtn\" d = \"M 34,344 L 48,322 L 62,344 M 132,302 L 146,280 L 160,302 M 142,410 L 154,390 L 166,410 M 36,422 L 50,402 L 64,422\"/>"
+		// Mists of Ravenloft drifting fog veil (NE)
+		+ "<path class = \"hm_Atlas_Mist\" d = \"M 824,116 Q 892,98 960,116 T 1096,112 T 1192,120 M 832,184 Q 912,168 994,184 T 1184,180\"/>"
+		// Eveningstar winding river across Forgotten Realms
+		+ "<path class = \"hm_Atlas_River\" d = \"M 824,312 Q 876,304 926,336 Q 974,368 992,416 Q 1004,458 968,488\"/>"
 		// Storm Horns & Thunderholme mountain ridges
 		+ "<path class = \"hm_Atlas_Mtn\" d = \"M 1098,288 L 1114,264 L 1130,288 M 1118,358 L 1134,334 L 1150,358 M 1155,442 L 1170,420 L 1185,442\"/>"
+		// Outer Planes astral ring
+		+ "<ellipse class = \"hm_Atlas_Planes_Arc\" cx = \"692\" cy = \"618\" rx = \"86\" ry = \"78\"/>"
 		// Underdark subterranean divider wave
 		+ "<path class = \"hm_Atlas_Underdark_Arc\" d = \"M 822,506 Q 940,486 1045,512 Q 1125,530 1192,518\"/>"
-		// Stormreach Marketplace central road ring hint
-		+ "<circle class = \"hm_Atlas_City_Ring\" cx = \"538\" cy = \"248\" r = \"64\"/>"
 		+ "</g>";
 }
 

@@ -20,11 +20,353 @@ const FULL_CYCLE_DEFAULTS = {
 	capped_Favor_Tomes: [],           // IDs of Tome tiers already capped ("tome_2", "tome_5", "tome_8") -> lowers weight to Shard / minimal value
 	favor_Reward_Overrides: {},       // { [reward_Id]: { mode: "route"|"nearby"|"pre_tr"|"skip", weight: Number } }
 	saga_Claim_Strategy: "immediate", // "immediate" (always claim) | "dynamic_slump" (bank to skip low-W/T level slumps) | "skip"
-	saga_Use_VIP_Skip: false          // Allow completing Sagas 1 quest early via VIP Skip
+	saga_Use_VIP_Skip: false,         // Allow completing Sagas 1 quest early via VIP Skip
+	xp_Potion_Hours: 3.0,             // Preferred XP Potion duration (1.0h, 3.0h, or 6.0h) for route boundary markers
+	xp_Stone_Budget_XP: 8000,         // Banked Daily Dice XP Gems / XP Stones budget (default 8,000 = L2 on 3rd+ life)
+	xp_Stone_Strategy: "auto_optimal" // "auto_optimal" (L1-2 power spike + slump skip) | "frontload" | "slump_only"
 };
 
 let full_Cycle_Settings = Object.assign({}, FULL_CYCLE_DEFAULTS);
 let active_Hub_Map_Pass_Selections = {}; // { [hub_Name]: "auto" | "all" | Number(pass_Index) }
+
+/* ---------- Live Active In-Quest / Wilderness Time Log & Optional Interactive XP Potion / Guild Buff Timers ---------- */
+const ACTIVE_TIME_LOG_DEFAULTS = {
+	life_Quest_Min: 0,
+	life_Wilderness_Min: 0,
+	session_Quest_Min: 0,
+	session_Wilderness_Min: 0,
+	entries: [],
+	xp_Pot_Active: false,             // Off by default; pauses automatically in public areas!
+	xp_Pot_Duration_Min: 180,         // 60 (1h), 180 (3h), or 360 (6h)
+	xp_Pot_Remaining_Min: 180,
+	guild_Buff_Active: false,         // Optional live Guild Ship Buff tracker (pauses in public areas)
+	guild_Buff_Duration_Min: 300,     // Synced with Airship Buff duration (180..300m)
+	guild_Buff_Remaining_Min: 300
+};
+
+let active_Time_Log = Object.assign({}, ACTIVE_TIME_LOG_DEFAULTS, { entries: [] });
+let live_Active_Time_Ticker_ID = "";
+
+function format_XP_Potion_Estimate_Text(active_Min, pref_Pot_Hours = 3)
+{
+	const m = Math.max(0, Number(active_Min || 0));
+	if(m <= 0.05) { return "0 pots"; }
+	const p1 = Math.ceil(m / 60);
+	const p3 = Math.ceil(m / 180);
+	const p6 = Math.ceil(m / 360);
+	if(Number(pref_Pot_Hours) === 1)
+	{
+		return "~" + p1 + "×1h (" + p3 + "×3h)";
+	}
+	if(Number(pref_Pot_Hours) === 6)
+	{
+		return "~" + p6 + "×6h (" + p3 + "×3h)";
+	}
+	return "~" + p3 + "×3h / " + p6 + "×6h";
+}
+
+function get_Active_Time_Log_For_Save()
+{
+	return {
+		life_Quest_Min: Number((active_Time_Log.life_Quest_Min || 0).toFixed(3)),
+		life_Wilderness_Min: Number((active_Time_Log.life_Wilderness_Min || 0).toFixed(3)),
+		entries: Array.isArray(active_Time_Log.entries) ? active_Time_Log.entries.slice(-150) : [],
+		xp_Pot_Active: Boolean(active_Time_Log.xp_Pot_Active),
+		xp_Pot_Duration_Min: Number(active_Time_Log.xp_Pot_Duration_Min || 180),
+		xp_Pot_Remaining_Min: Number((active_Time_Log.xp_Pot_Remaining_Min || 0).toFixed(2)),
+		guild_Buff_Active: Boolean(active_Time_Log.guild_Buff_Active),
+		guild_Buff_Duration_Min: Number(active_Time_Log.guild_Buff_Duration_Min || 300),
+		guild_Buff_Remaining_Min: Number((active_Time_Log.guild_Buff_Remaining_Min || 0).toFixed(2))
+	};
+}
+
+function restore_Active_Time_Log_From_Save(saved_Obj)
+{
+	if(!saved_Obj || typeof saved_Obj !== "object") { return; }
+	active_Time_Log = Object.assign({}, ACTIVE_TIME_LOG_DEFAULTS, saved_Obj, {
+		session_Quest_Min: 0,
+		session_Wilderness_Min: 0,
+		entries: Array.isArray(saved_Obj.entries) ? saved_Obj.entries.slice(-150) : []
+	});
+	update_Live_Active_Time_UI();
+}
+
+function get_Live_Current_Instance_Status()
+{
+	const now_Ms = Date.now();
+	if(typeof current_Self_Instance_Start_Ms !== "undefined" && current_Self_Instance_Start_Ms > 0)
+	{
+		if(typeof current_Adventure_Entered_String !== "undefined" && current_Adventure_Entered_String !== "")
+		{
+			return { in_Instance: true, kind: "quest", name: current_Adventure_Entered_String, elapsed_Min: Math.max(0, (now_Ms - current_Self_Instance_Start_Ms) / 60000) };
+		}
+		if(typeof current_Wilderness_Row_ID !== "undefined" && current_Wilderness_Row_ID !== "")
+		{
+			return { in_Instance: true, kind: "wilderness", name: (typeof last_Location_Entered_String !== "undefined" && last_Location_Entered_String) ? last_Location_Entered_String : "Wilderness", elapsed_Min: Math.max(0, (now_Ms - current_Self_Instance_Start_Ms) / 60000) };
+		}
+	}
+	return { in_Instance: false, kind: "public", name: "", elapsed_Min: 0 };
+}
+
+function sync_Live_Active_Time_Ticker()
+{
+	const st = get_Live_Current_Instance_Status();
+	const need_Tick = st.in_Instance && (Boolean(active_Time_Log.xp_Pot_Active) || Boolean(active_Time_Log.guild_Buff_Active) || (typeof location_Retrieval_Interval_ID !== "undefined" && location_Retrieval_Interval_ID !== ""));
+	if(need_Tick && live_Active_Time_Ticker_ID === "")
+	{
+		live_Active_Time_Ticker_ID = setInterval(function()
+		{
+			const cur = get_Live_Current_Instance_Status();
+			update_Live_Active_Time_UI();
+			if(!cur.in_Instance)
+			{
+				clearInterval(live_Active_Time_Ticker_ID);
+				live_Active_Time_Ticker_ID = "";
+			}
+		}, 5000);
+	}
+	else if(!need_Tick && live_Active_Time_Ticker_ID !== "")
+	{
+		clearInterval(live_Active_Time_Ticker_ID);
+		live_Active_Time_Ticker_ID = "";
+	}
+}
+
+function record_Active_Instance_Time(kind, instance_Name, minutes)
+{
+	const mins = Number(minutes);
+	if(!Number.isFinite(mins) || mins < 0.05 || mins > 480) { return; }
+	const is_Wild = kind === "wilderness";
+	if(is_Wild)
+	{
+		active_Time_Log.life_Wilderness_Min = Number(((active_Time_Log.life_Wilderness_Min || 0) + mins).toFixed(3));
+		active_Time_Log.session_Wilderness_Min = Number(((active_Time_Log.session_Wilderness_Min || 0) + mins).toFixed(3));
+	}
+	else
+	{
+		active_Time_Log.life_Quest_Min = Number(((active_Time_Log.life_Quest_Min || 0) + mins).toFixed(3));
+		active_Time_Log.session_Quest_Min = Number(((active_Time_Log.session_Quest_Min || 0) + mins).toFixed(3));
+	}
+	if(!Array.isArray(active_Time_Log.entries)) { active_Time_Log.entries = []; }
+	active_Time_Log.entries.push({
+		ts: Date.now(),
+		kind: is_Wild ? "wilderness" : "quest",
+		name: String(instance_Name || (is_Wild ? "Wilderness" : "Quest")),
+		minutes: Number(mins.toFixed(2))
+	});
+	if(active_Time_Log.entries.length > 150) { active_Time_Log.entries.shift(); }
+
+	// Tick optional interactive timers ONLY on active Quest / Wilderness time!
+	if(active_Time_Log.xp_Pot_Active)
+	{
+		const prev_Rem = Number(active_Time_Log.xp_Pot_Remaining_Min || 0);
+		const next_Rem = Math.max(0, Number((prev_Rem - mins).toFixed(2)));
+		active_Time_Log.xp_Pot_Remaining_Min = next_Rem;
+		if(prev_Rem > 0 && next_Rem <= 0 && typeof show_Toast_Message === "function")
+		{
+			show_Toast_Message("🧪 XP Potion timer reached 0m! Pop a fresh potion before turning in Sagas or entering the next quest.");
+		}
+		else if(prev_Rem > 10 && next_Rem <= 10 && typeof show_Toast_Message === "function")
+		{
+			show_Toast_Message("🧪 XP Potion low (~" + Math.round(next_Rem) + "m active time left — paused while in public areas).");
+		}
+	}
+	if(active_Time_Log.guild_Buff_Active)
+	{
+		const prev_B = Number(active_Time_Log.guild_Buff_Remaining_Min || 0);
+		const next_B = Math.max(0, Number((prev_B - mins).toFixed(2)));
+		active_Time_Log.guild_Buff_Remaining_Min = next_B;
+		if(prev_B > 20 && next_B <= 20 && typeof show_Toast_Message === "function")
+		{
+			show_Toast_Message("⛵ Guild Airship Buffs low (~" + Math.round(next_B) + "m active quest time left — pass through Airship to refresh for +3s).");
+		}
+	}
+
+	update_Live_Active_Time_UI();
+	if(typeof render_Session_Pace_Tab === "function")
+	{
+		const p_Panel = document.getElementById("pl_Panel_pace");
+		if(p_Panel && p_Panel.style.display !== "none") { render_Session_Pace_Tab(); }
+	}
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function on_Live_Airship_Entered_Refresh_Buffs()
+{
+	if(!active_Time_Log.guild_Buff_Active) { return; }
+	const s = get_Full_Cycle_Settings();
+	const cap_Min = Math.round(Number(s.airship_Buff_Hours || 5.0) * 60);
+	active_Time_Log.guild_Buff_Duration_Min = cap_Min;
+	active_Time_Log.guild_Buff_Remaining_Min = cap_Min;
+	update_Live_Active_Time_UI();
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function on_Live_XP_Pot_Config_Changed()
+{
+	const mode_Sel = document.getElementById("live_XP_Pot_Mode_Select");
+	const rem_Inp = document.getElementById("live_XP_Pot_Rem_Input");
+	const gb_Cb = document.getElementById("live_Guild_Buff_Track_Cb");
+	if(mode_Sel)
+	{
+		const v = mode_Sel.value;
+		if(v === "off")
+		{
+			active_Time_Log.xp_Pot_Active = false;
+		}
+		else
+		{
+			const mins = Math.max(60, Math.min(360, Number(v) || 180));
+			const was_Off = !active_Time_Log.xp_Pot_Active;
+			const dur_Changed = active_Time_Log.xp_Pot_Duration_Min !== mins;
+			active_Time_Log.xp_Pot_Active = true;
+			active_Time_Log.xp_Pot_Duration_Min = mins;
+			if(was_Off || dur_Changed)
+			{
+				active_Time_Log.xp_Pot_Remaining_Min = mins;
+				if(rem_Inp) { rem_Inp.value = String(mins); }
+			}
+		}
+	}
+	if(rem_Inp && active_Time_Log.xp_Pot_Active)
+	{
+		const r_Val = Number(rem_Inp.value);
+		if(Number.isFinite(r_Val) && r_Val >= 0)
+		{
+			active_Time_Log.xp_Pot_Remaining_Min = Math.min(360, Number(r_Val.toFixed(1)));
+		}
+	}
+	if(gb_Cb)
+	{
+		const was_Off = !active_Time_Log.guild_Buff_Active;
+		active_Time_Log.guild_Buff_Active = Boolean(gb_Cb.checked);
+		if(active_Time_Log.guild_Buff_Active && was_Off)
+		{
+			const s = get_Full_Cycle_Settings();
+			const cap = Math.round(Number(s.airship_Buff_Hours || 5.0) * 60);
+			active_Time_Log.guild_Buff_Duration_Min = cap;
+			if(active_Time_Log.guild_Buff_Remaining_Min <= 0 || active_Time_Log.guild_Buff_Remaining_Min > cap)
+			{
+				active_Time_Log.guild_Buff_Remaining_Min = cap;
+			}
+		}
+	}
+	update_Live_Active_Time_UI();
+	sync_Live_Active_Time_Ticker();
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function pop_Fresh_XP_Potion_Now()
+{
+	const mode_Sel = document.getElementById("live_XP_Pot_Mode_Select");
+	const dur = (mode_Sel && mode_Sel.value !== "off") ? (Number(mode_Sel.value) || 180) : (active_Time_Log.xp_Pot_Duration_Min || 180);
+	active_Time_Log.xp_Pot_Active = true;
+	active_Time_Log.xp_Pot_Duration_Min = dur;
+	active_Time_Log.xp_Pot_Remaining_Min = dur;
+	update_Live_Active_Time_UI();
+	sync_Live_Active_Time_Ticker();
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	if(typeof show_Toast_Message === "function")
+	{
+		show_Toast_Message("🧪 Started fresh " + (dur / 60) + "h XP Potion timer (ticks in quests & wilderness only, pauses in public areas).");
+	}
+}
+
+function refresh_Live_Guild_Buffs_Now()
+{
+	const s = get_Full_Cycle_Settings();
+	const cap = Math.round(Number(s.airship_Buff_Hours || 5.0) * 60);
+	active_Time_Log.guild_Buff_Active = true;
+	active_Time_Log.guild_Buff_Duration_Min = cap;
+	active_Time_Log.guild_Buff_Remaining_Min = cap;
+	update_Live_Active_Time_UI();
+	sync_Live_Active_Time_Ticker();
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	if(typeof show_Toast_Message === "function")
+	{
+		show_Toast_Message("⛵ Refreshed live Guild Airship Buff timer to " + Number(s.airship_Buff_Hours || 5.0).toFixed(1) + "h (active quest/wilderness time).");
+	}
+}
+
+function reset_Active_Time_Log(scope)
+{
+	if(scope === "life")
+	{
+		active_Time_Log.life_Quest_Min = 0;
+		active_Time_Log.life_Wilderness_Min = 0;
+		active_Time_Log.session_Quest_Min = 0;
+		active_Time_Log.session_Wilderness_Min = 0;
+		active_Time_Log.entries = [];
+	}
+	else
+	{
+		active_Time_Log.session_Quest_Min = 0;
+		active_Time_Log.session_Wilderness_Min = 0;
+	}
+	update_Live_Active_Time_UI();
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	if(typeof show_Toast_Message === "function")
+	{
+		show_Toast_Message(scope === "life" ? "Reset life Active Quest/Wilderness time log." : "Reset current session Active Quest/Wilderness time log.");
+	}
+}
+
+function update_Live_Active_Time_UI()
+{
+	const cur = get_Live_Current_Instance_Status();
+	const live_Extra_Q = (cur.in_Instance && cur.kind === "quest") ? cur.elapsed_Min : 0;
+	const live_Extra_W = (cur.in_Instance && cur.kind === "wilderness") ? cur.elapsed_Min : 0;
+	const sess_Tot = (active_Time_Log.session_Quest_Min || 0) + (active_Time_Log.session_Wilderness_Min || 0) + live_Extra_Q + live_Extra_W;
+	const life_Q = (active_Time_Log.life_Quest_Min || 0) + live_Extra_Q;
+	const life_W = (active_Time_Log.life_Wilderness_Min || 0) + live_Extra_W;
+	const life_Tot = life_Q + life_W;
+
+	const sum_El = document.getElementById("live_Active_Time_Summary");
+	if(sum_El)
+	{
+		const fmt = typeof format_Duration_Hours_Minutes === "function" ? format_Duration_Hours_Minutes : (m => m.toFixed(1) + "m");
+		const state_Pill = cur.in_Instance
+			? ("<span class = \"active_Timer_Badge is_Ticking\" title = \"Currently inside " + escape_HTML_Attribute(cur.name) + " — XP Potions &amp; Guild Buffs are ticking!\">▶ Ticking (" + (cur.kind === "wilderness" ? "Wilderness" : "Quest") + ")</span>")
+			: "<span class = \"active_Timer_Badge is_Paused\" title = \"Public area / offline — XP Potions &amp; Guild Buffs are paused.\">⏸ Paused (Public)</span>";
+		const pot_Rem_Live = active_Time_Log.xp_Pot_Active ? Math.max(0, (active_Time_Log.xp_Pot_Remaining_Min || 0) - (live_Extra_Q + live_Extra_W)) : 0;
+		const gb_Rem_Live = active_Time_Log.guild_Buff_Active ? Math.max(0, (active_Time_Log.guild_Buff_Remaining_Min || 0) - (live_Extra_Q + live_Extra_W)) : 0;
+		const pot_Txt = active_Time_Log.xp_Pot_Active
+			? (" · <span class = \"active_Timer_Badge" + (pot_Rem_Live <= 10 ? " is_Low" : "") + "\">🧪 Pot: <strong>" + fmt(pot_Rem_Live) + "</strong> left</span>")
+			: "";
+		const gb_Txt = active_Time_Log.guild_Buff_Active
+			? (" · <span class = \"active_Timer_Badge" + (gb_Rem_Live <= 20 ? " is_Low" : "") + "\">⛵ Buffs: <strong>" + fmt(gb_Rem_Live) + "</strong> left</span>")
+			: "";
+		sum_El.innerHTML = "<strong>" + fmt(sess_Tot) + "</strong> session · <strong>" + fmt(life_Tot) + "</strong> life"
+			+ " <span class = \"option_Inline_Hint\" style = \"margin-left: 2px;\">(Q: " + fmt(life_Q) + " · W: " + fmt(life_W) + " · " + format_XP_Potion_Estimate_Text(life_Tot) + ")</span> "
+			+ state_Pill + pot_Txt + gb_Txt;
+	}
+	const mode_Sel = document.getElementById("live_XP_Pot_Mode_Select");
+	if(mode_Sel)
+	{
+		mode_Sel.value = active_Time_Log.xp_Pot_Active ? String(active_Time_Log.xp_Pot_Duration_Min || 180) : "off";
+	}
+	const rem_Inp = document.getElementById("live_XP_Pot_Rem_Input");
+	if(rem_Inp)
+	{
+		rem_Inp.disabled = !active_Time_Log.xp_Pot_Active;
+		if(document.activeElement !== rem_Inp)
+		{
+			const disp_Rem = active_Time_Log.xp_Pot_Active
+				? Math.max(0, Number(((active_Time_Log.xp_Pot_Remaining_Min || 0) - (live_Extra_Q + live_Extra_W)).toFixed(1)))
+				: Number(active_Time_Log.xp_Pot_Duration_Min || 180);
+			rem_Inp.value = String(disp_Rem);
+		}
+	}
+	const gb_Cb = document.getElementById("live_Guild_Buff_Track_Cb");
+	if(gb_Cb) { gb_Cb.checked = Boolean(active_Time_Log.guild_Buff_Active); }
+}
+
+function set_XP_Stone_Budget_Preset(xp_Val)
+{
+	const inp = document.getElementById("fc_XP_Stone_Budget_Input");
+	if(inp) { inp.value = String(Math.max(0, Math.round(Number(xp_Val || 0)))); }
+	on_Full_Cycle_Settings_Changed();
+}
 
 function get_Full_Cycle_Settings()
 {
@@ -311,6 +653,9 @@ function sync_Full_Cycle_Settings_To_UI()
 	set_Chk("fc_Include_Favor_Cb", s.include_Favor_Pickups);
 	set_Val("fc_Saga_Strategy_Select", s.saga_Claim_Strategy);
 	set_Chk("fc_Saga_VIP_Skip_Cb", s.saga_Use_VIP_Skip);
+	set_Val("fc_XP_Pot_Hours_Select", Number(s.xp_Potion_Hours || 3.0).toFixed(1));
+	set_Val("fc_XP_Stone_Budget_Input", Math.max(0, Math.round(Number(s.xp_Stone_Budget_XP || 0))));
+	set_Val("fc_XP_Stone_Strategy_Select", s.xp_Stone_Strategy || "auto_optimal");
 	const owned_Set = new Set(Array.isArray(s.owned_Universal_Trees) ? s.owned_Universal_Trees : []);
 	const tree_Cbs = document.querySelectorAll(".fc_Owned_Tree_Cb");
 	for(let i = 0; i < tree_Cbs.length; i++)
@@ -357,6 +702,10 @@ function read_Full_Cycle_Settings_From_UI()
 	const ss_El = document.getElementById("fc_Saga_Strategy_Select");
 	if(ss_El) { s.saga_Claim_Strategy = ss_El.value || "immediate"; }
 	s.saga_Use_VIP_Skip = get_Chk("fc_Saga_VIP_Skip_Cb", s.saga_Use_VIP_Skip);
+	s.xp_Potion_Hours = get_Num("fc_XP_Pot_Hours_Select", s.xp_Potion_Hours || 3.0, 1.0, 6.0);
+	s.xp_Stone_Budget_XP = Math.round(get_Num("fc_XP_Stone_Budget_Input", s.xp_Stone_Budget_XP || 0, 0, 50000000));
+	const xs_El = document.getElementById("fc_XP_Stone_Strategy_Select");
+	if(xs_El) { s.xp_Stone_Strategy = xs_El.value || "auto_optimal"; }
 
 	const life_Sel = document.getElementById("goal_Life_Type_Select");
 	if(life_Sel) { s.life_Type = Math.max(1, Math.min(3, Number(life_Sel.value || 3))); }
@@ -449,7 +798,9 @@ function estimate_Quest_At_Simulated_Level(row, sim_Level, ideal_Offset, slowdow
 	const door_T = typeof get_Row_Hub_Door_Time === "function" ? get_Row_Hub_Door_Time(row) : Number((row.travel_Time && row.travel_Time[active_Timing_Profile_Name]) || 0);
 	const under_L = Math.max(0, q_Lvl - sim_Level);
 	const over_Speed_Bonus = (diff >= ideal_Offset) ? 0.96 : 1.0;
-	const local_Time = Math.max(0.15, (base_T * (1 + under_L * slowdown_Pct) * over_Speed_Bonus) + door_T);
+	const quest_Active_Min = Math.max(0.15, base_T * (1 + under_L * slowdown_Pct) * over_Speed_Bonus);
+	const door_Min = Math.max(0, Number(door_T || 0));
+	const local_Time = Math.max(0.15, quest_Active_Min + door_Min);
 
 	// Recompute estimated XP at simulated level (adjusting from row's current precomputed overlevel state if needed)
 	const cur_Row_XP = Math.max(0, Number(row.total_Experience || 0));
@@ -480,6 +831,8 @@ function estimate_Quest_At_Simulated_Level(row, sim_Level, ideal_Offset, slowdow
 		eligible: true,
 		sim_XP: sim_XP,
 		sim_Weight: sim_Weight,
+		quest_Active_Min: Number(quest_Active_Min.toFixed(2)),
+		door_Min: Number(door_Min.toFixed(2)),
 		local_Time: Number(local_Time.toFixed(2)),
 		local_WT: sim_Weight / local_Time,
 		score_WT: score_WT,
@@ -537,11 +890,18 @@ function estimate_Quest_Loot_Slots(row, eff_Diff_Short, cfg, wishlist_Set)
 	return { open_Chests: true, junk_Slots: junk_Slots, named_Slots: named_Slots };
 }
 
-function pick_Best_Service_Hub_For(service_Type, cur_Hub, cur_Nodes, cur_Entry_Portal, access_Cfg, time_Rules, mob_Cfg)
+function pick_Best_Service_Hub_For(service_Type, cur_Hub, cur_Nodes, cur_Entry_Portal, access_Cfg, time_Rules, mob_Cfg, path_Resolver = null)
 {
 	const cur_Cap = typeof get_Hub_Service_Capabilities === "function" ? get_Hub_Service_Capabilities(cur_Hub) : {};
 	const min_Per_Load = Math.max(0, Number(time_Rules.min_Per_Load || 0.15));
 	const ship_Phys = typeof DDO_AIRSHIP_PHYSICS_DEFAULTS !== "undefined" ? DDO_AIRSHIP_PHYSICS_DEFAULTS : { buff_Refresh_Sec: 3, captain_Walk_Sec: 5, bank_Extra_Loads: 2, bank_Service_Sec: 18 };
+	const resolve_Paths = (nodes_Arr, entry_P) =>
+	{
+		if(typeof path_Resolver === "function") { return path_Resolver(nodes_Arr, access_Cfg, entry_P); }
+		return (nodes_Arr && nodes_Arr.length > 0 && typeof compute_Shortest_Travel_Paths_From === "function")
+			? compute_Shortest_Travel_Paths_From(nodes_Arr, access_Cfg, time_Rules, travel_Map_State, mob_Cfg, entry_P)
+			: null;
+	};
 
 	if(service_Type === "shop")
 	{
@@ -550,9 +910,7 @@ function pick_Best_Service_Hub_For(service_Type, cur_Hub, cur_Nodes, cur_Entry_P
 	}
 	if(service_Type === "airship_buff")
 	{
-		const paths = (cur_Nodes && cur_Nodes.length > 0 && typeof compute_Shortest_Travel_Paths_From === "function")
-			? compute_Shortest_Travel_Paths_From(cur_Nodes, access_Cfg, time_Rules, travel_Map_State, mob_Cfg, cur_Entry_Portal)
-			: null;
+		const paths = resolve_Paths(cur_Nodes, cur_Entry_Portal);
 		const p_Ship = paths ? paths.get("__Guild_Airship__") : null;
 		const board_Min = p_Ship ? p_Ship.minutes : (min_Per_Load + 0.15);
 		const svc_Min = Number((ship_Phys.buff_Refresh_Sec / 60).toFixed(2));
@@ -568,9 +926,7 @@ function pick_Best_Service_Hub_For(service_Type, cur_Hub, cur_Nodes, cur_Entry_P
 	}
 
 	// Otherwise evaluate nearest reachable hub offering that service (properly penalizing Airship Cargo Bank's 2 extra loads!)
-	const paths = (cur_Nodes && cur_Nodes.length > 0 && typeof compute_Shortest_Travel_Paths_From === "function")
-		? compute_Shortest_Travel_Paths_From(cur_Nodes, access_Cfg, time_Rules, travel_Map_State, mob_Cfg, cur_Entry_Portal)
-		: null;
+	const paths = resolve_Paths(cur_Nodes, cur_Entry_Portal);
 	const candidates = service_Type === "trainer"
 		? ["Marketplace", "Harbor", "Hall of Heroes", "Eveningstar", "Sharn", "Korthos"]
 		: ["Marketplace", "Harbor", "House Kundarak", "Hall of Heroes", "Eveningstar", "Sharn", "Gianthold", "Meridia", "__Guild_Airship__"];
@@ -676,6 +1032,7 @@ function compute_Full_Cycle_Route(opts)
 			if(cb && cb.checked) { unowned_Packs.add(String(pack_Name)); }
 		});
 	}
+	const cur_Eff_Lvl_Global = Math.max(1, Math.round(typeof get_Effective_Level === "function" ? get_Effective_Level() : 1));
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
 		const r = table_Body_Array[i];
@@ -697,14 +1054,46 @@ function compute_Full_Cycle_Route(opts)
 		}
 		if(target_Level <= 20 && r.adventure_Tier !== "Heroic") { continue; }
 		if(start_Level >= 20 && r.adventure_Tier === "Heroic") { continue; }
-		const info = typeof get_Location_Hub_Info === "function" ? get_Location_Hub_Info(r.location) : { hub: "Other", realm: "Other", overhead: 1 };
-		const nodes = typeof get_Travel_Nodes_For_Location === "function" ? get_Travel_Nodes_For_Location(r.location) : [];
+		const info = r._cached_Hub_Info || (r._cached_Hub_Info = (typeof get_Location_Hub_Info === "function" ? get_Location_Hub_Info(r.location) : { hub: "Other", realm: "Other", overhead: 1 }));
+		const nodes = r._cached_Travel_Nodes || (r._cached_Travel_Nodes = (typeof get_Travel_Nodes_For_Location === "function" ? get_Travel_Nodes_For_Location(r.location) : []));
+		// Precompute invariant per-quest XP / Weight / Timing baselines once (avoids ~130,000 redundant evaluations in the simulation loop)
+		const q_Lvl = Math.max(1, Number(r.level || 1));
+		const is_Heroic = String(r.adventure_Tier || "Heroic") === "Heroic";
+		const base_T = Number((r.base_Time && r.base_Time[active_Timing_Profile_Name]) || 0);
+		const door_Min = Math.max(0, Number((typeof get_Row_Hub_Door_Time === "function" ? get_Row_Hub_Door_Time(r) : Number((r.travel_Time && r.travel_Time[active_Timing_Profile_Name]) || 0)) || 0));
+		const cur_Row_XP = Math.max(0, Number(r.total_Experience || 0));
+		let cur_OL_Mult = 1.0;
+		if(is_Heroic)
+		{
+			const cur_Diff = cur_Eff_Lvl_Global - q_Lvl;
+			if(cur_Diff <= 2) { cur_OL_Mult = 1.0; }
+			else if(cur_Diff === 3) { cur_OL_Mult = 0.90; }
+			else if(cur_Diff === 4) { cur_OL_Mult = 0.75; }
+			else if(cur_Diff === 5) { cur_OL_Mult = 0.50; }
+			else if(cur_Diff === 6) { cur_OL_Mult = 0.25; }
+			else if(cur_Diff === 7) { cur_OL_Mult = 0.10; }
+			else { cur_OL_Mult = 0.01; }
+		}
+		const unpenalized_XP = cur_OL_Mult > 0.01 ? (cur_Row_XP / cur_OL_Mult) : (Number(r.base_Experience || 0) * 3.0);
+		const raw_Base_W = (r._base_Weight_No_Proximity !== undefined)
+			? Number(r._base_Weight_No_Proximity)
+			: (typeof compute_Base_Weight_Without_Proximity === "function" ? compute_Base_Weight_Without_Proximity(r) : Number(r.total_Weight || 0));
+		const unpenalized_W = cur_OL_Mult > 0.01 ? (raw_Base_W / cur_OL_Mult) : Math.max(0.5, unpenalized_XP / 10000);
+		const chains = (flag_First && typeof QUEST_CHAINS_BY_TARGET !== "undefined") ? QUEST_CHAINS_BY_TARGET.get(r.adventure_Name) : null;
+		const chain_Prereqs = (chains && chains.length > 0 && Array.isArray(chains[0].prereqs)) ? chains[0].prereqs : null;
 		pool.push({
 			row: r,
 			row_ID: get_Row_ID(r),
 			hub: info.hub,
 			realm: info.realm,
-			nodes: nodes
+			nodes: nodes,
+			q_Lvl: q_Lvl,
+			is_Heroic: is_Heroic,
+			base_T: base_T,
+			door_Min: door_Min,
+			unpenalized_XP: unpenalized_XP,
+			unpenalized_W: unpenalized_W,
+			chain_Prereqs: chain_Prereqs
 		});
 	}
 
@@ -713,9 +1102,21 @@ function compute_Full_Cycle_Route(opts)
 	let sim_XP = get_XP_For_Lvl(start_Level);
 	const goal_XP = get_XP_For_Lvl(target_Level);
 	let sim_Elapsed_Min = 0;
+	let sim_Active_Quest_Min = 0;
 	let sim_Transit_Min = 0;
 	let sim_Service_Min = 0;
 	let sim_Buff_Min_Left = buff_Cap_Min;
+	const xp_Pot_Hours = Math.max(1.0, Math.min(6.0, Number(cfg.xp_Potion_Hours || 3.0)));
+	const xp_Pot_Cap_Min = Math.round(xp_Pot_Hours * 60);
+	let sim_XP_Pot_Min_Left = (active_Time_Log && active_Time_Log.xp_Pot_Active && active_Time_Log.xp_Pot_Remaining_Min > 0)
+		? Math.min(xp_Pot_Cap_Min, Number(active_Time_Log.xp_Pot_Remaining_Min))
+		: xp_Pot_Cap_Min;
+	let sim_XP_Pot_Num = 1;
+	const xp_Pot_Boundaries = [];
+	const xp_Stone_Budget_Total = Math.max(0, Math.round(Number(cfg.xp_Stone_Budget_XP || 0)));
+	let sim_Stone_XP_Left = xp_Stone_Budget_Total;
+	let xp_Stones_Used_XP = 0;
+	const xp_Stone_Strategy = String(cfg.xp_Stone_Strategy || "auto_optimal");
 	const init_Fav = get_Current_Earned_Patron_Favor_Map();
 	const sim_Patron_Favor = new Map(init_Fav.by_Patron);
 	let sim_Total_Favor = init_Fav.total;
@@ -798,10 +1199,7 @@ function compute_Full_Cycle_Route(opts)
 			sim_Buff_Min_Left = buff_Cap_Min;
 			buff_Refreshes++;
 		}
-		else
-		{
-			sim_Buff_Min_Left = Math.max(0, sim_Buff_Min_Left - tot);
-		}
+		// Guild Ship Buffs & XP Potions PAUSE in public areas (trainers, banks, shops, hub walks, airship, favor/saga NPCs)!
 		if(kind === "trainer") { trainer_Count++; }
 		else if(kind === "bank" || kind === "start_prep") { bank_Count++; }
 		else if(kind === "shop") { shop_Count++; }
@@ -821,24 +1219,45 @@ function compute_Full_Cycle_Route(opts)
 			xp_Gain: Math.round(xp_Gain || 0),
 			weight_Gain: Number((weight_Gain || 0).toFixed(2)),
 			elapsed_Min: Number(sim_Elapsed_Min.toFixed(1)),
+			active_Quest_Min: Number(sim_Active_Quest_Min.toFixed(1)),
 			buff_Min_Left: Math.round(sim_Buff_Min_Left),
+			xp_Pot_Min_Left: Math.round(sim_XP_Pot_Min_Left),
 			inv_Used: Math.round(sim_Junk_Slots + sim_Named_Slots),
 			inv_Free: cap.free_Slots,
 			detail: detail_Note
 		});
 	};
 
+	// Memoize Turn-Aware Dijkstra paths per (nodes, entry_Portal, effective teleport tier) for the duration of this route run
+	const path_Memo = new Map();
+	const get_Memo_Paths = (nodes_Arr, a_Cfg, entry_P) =>
+	{
+		if(!nodes_Arr || nodes_Arr.length === 0 || typeof compute_Shortest_Travel_Paths_From !== "function") { return null; }
+		const c = a_Cfg || raw_Access;
+		const key = nodes_Arr.join(",") + "|" + (entry_P || "")
+			+ "|" + (c.teleport_Spell ? 1 : 0) + (c.greater_Teleport ? 1 : 0)
+			+ (c.royal_Guard_Mask ? 1 : 0) + (c.dragonmark_Passage ? 1 : 0)
+			+ (c.guild_Airship ? 1 : 0);
+		let cached = path_Memo.get(key);
+		if(!cached)
+		{
+			cached = compute_Shortest_Travel_Paths_From(nodes_Arr, c, time_Rules, travel_Map_State, mob_Cfg, entry_P);
+			path_Memo.set(key, cached);
+		}
+		return cached;
+	};
+
 	const compute_Hop_To_Hub = (dest_Hub, access_Cfg) =>
 	{
 		if(!dest_Hub || dest_Hub === sim_Hub) { return { minutes: 0, via: "Same Hub", route: "Already in " + dest_Hub, used_Airship: false }; }
 		const dest_Nodes = typeof get_Travel_Nodes_For_Location === "function" ? get_Travel_Nodes_For_Location(dest_Hub) : [dest_Hub];
-		if(sim_Nodes && sim_Nodes.length > 0 && dest_Nodes.length > 0 && typeof compute_Shortest_Travel_Paths_From === "function")
+		if(sim_Nodes && sim_Nodes.length > 0 && dest_Nodes.length > 0)
 		{
-			const paths = compute_Shortest_Travel_Paths_From(sim_Nodes, access_Cfg, time_Rules, travel_Map_State, mob_Cfg, sim_Entry_Portal);
+			const paths = get_Memo_Paths(sim_Nodes, access_Cfg, sim_Entry_Portal);
 			let best = null;
 			for(let k = 0; k < dest_Nodes.length; k++)
 			{
-				const p = paths.get(dest_Nodes[k]);
+				const p = paths ? paths.get(dest_Nodes[k]) : null;
 				if(p && (!best || p.minutes < best.minutes - 1e-6)) { best = p; }
 			}
 			if(best)
@@ -985,22 +1404,137 @@ function compute_Full_Cycle_Route(opts)
 	if(cfg.include_Start_Of_Life_Prep)
 	{
 		const prep_Detail = raw_Access.guild_Airship
-			? ("Withdraw life gear at Bank & click Guild Buff Bar (+5% XP, " + Number(cfg.airship_Buff_Hours).toFixed(1) + "h duration; +3s on deck)")
+			? ("Withdraw life gear at Bank & click Guild Buff Bar (+5% XP, " + Number(cfg.airship_Buff_Hours).toFixed(1) + "h active quest duration; paused in public, +3s on deck)")
 			: "Withdraw starting gear & consumables at Bank";
 		push_Service("start_prep", "Start-of-Life Prep: Bank + Airship Buffs", sim_Hub, 0, raw_Access.guild_Airship ? 0.55 : 0.35, prep_Detail, Boolean(raw_Access.guild_Airship));
 	}
 
+	const apply_XP_Stones = (amount_XP, reason_Text) =>
+	{
+		const avail = Math.min(sim_Stone_XP_Left, Math.max(0, Math.round(amount_XP || 0)));
+		if(avail <= 0) { return 0; }
+		sim_Stone_XP_Left -= avail;
+		xp_Stones_Used_XP += avail;
+		const old_L = sim_Level;
+		sim_XP = Math.min(goal_XP, sim_XP + avail);
+		let new_L = sim_Level;
+		while(new_L < target_Level && sim_XP >= get_XP_For_Lvl(new_L + 1)) { new_L++; }
+		const lbl = "XP Stones: +" + avail.toLocaleString() + " XP" + (new_L > old_L ? (" (L" + old_L + " → L" + new_L + ")") : "");
+		const stone_W = Number((avail / 15000).toFixed(2));
+		push_Service("xp_stone", lbl, sim_Hub, 0, 0.10, reason_Text + " · Remaining budget: " + sim_Stone_XP_Left.toLocaleString() + " XP (0 active potion time used!)", false, 0, stone_W);
+		if(new_L > old_L)
+		{
+			sim_Level = new_L;
+			const tr_Access = typeof resolve_Effective_Travel_Access_Config === "function"
+				? resolve_Effective_Travel_Access_Config(raw_Access, sim_Level, char_Classes)
+				: raw_Access;
+			const tr_Svc = pick_Best_Service_Hub_For("trainer", sim_Hub, sim_Nodes, sim_Entry_Portal, tr_Access, time_Rules, mob_Cfg, get_Memo_Paths);
+			sim_Hub = tr_Svc.hub;
+			sim_Nodes = get_Travel_Nodes_For_Location(sim_Hub);
+			sim_Entry_Portal = "__Default__";
+			const tr_Plan_Tgt = typeof get_Target_Trainer_Class_For_Level === "function" ? get_Target_Trainer_Class_For_Level(new_L) : null;
+			const tr_Cls_Note = (tr_Plan_Tgt && tr_Plan_Tgt.exact_Class)
+				? (" · " + (tr_Plan_Tgt.exact_Class === "Epic" ? "The Fatespinner" : (tr_Plan_Tgt.exact_Class + " Trainer")))
+				: ((tr_Plan_Tgt && tr_Plan_Tgt.candidate_Classes && tr_Plan_Tgt.candidate_Classes.length > 1) ? (" · Nearest: " + tr_Plan_Tgt.candidate_Classes.join(" / ")) : "");
+			push_Service("trainer", "Trainer: Level " + old_L + " → L" + new_L + " (from XP Stones)", sim_Hub, tr_Svc.transit_Min, tr_Svc.service_Min, tr_Svc.via + tr_Cls_Note + " · Immediate early-life power spike", tr_Svc.used_Airship);
+		}
+		return avail;
+	};
+
+	// Phase 1 Experience Stone Budget: Front-load start-of-life power spike (skip sluggish L1–L2 in auto_optimal, or burn full budget in frontload)
+	if(sim_Stone_XP_Left > 0 && sim_Level < target_Level)
+	{
+		if(xp_Stone_Strategy === "frontload")
+		{
+			const need_Goal = Math.max(0, goal_XP - sim_XP);
+			apply_XP_Stones(Math.min(sim_Stone_XP_Left, need_Goal), "Front-loaded XP Stone Budget at start of life");
+		}
+		else if(xp_Stone_Strategy === "auto_optimal" && sim_Level <= 2 && target_Level >= 3)
+		{
+			const xp_To_L3 = Math.max(0, get_XP_For_Lvl(Math.min(target_Level, 3)) - sim_XP);
+			if(xp_To_L3 > 0)
+			{
+				apply_XP_Stones(Math.min(sim_Stone_XP_Left, xp_To_L3), "Auto-Optimal: Front-load L1–L2 power spike (L3 baseline unlocked)");
+			}
+		}
+	}
+
 	const is_Blocked_By_Flagging = (cand) =>
 	{
-		if(!flag_First || typeof QUEST_CHAINS_BY_TARGET === "undefined") { return false; }
-		const chains = QUEST_CHAINS_BY_TARGET.get(cand.row.adventure_Name);
-		if(!chains || chains.length === 0) { return false; }
-		const ch = chains[0];
-		for(let i = 0; i < ch.prereqs.length; i++)
+		if(!cand.chain_Prereqs) { return false; }
+		const prereqs = cand.chain_Prereqs;
+		for(let i = 0; i < prereqs.length; i++)
 		{
-			if(!done_Names_Sim.has(ch.prereqs[i])) { return true; }
+			if(!done_Names_Sim.has(prereqs[i])) { return true; }
 		}
 		return false;
+	};
+
+	// Pre-evaluated per-level candidate table (reused across all iterations spent at the same sim_Level)
+	const level_Eval_Cache = new Map();
+	const get_Pre_Evaluated_Quests_For_Level = (lv) =>
+	{
+		let arr = level_Eval_Cache.get(lv);
+		if(arr) { return arr; }
+		arr = [];
+		for(let i = 0; i < pool.length; i++)
+		{
+			const p = pool[i];
+			const diff = lv - p.q_Lvl;
+			if(!p.is_Heroic && lv < 20) { continue; }
+			if(p.is_Heroic && lv >= 20 && diff > 4) { continue; }
+			if(p.is_Heroic && (diff < -2 || diff > 5)) { continue; }
+			if(!p.is_Heroic && (p.q_Lvl > lv + 4 || (lv < 28 && p.q_Lvl >= 30))) { continue; }
+			let ol_Mult = 1.0;
+			if(p.is_Heroic)
+			{
+				if(diff <= 2) { ol_Mult = 1.0; }
+				else if(diff === 3) { ol_Mult = 0.90; }
+				else if(diff === 4) { ol_Mult = 0.75; }
+				else if(diff === 5) { ol_Mult = 0.50; }
+				else { ol_Mult = 0.25; }
+			}
+			let sweet_Mult = 1.0;
+			if(p.is_Heroic)
+			{
+				const delta = Math.abs(diff - ideal_Offset);
+				if(delta === 0) { sweet_Mult = 1.08; }
+				else if(delta === 1) { sweet_Mult = 1.0; }
+				else if(diff < ideal_Offset - 1) { sweet_Mult = 0.78; }
+				else { sweet_Mult = 0.88; }
+			}
+			else
+			{
+				const d_Ep = Math.abs(p.q_Lvl - Math.min(34, lv + 1));
+				sweet_Mult = d_Ep <= 2 ? 1.04 : (d_Ep <= 5 ? 0.96 : 0.86);
+			}
+			const under_L = Math.max(0, p.q_Lvl - lv);
+			const over_Speed_Bonus = (diff >= ideal_Offset) ? 0.96 : 1.0;
+			const quest_Active_Min = Math.max(0.15, p.base_T * (1 + under_L * slowdown_Pct) * over_Speed_Bonus);
+			const local_Time = Math.max(0.15, quest_Active_Min + p.door_Min);
+			const sim_XP_Val = Math.round(p.unpenalized_XP * ol_Mult);
+			const sim_Weight = Math.max(0.05, p.unpenalized_W * ol_Mult);
+			arr.push({
+				row: p.row,
+				row_ID: p.row_ID,
+				hub: p.hub,
+				realm: p.realm,
+				nodes: p.nodes,
+				chain_Prereqs: p.chain_Prereqs,
+				eligible: true,
+				sim_XP: sim_XP_Val,
+				sim_Weight: sim_Weight,
+				quest_Active_Min: Number(quest_Active_Min.toFixed(2)),
+				door_Min: Number(p.door_Min.toFixed(2)),
+				local_Time: Number(local_Time.toFixed(2)),
+				local_WT: sim_Weight / local_Time,
+				score_WT: (sim_Weight * sweet_Mult) / local_Time,
+				ol_Mult: ol_Mult,
+				diff: diff
+			});
+		}
+		level_Eval_Cache.set(lv, arr);
+		return arr;
 	};
 
 	const max_Cycle_Steps = 260;
@@ -1011,15 +1545,14 @@ function compute_Full_Cycle_Route(opts)
 			? resolve_Effective_Travel_Access_Config(raw_Access, sim_Level, char_Classes)
 			: raw_Access;
 
-		// Build currently eligible quests at sim_Level
+		// Build currently eligible quests at sim_Level (from pre-evaluated level cache!)
+		const lvl_Pool = get_Pre_Evaluated_Quests_For_Level(sim_Level);
 		const cands = [];
-		for(let i = 0; i < pool.length; i++)
+		for(let i = 0; i < lvl_Pool.length; i++)
 		{
-			const p = pool[i];
-			if(used_IDs.has(p.row_ID) || is_Blocked_By_Flagging(p)) { continue; }
-			const ev = estimate_Quest_At_Simulated_Level(p.row, sim_Level, ideal_Offset, slowdown_Pct);
-			if(!ev.eligible) { continue; }
-			cands.push(Object.assign({}, p, ev));
+			const ev = lvl_Pool[i];
+			if(used_IDs.has(ev.row_ID) || is_Blocked_By_Flagging(ev)) { continue; }
+			cands.push(ev);
 		}
 
 		// If banked XP allows leveling AND either no eligible quests left OR we hit a good Trainer trigger, visit a Trainer!
@@ -1053,7 +1586,7 @@ function compute_Full_Cycle_Route(opts)
 				new_Lvl++;
 				if(gear_Swap_Set.has(new_Lvl)) { crossed_Gear.push("L" + new_Lvl); }
 			}
-			const svc = pick_Best_Service_Hub_For("trainer", sim_Hub, sim_Nodes, sim_Entry_Portal, access_Cfg, time_Rules, mob_Cfg);
+			const svc = pick_Best_Service_Hub_For("trainer", sim_Hub, sim_Nodes, sim_Entry_Portal, access_Cfg, time_Rules, mob_Cfg, get_Memo_Paths);
 			sim_Level = new_Lvl;
 			sim_Hub = svc.hub;
 			sim_Nodes = get_Travel_Nodes_For_Location(sim_Hub);
@@ -1073,7 +1606,11 @@ function compute_Full_Cycle_Route(opts)
 				sim_Junk_Slots = 0;
 				bank_Count++;
 			}
-			const lbl = "Trainer: Level " + old_Lvl + " → L" + new_Lvl + (do_Gear_Here ? (" + Bank Gear Swap (" + crossed_Gear.join("/") + ")") : "");
+			const tr_Plan_Tgt = typeof get_Target_Trainer_Class_For_Level === "function" ? get_Target_Trainer_Class_For_Level(new_Lvl) : null;
+			const tr_Cls_Label = (tr_Plan_Tgt && tr_Plan_Tgt.exact_Class)
+				? (" · " + (tr_Plan_Tgt.exact_Class === "Epic" ? "The Fatespinner" : (tr_Plan_Tgt.exact_Class + " Trainer")))
+				: ((tr_Plan_Tgt && tr_Plan_Tgt.candidate_Classes && tr_Plan_Tgt.candidate_Classes.length > 1) ? (" · Nearest: " + tr_Plan_Tgt.candidate_Classes.join(" / ")) : "");
+			const lbl = "Trainer: Level " + old_Lvl + " → L" + new_Lvl + tr_Cls_Label + (do_Gear_Here ? (" + Bank Gear Swap (" + crossed_Gear.join("/") + ")") : "");
 			const det = svc.via + (unlocks.length > 0 ? (" · " + unlocks.join(" · ")) : "") + (do_Gear_Here ? " · Swapped gear & banked loot" : "");
 			push_Service("trainer", lbl, sim_Hub, svc.transit_Min, Number((svc.service_Min + extra_Bank_Min).toFixed(2)), det, svc.used_Airship);
 			// Opportunistically grab any nearby Favor reward in the Trainer hub!
@@ -1094,6 +1631,39 @@ function compute_Full_Cycle_Route(opts)
 			}
 		}
 
+		// Phase 2 & 3 Experience Stone Budget: Finish cycle cleanly, nudge Teleport/Greater TP milestones, or leap past low-W/T slumps!
+		if(sim_Stone_XP_Left > 0 && sim_Level < target_Level)
+		{
+			const rem_To_Goal = Math.max(0, goal_XP - sim_XP);
+			if(rem_To_Goal > 0 && sim_Stone_XP_Left >= rem_To_Goal)
+			{
+				apply_XP_Stones(rem_To_Goal, "Cycle Finish Top-Off: Completed L" + target_Level + " with remaining XP Stones");
+				continue;
+			}
+			if(quest_Steps.length >= 4 && cands.length > 0 && xp_Stone_Strategy !== "frontload")
+			{
+				const running_Avg_WT = acc_Weight / Math.max(1, sim_Elapsed_Min);
+				const top_Cand_WT = cands.reduce((mx, c) => Math.max(mx, c.local_WT || 0), 0);
+				const rem_Next_Lvl = Math.max(0, get_XP_For_Lvl(sim_Level + 1) - sim_XP);
+				const is_TP_Nudge = ((sim_Level === 6 && raw_Access.teleport_Spell) || (sim_Level === 10 && (raw_Access.greater_Teleport || raw_Access.royal_Guard_Mask)))
+					&& rem_Next_Lvl >= 2000 && rem_Next_Lvl <= sim_Stone_XP_Left && rem_Next_Lvl <= (get_XP_For_Lvl(sim_Level + 1) - get_XP_For_Lvl(sim_Level)) * 0.35;
+				if(is_TP_Nudge)
+				{
+					apply_XP_Stones(rem_Next_Lvl, "Milestone Nudge: Unlocked L" + (sim_Level + 1) + " Teleport tier early");
+					continue;
+				}
+				if(top_Cand_WT < running_Avg_WT * 0.82 && rem_Next_Lvl >= 2500)
+				{
+					const spend = Math.min(sim_Stone_XP_Left, rem_Next_Lvl);
+					if(spend >= 5000 || spend >= rem_Next_Lvl)
+					{
+						apply_XP_Stones(spend, "Dynamic Slump Skip at L" + sim_Level + " (top W/T " + top_Cand_WT.toFixed(2) + " < 82% avg " + running_Avg_WT.toFixed(2) + ")");
+						continue;
+					}
+				}
+			}
+		}
+
 		if(cands.length === 0)
 		{
 			// No remaining eligible quests at current level and can't level up -> widen once or stop cleanly
@@ -1104,10 +1674,8 @@ function compute_Full_Cycle_Route(opts)
 		}
 		safety_Stalls = 0;
 
-		// Compute Turn-Aware Dijkstra paths from current simulated hub at current level's teleport unlocks!
-		const paths = (sim_Nodes.length > 0 && typeof compute_Shortest_Travel_Paths_From === "function")
-			? compute_Shortest_Travel_Paths_From(sim_Nodes, access_Cfg, time_Rules, travel_Map_State, mob_Cfg, sim_Entry_Portal)
-			: null;
+		// Compute Turn-Aware Dijkstra paths from current simulated hub (memoized!)
+		const paths = get_Memo_Paths(sim_Nodes, access_Cfg, sim_Entry_Portal);
 
 		const get_Transit_To = (cand) =>
 		{
@@ -1195,13 +1763,13 @@ function compute_Full_Cycle_Route(opts)
 		// If buffs are critically low (<= 25m) and we are changing hubs WITHOUT an Airship hop, insert a dedicated Airship Buff Refresh!
 		if(raw_Access.guild_Airship && !win.is_Same && !win.transit.used_Airship && sim_Buff_Min_Left <= 25)
 		{
-			const buff_Svc = pick_Best_Service_Hub_For("airship_buff", sim_Hub, sim_Nodes, sim_Entry_Portal, access_Cfg, time_Rules, mob_Cfg);
+			const buff_Svc = pick_Best_Service_Hub_For("airship_buff", sim_Hub, sim_Nodes, sim_Entry_Portal, access_Cfg, time_Rules, mob_Cfg, get_Memo_Paths);
 			push_Service("airship_buff", "Airship Buff Refresh (+5% XP · " + Number(cfg.airship_Buff_Hours).toFixed(1) + "h)", "__Guild_Airship__", buff_Svc.transit_Min, buff_Svc.service_Min, "Buffs low (" + Math.round(sim_Buff_Min_Left) + "m left) — quick +3s deck refresh", true);
 			sim_Hub = "__Guild_Airship__";
 			sim_Nodes = ["__Guild_Airship__"];
 			sim_Entry_Portal = "__Default__";
-			// Re-evaluate transit directly from Guild Airship to win.lead
-			const p_From_Ship = compute_Shortest_Travel_Paths_From(["__Guild_Airship__"], access_Cfg, time_Rules, travel_Map_State, mob_Cfg, "__Default__");
+			// Re-evaluate transit directly from Guild Airship to win.lead (memoized!)
+			const p_From_Ship = get_Memo_Paths(["__Guild_Airship__"], access_Cfg, "__Default__");
 			let best_S = null;
 			for(let k = 0; k < win.lead.nodes.length; k++)
 			{
@@ -1221,17 +1789,31 @@ function compute_Full_Cycle_Route(opts)
 		done_Names_Sim.add(chosen.row.adventure_Name);
 		hubs_Set.add(chosen.hub);
 
-		// Advance clock, XP, Airship buff timer, Favor, & Coin Lords Backpack Unlocks
+		// Advance clock, Active In-Quest Time, Airship Buff timer (quest-only!), XP Potion boundaries (quest-only!), XP, Favor, & Coin Lords Backpack Unlocks
+		const q_Active = Number(chosen.quest_Active_Min || chosen.local_Time || 0);
 		sim_Elapsed_Min += step_Time;
-		sim_Transit_Min += tr.minutes;
+		sim_Active_Quest_Min += q_Active;
+		sim_Transit_Min += tr.minutes + Number(chosen.door_Min || 0);
 		if(tr.used_Airship)
 		{
-			sim_Buff_Min_Left = Math.max(0, buff_Cap_Min - chosen.local_Time);
+			sim_Buff_Min_Left = Math.max(0, buff_Cap_Min - q_Active);
 			buff_Refreshes++;
 		}
 		else
 		{
-			sim_Buff_Min_Left = Math.max(0, sim_Buff_Min_Left - step_Time);
+			// Guild Ship Buffs pause in public areas — tick down ONLY by active in-quest time!
+			sim_Buff_Min_Left = Math.max(0, sim_Buff_Min_Left - q_Active);
+		}
+		let xp_Pot_Expired_Here = false;
+		let xp_Pot_Expired_Num = 0;
+		sim_XP_Pot_Min_Left -= q_Active;
+		while(sim_XP_Pot_Min_Left <= 0)
+		{
+			xp_Pot_Expired_Here = true;
+			xp_Pot_Expired_Num = sim_XP_Pot_Num;
+			xp_Pot_Boundaries.push({ pot_Num: sim_XP_Pot_Num, step_Num: quest_Steps.length + 1, quest_Name: chosen.row.adventure_Name, active_Min: Number(sim_Active_Quest_Min.toFixed(1)) });
+			sim_XP_Pot_Num++;
+			sim_XP_Pot_Min_Left += xp_Pot_Cap_Min;
 		}
 		sim_XP = Math.min(bank_Cap_XP, sim_XP + chosen.sim_XP);
 		acc_Weight += chosen.sim_Weight;
@@ -1270,6 +1852,7 @@ function compute_Full_Cycle_Route(opts)
 		const sweet_Tag = chosen.diff === ideal_Offset ? ("Ideal +" + ideal_Offset + " lvl") : ("at L" + sim_Level + " (Q L" + chosen.row.level + ")");
 		let why = sweet_Tag + (win.is_Same ? " · Hub sweep" : (" · " + win.batch_Cnt + "q hub batch"));
 		if(tr.used_Airship) { why += " · ⚡ +3s Airship Buffs"; }
+		if(xp_Pot_Expired_Here) { why += " · 🧪 " + xp_Pot_Hours + "h Pot #" + xp_Pot_Expired_Num + " expires"; }
 		if(favor_Unlock_Note) { why += " · " + favor_Unlock_Note; }
 
 		const q_Step_Obj = {
@@ -1281,11 +1864,17 @@ function compute_Full_Cycle_Route(opts)
 			hub: chosen.hub,
 			transit: tr,
 			step_Time: step_Time,
+			quest_Active_Min: q_Active,
 			sim_Level: sim_Level,
 			sim_XP: chosen.sim_XP,
 			cum_XP: sim_XP,
 			elapsed_Min: Number(sim_Elapsed_Min.toFixed(1)),
+			active_Quest_Min: Number(sim_Active_Quest_Min.toFixed(1)),
 			buff_Min_Left: Math.round(sim_Buff_Min_Left),
+			xp_Pot_Num: sim_XP_Pot_Num,
+			xp_Pot_Min_Left: Math.round(sim_XP_Pot_Min_Left),
+			xp_Pot_Expired_Here: xp_Pot_Expired_Here,
+			xp_Pot_Expired_Num: xp_Pot_Expired_Num,
 			inv_Used: Math.round(sim_Junk_Slots + sim_Named_Slots),
 			inv_Free: cap_Now.free_Slots,
 			eff_WT: Number((chosen.sim_Weight / Math.max(0.1, step_Time)).toFixed(2)),
@@ -1342,7 +1931,7 @@ function compute_Full_Cycle_Route(opts)
 		{
 			if(sim_Named_Slots >= cap_Now.free_Slots * 0.52)
 			{
-				const b_Svc = pick_Best_Service_Hub_For("bank", sim_Hub, sim_Nodes, sim_Entry_Portal, access_Cfg, time_Rules, mob_Cfg);
+				const b_Svc = pick_Best_Service_Hub_For("bank", sim_Hub, sim_Nodes, sim_Entry_Portal, access_Cfg, time_Rules, mob_Cfg, get_Memo_Paths);
 				const cleared_Named = Math.round(sim_Named_Slots);
 				const cleared_Junk = Math.round(sim_Junk_Slots);
 				sim_Named_Slots = 0;
@@ -1424,8 +2013,14 @@ function compute_Full_Cycle_Route(opts)
 		timeline: timeline,
 		hub_Passes: hub_Passes,
 		total_Time: Number(sim_Elapsed_Min.toFixed(1)),
+		total_Active_Quest_Min: Number(sim_Active_Quest_Min.toFixed(1)),
 		total_Transit: Number(sim_Transit_Min.toFixed(1)),
 		total_Service_Min: Number(sim_Service_Min.toFixed(1)),
+		xp_Pot_Hours: xp_Pot_Hours,
+		xp_Pot_Count: Math.max(1, Math.ceil(sim_Active_Quest_Min / Math.max(60, xp_Pot_Cap_Min))),
+		xp_Pot_Boundaries: xp_Pot_Boundaries,
+		xp_Stones_Used_XP: xp_Stones_Used_XP,
+		xp_Stones_Remaining_XP: sim_Stone_XP_Left,
 		total_XP: Math.round(sim_XP - get_XP_For_Lvl(start_Level)),
 		total_Favor: Math.round(acc_Favor),
 		total_Weight: Number(acc_Weight.toFixed(2)),
@@ -1709,5 +2304,6 @@ if(typeof document !== "undefined")
 	{
 		sync_Full_Cycle_Settings_To_UI();
 		on_Opt_Route_Budget_Changed();
+		update_Live_Active_Time_UI();
 	});
 }

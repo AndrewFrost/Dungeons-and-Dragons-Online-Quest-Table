@@ -20,7 +20,7 @@
 			<symbol id = "dri-align" viewBox = "0 0 16 16"><path fill = "#fde047" d = "M8 1.2L14.8 8H8V1.2z"/><path fill = "#ef4444" d = "M8 1.2V8H1.2L8 1.2z"/><path fill = "#60a5fa" d = "M1.2 8H8v6.8L1.2 8z"/><path fill = "#c084fc" d = "M8 8h6.8L8 14.8V8z"/><path fill = "none" stroke = "#0f172a" stroke-width = "0.85" d = "M8 1.2L14.8 8L8 14.8L1.2 8Z M8 1.4V14.6 M1.4 8H14.6"/><circle cx = "8" cy = "8" r = "1.7" fill = "#ffffff" stroke = "#0f172a" stroke-width = "0.65"/></symbol>
 			<symbol id = "dri-epic" viewBox = "0 0 16 16"><path fill = "currentColor" d = "M2 12.2L3.2 4.8 6.3 7.6 8 3l1.7 4.6 3.1-2.8L14 12.2H2z"/></symbol>
 			<symbol id = "dri-incorp" viewBox = "0 0 16 16"><path fill = "currentColor" d = "M8 1.8c-2.9 0-5 2.1-5 5v7.2l1.8-1.4 1.6 1.4 1.6-1.4 1.6 1.4 1.6-1.4 1.8 1.4V6.8c0-2.9-2.1-5-5-5zm-1.8 5.4a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm3.6 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></symbol>
-			<symbol id = "dri-spell" viewBox = "0 0 16 16"><path fill = "currentColor" d = "M8 1.5L2.5 3.8v4c0 3.3 2.3 5.8 5.5 6.8 3.2-1 5.5-3.5 5.5-6.8v-4L8 1.5zm0 2.4l3.3 1.4v2.5c0 2.1-1.3 3.7-3.3 4.5-2-.8-3.3-2.4-3.3-4.5V5.3L8 3.9z"/></symbol>
+			<symbol id = "dri-spell" viewBox = "0 0 16 16"><circle cx = "8" cy = "8" r = "6.2" fill = "none" stroke = "currentColor" stroke-width = "1.2" stroke-dasharray = "3.4 1.8"/><path fill = "currentColor" d = "M8 2.1L9.5 6.1L13.8 5.2L10.6 8.3L13.1 12.1L8.9 10.5L8 14.3L7.1 10.5L2.9 12.1L5.4 8.3L2.2 5.2L6.5 6.1Z"/><circle cx = "8" cy = "8" r = "1.7" fill = "#083344"/></symbol>
 			<symbol id = "dri-mantle" viewBox = "0 0 16 16"><path fill = "currentColor" d = "M8 1.6C5.6 1.6 4.2 3.1 3.7 5.2L2 13.8c2-.7 4-1 6-1s4 .3 6 1L12.3 5.2C11.8 3.1 10.4 1.6 8 1.6zm0 2.4c1 0 1.8.8 1.8 1.8S9 7.6 8 7.6s-1.8-.8-1.8-1.8S7 4 8 4z"/></symbol>
 			<symbol id = "dri-flat" viewBox = "0 0 16 16"><path fill = "currentColor" d = "M8 1.4L2.6 3.5v4.3c0 3.4 2.4 5.9 5.4 6.9 3-1 5.4-3.5 5.4-6.9V3.5L8 1.4z"/></symbol>
 		</defs></svg>
@@ -176,7 +176,7 @@
 					<option value = "dynamic">Dynamic Estimate (Hub-Door + Proximity)</option>
 					<option value = "exact">Exact Measured Route Only (No Proximity Added)</option>
 				</select><br>
-				<span class = "filter_Title has_Tooltip" title = "Multiplies each quest's Cluster Density score (0–5, based on how many visible quests in that hub meet your Min W/T Cutoff) into Total Weight. Works even when logged out / not tracking so dense hubs float to the top; set to 0 to disable.">Cluster Density Weight: </span><input type = "number" value = "0.5" min = "0" step = "0.25" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "cluster_Density_Weight_Input_Box" title = "Multiplier for Hub Cluster Density (0 = disable cluster density weighting)"><br>
+				<span class = "filter_Title has_Tooltip" title = "Multiplies each hub's smooth Cluster Density weight (log2(1 + qualifying hub minutes / 15), based on visible quests meeting your Min W/T Cutoff) into Total Weight. Works even when logged out / not tracking so rich quest-time hubs float to the top; set to 0 to disable.">Cluster Density Weight: </span><input type = "number" value = "0.5" min = "0" step = "0.25" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "cluster_Density_Weight_Input_Box" title = "Multiplier for Hub Cluster Density (0 = disable cluster density weighting)"><br>
 				<span class = "filter_Title has_Tooltip" title = "Hide any quest whose Weight / Total Time score falls below this threshold">Minimum Weight / Time: </span><input type = "number" value = 0 step = ".05" onchange = "filter_Table_Rows()" class = "filter_Number_Input" id = "weight_Over_Time_Lower_Limit_Input_Box" title = "Minimum Weight / Time cutoff to display a quest"><br>
 				<br>
 				<span class = "filter_Title has_Tooltip" title = "Matches quest name, pack, location, patron, saga, notes, and (when enabled below) item names &amp; stats. Separate multiple required terms with TWO spaces (e.g. 'sharn  ring').">Show only if contains phrases: </span><input type = "text" oninput = "schedule_Debounced_Filter_Rows()" onchange = "filter_Table_Rows()" class = "filter_Text_Input filter_Search_Wide" id = "contains_Phrases_Input_Box" placeholder = "Quest, pack, item, or stat (double-space separates terms)…"><br>
@@ -578,6 +578,28 @@
 					<div><span>Current Location: </span><strong id = "current_Location">Unknown Location</strong></div>
 					<div><span>Last Completed: </span><strong id = "last_Completed_Adventure_Name">None</strong> (<span id = "last_Completed_Adventure_Duration">None</span> min) <button type = "button" class = "inline_Small_Button" onclick = "show_Last_Completed_Bar()">Show Snapshot Bar</button> <button type = "button" class = "inline_Small_Button" onclick = "open_Completion_History_Modal()">Open Full History</button></div>
 					<div style = "grid-column: 1 / -1;" title = "Tracks quests exited before Minimum Time for 5 minutes. If a party member holds the quest and you return, it logs Elite/max completion on exit with full timing from the first party member's entry."><span class = "has_Tooltip">Party-Held Quests: </span><strong id = "held_Party_Quests_Status">None</strong> <button type = "button" class = "inline_Small_Button" onclick = "show_Active_Party_Quests_Bar()">Show Active Party Bar</button></div>
+					<div style = "grid-column: 1 / -1; border-top: 1px dashed rgba(148,163,184,0.35); padding-top: 5px; margin-top: 2px;" title = "Logs YOUR active time inside quests and wilderness areas only (Guild Airship Buffs and XP Potions pause automatically while in public hubs).">
+						<div class = "option_Row" style = "gap: 6px; flex-wrap: wrap; align-items: center;">
+							<span class = "has_Tooltip" style = "font-weight: 600;">Active Quest/Wild Time:</span>
+							<span id = "live_Active_Time_Summary"><strong>0.0m</strong> session · <strong>0.0m</strong> life</span>
+							<button type = "button" class = "inline_Small_Button" onclick = "reset_Active_Time_Log('session')" title = "Reset current browser session active time">Reset Session</button>
+							<button type = "button" class = "inline_Small_Button" onclick = "reset_Active_Time_Log('life')" title = "Reset cumulative life active quest/wilderness time log">Reset Life Log</button>
+						</div>
+						<div class = "option_Row" style = "gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 4px;">
+							<span class = "option_Inline_Hint has_Tooltip" style = "margin-left: 0;" title = "Optional live interactive XP Potion countdown (off by default). Automatically ticks down ONLY while inside quests or wilderness areas and pauses in public areas!">Live XP Potion Timer:</span>
+							<select id = "live_XP_Pot_Mode_Select" onchange = "on_Live_XP_Pot_Config_Changed()" style = "max-width: 112px;">
+								<option value = "off" selected>Off (Est. Only)</option>
+								<option value = "60">1h Potion</option>
+								<option value = "180">3h Potion</option>
+								<option value = "360">6h Potion</option>
+							</select>
+							<span class = "option_Inline_Hint" style = "margin-left: 0;">Rem (m):</span>
+							<input type = "number" id = "live_XP_Pot_Rem_Input" class = "filter_Number_Input" style = "width: 56px;" value = "180" min = "0" max = "360" step = "1" disabled onchange = "on_Live_XP_Pot_Config_Changed()">
+							<button type = "button" class = "inline_Small_Button" onclick = "pop_Fresh_XP_Potion_Now()" title = "Start or reset your live XP Potion timer to full duration">🧪 Pop Fresh Pot</button>
+							<label class = "inline_Check_Label" title = "Optionally track live Guild Airship Buff duration (pauses in public areas, auto-refreshes when you step onto your Guild Airship)"><input type = "checkbox" id = "live_Guild_Buff_Track_Cb" onchange = "on_Live_XP_Pot_Config_Changed()"> Track Guild Buffs</label>
+							<button type = "button" class = "inline_Small_Button" onclick = "refresh_Live_Guild_Buffs_Now()" title = "Reset live Guild Airship Buff timer to full duration">⛵ Refresh Buffs</button>
+						</div>
+					</div>
 				</div>
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">Quick Session Resets</div>
@@ -1134,7 +1156,7 @@
 								<label class = "inline_Check_Label" title = "Hold 1 full banked level (+ next-level-minus-1 XP) so you can finish strong Base+2 hub sweeps before heading to a Class Trainer"><input type = "checkbox" id = "fc_Allow_Banking_Cb" checked onchange = "on_Full_Cycle_Settings_Changed()"> Bank Levels</label>
 								<span class = "option_Inline_Hint has_Tooltip" title = "Levels where you swap major gear sets (bundles a Bank stop right alongside your Trainer visit!)">Gear Swap Lvls:</span>
 								<input type = "text" id = "fc_Gear_Swaps_Input" class = "filter_Text_Input" style = "width: 118px;" value = "5, 10, 15, 20, 29, 32" onchange = "on_Full_Cycle_Settings_Changed()">
-								<span class = "option_Inline_Hint has_Tooltip" title = "Guild Airship Buff duration by guild level (3.0h–5.0h in 30-min steps). Passing through the Airship auto-refreshes buffs for +3s on deck!">Airship Buffs:</span>
+								<span class = "option_Inline_Hint has_Tooltip" title = "Guild Airship Buff duration by guild level (3.0h–5.0h in 30-min steps). Pauses in public hubs and only ticks inside quests/wilderness; passing through the Airship auto-refreshes buffs for +3s on deck!">Airship Buffs (Active):</span>
 								<select id = "fc_Airship_Buff_Hours_Select" onchange = "on_Full_Cycle_Settings_Changed()" style = "max-width: 82px;">
 									<option value = "3.0">3.0h</option>
 									<option value = "3.5">3.5h</option>
@@ -1143,6 +1165,25 @@
 									<option value = "5.0" selected>5.0h</option>
 								</select>
 								<label class = "inline_Check_Label" title = "Start full-life routes with an opening Bank gear prep + Guild Airship Buff (+5% XP) stop"><input type = "checkbox" id = "fc_Start_Prep_Cb" checked onchange = "on_Full_Cycle_Settings_Changed()"> Start-of-Life Bank &amp; Buffs</label>
+							</div>
+							<div class = "option_Row" style = "gap: 8px; flex-wrap: wrap; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px dashed rgba(148,163,184,0.35);">
+								<span class = "option_Inline_Hint has_Tooltip" style = "margin-left: 0;" title = "Potion size used to mark exact active in-quest expiration boundaries on the route timeline (pauses in public hubs)">XP Potion Plan:</span>
+								<select id = "fc_XP_Pot_Hours_Select" onchange = "on_Full_Cycle_Settings_Changed()" style = "max-width: 96px;">
+									<option value = "1.0">1.0h Pot</option>
+									<option value = "3.0" selected>3.0h Pot</option>
+									<option value = "6.0">6.0h Pot</option>
+								</select>
+								<span class = "option_Inline_Hint has_Tooltip" title = "Total banked XP from Daily Dice experience gems or XP stones (default 8,000 = Level 2 after multiple reincarnations; 32,000 = Level 3; enter any custom amount)">💎 XP Stone Budget:</span>
+								<input type = "number" id = "fc_XP_Stone_Budget_Input" class = "filter_Number_Input" style = "width: 86px;" value = "8000" min = "0" max = "50000000" step = "1000" onchange = "on_Full_Cycle_Settings_Changed()">
+								<button type = "button" class = "inline_Small_Button" onclick = "set_XP_Stone_Budget_Preset(0)" title = "No XP Stones">0</button>
+								<button type = "button" class = "inline_Small_Button" onclick = "set_XP_Stone_Budget_Preset(8000)" title = "8,000 XP — Reach Level 2 on 3rd+ life (default)">8k (L2)</button>
+								<button type = "button" class = "inline_Small_Button" onclick = "set_XP_Stone_Budget_Preset(32000)" title = "32,000 XP — Reach Level 3 on 3rd+ life">32k (L3)</button>
+								<span class = "option_Inline_Hint has_Tooltip" title = "Auto Optimal front-loads L1–L2 for an early power spike and saves the rest to skip low-W/T slumps &amp; unlock Teleport tiers; Front-load burns all stones at start; Slump-Only saves all stones for slumps">Stone Strategy:</span>
+								<select id = "fc_XP_Stone_Strategy_Select" onchange = "on_Full_Cycle_Settings_Changed()" style = "max-width: 190px;">
+									<option value = "auto_optimal" selected>Auto Optimal (L1–2 + Slumps)</option>
+									<option value = "frontload">Front-Load Early Power Spike</option>
+									<option value = "slump_only">Save for Low-W/T Slumps</option>
+								</select>
 							</div>
 							<div class = "option_Row" style = "gap: 8px; flex-wrap: wrap;">
 								<span class = "option_Inline_Hint has_Tooltip" style = "margin-left: 0;" title = "Permanent DDO Store backpack tabs owned (+20 slots each on top of the base 3 tabs / 60 slots)">Store Inv Tabs:</span>
@@ -1288,6 +1329,18 @@
 					<div id = "hm_Hub_Controls" style = "display: none;">
 						<div class = "option_Row" style = "gap: 8px; flex-wrap: wrap; margin-bottom: 5px;">
 							<button type = "button" class = "inline_Small_Button" onclick = "set_Hub_Map_View_Layer('world')" title = "Zoom back out to the full DDO World Atlas">🔍− Zoom Out to World</button>
+							<span class = "option_Inline_Hint has_Tooltip" title = "Switch between the pin-free 3D Textured Orthographic render (from DDO world geometry + textures), Classic In-Game map, Blend mode, or the 3D NavGrid Vector view">Map Base:</span>
+							<select id = "hm_Map_Base_Mode_Select" onchange = "on_Hub_Map_Base_Mode_Changed(this.value)" style = "max-width: 195px;">
+								<option value = "ortho" selected>3D Textured Ortho (Pin-Free)</option>
+								<option value = "image">In-Game Map (Classic)</option>
+								<option value = "blend">Blend (Map + 3D Contours)</option>
+								<option value = "vector_3d">3D NavGrid Vector</option>
+							</select>
+							<span class = "option_Inline_Hint has_Tooltip" title = "Toggle between authentic original DDO pixel-art map pins and remastered vector SVG pins">Pins:</span>
+							<select id = "hm_Map_Pin_Style_Select" onchange = "on_Hub_Map_Pin_Style_Changed(this.value)" style = "max-width: 135px;">
+								<option value = "pixel" selected>Original DDO</option>
+								<option value = "vector">Vector SVG</option>
+							</select>
 							<span class = "option_Inline_Hint">Start / Arrival:</span>
 							<select id = "hm_Arrival_Select" onchange = "on_Hub_Map_Arrival_Dropdown_Changed()" style = "max-width: 175px;"></select>
 							<span class = "option_Inline_Hint">Route Overlay:</span>
@@ -1319,6 +1372,7 @@
 							<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Show_Labels_Cb" onchange = "render_Hub_Map_Tab()"> Pin Labels</label>
 							<label class = "inline_Check_Label" title = "Overlay the multi-Z weighted terrain navigation grid (green = open street Z=0, cyan = raised Z=1 platform, purple = bridge overpass Z=1 + walkable underpass Z=0, gold = two-way stairs/ramps, red = solid walls/buildings)"><input type = "checkbox" id = "hm_Show_Terrain_Cb" onchange = "render_Hub_Map_Tab()"> Terrain Grid</label>
 							<button type = "button" id = "hm_Edit_Terrain_Btn" class = "inline_Small_Button" onclick = "toggle_Hub_Map_Terrain_Edit_Mode()" title = "Interactively paint/correct terrain cells (walls, open streets, bridges, stairs, water) and immediately recompute optimal hub routes">🖌 Edit Terrain</button>
+							<button type = "button" id = "hm_Trainer_Plan_Btn" class = "inline_Small_Button" onclick = "toggle_Hub_Map_Trainer_Plan_Bar()" title = "Filter individual Class Trainers by your character's planned classes (e.g. Monk &amp; Druid) and highlight/route directly to your ideal next-level or nearest multiclass trainer">🎓 Trainers: All</button>
 							<span class = "option_Inline_Hint" style = "margin-left: 0;">Min W/T:</span>
 							<input type = "number" id = "hm_Min_WT_Input" class = "filter_Number_Input" style = "width: 52px;" value = "0" min = "0" max = "50" step = "0.1" onchange = "render_Hub_Map_Tab()" title = "Quickly filter out low W/T quests from the map route without changing global settings">
 							<button type = "button" id = "hm_Clear_Hub_Skips_Btn" class = "inline_Small_Button" onclick = "clear_Skip_This_Life_In_Active_Hub()" style = "display: none;" title = "Restore all quests in this hub that were marked Skip This Life">Restore Skipped (0)</button>
@@ -1334,6 +1388,21 @@
 							<button type = "button" class = "hm_Brush_Btn" data-brush = "w" onclick = "set_Hub_Map_Terrain_Brush('w')" title = "Swimmable Water (Z=0, 2.6× slow)">💧 Water</button>
 							<button type = "button" class = "inline_Small_Button" onclick = "copy_Active_Hub_NavGrid_JSON()" title = "Copy the edited navGrid JSON to clipboard">Copy Grid JSON</button>
 							<button type = "button" class = "inline_Small_Button" onclick = "reset_Active_Hub_NavGrid()" title = "Restore this hub's default navGrid">Reset Grid</button>
+						</div>
+						<div id = "hm_Trainer_Plan_Bar" class = "hm_Trainer_Plan_Bar" style = "display: none;">
+							<div class = "hm_Trainer_Plan_Top">
+								<span><strong>🎓 Class Trainers &amp; Build Plan:</strong></span>
+								<select id = "hm_Trainer_Filter_Mode_Select" onchange = "on_Hub_Map_Trainer_Plan_Changed()">
+									<option value = "all" selected>Show All Trainers</option>
+									<option value = "plan">Show Only Planned Classes</option>
+									<option value = "hide">Hide All Trainers</option>
+								</select>
+								<input type = "text" id = "hm_Trainer_Level_Order_Input" class = "filter_Text_Input" style = "width: 235px;" placeholder = "Optional order (e.g. Monk 1, Druid 2, Monk 17)" title = "Optional heroic level breakdown: supports 'Monk 1, Druid 2, Monk 17' or '1:Monk, 2-3:Druid, 4-20:Monk'. Leave blank when multiclassing to auto-highlight the nearest trainer of your planned classes!" oninput = "on_Hub_Map_Trainer_Plan_Changed()">
+								<button type = "button" class = "inline_Small_Button" onclick = "sync_Trainer_Plan_From_Live_Character()" title = "Copy your current character's classes from live DDO Audit tracking">Sync Live Classes</button>
+								<label class = "inline_Check_Label" title = "Draw a dashed route leg from the end of your hub sweep directly to your ideal next-level (or nearest multiclass) Class Trainer"><input type = "checkbox" id = "hm_Route_To_Trainer_Cb" checked onchange = "on_Hub_Map_Trainer_Plan_Changed()"> Route to Ideal Trainer</label>
+								<span id = "hm_Trainer_Plan_Status" class = "hm_Trainer_Plan_Status"></span>
+							</div>
+							<div id = "hm_Trainer_Class_Pills" class = "hm_Class_Pills_Wrap"></div>
 						</div>
 						<div id = "hm_Hub_Pass_Bar" class = "hm_Hub_Pass_Bar" style = "display: none;"></div>
 					</div>
@@ -1351,7 +1420,7 @@
 					</div>
 					<div id = "hm_Map_Viewport" class = "hm_Map_Viewport" style = "display: none;">
 						<div id = "hm_Zoom_Stage" class = "hm_Zoom_Stage">
-							<img id = "hm_Base_Image" class = "hm_Base_Image" alt = "DDO Hub Map" draggable = "false">
+							<img id = "hm_Base_Image" class = "hm_Base_Image" alt = "DDO Hub Map" draggable = "false" style = "display: none;">
 							<svg id = "hm_Overlay_SVG" class = "hm_Overlay_SVG" xmlns = "http://www.w3.org/2000/svg"></svg>
 						</div>
 						<button type = "button" class = "inline_Small_Button hm_Floating_Back_Btn" onclick = "set_Hub_Map_View_Layer('world')" title = "Zoom back out to the full DDO World Atlas">← World Atlas</button>
@@ -1397,16 +1466,17 @@
 							<input type = "number" id = "tm_Mob_Sprint_Uptime" class = "tm_Min_Input" value = "0" min = "0" max = "100" step = "5" onchange = "on_Mobility_Profile_Changed()">
 						</div>
 						<div class = "option_Row" style = "gap: 8px; flex-wrap: wrap; margin-bottom: 5px;">
-							<span class = "option_Label_Short has_Tooltip" title = "Mount sets outdoor speed strictly to 180% or 200% (no sprints/leaps/tumble while mounted; disabled indoors). Engine automatically picks Mount or On-Foot+Leaps+Tumble per leg, whichever is faster!">Mount:</span>
+							<span class = "option_Label_Short has_Tooltip" title = "Mount sets outdoor speed strictly to 180% or 200% (disables sprints, leaps, tumbling, and ledge-grabbing while mounted). Allowed in outdoor hubs, ALL Wilderness areas except The Restless Isles & Waterworks, and only 2 quests (Gateway to Khyber & The Path to Madness). Tavern areas suppress mounts WITHOUT dismounting you (auto-remounts instantly on exit unless you used a leap/Spring Attack; tumbling preserves it!).">Mount:</span>
 							<select id = "tm_Mob_Mount_Select" onchange = "on_Mobility_Profile_Changed()">
 								<option value = "200" selected>200% Fast Mount (13.89 m/s)</option>
 								<option value = "180">180% Older Mount (12.50 m/s)</option>
 								<option value = "0">No Mount (On-Foot Only)</option>
 							</select>
-							<span class = "option_Inline_Hint has_Tooltip" title = "Seconds to summon your mount after zoning into an outdoor hub">Mount Cast (s):</span>
-							<input type = "number" id = "tm_Mob_Mount_Cast" class = "tm_Min_Input" value = "1.5" min = "0" max = "5" step = "0.25" onchange = "on_Mobility_Profile_Changed()">
+							<span class = "option_Inline_Hint has_Tooltip" title = "Seconds to summon your mount while continuing to run forward at on-foot speed (default ~3.0s; no leaping/tumbling during cast; in water requires surfacing & jumping as cast finishes)">Mount Cast (s):</span>
+							<input type = "number" id = "tm_Mob_Mount_Cast" class = "tm_Min_Input" value = "3.0" min = "0" max = "5" step = "0.25" onchange = "on_Mobility_Profile_Changed()">
 							<span class = "option_Inline_Hint has_Tooltip" title = "Multiplier on straight-line /loc distance to account for city walls, plazas, and stairs (default 1.20×)">Pathing ×:</span>
 							<input type = "number" id = "tm_Mob_Pathing_Factor" class = "tm_Min_Input" value = "1.2" min = "1" max = "2" step = "0.05" onchange = "on_Mobility_Profile_Changed()">
+							<label class = "inline_Check_Label" style = "font-size: 0.85em;" title = "VIP subscription grants +10% additive movement speed in public hubs (also applies while mounted; inactive in wilderness combat areas)"><input type = "checkbox" id = "tm_Mob_VIP_Speed" onchange = "on_Mobility_Profile_Changed()"> VIP (+10% Public Speed)</label>
 						</div>
 						<div class = "option_Row tm_Tumble_Row" style = "gap: 8px; flex-wrap: wrap; margin-bottom: 5px;">
 							<span class = "option_Label_Short has_Tooltip" title = "Ground-only burst (cannot tumble while mounted or mid-leap). Breakpoints: <1 (Off), 1–35 (Roll ~2.4–3.8m est.), 36+ (Flip ~5.7m over ~0.6s, +~9.5 m/s).">Tumble Skill:</span>
@@ -1419,10 +1489,13 @@
 							<span id = "tm_Mob_Tumble_Status" class = "tm_Tumble_Badge"></span>
 						</div>
 						<div class = "option_Row tm_Tumble_Row" style = "gap: 8px; flex-wrap: wrap; margin-bottom: 5px;">
-							<span class = "option_Label_Short has_Tooltip" title = "DDO Jump skill (hard-capped at 40 = 3.75m measured vertical apex; flat-ledge grab adds +50% up to 5.63m). High Jump lets Hub Map routes hop up elevated terraces and vault low climbable rooftops!">Jump Skill (0–40):</span>
+							<span class = "option_Label_Short has_Tooltip" title = "DDO Jump skill (hard-capped at 40 = 3.75m measured vertical apex; flat-ledge mantle grab adds +2.01m up to 5.76m total climb on foot ONLY — mounts cannot grab ledges!). High Jump lets on-foot Hub Map routes hop up elevated terraces and vault low climbable rooftops.">Jump Skill (0–40):</span>
 							<input type = "number" id = "tm_Mob_Jump_Skill" class = "tm_Min_Input" style = "width: 48px;" value = "40" min = "0" max = "40" step = "1" onchange = "on_Mobility_Profile_Changed()">
-							<label class = "inline_Check_Label" style = "font-size: 0.86em;" title = "Negates fall damage and preserves full horizontal glide speed when dropping off bridges, tents, or rooftops (Tumble disabled mid-air)"><input type = "checkbox" id = "tm_Mob_Feather_Fall" checked onchange = "on_Mobility_Profile_Changed()"> Feather Fall (safe glide drop-downs)</label>
+							<label class = "inline_Check_Label" style = "font-size: 0.86em;" title = "Negates fall damage and descends at a measured flat 5.17 m/s while preserving full horizontal glide speed when dropping off bridges, tents, or rooftops (Tumble disabled mid-air)"><input type = "checkbox" id = "tm_Mob_Feather_Fall" checked onchange = "on_Mobility_Profile_Changed()"> Feather Fall (5.17 m/s glide)</label>
 							<span id = "tm_Mob_Jump_Status" class = "tm_Tumble_Badge"></span>
+							<span class = "option_Inline_Hint has_Tooltip" title = "DDO Swim skill: on-foot water speed = 1 + (base × Swim / 100), Tumble disabled (hop-out leaps + tiny Jump/FF surface hop allowed). Mounts move at ~150% speed on water.">Swim Skill:</span>
+							<input type = "number" id = "tm_Mob_Swim_Skill" class = "tm_Min_Input" style = "width: 48px;" value = "10" min = "0" max = "120" step = "1" onchange = "on_Mobility_Profile_Changed()">
+							<span id = "tm_Mob_Swim_Status" class = "tm_Tumble_Badge"></span>
 						</div>
 						<div id = "tm_Mob_Leaps_Grid" class = "travel_Access_Grid" style = "margin-bottom: 5px;"></div>
 						<div id = "tm_Mob_Preview_Bar" class = "history_Summary_Bar" style = "margin: 0; font-size: 0.84em;"></div>
@@ -1586,6 +1659,7 @@
 		<script type = "text/javascript" src = "JavaScript/monster_Manual.js"></script>
 		<script type = "text/javascript" src = "JavaScript/game_Reference.js"></script>
 		<script type = "text/javascript" src = "JavaScript/hub_Maps.js"></script>
+		<script type = "text/javascript" src = "JavaScript/hub_Maps_3D_Data.js"></script>
 		<script type = "text/javascript" src = "JavaScript/quest_Meta.js"></script>
 		<script type = "text/javascript" src = "JavaScript/DDO_Audit_Location_ID_To_Adventure_Name_Map.js">//Creates a global variable DDO_Audit_Location_ID_To_Adventure_Name_Map for converting DDO Audit's Location ID into properly tracked Adventures
 		</script>
@@ -1598,6 +1672,9 @@
 		<script type = "text/javascript" src = "JavaScript/ddo_audit.js"></script>
 		<script type = "text/javascript" src = "JavaScript/guides.js"></script>
 		<script type = "text/javascript" src = "JavaScript/planners.js"></script>
+	<script type = "text/javascript" src = "JavaScript/view_Modes.js"></script>
+	<script type = "text/javascript" src = "JavaScript/travel_Proximity.js"></script>
+	<script type = "text/javascript" src = "JavaScript/hub_Map_UI.js"></script>
 		<script type = "text/javascript" src = "JavaScript/full_Cycle_Router.js"></script>
 		<script type = "text/javascript" src = "JavaScript/main.js"></script>
 		<script type = "text/javascript" src = "JavaScript/item_Tooltips.js" defer></script>

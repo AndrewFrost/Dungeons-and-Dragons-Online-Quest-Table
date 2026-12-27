@@ -18,11 +18,6 @@ let auto_Save_Debounce_Timer = null;
 let has_Unsaved_Changes = false;
 let last_Auto_Save_Time_Str = "";
 
-function is_Auto_Save_Enabled()
-{
-	return auto_Save_Enabled === true;
-}
-
 function sync_Auto_Save_UI()
 {
 	const cb = document.getElementById("auto_Save_Enabled_Checkbox");
@@ -554,6 +549,10 @@ function apply_Theme(theme_Name)
 function toggle_Dark_Mode()
 {
 	apply_Theme(current_Theme === "dark" ? "light" : "dark");
+	if(typeof is_Hub_Map_Visible === "function" && is_Hub_Map_Visible() && typeof render_Hub_Map_Tab === "function")
+	{
+		render_Hub_Map_Tab();
+	}
 }
 
 function get_Row_ID(row)
@@ -1188,7 +1187,9 @@ function build_Current_User_State_Payload()
 			proximity: typeof get_Proximity_Settings_For_Save === "function" ? get_Proximity_Settings_For_Save() : null,
 			travel_Access: typeof get_Travel_Access_State_For_Save === "function" ? get_Travel_Access_State_For_Save() : null,
 			travel_Map: typeof get_Travel_Map_State_For_Save === "function" ? get_Travel_Map_State_For_Save() : null,
-			full_Cycle: typeof get_Full_Cycle_Settings_For_Save === "function" ? get_Full_Cycle_Settings_For_Save() : null
+			full_Cycle: typeof get_Full_Cycle_Settings_For_Save === "function" ? get_Full_Cycle_Settings_For_Save() : null,
+			active_Time_Log: typeof get_Active_Time_Log_For_Save === "function" ? get_Active_Time_Log_For_Save() : null,
+			trainer_Plan: typeof get_Hub_Map_Trainer_Plan_For_Save === "function" ? get_Hub_Map_Trainer_Plan_For_Save() : null
 		} : null,
 		autocomplete: {
 			character_Name: character_Name_Input_Box_Element.value,
@@ -1656,6 +1657,14 @@ function apply_User_State_To_App(state)
 		if(user_State.planners.full_Cycle && typeof restore_Full_Cycle_Settings_From_Save === "function")
 		{
 			restore_Full_Cycle_Settings_From_Save(user_State.planners.full_Cycle);
+		}
+		if(user_State.planners.active_Time_Log && typeof restore_Active_Time_Log_From_Save === "function")
+		{
+			restore_Active_Time_Log_From_Save(user_State.planners.active_Time_Log);
+		}
+		if(user_State.planners.trainer_Plan && typeof restore_Hub_Map_Trainer_Plan_From_Save === "function")
+		{
+			restore_Hub_Map_Trainer_Plan_From_Save(user_State.planners.trainer_Plan);
 		}
 	}
 

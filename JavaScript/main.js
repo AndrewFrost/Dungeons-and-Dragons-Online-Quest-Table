@@ -37,7 +37,12 @@ if(typeof render_Guide_Filter_Controls === "function")
 if(typeof init_Global_Keyboard_Shortcuts === "function") { init_Global_Keyboard_Shortcuts(); }
 if(typeof update_Undo_Button_UI === "function") { update_Undo_Button_UI(); }
 if(typeof update_XP_Weight_Mode_Control_Visibility === "function") { update_XP_Weight_Mode_Control_Visibility(); }
-if(typeof build_Set_Bonus_Index === "function") { build_Set_Bonus_Index(); }
+let _set_Bonus_Index_Built_Once = false;
+if(typeof build_Set_Bonus_Index === "function" && typeof ITEM_TOOLTIPS !== "undefined")
+{
+	build_Set_Bonus_Index();
+	_set_Bonus_Index_Built_Once = true;
+}
 if(typeof populate_Proximity_Hub_Dropdown === "function") { populate_Proximity_Hub_Dropdown(); }
 if(typeof sync_Travel_Access_Status_Hint === "function") { sync_Travel_Access_Status_Hint(); }
 if(typeof sync_Travel_Map_Summary_Label === "function") { sync_Travel_Map_Summary_Label(); }
@@ -51,7 +56,11 @@ if(autocomplete_Adventures_On_Exit_Checkbox_Element && autocomplete_Adventures_O
 }
 window.addEventListener("load", function()
 {
-	if(typeof build_Set_Bonus_Index === "function") { build_Set_Bonus_Index(); }
+	if(!_set_Bonus_Index_Built_Once && typeof build_Set_Bonus_Index === "function")
+	{
+		build_Set_Bonus_Index();
+		_set_Bonus_Index_Built_Once = true;
+	}
 	if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
 	if(typeof ITEM_TOOLTIPS !== "undefined" && ((contains_Phrases_Input_Box_Element && contains_Phrases_Input_Box_Element.value.trim() !== "") || (does_Not_Contain_Phrases_Input_Box_Element && does_Not_Contain_Phrases_Input_Box_Element.value.trim() !== "") || (typeof active_Set_Bonus_Filter !== "undefined" && active_Set_Bonus_Filter)))
 	{

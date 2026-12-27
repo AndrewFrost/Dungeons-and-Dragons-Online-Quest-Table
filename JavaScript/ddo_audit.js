@@ -9,6 +9,7 @@ let active_Party_Quests_Bar_Hidden = false;
 let active_Party_Bar_Ticker_ID = "";
 let current_Adventure_Location_ID = "";
 let current_Adventure_Start_Ms = 0;
+let current_Self_Instance_Start_Ms = 0; // Player's OWN entry timestamp for active XP Potion & Guild Buff timers (distinct from first-party-member start!)
 let current_Adventure_Started_By = "";
 let active_Held_Return_Location_ID = "";
 let current_Wilderness_Row_ID = "";
@@ -111,6 +112,11 @@ function record_Wilderness_Visit_Exit(exit_Timestamp_Str)
 		return;
 	}
 	const spent_Minutes = Number(((new Date(exit_Timestamp_Str) - new Date(last_Wilderness_Time_Entered_String)) / 60000).toFixed(3));
+	if(Number.isFinite(spent_Minutes) && spent_Minutes >= 0.05 && spent_Minutes < 480 && typeof record_Active_Instance_Time === "function")
+	{
+		const w_Row_Ref = row_ID_To_Index_Map.has(current_Wilderness_Row_ID) ? table_Body_Array[row_ID_To_Index_Map.get(current_Wilderness_Row_ID)] : null;
+		record_Active_Instance_Time("wilderness", w_Row_Ref ? w_Row_Ref.adventure_Name : "Wilderness", spent_Minutes);
+	}
 	const mode = time_Update_Mode_Dropdown_Element ? time_Update_Mode_Dropdown_Element.value : "on";
 	if(mode !== "off" && mode !== "none" && Number.isFinite(spent_Minutes) && spent_Minutes >= 0.05 && spent_Minutes < 480)
 	{
@@ -144,6 +150,9 @@ function record_Wilderness_Visit_Exit(exit_Timestamp_Str)
 	}
 	current_Wilderness_Row_ID = "";
 	last_Wilderness_Time_Entered_String = "";
+	current_Self_Instance_Start_Ms = 0;
+	if(typeof sync_Live_Active_Time_Ticker === "function") { sync_Live_Active_Time_Ticker(); }
+	if(typeof update_Live_Active_Time_UI === "function") { update_Live_Active_Time_UI(); }
 }
 
 function get_Adventure_Name_For_Location_ID(raw_Loc_ID)
@@ -615,12 +624,15 @@ function failed_Location_Retrieval(error_Message, disable_Checks)
 		party_Member_Last_Location.clear();
 		current_Adventure_Location_ID = "";
 		current_Adventure_Start_Ms = 0;
+		current_Self_Instance_Start_Ms = 0;
 		current_Adventure_Started_By = "";
 		active_Held_Return_Location_ID = "";
 		current_Wilderness_Row_ID = "";
 		last_Wilderness_Time_Entered_String = "";
 		update_Held_Party_Quests_Status_UI();
 		render_Active_Party_Quests_Bar();
+		if(typeof sync_Live_Active_Time_Ticker === "function") { sync_Live_Active_Time_Ticker(); }
+		if(typeof update_Live_Active_Time_UI === "function") { update_Live_Active_Time_UI(); }
 	}
 	autocomplete_Adventures_Error_Message_Element.innerText = error_Message;
 	current_Character_Name_Element.textContent = "-";
@@ -831,6 +843,15 @@ async function retrieve_Character_Location()
 				if(last_Adventure_Time_Entered_String !== "" && current_Adventure_Entered_String !== "")
 				{
 					exited_Quest_For_Map = true;
+					// Log player's OWN active in-quest minutes toward Active Time Log / XP Potion / Guild Buff timers (even if early exit!)
+					const self_Start_Ms = current_Self_Instance_Start_Ms > 0
+						? current_Self_Instance_Start_Ms
+						: parse_DDO_Timestamp_Ms(last_Adventure_Time_Entered_String, server_Now_Ms);
+					const self_Spent_Min = Number(Math.max(0, (server_Now_Ms - self_Start_Ms) / 60000).toFixed(3));
+					if(self_Spent_Min >= 0.05 && self_Spent_Min < 480 && typeof record_Active_Instance_Time === "function")
+					{
+						record_Active_Instance_Time("quest", current_Adventure_Entered_String, self_Spent_Min);
+					}
 					const quest_Start_Ms = (current_Adventure_Start_Ms > 0)
 						? current_Adventure_Start_Ms
 						: parse_DDO_Timestamp_Ms(last_Adventure_Time_Entered_String, server_Now_Ms);
@@ -922,8 +943,11 @@ async function retrieve_Character_Location()
 					current_Adventure_Entered_String = "";
 					current_Adventure_Location_ID = "";
 					current_Adventure_Start_Ms = 0;
+					current_Self_Instance_Start_Ms = 0;
 					current_Adventure_Started_By = "";
 					active_Held_Return_Location_ID = "";
+					if(typeof sync_Live_Active_Time_Ticker === "function") { sync_Live_Active_Time_Ticker(); }
+					if(typeof update_Live_Active_Time_UI === "function") { update_Live_Active_Time_UI(); }
 				}
 				const held_Entry_On_Enter = held_Party_Quests.get(new_Loc_Key);
 				if(held_Entry_On_Enter && held_Entry_On_Enter.status === "party_holding")
@@ -941,10 +965,13 @@ async function retrieve_Character_Location()
 					current_Adventure_Location_ID = new_Loc_Key;
 					current_Adventure_Entered_String = held_Entry_On_Enter.adventure_Name;
 					current_Adventure_Start_Ms = preserved_Start_Ms;
+					current_Self_Instance_Start_Ms = server_Now_Ms;
 					current_Adventure_Started_By = preserved_Starter;
 					current_Adventure_Element.innerText = current_Adventure_Entered_String + " (Party-Held Return)";
 					last_Adventure_Time_Entered_String = result.data.last_update;
 					last_Quest_Exit_Timestamp = null;
+					if(typeof sync_Live_Active_Time_Ticker === "function") { sync_Live_Active_Time_Ticker(); }
+					if(typeof update_Live_Active_Time_UI === "function") { update_Live_Active_Time_UI(); }
 				}
 				else if(DDO_Audit_Location_ID_To_Adventure_Name_Map.has(result.data.location_id))
 				{
@@ -1271,6 +1298,7 @@ async function retrieve_Character_Location()
 					}
 					if(current_Adventure_Entered_String !== "")
 					{
+						current_Self_Instance_Start_Ms = server_Now_Ms;
 						const existing_Party_Start = party_Quest_Start_Times.get(new_Loc_Key);
 						const self_Name_Str = String(result.data.name || "You");
 						if(existing_Party_Start && existing_Party_Start.start_Ms > 0)
@@ -1319,6 +1347,8 @@ async function retrieve_Character_Location()
 							}
 							last_Quest_Exit_Timestamp = null;
 						}
+						if(typeof sync_Live_Active_Time_Ticker === "function") { sync_Live_Active_Time_Ticker(); }
+						if(typeof update_Live_Active_Time_UI === "function") { update_Live_Active_Time_UI(); }
 					}
 					else
 					{
@@ -1332,7 +1362,10 @@ async function retrieve_Character_Location()
 					{
 						current_Wilderness_Row_ID = get_Row_ID(table_Body_Array[w_Idx]);
 						last_Wilderness_Time_Entered_String = result.data.last_update;
+						current_Self_Instance_Start_Ms = server_Now_Ms;
 						current_Adventure_Element.innerText = table_Body_Array[w_Idx].adventure_Name;
+						if(typeof sync_Live_Active_Time_Ticker === "function") { sync_Live_Active_Time_Ticker(); }
+						if(typeof update_Live_Active_Time_UI === "function") { update_Live_Active_Time_UI(); }
 					}
 					else
 					{
@@ -1434,6 +1467,7 @@ async function retrieve_Character_Location()
 						{
 							last_Public_Node_Arrival_Kind = "airship";
 							prev_Public_Entry_Portal = "__Default__";
+							if(typeof on_Live_Airship_Entered_Refresh_Buffs === "function") { on_Live_Airship_Entered_Refresh_Buffs(); }
 						}
 						else if(from_Node_Before === "__Guild_Airship__")
 						{
@@ -1492,7 +1526,6 @@ async function retrieve_Character_Location()
 				{
 					current_Highest_Level_Of_Group_Members = Math.max(current_Highest_Level_Of_Group_Members, group.data[group_Member_IDs[i]].total_level);
 				}
-//					current_Group_Size_Element.innerText = group_Member_IDs.length;
 				current_Group_Size = group_Member_IDs.length;
 				if(current_Highest_Level_Of_Group_Members !== highest_Level_Of_Group_Members)
 				{
@@ -1503,7 +1536,6 @@ async function retrieve_Character_Location()
 			}
 			else
 			{
-//					current_Group_Size_Element.innerText = 1;
 				current_Group_Size = 1;
 				if(highest_Level_Of_Group_Members !== current_Character_Level)
 				{

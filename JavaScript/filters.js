@@ -506,37 +506,6 @@ function get_Location_Subsection_URL(part_Text, fallback_Link)
 	return "https://ddowiki.com/page/" + encodeURIComponent(clean.replace(/ /g, "_")).replace(/%3A/g, ":").replace(/%28/g, "(").replace(/%29/g, ")").replace(/%27/g, "'");
 }
 
-function append_Location_Subsection_Links(target_El, location_Text, fallback_Link)
-{
-	const str = String(location_Text || "");
-	const tokens = str.split(/(\s+-\s+|\s+\/\s+|\(|\))/);
-	const single_Part = (tokens.length === 1);
-	for(let i = 0; i < tokens.length; i++)
-	{
-		const tok = tokens[i];
-		if(!tok) { continue; }
-		if(/^(\s+-\s+|\s+\/\s+|\(|\))$/.test(tok))
-		{
-			target_El.appendChild(document.createTextNode(tok));
-		}
-		else
-		{
-			const url = get_Location_Subsection_URL(tok, single_Part ? fallback_Link : "");
-			if(url)
-			{
-				const a = document.createElement("a");
-				a.href = url;
-				a.textContent = tok;
-				target_El.appendChild(a);
-			}
-			else
-			{
-				target_El.appendChild(document.createTextNode(tok));
-			}
-		}
-	}
-}
-
 function build_Location_Subsection_Links_HTML(location_Text, fallback_Link)
 {
 	const str = String(location_Text || "");
@@ -1033,13 +1002,20 @@ function format_Duration_Hours_Minutes(total_Minutes)
 	return h + "h " + m + "m";
 }
 
-function update_Filtered_Summary_Bar(vis_Count, total_Count, vis_XP, vis_RXP, vis_Favor, vis_SXP, vis_Frags, vis_Weight, vis_Time)
+function update_Filtered_Summary_Bar(vis_Count, total_Count, vis_XP, vis_RXP, vis_Favor, vis_SXP, vis_Frags, vis_Weight, vis_Time, vis_Active_Time = null)
 {
 	if(!filtered_Summary_Bar_Element)
 	{
 		return;
 	}
 	const agg_WT = vis_Time > 0 ? (vis_Weight / vis_Time).toFixed(2) : "-";
+	const eff_Active_Min = Number.isFinite(Number(vis_Active_Time)) ? Number(vis_Active_Time) : vis_Time;
+	const eff_Travel_Min = Math.max(0, vis_Time - eff_Active_Min);
+	const pot_Str = typeof format_XP_Potion_Estimate_Text === "function" ? format_XP_Potion_Estimate_Text(eff_Active_Min) : "";
+	const time_Tip = "Total Wall Time: " + format_Duration_Hours_Minutes(vis_Time)
+		+ " | Active In-Quest/Wilderness (Buffs & XP Pots tick here only): " + format_Duration_Hours_Minutes(eff_Active_Min)
+		+ " | Hub Travel/Transit (Paused): " + format_Duration_Hours_Minutes(eff_Travel_Min)
+		+ (pot_Str ? (" | Est. XP Pots: " + pot_Str) : "");
 	let chain_Pill = "";
 	if(active_Chain_Filter_ID && typeof QUEST_CHAIN_BY_ID !== "undefined" && QUEST_CHAIN_BY_ID.has(active_Chain_Filter_ID))
 	{
@@ -1072,9 +1048,9 @@ function update_Filtered_Summary_Bar(vis_Count, total_Count, vis_XP, vis_RXP, vi
 		+ "<span class = \"fs_Pill fs_Pill_Favor\">Total Favor: <strong>" + Math.round(vis_Favor).toLocaleString() + "</strong></span>"
 		+ "<span class = \"fs_Pill fs_Pill_SXP\">Total Sentient Exp: <strong>" + Math.round(vis_SXP).toLocaleString() + "</strong></span>"
 		+ "<span class = \"fs_Pill fs_Pill_Frags\">Total Reaper Fragments: <strong>" + vis_Frags.toFixed(2) + "</strong></span>"
-		+ "<span class = \"fs_Pill fs_Pill_Time\">Total Time: <strong>" + format_Duration_Hours_Minutes(vis_Time) + "</strong></span>"
+		+ "<span class = \"fs_Pill fs_Pill_Time has_Tooltip\" title = \"" + escape_HTML_Attribute(time_Tip) + "\">Total Time: <strong>" + format_Duration_Hours_Minutes(vis_Time) + "</strong>" + (eff_Active_Min > 0 && eff_Travel_Min >= 0.5 ? (" <span class = \"fs_Sub_Active\">(" + format_Duration_Hours_Minutes(eff_Active_Min) + " active)</span>") : "") + "</span>"
 		+ "<span class = \"fs_Pill fs_Pill_WT\">Average Weight / Time: <strong>" + agg_WT + "</strong></span>";
-	window._last_Filtered_Totals = { count: vis_Count, xp: vis_XP, rxp: vis_RXP, favor: vis_Favor, sxp: vis_SXP, frags: vis_Frags, weight: vis_Weight, time: vis_Time };
+	window._last_Filtered_Totals = { count: vis_Count, xp: vis_XP, rxp: vis_RXP, favor: vis_Favor, sxp: vis_SXP, frags: vis_Frags, weight: vis_Weight, time: vis_Time, active_Time: eff_Active_Min };
 }
 
 function is_Row_Filtered_By_Completion(row, mode)
@@ -1127,6 +1103,7 @@ function filter_Table_Rows(options = null)
 	let vis_Frags = 0;
 	let vis_Weight = 0;
 	let vis_Time = 0;
+	let vis_Active_Time = 0;
 	let visibility_Changed = false;
 
 	let contains_Phrases_Array = contains_Phrases_Input_Box_Element.value.toLowerCase().split("  ").filter(s => s !== "");
@@ -1352,6 +1329,7 @@ function filter_Table_Rows(options = null)
 		vis_Frags += Number(row.average_Reaper_Fragments || 0);
 		vis_Weight += Number(row.total_Weight || 0);
 		vis_Time += Number(row.total_Time || 0);
+		vis_Active_Time += Number((row.base_Time && row.base_Time[active_Timing_Profile_Name]) || 0);
 	}
 
 	number_Of_Items_Sorted_Element.textContent = number_Of_Items_Filtered + " Items Filtered";
@@ -1360,12 +1338,14 @@ function filter_Table_Rows(options = null)
 		rebuild_Hub_Proximity_Cache();
 		vis_Weight = 0;
 		vis_Time = 0;
+		vis_Active_Time = 0;
 		for(let i = 0; i < row_Count; i++)
 		{
 			if(table_Row_Elements[i] && !table_Row_Elements[i].classList.contains("is_Filtered"))
 			{
 				vis_Weight += Number(table_Body_Array[i].total_Weight || 0);
 				vis_Time += Number(table_Body_Array[i].total_Time || 0);
+				vis_Active_Time += Number((table_Body_Array[i].base_Time && table_Body_Array[i].base_Time[active_Timing_Profile_Name]) || 0);
 			}
 		}
 	}
@@ -1374,7 +1354,7 @@ function filter_Table_Rows(options = null)
 	const skip_Clr_Btn = document.getElementById("clear_All_Skip_This_Life_Btn");
 	if(skip_Clr_Btn) { skip_Clr_Btn.style.display = total_Skipped_This_Life > 0 ? "inline-block" : "none"; }
 
-	update_Filtered_Summary_Bar(visible_Count, row_Count, vis_XP, vis_RXP, vis_Favor, vis_SXP, vis_Frags, vis_Weight, vis_Time);
+	update_Filtered_Summary_Bar(visible_Count, row_Count, vis_XP, vis_RXP, vis_Favor, vis_SXP, vis_Frags, vis_Weight, vis_Time, vis_Active_Time);
 	const filters_Sec = document.getElementById("filters_Section");
 	if(filters_Sec && filters_Sec.classList.contains("expanded_Element"))
 	{
@@ -1524,6 +1504,10 @@ function set_Column_Visibility(column_Index, new_Visibility)
 	if(column_Properties[column_Index].visible !== new_Visibility)
 	{
 		column_Properties[column_Index].visible = new_Visibility;
+		if(new_Visibility === true && typeof hydrate_Lazy_Column_Cells === "function")
+		{
+			hydrate_Lazy_Column_Cells(column_Index);
+		}
 		if(typeof record_Full_Mode_Column_Visibility_Change === "function")
 		{
 			record_Full_Mode_Column_Visibility_Change(column_Index, new_Visibility);

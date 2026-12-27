@@ -417,7 +417,7 @@ let table_Body_Array = [{
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-",
+	"notes": "Special Trivia: Game files contain an unused/untriggered 5% optional objective (\"Slay Splitbone\").",
 	"quest_Tags": []
 },
 {
@@ -564,7 +564,7 @@ let table_Body_Array = [{
 	"saga_Experience": 0,
 	"base_Experience": 244,
 	"experience_Modifiers": [1,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
-	"optional_Objectives": [],
+	"optional_Objectives": [{"title":"Kill the sahuagin warrior","value":0.05,"experience":0,"included":false}],
 	"total_Experience": 0,
 	"reaper_Experience": 0,
 	"total_Favor": 6,
@@ -581,8 +581,8 @@ let table_Body_Array = [{
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-",
-	"quest_Tags": []
+	"notes": "Rare 5% optional (\"Kill the sahuagin warrior\") pending in-game verification after the quest rework.",
+	"quest_Tags": ["Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -646,7 +646,7 @@ let table_Body_Array = [{
 	"saga_Experience": 0,
 	"base_Experience": 292,
 	"experience_Modifiers": [1,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
-	"optional_Objectives": [],
+	"optional_Objectives": [{"title":"Slay the Sahuagin Templar","value":0.1,"experience":0,"included":false}],
 	"total_Experience": 0,
 	"reaper_Experience": 0,
 	"total_Favor": 6,
@@ -663,7 +663,7 @@ let table_Body_Array = [{
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-",
+	"notes": "Undocumented 10% optional (\"Slay the Sahuagin Templar\") pending in-game verification.",
 	"quest_Tags": ["Tile Puzzle"]
 },
 {
@@ -1384,7 +1384,7 @@ let table_Body_Array = [{
 	"saga_Experience": 0,
 	"base_Experience": 412,
 	"experience_Modifiers": [1,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
-	"optional_Objectives": [],
+	"optional_Objectives": [{"title":"Kill Blacktail","value":0.1,"experience":0,"included":false}],
 	"total_Experience": 0,
 	"reaper_Experience": 0,
 	"total_Favor": 6,
@@ -1401,7 +1401,7 @@ let table_Body_Array = [{
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Requires a Reaper to spawn in order to get the 10 kills required to award Reaper Experience",
+	"notes": "Requires a Reaper to spawn in order to get the 10 kills required to award Reaper Experience. Rare 10% optional (\"Kill Blacktail\") pending in-game verification.",
 	"quest_Tags": []
 },
 {
@@ -2386,7 +2386,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Escort / Protect"]
+	"quest_Tags": ["Escort / Protect","Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -4395,7 +4395,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Escort / Protect"]
+	"quest_Tags": ["Escort / Protect","Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -9561,7 +9561,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": []
+	"quest_Tags": ["Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -12513,7 +12513,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": []
+	"quest_Tags": ["Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -17392,7 +17392,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": []
+	"quest_Tags": ["Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -22475,7 +22475,7 @@ let table_Body_Array = [{
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-",
+	"notes": "Special Trivia: Game files contain an unused/untriggered 10% optional objective (\"Defeat the Mimic\").",
 	"quest_Tags": []
 },
 {
@@ -24238,7 +24238,7 @@ let table_Body_Array = [{
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-",
+	"notes": "Special Trivia: Game files contain an unused/untriggered 25% optional objective (\"Defeat the Mistress of Pain\").",
 	"quest_Tags": ["Maze / Long"]
 },
 {
@@ -30429,7 +30429,7 @@ let table_Body_Array = [{
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Not considered Legendary for Raid Timer Bypass Hourglasses",
+	"notes": "Not considered Legendary for Raid Timer Bypass Hourglasses. Special Trivia: Game files contain an unused/untriggered 15% optional objective (\"Attune the Artifact off of the Dragons\").",
 	"quest_Tags": []
 },
 {
@@ -32995,7 +32995,7 @@ let table_Body_Array = [{
 	"saga_Experience": 0,
 	"base_Experience": 49305,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
-	"optional_Objectives": [],
+	"optional_Objectives": [{"title":"Complete all the flashbacks","value":0.15,"experience":0,"included":false}],
 	"total_Experience": 0,
 	"reaper_Experience": 0,
 	"total_Favor": 33,
@@ -34653,7 +34653,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Puzzle","Platforming"]
+	"quest_Tags": ["Puzzle","Platforming","Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -35309,7 +35309,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": ["Escort / Protect","Multi-Player"]
+	"quest_Tags": ["Escort / Protect","Multi-Player","Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -39409,7 +39409,7 @@ let table_Body_Array = [{
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
 	"notes": "-",
-	"quest_Tags": []
+	"quest_Tags": ["Failure Mechanic"]
 },
 {
 	"completed": false,
@@ -39432,7 +39432,7 @@ let table_Body_Array = [{
 	"saga_Experience": 0,
 	"base_Experience": 0,
 	"experience_Modifiers": [1.5,0.45,0,0.4,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
-	"optional_Objectives": [],
+	"optional_Objectives": [{"title":"Obey Vizeran\u0027s Order - Do not use the Rest Shrine","value":0.1,"experience":0,"included":false},{"title":"Defeat Juiblex\u0027s Champions","value":0.1,"experience":0,"included":false},{"title":"Defeat Fraz-Urb\u0027luu\u0027s Vengeful Gargoyles","value":0.1,"experience":0,"included":false},{"title":"Defeat the Minions of Orcus","value":0.1,"experience":0,"included":false}],
 	"total_Experience": 0,
 	"reaper_Experience": 0,
 	"total_Favor": 30,
@@ -39449,7 +39449,7 @@ let table_Body_Array = [{
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "-",
+	"notes": "Note: Game files list 4 undocumented 10% optional objectives not recorded on the wiki or compendium (unverified on live — potentially hidden or cut content).",
 	"quest_Tags": ["Maze / Long"]
 },
 {
