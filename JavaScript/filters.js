@@ -1,4 +1,5 @@
 /* Dynamic filter generation, row filtering (.is_Filtered + .zebra_Alt), and column visibility */
+let filter_Group_Stats_Dirty = true;
 function toggle_Collapse_Target_Element(triggering_Button, toggled_Element_ID_String)
 {
 	if(triggering_Button.textContent[0] === 'S')
@@ -9,7 +10,25 @@ function toggle_Collapse_Target_Element(triggering_Button, toggled_Element_ID_St
 	{
 		triggering_Button.textContent = "Show" + triggering_Button.textContent.slice(4);
 	}
-	document.getElementById(toggled_Element_ID_String).classList.toggle("expanded_Element");
+	const target = document.getElementById(toggled_Element_ID_String);
+	if(!target) { return; }
+	const now_Expanded = target.classList.toggle("expanded_Element");
+	if(now_Expanded)
+	{
+		if(filter_Group_Stats_Dirty && (toggled_Element_ID_String === "filters_Section" || target.closest("#filters_Section")))
+		{
+			filter_Group_Stats_Dirty = false;
+			if(typeof update_Filter_Group_Weight_Over_Time_Stats === "function") { update_Filter_Group_Weight_Over_Time_Stats(); }
+		}
+		if(toggled_Element_ID_String === "monster_Manual_Section" && typeof render_Monster_Manual_Tracker === "function")
+		{
+			render_Monster_Manual_Tracker();
+		}
+	}
+	if(toggled_Element_ID_String === "table_Options_Holder" && typeof sync_View_Mode_Quick_Bar === "function")
+	{
+		sync_View_Mode_Quick_Bar();
+	}
 }
 
 function invert_Checkboxes(checkbox_Class_Name)
@@ -1096,8 +1115,9 @@ function is_Row_Filtered_By_Completion(row, mode)
 	return false;
 }
 
-function filter_Table_Rows()
+function filter_Table_Rows(options = null)
 {
+	const skip_Prox = Boolean(options && options.skip_Proximity_Rebuild);
 	let number_Of_Items_Filtered = 0;
 	let visible_Count = 0;
 	let vis_XP = 0;
@@ -1107,8 +1127,7 @@ function filter_Table_Rows()
 	let vis_Frags = 0;
 	let vis_Weight = 0;
 	let vis_Time = 0;
-
-	table_Body_Element.style.display = "none";	//Avoids unnecessary redrawing of Table
+	let visibility_Changed = false;
 
 	let contains_Phrases_Array = contains_Phrases_Input_Box_Element.value.toLowerCase().split("  ").filter(s => s !== "");
 	let does_Not_Contain_Phrases_Array = does_Not_Contain_Phrases_Input_Box_Element.value.toLowerCase().split("  ").filter(s => s !== "");
@@ -1116,6 +1135,8 @@ function filter_Table_Rows()
 	const tooltips_Ready = typeof ITEM_TOOLTIPS !== "undefined";
 
 	const filter_Completed_Mode = filter_Completed_Mode_Select_Element ? filter_Completed_Mode_Select_Element.value : "none";
+	const max_CD_Sel = document.getElementById("filter_Max_Combat_Difficulty_Select");
+	const max_Combat_Difficulty = max_CD_Sel ? Number(max_CD_Sel.value || 5) : 5;
 	const skip_Life_Cb = document.getElementById("filter_Skip_This_Life_Checkbox");
 	const hide_Skip_This_Life = skip_Life_Cb ? Boolean(skip_Life_Cb.checked) : true;
 	let total_Skipped_This_Life = 0;
@@ -1143,6 +1164,18 @@ function filter_Table_Rows()
 		if(tr) { tr.classList.toggle("is_Skipped_This_Life", row.skip_This_Life === true); }
 
 		if(hide_Skip_This_Life && row.skip_This_Life === true)
+		{
+			set_Row_Filtered_State(tr, true, 0);
+			number_Of_Items_Filtered++;
+			continue adventure_Entry_Loop;
+		}
+		if(max_Combat_Difficulty < 5 && typeof get_Effective_Combat_Difficulty === "function" && get_Effective_Combat_Difficulty(row).rating > max_Combat_Difficulty)
+		{
+			set_Row_Filtered_State(tr, true, 0);
+			number_Of_Items_Filtered++;
+			continue adventure_Entry_Loop;
+		}
+		if(typeof is_Row_Filtered_By_Hardcore_Lockout === "function" && is_Row_Filtered_By_Hardcore_Lockout(row))
 		{
 			set_Row_Filtered_State(tr, true, 0);
 			number_Of_Items_Filtered++;
@@ -1307,6 +1340,10 @@ function filter_Table_Rows()
 			}
 		}
 		set_Row_Filtered_State(tr, false, visible_Count);
+		if(tr && typeof sync_Row_Monster_Kills_Width_If_Stale === "function")
+		{
+			sync_Row_Monster_Kills_Width_If_Stale(tr);
+		}
 		visible_Count++;
 		vis_XP += Number(row.total_Experience || 0);
 		vis_RXP += Number(row.reaper_Experience || 0);
@@ -1318,7 +1355,7 @@ function filter_Table_Rows()
 	}
 
 	number_Of_Items_Sorted_Element.textContent = number_Of_Items_Filtered + " Items Filtered";
-	if(typeof rebuild_Hub_Proximity_Cache === "function")
+	if(!skip_Prox && typeof rebuild_Hub_Proximity_Cache === "function")
 	{
 		rebuild_Hub_Proximity_Cache();
 		vis_Weight = 0;
@@ -1337,9 +1374,17 @@ function filter_Table_Rows()
 	const skip_Clr_Btn = document.getElementById("clear_All_Skip_This_Life_Btn");
 	if(skip_Clr_Btn) { skip_Clr_Btn.style.display = total_Skipped_This_Life > 0 ? "inline-block" : "none"; }
 
-	table_Body_Element.style.display = "table-row-group";
 	update_Filtered_Summary_Bar(visible_Count, row_Count, vis_XP, vis_RXP, vis_Favor, vis_SXP, vis_Frags, vis_Weight, vis_Time);
-	update_Filter_Group_Weight_Over_Time_Stats();
+	const filters_Sec = document.getElementById("filters_Section");
+	if(filters_Sec && filters_Sec.classList.contains("expanded_Element"))
+	{
+		filter_Group_Stats_Dirty = false;
+		update_Filter_Group_Weight_Over_Time_Stats();
+	}
+	else
+	{
+		filter_Group_Stats_Dirty = true;
+	}
 	if(typeof render_Goals_And_Favor_Panel === "function")
 	{
 		const g_Sec = document.getElementById("goals_And_Favor_Section");
@@ -1385,6 +1430,8 @@ function reset_Filters()
 	if(cluster_Density_Weight_Input_Box_Element) { cluster_Density_Weight_Input_Box_Element.value = cluster_Density_Weight_Input_Box_Element.getAttribute("value"); }
 	weight_Over_Time_Lower_Limit_Input_Box_Element.value = weight_Over_Time_Lower_Limit_Input_Box_Element.getAttribute("value");
 	if(filter_Completed_Mode_Select_Element) { filter_Completed_Mode_Select_Element.value = "none"; }
+	const max_CD_El = document.getElementById("filter_Max_Combat_Difficulty_Select");
+	if(max_CD_El) { max_CD_El.value = "5"; }
 	active_Chain_Filter_ID = "";
 	if(typeof guide_Filter_Only_Active !== "undefined")
 	{
@@ -1419,6 +1466,7 @@ function reset_Filters()
 	const slot_El = document.getElementById("loot_Slot_Filter_Select");
 	if(slot_El) { slot_El.value = ""; }
 	if(typeof active_Hub_Filter !== "undefined") { active_Hub_Filter = ""; }
+	if(typeof active_Hardcore_Lockout_Rule !== "undefined") { active_Hardcore_Lockout_Rule = null; }
 
 	const maps = [
 		adventure_Tier_Name_To_Checkbox_Element_Map,
@@ -1446,6 +1494,31 @@ function reset_Filters()
 	update_Table_Columns("total_Weight, total_Weight_Over_Time");
 }
 
+let table_Col_Visibility_Style_El = null;
+function sync_Table_Column_Visibility_CSS()
+{
+	if(!table_Col_Visibility_Style_El)
+	{
+		table_Col_Visibility_Style_El = document.getElementById("table_Col_Visibility_Style");
+		if(!table_Col_Visibility_Style_El)
+		{
+			table_Col_Visibility_Style_El = document.createElement("style");
+			table_Col_Visibility_Style_El.id = "table_Col_Visibility_Style";
+			document.head.appendChild(table_Col_Visibility_Style_El);
+		}
+	}
+	const rules = [];
+	for(let c = 0; c < column_Properties.length; c++)
+	{
+		if(column_Properties[c].visible === false)
+		{
+			const nth = c + 1;
+			rules.push("#table_Header_Row th:nth-child(" + nth + "), #table_Body td:nth-child(" + nth + ") { display: none !important; }");
+		}
+	}
+	table_Col_Visibility_Style_El.textContent = rules.join("\n");
+}
+
 function set_Column_Visibility(column_Index, new_Visibility)
 {
 	if(column_Properties[column_Index].visible !== new_Visibility)
@@ -1455,12 +1528,7 @@ function set_Column_Visibility(column_Index, new_Visibility)
 		{
 			record_Full_Mode_Column_Visibility_Change(column_Index, new_Visibility);
 		}
-		const display_Value = new_Visibility === true ? "table-cell" : "none";
-		table_Header_Row_Element.children[column_Index].style.display = display_Value;
-		for(let i = 0; i < table_Row_Elements.length; i++)
-		{
-			table_Row_Elements[i].children[column_Index].style.display = display_Value;
-		}
+		sync_Table_Column_Visibility_CSS();
 		if(get_Table_Element() && get_Table_Element().dataset.columnsLocked === "1")
 		{
 			recalculate_Table_Width();

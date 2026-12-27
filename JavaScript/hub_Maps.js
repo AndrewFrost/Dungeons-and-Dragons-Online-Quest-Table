@@ -60,7 +60,7 @@ const DDO_HUB_MAP_DATA = {
 			["tent_s", "harbor"], ["tent_s", "se_tavern"], ["se_tavern", "se_alcove"]
 		],
 		portals: [
-			{ key: "__Teleport__",        label: "Teleport Spawn",                          u: 371.7, v: 347.9, kind: "teleport"   },
+			{ key: "__Teleport__",        label: "Teleport Spawn",                          u: 371.7, v: 347.9, z: 1, kind: "teleport"   },
 			{ key: "__Teleporter__",      label: "Marketplace (North) Teleporter",          u: 389.0, v: 200.8, disp_U: 388.9, disp_V: 201.1, kind: "teleporter" },
 			{ key: "__Teleporter_South__",label: "Marketplace South Teleporter (1-way · Harbor Gate)", u: 410.0, v: 563.8, disp_U: 409.8, disp_V: 564.0, kind: "teleporter", arrival_Only: true },
 			{ key: "__Guild_Airship__",   label: "Airship Tower",                           u: 401.6, v: 154.1, disp_U: 401.8, disp_V: 154.6, kind: "airship"    },
@@ -76,7 +76,7 @@ const DDO_HUB_MAP_DATA = {
 			{ key: "The Catacombs",       label: "The Catacombs",         u: 676.0, v: 306.8, disp_U: 675.8, disp_V: 307.2, kind: "hub"        },
 			{ key: "House Cannith",       label: "House Cannith",         u: 680.0, v: 384.8, disp_U: 679.8, disp_V: 384.8, kind: "hub"        },
 			{ key: "Steam Tunnels",       label: "Steam Tunnels",         u: 558.2, v: 511.6, disp_U: 564.1, disp_V: 504.2, kind: "wilderness" },
-			{ key: "The Subterrane",      label: "The Subterrane",        u: 434.0, v: 349.8, disp_U: 434.0, disp_V: 349.8, kind: "wilderness" },
+			{ key: "The Subterrane",      label: "The Subterrane",        u: 434.0, v: 349.8, disp_U: 434.0, disp_V: 349.8, z: 1, kind: "wilderness" },
 			{ key: "Searing Heights",     label: "Searing Heights",       u: 261.2, v: 557.5, disp_U: 263.9, disp_V: 545.8, kind: "wilderness" },
 			{ key: "Gianthold",           label: "Gianthold",             u: 232.5, v: 401.6, kind: "hub"        },
 			{ key: "Sands of Menechtarun",label: "Sands of Menechtarun",  u: 341.3, v: 177.1, kind: "hub"        },
@@ -118,9 +118,9 @@ const DDO_HUB_MAP_DATA = {
 			{ name: "Proof is in the Poison",          u: 348.0, v: 523.0, disp_U: 347.2, disp_V: 522.9, kind: "door" },
 			{ name: "The Chronoscope",                 u: 387.0, v: 137.0, disp_U: 387.3, disp_V: 137.1, kind: "raid_npc" },
 			{ name: "The Chronoscope (Legendary)",     u: 372.0, v: 151.0, disp_U: 371.6, disp_V: 150.7, kind: "raid_npc" },
-			{ name: "Legendary Vision of Destruction", u: 422.0, v: 305.0, disp_U: 421.1, disp_V: 304.8, kind: "raid_npc" },
-			{ name: "A Vision of Destruction",         u: 408.0, v: 308.0, disp_U: 407.6, disp_V: 307.6, kind: "raid_npc" },
-			{ name: "Legendary Hound of Xoriat",       u: 442.0, v: 335.0, disp_U: 441.0, disp_V: 334.0, kind: "raid_npc" },
+			{ name: "Legendary Vision of Destruction", u: 422.0, v: 305.0, disp_U: 421.1, disp_V: 304.8, z: 1, kind: "raid_npc" },
+			{ name: "A Vision of Destruction",         u: 408.0, v: 308.0, disp_U: 407.6, disp_V: 307.6, z: 1, kind: "raid_npc" },
+			{ name: "Legendary Hound of Xoriat",       u: 442.0, v: 335.0, disp_U: 441.0, disp_V: 334.0, z: 1, kind: "raid_npc" },
 			{ name: "Gladewatch Outpost Defense",      u: 301.5, v: 141.0, kind: "npc" },
 			{ name: "Archer Point Defense",            u: 327.5, v: 145.0, kind: "npc" },
 			{ name: "Catastrophe",                     u: 230.5, v: 197.0, disp_U: 230.2, disp_V: 194.5, kind: "npc" },
@@ -129,7 +129,86 @@ const DDO_HUB_MAP_DATA = {
 			{ name: "Killing Time",                    u: 255.0, v: 438.5, kind: "raid_npc" },
 			{ name: "Black and Blue",                  u: 261.0, v: 438.5, kind: "npc" },
 			{ name: "Tower of Frost",                  u: 251.0, v: 450.0, kind: "npc" }
-		]
+		],
+		// Auto-generated multi-Z weighted terrain grid (Scripts/analyze_hub_terrain.ps1, 10px cells = ~5.1m/cell, 1,724 Z-expanded walkable/jumpable nodes)
+		// Codes: '.' blocked tall wall/perimeter, 'o' open Z=0, 'r' wall-buffer Z=0, 'w' water Z=0, 'b' raised Z=1 platform, 'u' overpass Z=1 + underpass Z=0, 's' two-way stairs Z=0<->Z=1, 'j' jumpable low roof/terrace Z=1
+		navGrid: {
+			cellSize: 10,
+			cols: 81,
+			rows: 70,
+			grid: [
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				"............................rr..rrr.r..rrr.......................................",
+				"...........................roorrooorr...ror......................................",
+				"...........................roooooooor..roor......................................",
+				"...........................rrrooorrrorroooor.....................................",
+				"..............................ror...rooooooor....................................",
+				".............................rroor..rooooooor....................................",
+				"...................rrrrrrrr....ror.roooooorrrr...................................",
+				"...................roooooor...roooroooooor.......................................",
+				"...................roooooor..rooorojoooor........................................",
+				"..................rooooooor...ror.rjjoooorrrrrr..................................",
+				"..................roooooooorr..rr..roooooor..r...................................",
+				".................jooooooooooorroorroooooooorr....................................",
+				".................joooooooooor..rooorooooooooorrrrrrr.............................",
+				".................jooooooooor.rrooor.roooosssooooooor.............................",
+				".................joorroooor..rooojorooooouuuooooooor.............................",
+				".................jjj..rojr..roooojjoooooouuuooooooor....rrr......................",
+				".................rjj.r.rjr..rojjjjjoooooouuuooooooor....roor.....................",
+				"................rr.j.rroor.rojjjjjjoooooouuuoooooooor....roor....................",
+				".................r...roooorooojrjjjoooooouuuooooooorr..rrooor....................",
+				"................r.r..roooooooor..roooooojuuujjjjoor.....rror........rrr..........",
+				"...................rroooooooooorrjoooojjjuuujjjjjoor......r......r.rorr..........",
+				"................rr...roooooojoooooooojjjosssjjjjjooorrr..ror..rrroror............",
+				".................rr.rooooooojooojjooojjjbbbbbbjjjjooooorror.rroooooor............",
+				"...................rooooooojjooooojojjjbbbbbbbbjjjooooooooorooooooor.............",
+				"...................rooooooojjooooooojjjbbbbbbbbbjjjjjoooooooooooooor.............",
+				"................rjroossuuuuuuuuuuuuuussbbbbbbbbsssooooooooooooooooor.............",
+				"................jjorossuuuuuuuuuuuuuussbbbbbbbbsssoooojjooooooooooor.............",
+				"..................r.rssooooooooooooojssbbbbbbbbsssooooooooooooooooor.............",
+				"............j.........rooooojooooooojjjbbbbbbbbjjjjoooooooooooooooor..r..........",
+				"............j..........rooojjooooooojjjjbbbbbbjjjjjooooooooooooorrrorrr..........",
+				"...........rorrrrrrrr..rooojjjjjjojjjjjjjjsssjjjjjojooojoorrroor...rooor.........",
+				"...........rooooooooorroooojjojojojjjjjjjjjuujjjjjjjooojor...rrr..rorrrr.........",
+				"...........roorrrooooooooooojjoojooojojojjjuujjjojjjoooor......r..rr.............",
+				"............rr...roooooooooojjoojoroooooooouujoooooooooor......rr................",
+				"...........rrjj..roooooooooojjooor.rooooooouuoooooojoooor........................",
+				".................roooooooooooooor..rooooooouuoooooojoooor........................",
+				".................roooooooojoooooor..roooooouuoooooooooorrr.......................",
+				".................rooooooojjooojor....rooooouuoooooooojr..........................",
+				"................rooooooooojoooooorjrroorrosssoooooooorrrrrrr.....................",
+				"................rrrooooooooooooojoooror..rsssoojjjooj..rooor.....................",
+				"...................roojoooojoojrjorj.ror..roooojrrroj..rooor.....................",
+				"..................rrrrjojjjjoor..r...roorroooor....rr..rooor.....................",
+				"..................r....roooooor..r...roooooooor....rr..rrrrr.....................",
+				".......................rrroooor..rrr.roooooooor........r.........................",
+				"..................rrrrjj..roor...rrr.rooooooooojr................................",
+				"..................rrorror.rorrr......roooooooooor................................",
+				"....................r..r.ror...r.....rooooooooor.................................",
+				"..........................r........rrrooooooorr..................................",
+				"......................................rroorrr....................................",
+				"........................................rr.......................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				".................................................................................",
+				"................................................................................."
+			]
+		}
 	}
 };
 
@@ -164,7 +243,669 @@ function hub_UV_Distance_Meters(hub_Data, pt_A, pt_B)
 	return Math.hypot(mB.x - mA.x, mB.y - mA.y);
 }
 
-function compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B)
+const _hub_Waypoint_Matrix_Cache = new Map();
+const _hub_Route_Leg_Cache = new Map();
+const _hub_NavGrid_Parsed_Cache = new Map();
+const _hub_NavGrid_Field_Cache = new Map();
+
+function invalidate_Hub_Obstacle_Route_Cache(hub_Name = "")
+{
+	if(!hub_Name)
+	{
+		_hub_Waypoint_Matrix_Cache.clear();
+		_hub_Route_Leg_Cache.clear();
+		_hub_NavGrid_Parsed_Cache.clear();
+		_hub_NavGrid_Field_Cache.clear();
+		return;
+	}
+	_hub_Waypoint_Matrix_Cache.delete(hub_Name);
+	_hub_NavGrid_Parsed_Cache.delete(hub_Name);
+	const pfx = hub_Name + "|";
+	for(const k of Array.from(_hub_Route_Leg_Cache.keys()))
+	{
+		if(k.startsWith(pfx)) { _hub_Route_Leg_Cache.delete(k); }
+	}
+	for(const k of Array.from(_hub_NavGrid_Field_Cache.keys()))
+	{
+		if(k.startsWith(pfx)) { _hub_NavGrid_Field_Cache.delete(k); }
+	}
+}
+
+/* ---------- Multi-Z Weighted Navigation Grid Pathfinder (2-Layer Z=0/Z=1, Jump/Feather Fall, Overpasses & String-Pulling) ---------- */
+// Cell codes:
+//   '.' = Blocked tall wall / outer curtain perimeter (impassable)
+//   'o' = Open Z=0 street/plaza (1.0x)
+//   'r' = Wall-buffer / narrow Z=0 (1.22x search bias to keep paths centered down streets)
+//   'w' = Swimmable water Z=0 (2.6x)
+//   'b' = Raised Z=1 platform/tent (1.0x; 1-way Feather Fall drop-down Z=1 -> Z=0 allowed)
+//   'u' = Overpass Z=1 + Walkable Underpass Z=0 (1.0x on BOTH layers; 1-way drop-down Z=1 -> Z=0 off sides)
+//   's' = Two-way Stairs / Ramp linking Z=0 <-> Z=1 (1.05x)
+//   'j' = Jumpable low rooftop / stepped elevated terrace Z=1 (1.32x; climbable from Z=0 with sufficient Jump + flat-ledge mantle, 1-way drop-down Z=1 -> Z=0)
+
+function get_Parsed_Hub_NavGrid(hub_Name)
+{
+	if(_hub_NavGrid_Parsed_Cache.has(hub_Name))
+	{
+		return _hub_NavGrid_Parsed_Cache.get(hub_Name);
+	}
+	const hub = DDO_HUB_MAP_DATA[hub_Name];
+	if(!hub || !hub.navGrid || !Array.isArray(hub.navGrid.grid) || hub.navGrid.grid.length === 0)
+	{
+		_hub_NavGrid_Parsed_Cache.set(hub_Name, null);
+		return null;
+	}
+	const ng = hub.navGrid;
+	const cs = Number(ng.cellSize || 10);
+	const rows = ng.grid.length;
+	const cols = ng.grid[0].length;
+	const total = rows * cols;
+	const cells = new Uint8Array(total);
+	// Code enum: 0='.', 1='o', 2='r', 3='w', 4='b', 5='u', 6='s', 7='j'
+	const map_Ch = { ".": 0, "o": 1, "r": 2, "w": 3, "b": 4, "u": 5, "s": 6, "j": 7 };
+	for(let y = 0; y < rows; y++)
+	{
+		const line = ng.grid[y];
+		const off = y * cols;
+		for(let x = 0; x < cols; x++)
+		{
+			cells[off + x] = map_Ch[line[x]] || 0;
+		}
+	}
+	// Pre-tag which 'j' cells are stepped terrace collars adjacent (within 2 cells) to raised 'b' platforms (lower climb threshold!)
+	const is_Terrace = new Uint8Array(total);
+	for(let y = 0; y < rows; y++)
+	{
+		for(let x = 0; x < cols; x++)
+		{
+			if(cells[y * cols + x] !== 7) { continue; }
+			let near_B = false;
+			for(let dy = -2; dy <= 2 && !near_B; dy++)
+			{
+				const ny = y + dy;
+				if(ny < 0 || ny >= rows) { continue; }
+				for(let dx = -2; dx <= 2; dx++)
+				{
+					const nx = x + dx;
+					if(nx >= 0 && nx < cols && cells[ny * cols + nx] === 4) { near_B = true; break; }
+				}
+			}
+			if(near_B) { is_Terrace[y * cols + x] = 1; }
+		}
+	}
+	const cal = hub.calibration || { ax: 0.5, ay: -0.5 };
+	const step_Mx = Math.abs(Number(cal.ax || 0.5)) * cs;
+	const step_My = Math.abs(Number(cal.ay || 0.5)) * cs;
+	const step_M = (step_Mx + step_My) * 0.5;
+	const parsed = { cs: cs, cols: cols, rows: rows, total: total, cells: cells, is_Terrace: is_Terrace, step_M: step_M };
+	_hub_NavGrid_Parsed_Cache.set(hub_Name, parsed);
+	return parsed;
+}
+
+function get_Effective_NavGrid_Jump_Profile(mob_Cfg)
+{
+	if(typeof get_Jump_Physics_Profile === "function")
+	{
+		return get_Jump_Physics_Profile(mob_Cfg);
+	}
+	return { jump_Skill: 40, direct_Height_M: 3.75, ledge_Grab_M: 5.63, feather_Fall: true, can_Jump_Terrace: true, can_Vault_Low_Roof: true, drop_Penalty_M: 1.2, cache_Tag: "RF" };
+}
+
+function navGrid_Can_Walk(code, z, jump_Prof, is_Terrace_Cell = 0)
+{
+	if(code === 0) { return false; }
+	if(z === 0) { return code === 1 || code === 2 || code === 3 || code === 5 || code === 6; }
+	if(code === 4 || code === 5 || code === 6) { return true; }
+	if(code === 7)
+	{
+		if(!jump_Prof) { return true; }
+		return is_Terrace_Cell ? Boolean(jump_Prof.can_Jump_Terrace) : Boolean(jump_Prof.can_Vault_Low_Roof);
+	}
+	return false;
+}
+
+function navGrid_Cell_Search_Weight(code, z, is_Terrace_Cell = 0)
+{
+	if(z === 0)
+	{
+		if(code === 1 || code === 5) { return 1.0; }
+		if(code === 6) { return 1.05; }
+		if(code === 2) { return 1.22; }
+		if(code === 3) { return 2.6; }
+		return 999;
+	}
+	if(code === 4 || code === 5) { return 1.0; }
+	if(code === 6) { return 1.05; }
+	if(code === 7) { return is_Terrace_Cell ? 1.12 : 1.32; }
+	return 999;
+}
+
+function snap_Hub_Point_To_NavGrid_Node(ng, pt, jump_Prof)
+{
+	const gx0 = Math.max(0, Math.min(ng.cols - 1, Math.floor(Number(pt.u || 0) / ng.cs)));
+	const gy0 = Math.max(0, Math.min(ng.rows - 1, Math.floor(Number(pt.v || 0) / ng.cs)));
+	const f0 = gy0 * ng.cols + gx0;
+	const c0 = ng.cells[f0];
+	const pref_Z = (pt.z === 1 || pt.z === 0) ? pt.z : ((c0 === 4 || c0 === 7) ? 1 : 0);
+	if(navGrid_Can_Walk(c0, pref_Z, jump_Prof, ng.is_Terrace[f0]))
+	{
+		return pref_Z * ng.total + f0;
+	}
+	for(let pass = 0; pass < 2; pass++)
+	{
+		const try_Z = pass === 0 ? pref_Z : (1 - pref_Z);
+		let best_Id = -1;
+		let best_D2 = Infinity;
+		for(let rad = 1; rad <= 6; rad++)
+		{
+			for(let dy = -rad; dy <= rad; dy++)
+			{
+				const ny = gy0 + dy;
+				if(ny < 0 || ny >= ng.rows) { continue; }
+				for(let dx = -rad; dx <= rad; dx++)
+				{
+					if(Math.abs(dx) !== rad && Math.abs(dy) !== rad) { continue; }
+					const nx = gx0 + dx;
+					if(nx < 0 || nx >= ng.cols) { continue; }
+					const nf = ny * ng.cols + nx;
+					if(navGrid_Can_Walk(ng.cells[nf], try_Z, jump_Prof, ng.is_Terrace[nf]))
+					{
+						const d2 = dx * dx + dy * dy;
+						if(d2 < best_D2) { best_D2 = d2; best_Id = try_Z * ng.total + nf; }
+					}
+				}
+			}
+			if(best_Id !== -1) { return best_Id; }
+		}
+	}
+	return -1;
+}
+
+function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
+{
+	const j_Tag = jump_Prof ? jump_Prof.cache_Tag : "RF";
+	const key = hub_Name + "|" + start_Id + "|" + j_Tag;
+	const cached = _hub_NavGrid_Field_Cache.get(key);
+	if(cached) { return cached; }
+
+	const N = ng.total * 2;
+	const dist = new Float32Array(N);
+	dist.fill(1e9);
+	const prev = new Int32Array(N);
+	prev.fill(-1);
+	const closed = new Uint8Array(N);
+
+	// Compact binary min-heap (flat typed arrays — zero GC churn!)
+	const h_Nodes = new Int32Array(N + 4);
+	const h_Costs = new Float32Array(N + 4);
+	let h_Size = 0;
+	const heap_Push = (node, cost) =>
+	{
+		let idx = h_Size++;
+		while(idx > 0)
+		{
+			const par = (idx - 1) >> 1;
+			if(h_Costs[par] <= cost) { break; }
+			h_Nodes[idx] = h_Nodes[par];
+			h_Costs[idx] = h_Costs[par];
+			idx = par;
+		}
+		h_Nodes[idx] = node;
+		h_Costs[idx] = cost;
+	};
+	const heap_Pop = () =>
+	{
+		const top = h_Nodes[0];
+		const last_N = h_Nodes[--h_Size];
+		const last_C = h_Costs[h_Size];
+		let idx = 0;
+		const half = h_Size >> 1;
+		while(idx < half)
+		{
+			let child = (idx << 1) + 1;
+			if(child + 1 < h_Size && h_Costs[child + 1] < h_Costs[child]) { child++; }
+			if(last_C <= h_Costs[child]) { break; }
+			h_Nodes[idx] = h_Nodes[child];
+			h_Costs[idx] = h_Costs[child];
+			idx = child;
+		}
+		h_Nodes[idx] = last_N;
+		h_Costs[idx] = last_C;
+		return top;
+	};
+
+	dist[start_Id] = 0;
+	heap_Push(start_Id, 0);
+
+	const cols = ng.cols, rows = ng.rows, total = ng.total, cells = ng.cells, is_Terrace = ng.is_Terrace, step_M = ng.step_M;
+	const DIRS = [
+		[1, 0, 1.0], [-1, 0, 1.0], [0, 1, 1.0], [0, -1, 1.0],
+		[1, 1, 1.41421356], [-1, 1, 1.41421356], [1, -1, 1.41421356], [-1, -1, 1.41421356]
+	];
+	const DROP_PENALTY_M = jump_Prof ? Number(jump_Prof.drop_Penalty_M || 1.2) : 1.2;
+	const STAIR_LINK_M = 1.5;
+	const TERRACE_JUMP_M = 2.5;
+	const ROOF_JUMP_M = 4.5;
+
+	while(h_Size > 0)
+	{
+		const u = heap_Pop();
+		if(closed[u]) { continue; }
+		closed[u] = 1;
+		const du = dist[u];
+		const z = u >= total ? 1 : 0;
+		const flat = z === 1 ? (u - total) : u;
+		const gy = (flat / cols) | 0;
+		const gx = flat - gy * cols;
+		const cu = cells[flat];
+		const wu = navGrid_Cell_Search_Weight(cu, z, is_Terrace[flat]);
+
+		// 1. Two-way vertical transition on Stairs / Ramps ('s' = 6)
+		if(cu === 6)
+		{
+			const v_Vert = (1 - z) * total + flat;
+			const nd = du + STAIR_LINK_M;
+			if(!closed[v_Vert] && nd < dist[v_Vert])
+			{
+				dist[v_Vert] = nd;
+				prev[v_Vert] = u;
+				heap_Push(v_Vert, nd);
+			}
+		}
+
+		// 2. 8-connected horizontal moves on same Z + Feather Fall drop-downs (Z=1->Z=0) + Jump/ledge-grab climbs (Z=0->Z=1)
+		for(let d = 0; d < 8; d++)
+		{
+			const dx = DIRS[d][0], dy = DIRS[d][1], mult = DIRS[d][2];
+			const nx = gx + dx, ny = gy + dy;
+			if(nx < 0 || nx >= cols || ny < 0 || ny >= rows) { continue; }
+			const n_Flat = ny * cols + nx;
+			const cv = cells[n_Flat];
+			if(cv === 0) { continue; }
+			const nv_Terr = is_Terrace[n_Flat];
+
+			// Same-Z horizontal step
+			if(navGrid_Can_Walk(cv, z, jump_Prof, nv_Terr))
+			{
+				if(dx !== 0 && dy !== 0)
+				{
+					const f1 = gy * cols + nx, f2 = ny * cols + gx;
+					if(!navGrid_Can_Walk(cells[f1], z, jump_Prof, is_Terrace[f1]) && !navGrid_Can_Walk(cells[f2], z, jump_Prof, is_Terrace[f2])) { continue; }
+				}
+				const wv = navGrid_Cell_Search_Weight(cv, z, nv_Terr);
+				const step_Extra = (z === 1 && cu === 7 && (cv === 4 || cv === 5)) ? 1.5 : 0;
+				const nd = du + step_M * mult * ((wu + wv) * 0.5) + step_Extra;
+				const v_Same = z * total + n_Flat;
+				if(!closed[v_Same] && nd < dist[v_Same])
+				{
+					dist[v_Same] = nd;
+					prev[v_Same] = u;
+					heap_Push(v_Same, nd);
+				}
+			}
+
+			// One-way drop-down from raised Z=1 ('b'=4, 'u'=5, or 'j'=7) onto adjacent Z=0 ground ('o'=1, 'r'=2, 'w'=3)
+			if(z === 1 && (cu === 4 || cu === 5 || cu === 7) && (cv === 1 || cv === 2 || cv === 3))
+			{
+				const wv0 = navGrid_Cell_Search_Weight(cv, 0, 0);
+				const nd = du + step_M * mult * ((1.0 + wv0) * 0.5) + DROP_PENALTY_M;
+				const v_Drop = n_Flat;
+				if(!closed[v_Drop] && nd < dist[v_Drop])
+				{
+					dist[v_Drop] = nd;
+					prev[v_Drop] = u;
+					heap_Push(v_Drop, nd);
+				}
+			}
+
+			// Jump / flat-ledge mantle climb from Z=0 ('o'=1, 'r'=2, 'u'=5) up onto adjacent 'j'=7 (Z=1)
+			if(z === 0 && (cu === 1 || cu === 2 || cu === 5) && cv === 7)
+			{
+				const can_Climb = nv_Terr ? (jump_Prof && jump_Prof.can_Jump_Terrace) : (jump_Prof && jump_Prof.can_Vault_Low_Roof);
+				if(can_Climb)
+				{
+					const climb_Cost = nv_Terr ? TERRACE_JUMP_M : ROOF_JUMP_M;
+					const wv1 = navGrid_Cell_Search_Weight(cv, 1, nv_Terr);
+					const nd = du + step_M * mult * ((wu + wv1) * 0.5) + climb_Cost;
+					const v_Up = total + n_Flat;
+					if(!closed[v_Up] && nd < dist[v_Up])
+					{
+						dist[v_Up] = nd;
+						prev[v_Up] = u;
+						heap_Push(v_Up, nd);
+					}
+				}
+			}
+		}
+	}
+
+	if(_hub_NavGrid_Field_Cache.size > 120) { _hub_NavGrid_Field_Cache.clear(); }
+	const res = { dist: dist, prev: prev };
+	_hub_NavGrid_Field_Cache.set(key, res);
+	return res;
+}
+
+function navGrid_Has_SameZ_LOS(ng, x0, y0, x1, y1, z, allow_Water, jump_Prof)
+{
+	const dx = x1 - x0;
+	const dy = y1 - y0;
+	const steps = Math.max(2, Math.ceil(Math.hypot(dx, dy) * 2.5));
+	const cols = ng.cols, rows = ng.rows, cells = ng.cells, is_Terrace = ng.is_Terrace;
+	for(let s = 1; s < steps; s++)
+	{
+		const t = s / steps;
+		const fx = x0 + dx * t;
+		const fy = y0 + dy * t;
+		const gx = Math.floor(fx + 0.5);
+		const gy = Math.floor(fy + 0.5);
+		if(gx < 0 || gx >= cols || gy < 0 || gy >= rows) { return false; }
+		const f = gy * cols + gx;
+		const c = cells[f];
+		if(!navGrid_Can_Walk(c, z, jump_Prof, is_Terrace[f])) { return false; }
+		if(z === 0 && c === 3 && !allow_Water) { return false; }
+	}
+	return true;
+}
+
+function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B, mob_Cfg)
+{
+	const jump_Prof = get_Effective_NavGrid_Jump_Profile(mob_Cfg);
+	const start_Id = snap_Hub_Point_To_NavGrid_Node(ng, pt_A, jump_Prof);
+	const end_Id = snap_Hub_Point_To_NavGrid_Node(ng, pt_B, jump_Prof);
+	if(start_Id === -1 || end_Id === -1 || start_Id === end_Id)
+	{
+		const dm = hub_UV_Distance_Meters(hub, pt_A, pt_B);
+		return { points: [disp_A, disp_B], meters: Number(dm.toFixed(1)), has_Drop: false, has_Jump: false };
+	}
+
+	const field = get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof);
+	if(field.dist[end_Id] >= 1e8)
+	{
+		const dm = hub_UV_Distance_Meters(hub, pt_A, pt_B);
+		return { points: [disp_A, disp_B], meters: Number(dm.toFixed(1)), has_Drop: false, has_Jump: false };
+	}
+
+	const raw = [];
+	const cols = ng.cols, total = ng.total, cells = ng.cells;
+	let cur = end_Id;
+	let guard = 0;
+	let uses_Water = false;
+	while(cur !== -1 && guard++ < 600)
+	{
+		const z = cur >= total ? 1 : 0;
+		const flat = z === 1 ? (cur - total) : cur;
+		const gy = (flat / cols) | 0;
+		const gx = flat - gy * cols;
+		const c = cells[flat];
+		if(z === 0 && c === 3) { uses_Water = true; }
+		raw.push({ gx: gx, gy: gy, z: z, c: c });
+		if(cur === start_Id) { break; }
+		cur = field.prev[cur];
+	}
+	raw.reverse();
+
+	const smoothed_Cells = [];
+	let seg_Start = 0;
+	let has_Drop = false;
+	let drop_Count = 0;
+	let has_Jump = false;
+	let jump_Count = 0;
+	while(seg_Start < raw.length)
+	{
+		const seg_Z = raw[seg_Start].z;
+		let seg_End = seg_Start;
+		while(seg_End + 1 < raw.length && raw[seg_End + 1].z === seg_Z) { seg_End++; }
+
+		let i = seg_Start;
+		if(smoothed_Cells.length === 0 || smoothed_Cells[smoothed_Cells.length - 1] !== raw[i])
+		{
+			smoothed_Cells.push(raw[i]);
+		}
+		while(i < seg_End)
+		{
+			let farthest = i + 1;
+			for(let j = seg_End; j > i + 1; j--)
+			{
+				if(navGrid_Has_SameZ_LOS(ng, raw[i].gx, raw[i].gy, raw[j].gx, raw[j].gy, seg_Z, uses_Water, jump_Prof))
+				{
+					farthest = j;
+					break;
+				}
+			}
+			smoothed_Cells.push(raw[farthest]);
+			i = farthest;
+		}
+
+		if(seg_End + 1 < raw.length)
+		{
+			if(seg_Z === 1 && raw[seg_End + 1].z === 0 && raw[seg_End].c !== 6)
+			{
+				has_Drop = true;
+				drop_Count++;
+			}
+			else if(seg_Z === 0 && raw[seg_End + 1].z === 1 && raw[seg_End].c !== 6 && raw[seg_End + 1].c === 7)
+			{
+				has_Jump = true;
+				jump_Count++;
+			}
+		}
+		seg_Start = seg_End + 1;
+	}
+
+	const pts = [disp_A];
+	const cs = ng.cs;
+	for(let k = 1; k < smoothed_Cells.length - 1; k++)
+	{
+		pts.push({
+			u: (smoothed_Cells[k].gx + 0.5) * cs,
+			v: (smoothed_Cells[k].gy + 0.5) * cs,
+			z: smoothed_Cells[k].z
+		});
+	}
+	pts.push(disp_B);
+
+	let phys_M = drop_Count * Number(jump_Prof.drop_Penalty_M || 1.2) + jump_Count * 3.0;
+	for(let k = 0; k < pts.length - 1; k++)
+	{
+		phys_M += hub_UV_Distance_Meters(hub, pts[k], pts[k + 1]);
+	}
+	if(uses_Water)
+	{
+		let water_Cells = 0;
+		for(let k = 0; k < raw.length; k++) { if(raw[k].z === 0 && raw[k].c === 3) { water_Cells++; } }
+		phys_M += water_Cells * ng.step_M * 1.5;
+	}
+	return {
+		points: pts,
+		meters: Number(phys_M.toFixed(1)),
+		has_Drop: has_Drop,
+		has_Jump: has_Jump
+	};
+}
+
+function render_Hub_NavGrid_Overlay_SVG(hub_Name, edit_Mode = false)
+{
+	const hub = DDO_HUB_MAP_DATA[hub_Name];
+	if(!hub || !hub.navGrid || !Array.isArray(hub.navGrid.grid)) { return ""; }
+	const ng = hub.navGrid;
+	const cs = Number(ng.cellSize || 10);
+	const rows = ng.grid.length;
+	const cols = ng.grid[0].length;
+	const color_Map = {
+		".": "rgba(220, 38, 38, 0.34)",
+		"o": "rgba(34, 197, 94, 0.17)",
+		"r": "rgba(134, 239, 172, 0.14)",
+		"w": "rgba(14, 165, 233, 0.42)",
+		"b": "rgba(34, 211, 238, 0.42)",
+		"u": "rgba(168, 85, 247, 0.44)",
+		"s": "rgba(250, 204, 21, 0.58)",
+		"j": "rgba(249, 115, 22, 0.36)"
+	};
+	const parts = ["<g class = \"hm_NavGrid_Overlay" + (edit_Mode ? " is_Editable" : "") + "\">"];
+	// Horizontal run-length merge per row so SVG stays super lightweight (~450 rects instead of 5,670!)
+	for(let y = 0; y < rows; y++)
+	{
+		const line = ng.grid[y];
+		let x = 0;
+		while(x < cols)
+		{
+			const ch = line[x];
+			let x2 = x + 1;
+			while(x2 < cols && line[x2] === ch) { x2++; }
+			const fill = color_Map[ch];
+			if(fill)
+			{
+				parts.push("<rect x = \"" + (x * cs) + "\" y = \"" + (y * cs) + "\" width = \"" + ((x2 - x) * cs) + "\" height = \"" + cs + "\" fill = \"" + fill + "\"/>");
+			}
+			x = x2;
+		}
+	}
+	parts.push("</g>");
+	return parts.join("");
+}
+
+const _hub_NavGrid_Default_Snapshots = new Map();
+
+function ensure_Hub_NavGrid_Snapshot(hub_Name)
+{
+	if(_hub_NavGrid_Default_Snapshots.has(hub_Name)) { return; }
+	const hub = DDO_HUB_MAP_DATA[hub_Name];
+	if(hub && hub.navGrid && Array.isArray(hub.navGrid.grid))
+	{
+		_hub_NavGrid_Default_Snapshots.set(hub_Name, hub.navGrid.grid.slice());
+	}
+}
+
+function reset_Hub_NavGrid_To_Default(hub_Name)
+{
+	const snap = _hub_NavGrid_Default_Snapshots.get(hub_Name);
+	const hub = DDO_HUB_MAP_DATA[hub_Name];
+	if(!snap || !hub || !hub.navGrid) { return false; }
+	hub.navGrid.grid = snap.slice();
+	invalidate_Hub_Obstacle_Route_Cache(hub_Name);
+	return true;
+}
+
+function paint_Hub_NavGrid_Cell(hub_Name, u, v, brush_Char)
+{
+	const hub = DDO_HUB_MAP_DATA[hub_Name];
+	if(!hub || !hub.navGrid || !Array.isArray(hub.navGrid.grid)) { return false; }
+	ensure_Hub_NavGrid_Snapshot(hub_Name);
+	const ng = hub.navGrid;
+	const cs = Number(ng.cellSize || 10);
+	const gx = Math.floor(Number(u) / cs);
+	const gy = Math.floor(Number(v) / cs);
+	if(gy < 0 || gy >= ng.grid.length || gx < 0 || gx >= ng.grid[0].length) { return false; }
+	const valid = ".orwbusj";
+	if(!valid.includes(brush_Char)) { return false; }
+	const row_Str = ng.grid[gy];
+	if(row_Str[gx] === brush_Char) { return false; }
+	ng.grid[gy] = row_Str.slice(0, gx) + brush_Char + row_Str.slice(gx + 1);
+	invalidate_Hub_Obstacle_Route_Cache(hub_Name);
+	return true;
+}
+
+function get_Hub_Waypoint_Shortest_Matrix(hub_Name)
+{
+	if(_hub_Waypoint_Matrix_Cache.has(hub_Name))
+	{
+		return _hub_Waypoint_Matrix_Cache.get(hub_Name);
+	}
+	const hub = DDO_HUB_MAP_DATA[hub_Name];
+	if(!hub || !hub.waypoints || !Array.isArray(hub.waypoint_Edges) || hub.waypoint_Edges.length === 0)
+	{
+		_hub_Waypoint_Matrix_Cache.set(hub_Name, null);
+		return null;
+	}
+	const keys = Object.keys(hub.waypoints);
+	const n = keys.length;
+	const idx_By_Key = new Map();
+	const pts = new Array(n);
+	const meters_Pts = new Array(n);
+	for(let i = 0; i < n; i++)
+	{
+		idx_By_Key.set(keys[i], i);
+		pts[i] = hub.waypoints[keys[i]];
+		meters_Pts[i] = convert_Hub_UV_To_Meters(hub, pts[i].u, pts[i].v);
+	}
+	const dist = new Array(n);
+	const next = new Array(n);
+	for(let i = 0; i < n; i++)
+	{
+		dist[i] = new Float64Array(n).fill(Infinity);
+		next[i] = new Int16Array(n).fill(-1);
+		dist[i][i] = 0;
+		next[i][i] = i;
+	}
+	for(let i = 0; i < hub.waypoint_Edges.length; i++)
+	{
+		const [a, b] = hub.waypoint_Edges[i];
+		const ia = idx_By_Key.get(a);
+		const ib = idx_By_Key.get(b);
+		if(ia === undefined || ib === undefined) { continue; }
+		const d = Math.hypot(meters_Pts[ib].x - meters_Pts[ia].x, meters_Pts[ib].y - meters_Pts[ia].y);
+		if(d < dist[ia][ib])
+		{
+			dist[ia][ib] = d;
+			next[ia][ib] = ib;
+		}
+		if(d < dist[ib][ia])
+		{
+			dist[ib][ia] = d;
+			next[ib][ia] = ia;
+		}
+	}
+	// Floyd-Warshall all-pairs shortest paths (runs once per hub in <0.1ms)
+	for(let k = 0; k < n; k++)
+	{
+		const dk = dist[k];
+		for(let i = 0; i < n; i++)
+		{
+			const dik = dist[i][k];
+			if(dik === Infinity) { continue; }
+			const di = dist[i];
+			const ni = next[i];
+			for(let j = 0; j < n; j++)
+			{
+				const cand = dik + dk[j];
+				if(cand < di[j] - 1e-6)
+				{
+					di[j] = cand;
+					ni[j] = ni[k];
+				}
+			}
+		}
+	}
+	const mat = { n: n, keys: keys, pts: pts, meters_Pts: meters_Pts, dist: dist, next: next };
+	_hub_Waypoint_Matrix_Cache.set(hub_Name, mat);
+	return mat;
+}
+
+function find_Nearest_Two_Waypoints(mat, m_Pt)
+{
+	let b1_Idx = -1, b1_D = Infinity;
+	let b2_Idx = -1, b2_D = Infinity;
+	const m_Pts = mat.meters_Pts;
+	const px = m_Pt.x, py = m_Pt.y;
+	for(let i = 0; i < mat.n; i++)
+	{
+		const d = Math.hypot(m_Pts[i].x - px, m_Pts[i].y - py);
+		if(d < b1_D)
+		{
+			b2_Idx = b1_Idx; b2_D = b1_D;
+			b1_Idx = i; b1_D = d;
+		}
+		else if(d < b2_D)
+		{
+			b2_Idx = i; b2_D = d;
+		}
+	}
+	const res = [];
+	if(b1_Idx !== -1) { res.push({ i: b1_Idx, d: b1_D }); }
+	if(b2_Idx !== -1) { res.push({ i: b2_Idx, d: b2_D }); }
+	return res;
+}
+
+function compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B, mob_Cfg = null)
 {
 	const hub = DDO_HUB_MAP_DATA[hub_Name];
 	if(!hub || !pt_A || !pt_B)
@@ -173,114 +914,89 @@ function compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B)
 	}
 	const disp_A = get_Hub_Display_UV(pt_A);
 	const disp_B = get_Hub_Display_UV(pt_B);
-	const direct_M = hub_UV_Distance_Meters(hub, pt_A, pt_B);
-	if(direct_M <= 20 || !hub.waypoints || !Array.isArray(hub.waypoint_Edges) || hub.waypoint_Edges.length === 0)
+	const jump_Prof = get_Effective_NavGrid_Jump_Profile(mob_Cfg);
+	const cache_Key = hub_Name + "|" + jump_Prof.cache_Tag + "|" + Number(pt_A.u).toFixed(1) + "," + Number(pt_A.v).toFixed(1) + "," + (pt_A.z ?? "") + "|" + disp_A.u.toFixed(1) + "," + disp_A.v.toFixed(1)
+		+ "->" + Number(pt_B.u).toFixed(1) + "," + Number(pt_B.v).toFixed(1) + "," + (pt_B.z ?? "") + "|" + disp_B.u.toFixed(1) + "," + disp_B.v.toFixed(1);
+	const cached = _hub_Route_Leg_Cache.get(cache_Key);
+	if(cached) { return cached; }
+
+	// Prefer true multi-Z weighted NavGrid when available for this hub!
+	const ng = get_Parsed_Hub_NavGrid(hub_Name);
+	if(ng)
 	{
-		return {
-			points: [disp_A, disp_B],
-			meters: Number(direct_M.toFixed(1))
-		};
+		const ng_Res = compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B, mob_Cfg);
+		if(_hub_Route_Leg_Cache.size > 8000) { _hub_Route_Leg_Cache.clear(); }
+		_hub_Route_Leg_Cache.set(cache_Key, ng_Res);
+		return ng_Res;
 	}
 
-	// Build local adjacency graph combining road waypoints + start/end projections to nearest 2 road junctions
-	const nodes = {};
-	const adj = {};
-	for(const k of Object.keys(hub.waypoints))
+	const mA = convert_Hub_UV_To_Meters(hub, pt_A.u, pt_A.v);
+	const mB = convert_Hub_UV_To_Meters(hub, pt_B.u, pt_B.v);
+	const direct_M = Math.hypot(mB.x - mA.x, mB.y - mA.y);
+	const mat = get_Hub_Waypoint_Shortest_Matrix(hub_Name);
+	if(direct_M <= 20 || !mat)
 	{
-		nodes[k] = hub.waypoints[k];
-		adj[k] = [];
-	}
-	for(let i = 0; i < hub.waypoint_Edges.length; i++)
-	{
-		const [a, b] = hub.waypoint_Edges[i];
-		if(!nodes[a] || !nodes[b]) { continue; }
-		const d = hub_UV_Distance_Meters(hub, nodes[a], nodes[b]);
-		adj[a].push({ to: b, d: d });
-		adj[b].push({ to: a, d: d });
+		const direct_Res = { points: [disp_A, disp_B], meters: Number(direct_M.toFixed(1)) };
+		_hub_Route_Leg_Cache.set(cache_Key, direct_Res);
+		return direct_Res;
 	}
 
-	nodes.__start__ = { u: pt_A.u, v: pt_A.v };
-	nodes.__end__ = { u: pt_B.u, v: pt_B.v };
-	adj.__start__ = [];
-	adj.__end__ = [];
+	const near_A = find_Nearest_Two_Waypoints(mat, mA);
+	const near_B = find_Nearest_Two_Waypoints(mat, mB);
+	let best_D = Infinity;
+	let best_IA = -1;
+	let best_IB = -1;
+	let use_Direct = false;
 
-	const wp_Keys = Object.keys(hub.waypoints);
-	const nearest_K = (pt, k_Count) =>
-	{
-		return wp_Keys
-			.map(wk => ({ k: wk, d: hub_UV_Distance_Meters(hub, pt, nodes[wk]) }))
-			.sort((a, b) => a.d - b.d)
-			.slice(0, k_Count);
-	};
-
-	const near_A = nearest_K(pt_A, 2);
-	const near_B = nearest_K(pt_B, 2);
-	for(let i = 0; i < near_A.length; i++)
-	{
-		adj.__start__.push({ to: near_A[i].k, d: near_A[i].d });
-	}
-	for(let i = 0; i < near_B.length; i++)
-	{
-		adj[near_B[i].k].push({ to: "__end__", d: near_B[i].d });
-	}
 	// If start and end share the same closest road junction (same street block), allow direct walk
-	if(near_A.length > 0 && near_B.length > 0 && near_A[0].k === near_B[0].k && direct_M <= 42)
+	if(near_A.length > 0 && near_B.length > 0 && near_A[0].i === near_B[0].i && direct_M <= 42)
 	{
-		adj.__start__.push({ to: "__end__", d: direct_M });
+		best_D = direct_M;
+		use_Direct = true;
 	}
 
-	// Dijkstra from __start__ to __end__
-	const dist = { __start__: 0 };
-	const prev = {};
-	const visited = new Set();
-	const all_Keys = Object.keys(nodes);
-	for(let iter = 0; iter < all_Keys.length; iter++)
+	for(let a = 0; a < near_A.length; a++)
 	{
-		let u_Key = null;
-		let best_D = Infinity;
-		for(const k of Object.keys(dist))
+		const ia = near_A[a].i;
+		const da = near_A[a].d;
+		for(let b = 0; b < near_B.length; b++)
 		{
-			if(!visited.has(k) && dist[k] < best_D)
+			const ib = near_B[b].i;
+			const mid_D = mat.dist[ia][ib];
+			if(mid_D === Infinity) { continue; }
+			const tot = da + mid_D + near_B[b].d;
+			if(tot < best_D - 1e-6)
 			{
-				best_D = dist[k];
-				u_Key = k;
-			}
-		}
-		if(u_Key === null || u_Key === "__end__") { break; }
-		visited.add(u_Key);
-		const edges = adj[u_Key] || [];
-		for(let i = 0; i < edges.length; i++)
-		{
-			const nd = best_D + edges[i].d;
-			if(dist[edges[i].to] === undefined || nd < dist[edges[i].to] - 1e-6)
-			{
-				dist[edges[i].to] = nd;
-				prev[edges[i].to] = u_Key;
+				best_D = tot;
+				best_IA = ia;
+				best_IB = ib;
+				use_Direct = false;
 			}
 		}
 	}
 
-	if(dist.__end__ === undefined)
+	let res;
+	if(use_Direct || best_IA === -1 || best_IB === -1)
 	{
-		return {
-			points: [disp_A, disp_B],
-			meters: Number(direct_M.toFixed(1))
-		};
+		res = { points: [disp_A, disp_B], meters: Number(direct_M.toFixed(1)) };
 	}
-
-	const path_Pts = [];
-	let cur = "__end__";
-	while(cur)
+	else
 	{
-		if(cur === "__start__") { path_Pts.unshift(disp_A); }
-		else if(cur === "__end__") { path_Pts.unshift(disp_B); }
-		else { path_Pts.unshift({ u: nodes[cur].u, v: nodes[cur].v }); }
-		cur = prev[cur] || null;
+		const path_Pts = [disp_A];
+		let cur = best_IA;
+		let guard = 0;
+		while(cur !== -1 && guard++ < mat.n + 2)
+		{
+			path_Pts.push({ u: mat.pts[cur].u, v: mat.pts[cur].v });
+			if(cur === best_IB) { break; }
+			cur = mat.next[cur][best_IB];
+		}
+		path_Pts.push(disp_B);
+		res = { points: path_Pts, meters: Number(best_D.toFixed(1)) };
 	}
-	return {
-		points: path_Pts,
-		meters: Number(dist.__end__.toFixed(1))
-	};
+	if(_hub_Route_Leg_Cache.size > 8000) { _hub_Route_Leg_Cache.clear(); }
+	_hub_Route_Leg_Cache.set(cache_Key, res);
+	return res;
 }
 
 function get_DDO_Wiki_Quest_Map_URL(quest_Name)
@@ -470,6 +1186,7 @@ function get_Available_Mid_Hub_Teleport_Options(hub_Name, access_Cfg, time_Rules
 			method_Label: best_Method.label,
 			u: p.u,
 			v: p.v,
+			z: p.z,
 			disp_U: dp.u,
 			disp_V: dp.v,
 			cost_Sec: full_TP_Sec,
@@ -484,7 +1201,7 @@ function get_Available_Mid_Hub_Teleport_Options(hub_Name, access_Cfg, time_Rules
 
 function compute_Hub_Optimal_Leg(hub_Name, pt_A, pt_B, mob_Cfg, mid_TP_Options = [], from_Inside_Quest = true)
 {
-	const walk_Route = compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B);
+	const walk_Route = compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B, mob_Cfg);
 	const walk_Sim = (typeof simulate_Distance_Transit_Seconds === "function")
 		? simulate_Distance_Transit_Seconds(walk_Route.meters, hub_Name, mob_Cfg)
 		: { seconds: Number((walk_Route.meters / 9.0).toFixed(1)), mode: "foot" };
@@ -504,9 +1221,9 @@ function compute_Hub_Optimal_Leg(hub_Name, pt_A, pt_B, mob_Cfg, mid_TP_Options =
 		for(let i = 0; i < mid_TP_Options.length; i++)
 		{
 			const tp = mid_TP_Options[i];
-			const dist_From_TP = compute_Hub_Obstacle_Route(hub_Name, pt_A, tp).meters;
+			const dist_From_TP = compute_Hub_Obstacle_Route(hub_Name, pt_A, tp, mob_Cfg).meters;
 			if(dist_From_TP < 18) { continue; }
-			const post_Route = compute_Hub_Obstacle_Route(hub_Name, tp, pt_B);
+			const post_Route = compute_Hub_Obstacle_Route(hub_Name, tp, pt_B, mob_Cfg);
 			const post_Sim = (typeof simulate_Distance_Transit_Seconds === "function")
 				? simulate_Distance_Transit_Seconds(post_Route.meters, hub_Name, mob_Cfg)
 				: { seconds: Number((post_Route.meters / 9.0).toFixed(1)), mode: "foot" };
@@ -528,6 +1245,8 @@ function compute_Hub_Optimal_Leg(hub_Name, pt_A, pt_B, mob_Cfg, mid_TP_Options =
 					saved_Sec: diff_Sec,
 					meters: post_Route.meters,
 					points: post_Route.points,
+					has_Drop: Boolean(post_Route.has_Drop),
+					has_Jump: Boolean(post_Route.has_Jump),
 					tp_From: disp_A,
 					tp_Landing: tp,
 					mode: post_Sim.mode
@@ -548,6 +1267,8 @@ function compute_Hub_Optimal_Leg(hub_Name, pt_A, pt_B, mob_Cfg, mid_TP_Options =
 		saved_Sec: 0,
 		meters: walk_Route.meters,
 		points: walk_Route.points,
+		has_Drop: Boolean(walk_Route.has_Drop),
+		has_Jump: Boolean(walk_Route.has_Jump),
 		mode: walk_Sim.mode,
 		closest_TP_Miss: closest_TP_Miss
 	};

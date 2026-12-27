@@ -1597,7 +1597,11 @@ function switch_Planners_Tab(tab_Name)
 	else if(tab_Name === "xp_curve") { render_XP_Curve_Tab(); }
 	else if(tab_Name === "brackets") { render_Level_Brackets_Tab(); }
 	else if(tab_Name === "proximity") { render_Hub_Proximity_Tab(); }
-	else if(tab_Name === "hub_map") { render_Hub_Map_Tab(); }
+	else if(tab_Name === "hub_map")
+	{
+		if(typeof mount_Hub_Map_Workspace === "function") { mount_Hub_Map_Workspace("modal"); }
+		render_Hub_Map_Tab();
+	}
 	else if(tab_Name === "travel_map") { render_Travel_Map_Tab(); }
 	else if(tab_Name === "wishlist")
 	{
@@ -1620,6 +1624,11 @@ const VIEW_MODE_DEFINITIONS = {
 		hint: "Default / Custom columns (edit under Show Filters → Column Options)",
 		columns: null
 	},
+	map_mode: {
+		label: "Map Mode",
+		hint: "Prominent Interactive Map + 11 companion cols · collapses Options (click Options for side-by-side)",
+		columns: [0, 1, 4, 8, 30, 33, 34, 35, 36, 39, 40]
+	},
 	tracker: {
 		label: "Tracker",
 		hint: "11 cols · overrides Column Options (Full View restores default/custom)",
@@ -1627,8 +1636,8 @@ const VIEW_MODE_DEFINITIONS = {
 	},
 	best_now: {
 		label: "Best Quests",
-		hint: "14 cols · overrides Column Options (Full View restores default/custom)",
-		columns: [0, 1, 4, 8, 10, 15, 22, 23, 25, 30, 33, 35, 36, 39]
+		hint: "15 cols · overrides Column Options (Full View restores default/custom)",
+		columns: [0, 1, 4, 8, 10, 15, 22, 23, 25, 30, 33, 35, 36, 39, 40]
 	},
 	route_builder: {
 		label: "Route Builder",
@@ -1642,8 +1651,13 @@ const VIEW_MODE_DEFINITIONS = {
 	},
 	favor_reaper: {
 		label: "Favor & Reaper",
-		hint: "14 cols · overrides Column Options (Full View restores default/custom)",
-		columns: [0, 1, 4, 8, 10, 12, 23, 24, 25, 30, 33, 35, 36, 39]
+		hint: "15 cols · overrides Column Options (Full View restores default/custom)",
+		columns: [0, 1, 4, 8, 10, 12, 23, 24, 25, 30, 33, 35, 36, 39, 40]
+	},
+	hardcore_favor: {
+		label: "Hardcore / Favor Cap",
+		hint: "11 cols · Hardcore +2/+4 entry cap, Combat Difficulty safety & live Favor milestone tracker",
+		columns: [0, 1, 4, 8, 12, 25, 35, 36, 37, 39, 40]
 	}
 };
 
@@ -1689,35 +1703,17 @@ function capture_Current_Column_Visibility_Array()
 function apply_Batch_Column_Visibility(visibility_Bool_Array)
 {
 	if(!Array.isArray(visibility_Bool_Array) || visibility_Bool_Array.length === 0) { return; }
-	const has_Rows = Array.isArray(table_Row_Elements) && table_Row_Elements.length > 0;
-	if(has_Rows && table_Body_Element)
-	{
-		table_Body_Element.style.display = "none";
-	}
 	const lim = Math.min(column_Properties.length, visibility_Bool_Array.length);
 	for(let c = 0; c < lim; c++)
 	{
 		const want = Boolean(visibility_Bool_Array[c]);
-		const disp = want ? "table-cell" : "none";
 		column_Properties[c].visible = want;
-		if(table_Header_Row_Element && table_Header_Row_Element.children[c])
-		{
-			table_Header_Row_Element.children[c].style.display = disp;
-		}
-		if(has_Rows)
-		{
-			for(let r = 0; r < table_Row_Elements.length; r++)
-			{
-				const cell = table_Row_Elements[r] && table_Row_Elements[r].children[c];
-				if(cell) { cell.style.display = disp; }
-			}
-		}
 		const cb = document.getElementById("filter_Column_" + c);
 		if(cb) { cb.checked = want; }
 	}
-	if(has_Rows && table_Body_Element)
+	if(typeof sync_Table_Column_Visibility_CSS === "function")
 	{
-		table_Body_Element.style.display = "table-row-group";
+		sync_Table_Column_Visibility_CSS();
 	}
 	if(typeof get_Table_Element === "function" && get_Table_Element() && get_Table_Element().dataset.columnsLocked === "1")
 	{
@@ -1741,13 +1737,23 @@ function get_View_Mode_State_For_Save()
 {
 	return {
 		active_Mode: active_View_Mode,
-		full_Columns: Array.isArray(saved_Full_Mode_Columns) ? saved_Full_Mode_Columns.slice() : capture_Current_Column_Visibility_Array()
+		full_Columns: Array.isArray(saved_Full_Mode_Columns) ? saved_Full_Mode_Columns.slice() : capture_Current_Column_Visibility_Array(),
+		inline_Map_Open: Boolean(inline_Hub_Map_Expanded),
+		inline_Map_Tall: Boolean(inline_Hub_Map_Tall)
 	};
 }
 
 function restore_View_Mode_State_From_Save(saved_VM)
 {
 	if(!saved_VM || typeof saved_VM !== "object") { return; }
+	if(typeof saved_VM.inline_Map_Open === "boolean")
+	{
+		inline_Hub_Map_Expanded = saved_VM.inline_Map_Open;
+	}
+	if(typeof saved_VM.inline_Map_Tall === "boolean")
+	{
+		inline_Hub_Map_Tall = saved_VM.inline_Map_Tall;
+	}
 	if(Array.isArray(saved_VM.full_Columns) && saved_VM.full_Columns.length > 0)
 	{
 		const padded = saved_VM.full_Columns.map(Boolean);
@@ -1823,7 +1829,18 @@ function render_View_Mode_Quick_Bar_HTML()
 	}
 
 	let html = "";
-	if(active_View_Mode === "tracker")
+	if(active_View_Mode === "map_mode")
+	{
+		html = ""
+			+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"open_Optimal_Next_Route_Planner()\" title = \"Generate a multi-hub optimal quest route to plot across the World Atlas and Hub Maps\">Suggest Next Route</button>"
+			+ "<button type = \"button\" id = \"vm_Map_Filter_Hub_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_VM_Filter_Table_To_Active_Hub()\" title = \"Filter the companion table below to quests located in the currently viewed Hub\">Filter Table to Hub</button>"
+			+ "<label class = \"vm_Quick_Item inline_Check_Label\" title = \"Overlay the multi-Z weighted terrain navigation grid on calibrated hubs\"><input type = \"checkbox\" id = \"vm_Map_Terrain_Cb\" onchange = \"on_VM_Map_Terrain_Grid_Changed(this.checked)\"> Terrain Grid</label>"
+			+ "<button type = \"button\" id = \"vm_Map_Brush_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_Hub_Map_Terrain_Edit_Mode(); sync_View_Mode_Quick_Bar();\" title = \"Toggle interactive terrain cell brush on the active hub map\">🖌 Edit Terrain</button>"
+			+ "<button type = \"button\" id = \"vm_Map_Height_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_Inline_Map_Height()\" title = \"Toggle inline map viewport height between Compact and Tall\">↕ Tall View</button>"
+			+ "<button type = \"button\" id = \"vm_Map_Opts_Toggle_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_Table_Options_Beside_Map()\" title = \"Expand Table Options side-by-side next to the map on wide screens\">Show Options</button>"
+			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"reset_Filters()\">Reset Filters</button>";
+	}
+	else if(active_View_Mode === "tracker")
 	{
 		html = ""
 			+ "<span class = \"vm_Quick_Item\"><span class = \"vm_Quick_Label\">Completed:</span>"
@@ -1914,6 +1931,43 @@ function render_View_Mode_Quick_Bar_HTML()
 			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"open_Favor_And_Patron_Breakpoints()\">Patron Breakpoints</button>"
 			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"reset_Filters()\">Reset Filters</button>";
 	}
+	else if(active_View_Mode === "hardcore_favor")
+	{
+		html = ""
+			+ "<span class = \"vm_Quick_Item\" title = \"Your current character level — used with the Hardcore lockout ruleset below (note: taking Level 20 locks ALL Heroic quests, including L18–L20 Heroics!)\"><span class = \"vm_Quick_Label\">Char Lvl:</span>"
+			+ "<input type = \"number\" id = \"vm_HC_Char_Lvl_Inp\" class = \"filter_Number_Input\" min = \"1\" max = \"36\" step = \"1\" value = \"4\" style = \"width: 50px;\" onchange = \"on_VM_HC_Level_Changed()\"></span>"
+			+ "<span class = \"vm_Quick_Item\" title = \"Hardcore League lockout ruleset:&#10;• +2 Heroic / +4 Epic (L20 locks Heroics): Classic HC consensus — Heroic Base ≥ L−2 at L1–19; taking L20 permanently locks ALL Heroic quests (incl. L18–20 Heroics); Epic/Leg Base ≥ L−4 at L20+.&#10;• +4 Heroic & Epic (L20 locks Heroics): Later HC seasons (S6–S8).&#10;• +2 Strict All Tiers: +2 in both Heroic & Epic (Epic L20 locks at L23+).&#10;• Strict L20 Lockout: Conservative mode locking BOTH Heroics AND Base L20 Epic quests at Char L20+.\"><span class = \"vm_Quick_Label\">HC Rule:</span>"
+			+ "<select id = \"vm_HC_Cap_Select\" onchange = \"sync_View_Mode_Quick_Bar()\">"
+			+ "<option value = \"hc_2_4\" selected>+2 Heroic / +4 Epic (L20 locks Heroics)</option>"
+			+ "<option value = \"hc_4_4\">+4 Heroic &amp; Epic (L20 locks Heroics)</option>"
+			+ "<option value = \"hc_2_2\">+2 Strict All Tiers (L20 locks Heroics)</option>"
+			+ "<option value = \"hc_20_strict\">Strict L20 (Locks Heroics + Base L20)</option>"
+			+ "<option value = \"all_below\">All &le; Char Lvl (Tier-Split Only)</option>"
+			+ "</select></span>"
+			+ "<span class = \"vm_Quick_Item\" title = \"Hide quests above this Combat Difficulty rating (1 Easy – 5 Brutal) for safe Hardcore survival\"><span class = \"vm_Quick_Label\">Max Diff:</span>"
+			+ "<select id = \"vm_HC_Max_Diff_Select\" onchange = \"on_VM_Max_Combat_Difficulty_Changed(this.value)\">"
+			+ "<option value = \"5\">Any (1–5)</option>"
+			+ "<option value = \"4\">&le; 4</option>"
+			+ "<option value = \"3\" selected>&le; 3 Safe</option>"
+			+ "<option value = \"2\">&le; 2 Easy/Std</option>"
+			+ "<option value = \"1\">1 Easy</option>"
+			+ "</select></span>"
+			+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"apply_Hardcore_Favor_Cap_Window()\" title = \"Apply exact Hardcore tier + level-lockout rules (strict L20 Heroic cutoff), hide Elite+ completed quests, exclude Raids, enforce Max Combat Difficulty, and sort by Favor/min\">Apply HC Safe Window</button>"
+			+ "<span id = \"vm_HC_Transition_Warn\" class = \"vm_HC_Warn_Pill\" style = \"display: none;\"></span>"
+			+ "<span class = \"vm_Quick_Item\" title = \"Track live progress toward classic Hardcore &amp; DDO Total Favor milestones\"><span class = \"vm_Quick_Label\">Goal:</span>"
+			+ "<select id = \"vm_HC_Favor_Goal_Select\" onchange = \"update_HC_Favor_Goal_Progress_Pill()\">"
+			+ "<option value = \"1750\" selected>1750 (+2 Tome / Cloak)</option>"
+			+ "<option value = \"2500\">2500 (Favored Soul)</option>"
+			+ "<option value = \"3000\">3000 (Vet L7)</option>"
+			+ "<option value = \"5000\">5000 (+5 Tome / Wings)</option>"
+			+ "<option value = \"7500\">7500 (+8 Tome)</option>"
+			+ "</select></span>"
+			+ "<span id = \"vm_HC_Favor_Progress\" class = \"vm_Quick_Status vm_HC_Progress_Pill\"></span>"
+			+ "<button type = \"button\" id = \"vm_HC_Heroic_Only_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_Heroic_Only_No_Epic_Filter()\" title = \"Show only Heroic-only quests (no Epic/Legendary version)\">Heroic-Only</button>"
+			+ "<button type = \"button\" id = \"vm_HC_No_Raids_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_HC_Exclude_Raids_Filter()\" title = \"Toggle hiding Raid entries\">No Raids</button>"
+			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"open_Favor_And_Patron_Breakpoints()\">Patrons</button>"
+			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"reset_Filters()\">Reset</button>";
+	}
 
 	bar.innerHTML = html;
 	bar.style.display = "flex";
@@ -1952,7 +2006,32 @@ function sync_View_Mode_Quick_Bar()
 	}
 	if(active_View_Mode === "full") { return; }
 
-	if(active_View_Mode === "tracker")
+	if(active_View_Mode === "map_mode")
+	{
+		const fh_Btn = document.getElementById("vm_Map_Filter_Hub_Btn");
+		if(fh_Btn)
+		{
+			const is_Filtered_Here = typeof active_Hub_Filter !== "undefined" && active_Hub_Filter === active_Hub_Map_Key;
+			fh_Btn.textContent = is_Filtered_Here ? ("Showing: " + active_Hub_Map_Key + " ✕") : ("Filter Table to " + active_Hub_Map_Key);
+			fh_Btn.classList.toggle("vm_Quick_Btn_Active", is_Filtered_Here);
+		}
+		const ter_Cb = document.getElementById("vm_Map_Terrain_Cb");
+		const main_Ter_Cb = document.getElementById("hm_Show_Terrain_Cb");
+		if(ter_Cb && main_Ter_Cb) { ter_Cb.checked = Boolean(main_Ter_Cb.checked); }
+		const br_Btn = document.getElementById("vm_Map_Brush_Btn");
+		if(br_Btn) { br_Btn.classList.toggle("vm_Quick_Btn_Active", Boolean(hub_Map_Terrain_Edit_Mode)); }
+		const hgt_Btn = document.getElementById("vm_Map_Height_Btn");
+		if(hgt_Btn) { hgt_Btn.textContent = inline_Hub_Map_Tall ? "↕ Compact View" : "↕ Tall View"; }
+		const opt_Btn = document.getElementById("vm_Map_Opts_Toggle_Btn");
+		const opts_El = document.getElementById("table_Options_Holder");
+		if(opt_Btn && opts_El)
+		{
+			const is_Exp = opts_El.classList.contains("expanded_Element");
+			opt_Btn.textContent = is_Exp ? "Hide Options" : "Show Options";
+			opt_Btn.classList.toggle("vm_Quick_Btn_Active", is_Exp);
+		}
+	}
+	else if(active_View_Mode === "tracker")
 	{
 		const c_Sel = document.getElementById("vm_Tracker_Completed_Select");
 		if(c_Sel && filter_Completed_Mode_Select_Element) { c_Sel.value = filter_Completed_Mode_Select_Element.value; }
@@ -2043,11 +2122,253 @@ function sync_View_Mode_Quick_Bar()
 		const ho_Btn = document.getElementById("vm_FR_Heroic_Only_Btn");
 		if(ho_Btn) { ho_Btn.classList.toggle("vm_Quick_Btn_Active", is_Heroic_Only_No_Epic_Filter_Active()); }
 	}
+	else if(active_View_Mode === "hardcore_favor")
+	{
+		const lvl_Inp = document.getElementById("vm_HC_Char_Lvl_Inp");
+		if(lvl_Inp && document.activeElement !== lvl_Inp)
+		{
+			const eff = typeof get_Effective_Level === "function" ? get_Effective_Level() : (Number(current_Character_Level) || 4);
+			lvl_Inp.value = String(Math.max(1, Math.min(36, eff)));
+		}
+		const md_Sel = document.getElementById("vm_HC_Max_Diff_Select");
+		const main_MD = document.getElementById("filter_Max_Combat_Difficulty_Select");
+		if(md_Sel && main_MD) { md_Sel.value = main_MD.value; }
+		const ho_Btn = document.getElementById("vm_HC_Heroic_Only_Btn");
+		if(ho_Btn) { ho_Btn.classList.toggle("vm_Quick_Btn_Active", is_Heroic_Only_No_Epic_Filter_Active()); }
+		const nr_Btn = document.getElementById("vm_HC_No_Raids_Btn");
+		const raid_Cb = document.getElementById("filter_Raid_Checkbox");
+		if(nr_Btn && raid_Cb) { nr_Btn.classList.toggle("vm_Quick_Btn_Active", Boolean(raid_Cb.checked)); }
+		update_HC_Transition_Warning_Pill();
+		update_HC_Favor_Goal_Progress_Pill();
+	}
+}
+
+let active_Hardcore_Lockout_Rule = null; // { char_Lvl, rule } when HC Safe Window is applied
+
+function is_Row_Filtered_By_Hardcore_Lockout(row)
+{
+	if(!active_Hardcore_Lockout_Rule || !row) { return false; }
+	const char_Lvl = Number(active_Hardcore_Lockout_Rule.char_Lvl || 1);
+	const rule = String(active_Hardcore_Lockout_Rule.rule || "hc_2_4");
+	const tier = String(row.adventure_Tier || "Heroic");
+	const q_Lvl = Number(row.level || 1);
+
+	if(char_Lvl <= 19)
+	{
+		// Below L20: strictly Heroic quests only (Epic/Legendary require Level 20 to enter!)
+		if(tier !== "Heroic") { return true; }
+		if(rule === "all_below") { return q_Lvl > Math.min(20, char_Lvl + (char_Lvl === 19 ? 1 : 0)); }
+		const h_Cap = (rule === "hc_4_4") ? 4 : 2;
+		const min_Base = Math.max(1, char_Lvl - h_Cap);
+		// At L19, Heroic L20 quests (e.g. Dreaming Dark) are still enterable BEFORE taking L20!
+		const max_Base = char_Lvl === 19 ? 20 : char_Lvl;
+		return q_Lvl < min_Base || q_Lvl > max_Base;
+	}
+
+	// Character Level >= 20: Taking Level 20 permanently locks out ALL Heroic-tier quests (even L18–L20 Heroics!)
+	if(tier === "Heroic") { return true; }
+	if(rule === "hc_20_strict" && q_Lvl <= 20) { return true; }
+	const max_Epic = (rule === "hc_20_strict" && char_Lvl === 20) ? 22 : Math.min(41, char_Lvl + 1);
+	if(rule === "all_below") { return q_Lvl > max_Epic; }
+	const e_Cap = (rule === "hc_2_2") ? 2 : 4;
+	const min_Epic = Math.max(rule === "hc_20_strict" ? 21 : 20, char_Lvl - e_Cap);
+	return q_Lvl < min_Epic || q_Lvl > max_Epic;
+}
+
+function update_HC_Transition_Warning_Pill()
+{
+	const warn_El = document.getElementById("vm_HC_Transition_Warn");
+	if(!warn_El) { return; }
+	const lvl = parseInt((document.getElementById("vm_HC_Char_Lvl_Inp") || {}).value || "1", 10) || 1;
+	const rule = (document.getElementById("vm_HC_Cap_Select") || {}).value || "hc_2_4";
+	if(lvl === 18 || lvl === 19)
+	{
+		warn_El.style.display = "inline-block";
+		warn_El.classList.remove("is_Locked_L20");
+		warn_El.textContent = lvl === 19 ? "⚠️ Hold L19! L20 locks ALL Heroics" : "⚠️ Approaching L20 Heroic Cutoff";
+		warn_El.title = "Hardcore League Rule: Once you take Character Level 20, you are permanently locked out of ALL Heroic-tier quests — including Level 18, 19, and 20 Heroics (like The Dreaming Dark). Bank XP at Level 19 until you finish remaining Heroic favor!";
+	}
+	else if(lvl >= 20)
+	{
+		warn_El.style.display = "inline-block";
+		warn_El.classList.add("is_Locked_L20");
+		warn_El.textContent = rule === "hc_20_strict" ? "🔒 L20+: Heroics & Base L20 Locked" : "🔒 L20+: All Heroics Locked";
+		warn_El.title = rule === "hc_20_strict"
+			? "Strict L20 Lockout active: ALL Heroic quests AND Base Level 20 quests are excluded at Character Level 20+. Only Epic/Legendary Base L21+ within your cap are shown."
+			: "Hardcore L20+ Lockout active: ALL Heroic-tier quests (including Heroic L18–L20) are locked out. Showing enterable Epic/Legendary quests (Base L20+ within your Epic cap).";
+	}
+	else
+	{
+		warn_El.style.display = "none";
+	}
+}
+
+function toggle_VM_Filter_Table_To_Active_Hub()
+{
+	if(typeof active_Hub_Filter === "undefined") { return; }
+	if(active_Hub_Filter === active_Hub_Map_Key)
+	{
+		active_Hub_Filter = "";
+	}
+	else
+	{
+		active_Hub_Filter = active_Hub_Map_Key;
+	}
+	filter_Table_Rows();
+	if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
+}
+
+function on_VM_Map_Terrain_Grid_Changed(is_Checked)
+{
+	const cb = document.getElementById("hm_Show_Terrain_Cb");
+	if(cb) { cb.checked = Boolean(is_Checked); }
+	if(is_Checked && active_Hub_Map_View_Layer !== "hub")
+	{
+		active_Hub_Map_View_Layer = "hub";
+	}
+	render_Hub_Map_Tab();
+	sync_View_Mode_Quick_Bar();
+}
+
+function toggle_Table_Options_Beside_Map()
+{
+	const holder = document.getElementById("table_Options_Holder");
+	const will_Expand = !(holder && holder.classList.contains("expanded_Element"));
+	set_Table_Options_Expanded(will_Expand);
+	sync_View_Mode_Quick_Bar();
+}
+
+function on_VM_Max_Combat_Difficulty_Changed(val)
+{
+	const main_MD = document.getElementById("filter_Max_Combat_Difficulty_Select");
+	if(main_MD)
+	{
+		main_MD.value = String(val || "5");
+		filter_Table_Rows();
+	}
+	sync_View_Mode_Quick_Bar();
+}
+
+function on_VM_HC_Level_Changed()
+{
+	const inp = document.getElementById("vm_HC_Char_Lvl_Inp");
+	if(!inp) { return; }
+	const lvl = Math.max(1, Math.min(36, parseInt(inp.value, 10) || 1));
+	if(use_Level_Override_Checkbox_Element) { use_Level_Override_Checkbox_Element.checked = true; }
+	if(level_Override_Input_Box_Element) { level_Override_Input_Box_Element.value = String(lvl); }
+	if(typeof on_Level_Override_Changed === "function") { on_Level_Override_Changed(); }
+}
+
+function toggle_HC_Exclude_Raids_Filter()
+{
+	const raid_Cb = document.getElementById("filter_Raid_Checkbox");
+	if(!raid_Cb) { return; }
+	raid_Cb.checked = !raid_Cb.checked;
+	filter_Table_Rows();
+	sync_View_Mode_Quick_Bar();
+}
+
+function update_HC_Favor_Goal_Progress_Pill()
+{
+	const pill = document.getElementById("vm_HC_Favor_Progress");
+	if(!pill) { return; }
+	const goal = Math.max(100, Number((document.getElementById("vm_HC_Favor_Goal_Select") || {}).value || 1750));
+	const f_Totals = (typeof compute_Favor_Totals === "function") ? compute_Favor_Totals() : { total_Earned: 0 };
+	const earned = Math.round(Number(f_Totals.total_Earned || 0));
+	let vis_Avail_Favor = 0;
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		if(table_Row_Elements[i] && !table_Row_Elements[i].classList.contains("is_Filtered"))
+		{
+			vis_Avail_Favor += Number(table_Body_Array[i].available_Favor || 0);
+		}
+	}
+	const rem = Math.max(0, goal - earned);
+	const pct = Math.min(100, Math.round((earned / goal) * 100));
+	if(rem === 0)
+	{
+		pill.innerHTML = "<strong>✓ " + earned.toLocaleString() + " / " + goal.toLocaleString() + " Favor</strong> (Goal Reached!)";
+		pill.classList.add("is_Goal_Met");
+	}
+	else
+	{
+		pill.innerHTML = "<strong>" + earned.toLocaleString() + " / " + goal.toLocaleString() + "</strong> (" + pct + "% · <strong>" + rem.toLocaleString() + "</strong> left · +" + Math.round(vis_Avail_Favor).toLocaleString() + " in view)";
+		pill.classList.remove("is_Goal_Met");
+	}
+}
+
+function apply_Hardcore_Favor_Cap_Window()
+{
+	const lvl_Inp = document.getElementById("vm_HC_Char_Lvl_Inp");
+	const cap_Sel = document.getElementById("vm_HC_Cap_Select");
+	const md_Sel = document.getElementById("vm_HC_Max_Diff_Select");
+	const lvl = Math.max(1, Math.min(36, parseInt(lvl_Inp ? lvl_Inp.value : "4", 10) || 4));
+	const rule = cap_Sel ? cap_Sel.value : "hc_2_4";
+
+	// Compute exact tier & base-level window accounting for the L19 -> L20 Heroic/Epic Hardcore transition!
+	let min_Lvl = 1;
+	let max_Lvl = lvl;
+	let allow_Heroic = false, allow_Epic = false, allow_Leg = false;
+	if(lvl <= 19)
+	{
+		allow_Heroic = true;
+		const h_Cap = (rule === "hc_4_4") ? 4 : 2;
+		min_Lvl = (rule === "all_below") ? 1 : Math.max(1, lvl - h_Cap);
+		max_Lvl = (lvl === 19) ? 20 : lvl; // Allow Heroic L20 quests at Char L19 before taking L20!
+	}
+	else
+	{
+		// Level 20+: ALL Heroic quests are strictly locked out!
+		allow_Epic = true;
+		allow_Leg = lvl >= 29;
+		const e_Cap = (rule === "hc_2_2") ? 2 : 4;
+		const epic_Floor = (rule === "hc_20_strict") ? 21 : 20;
+		min_Lvl = (rule === "all_below") ? epic_Floor : Math.max(epic_Floor, lvl - e_Cap);
+		max_Lvl = (rule === "hc_20_strict" && lvl === 20) ? 22 : Math.min(41, lvl + 1);
+	}
+
+	active_Hardcore_Lockout_Rule = { char_Lvl: lvl, rule: rule };
+
+	if(use_Level_Override_Checkbox_Element) { use_Level_Override_Checkbox_Element.checked = true; }
+	if(level_Override_Input_Box_Element) { level_Override_Input_Box_Element.value = String(lvl); }
+
+	if(level_Lower_Limit_Input_Box_Element) { level_Lower_Limit_Input_Box_Element.value = String(min_Lvl); }
+	if(level_Upper_Limit_Input_Box_Element) { level_Upper_Limit_Input_Box_Element.value = String(max_Lvl); }
+	if(filter_Completed_Mode_Select_Element) { filter_Completed_Mode_Select_Element.value = "elite_plus"; }
+
+	const raid_Cb = document.getElementById("filter_Raid_Checkbox");
+	if(raid_Cb) { raid_Cb.checked = true; }
+	const main_MD = document.getElementById("filter_Max_Combat_Difficulty_Select");
+	const chosen_MD = (md_Sel && Number(md_Sel.value) < 5) ? md_Sel.value : "3";
+	if(main_MD) { main_MD.value = chosen_MD; }
+	if(md_Sel) { md_Sel.value = chosen_MD; }
+
+	if(typeof adventure_Tier_Name_To_Checkbox_Element_Map !== "undefined")
+	{
+		for(const [k, cb] of adventure_Tier_Name_To_Checkbox_Element_Map.entries())
+		{
+			if(k === "Heroic") { cb.checked = !allow_Heroic; }
+			else if(k === "Epic") { cb.checked = !allow_Epic; }
+			else if(k === "Legendary") { cb.checked = !allow_Leg; }
+		}
+	}
+
+	if(favor_Weight_Input_Box_Element) { favor_Weight_Input_Box_Element.value = "1"; }
+	if(experience_Weight_Input_Box_Element) { experience_Weight_Input_Box_Element.value = "0"; }
+	if(reaper_Experience_Weight_Input_Box_Element) { reaper_Experience_Weight_Input_Box_Element.value = "0"; }
+
+	if(typeof on_Level_Override_Changed === "function") { on_Level_Override_Changed(); }
+	else { update_Table_Columns("total_Weight, total_Weight_Over_Time"); }
+	sort_Table_Descending_By_Column("total_Weight_Over_Time");
+	sync_View_Mode_Quick_Bar();
+	const tier_Lbl = lvl <= 19 ? "Heroic" : (allow_Leg ? "Epic/Leg (Heroics Locked)" : "Epic (Heroics Locked)");
+	show_Toast_Message("Hardcore Safe Window: " + tier_Lbl + " Base L" + min_Lvl + "–" + max_Lvl + " (Max Diff ≤ " + chosen_MD + ", No Raids, Favor/min)");
 }
 
 function apply_View_Mode(mode_ID, from_User_Click = true)
 {
 	if(!VIEW_MODE_DEFINITIONS[mode_ID]) { mode_ID = "full"; }
+	const prev_Mode = active_View_Mode;
 	if(active_View_Mode === "full" && mode_ID !== "full")
 	{
 		saved_Full_Mode_Columns = capture_Current_Column_Visibility_Array();
@@ -2069,6 +2390,11 @@ function apply_View_Mode(mode_ID, from_User_Click = true)
 		{
 			set_Table_Options_Expanded(false);
 		}
+	}
+	if(mode_ID === "map_mode")
+	{
+		set_Table_Options_Expanded(false);
+		toggle_Inline_Hub_Map_Dock(true);
 	}
 	if(mode_ID === "loot_finder" && search_Item_Modifiers_Checkbox_Element && !search_Item_Modifiers_Checkbox_Element.checked)
 	{
@@ -2094,6 +2420,19 @@ function init_View_Mode_UI()
 	{
 		set_Table_Options_Expanded(false);
 	}
+	const mount = document.getElementById("inline_Hub_Map_Mount");
+	if(mount)
+	{
+		mount.classList.toggle("hm_Inline_Compact", !inline_Hub_Map_Tall);
+		mount.classList.toggle("hm_Inline_Tall", inline_Hub_Map_Tall);
+	}
+	const h_Btn = document.getElementById("hm_Dock_Height_Btn");
+	if(h_Btn) { h_Btn.textContent = inline_Hub_Map_Tall ? "↕ Compact View" : "↕ Tall View"; }
+	if(active_View_Mode === "map_mode")
+	{
+		inline_Hub_Map_Expanded = true;
+	}
+	toggle_Inline_Hub_Map_Dock(Boolean(inline_Hub_Map_Expanded), true);
 	render_View_Mode_Quick_Bar_HTML();
 	sync_View_Mode_Quick_Bar();
 }
@@ -2645,6 +2984,12 @@ function apply_Updated_Row_Tags(row_Index, rebuild_Dynamic_Filters = false)
 	{
 		tr.children[col_Idx].innerHTML = build_Quest_Tags_Cell_HTML(row);
 	}
+	delete row._auto_CD_Cache;
+	const cd_Col = column_Name_To_Array_Index.combat_Difficulty;
+	if(cd_Col !== undefined && tr.children[cd_Col] && typeof build_Combat_Difficulty_Cell_HTML === "function")
+	{
+		tr.children[cd_Col].innerHTML = build_Combat_Difficulty_Cell_HTML(row);
+	}
 	if(rebuild_Dynamic_Filters && typeof refresh_Dynamic_Filters_Preserving_Selections === "function")
 	{
 		refresh_Dynamic_Filters_Preserving_Selections();
@@ -3181,11 +3526,14 @@ function apply_Mobility_Preset(preset_Key)
 		tumble_Charges: p.tumble_Charges !== undefined ? Number(p.tumble_Charges) : 2,
 		tumble_Feat_Defensive: Boolean(p.tumble_Feat_Defensive),
 		tumble_Feat_Trick_Shot: Boolean(p.tumble_Feat_Trick_Shot),
-		tumble_Feat_Leg_Trick_Shot: Boolean(p.tumble_Feat_Leg_Trick_Shot)
+		tumble_Feat_Leg_Trick_Shot: Boolean(p.tumble_Feat_Leg_Trick_Shot),
+		jump_Skill: p.jump_Skill !== undefined ? Number(p.jump_Skill) : 40,
+		feather_Fall: p.feather_Fall !== undefined ? Boolean(p.feather_Fall) : true
 	};
 	render_Mobility_Profile_UI();
 	render_Portal_Coords_Preview();
 	filter_Table_Rows();
+	if(typeof is_Hub_Map_Visible === "function" && is_Hub_Map_Visible()) { render_Hub_Map_Tab(); }
 	mark_State_Dirty();
 }
 
@@ -3217,9 +3565,12 @@ function on_Mobility_Profile_Changed()
 	mob.tumble_Feat_Defensive = read_Bool("tm_Mob_Tumble_Def");
 	mob.tumble_Feat_Trick_Shot = read_Bool("tm_Mob_Tumble_Trick");
 	mob.tumble_Feat_Leg_Trick_Shot = read_Bool("tm_Mob_Tumble_Leg_Trick");
+	mob.jump_Skill = Math.round(read_Num("tm_Mob_Jump_Skill", 40, 0, 40));
+	mob.feather_Fall = read_Bool("tm_Mob_Feather_Fall");
 	travel_Map_State.mobility = mob;
 	render_Mobility_Profile_UI();
 	render_Portal_Coords_Preview();
+	if(typeof is_Hub_Map_Visible === "function" && is_Hub_Map_Visible()) { render_Hub_Map_Tab(); }
 	filter_Table_Rows();
 	mark_State_Dirty();
 }
@@ -3269,6 +3620,17 @@ function render_Mobility_Profile_UI()
 	set_Cb("tm_Mob_Tumble_Def", mob.tumble_Feat_Defensive);
 	set_Cb("tm_Mob_Tumble_Trick", mob.tumble_Feat_Trick_Shot);
 	set_Cb("tm_Mob_Tumble_Leg_Trick", mob.tumble_Feat_Leg_Trick_Shot);
+	set_V("tm_Mob_Jump_Skill", mob.jump_Skill !== undefined ? mob.jump_Skill : 40);
+	set_Cb("tm_Mob_Feather_Fall", mob.feather_Fall !== false);
+	const j_Status = document.getElementById("tm_Mob_Jump_Status");
+	if(j_Status && typeof get_Jump_Physics_Profile === "function")
+	{
+		const jp = get_Jump_Physics_Profile(mob);
+		j_Status.textContent = jp.direct_Height_M + "m apex · " + jp.ledge_Grab_M + "m flat-ledge"
+			+ (jp.can_Vault_Low_Roof ? " (Roofs + Terraces)" : (jp.can_Jump_Terrace ? " (Terraces)" : " (Stairs Only)"))
+			+ (jp.feather_Fall ? " · FF Glide" : "");
+		j_Status.className = "tm_Tumble_Badge " + (jp.can_Vault_Low_Roof ? "is_Tumble_Flip" : (jp.can_Jump_Terrace ? "is_Tumble_Roll" : ""));
+	}
 
 	const t_Status = document.getElementById("tm_Mob_Tumble_Status");
 	if(t_Status && typeof get_Tumble_Mechanics_Profile === "function")
@@ -4220,10 +4582,12 @@ function on_Travel_Access_Settings_Changed()
 	if(pl_Modal && pl_Modal.style.display !== "none")
 	{
 		render_Hub_Proximity_Tab();
-		const hm_P = document.getElementById("pl_Panel_hub_map");
-		if(hm_P && hm_P.style.display !== "none" && typeof render_Hub_Map_Tab === "function") { render_Hub_Map_Tab(); }
 		const tm_P = document.getElementById("pl_Panel_travel_map");
 		if(tm_P && tm_P.style.display !== "none" && typeof render_Travel_Map_Tab === "function") { render_Travel_Map_Tab(); }
+	}
+	if(typeof is_Hub_Map_Visible === "function" && is_Hub_Map_Visible() && typeof render_Hub_Map_Tab === "function")
+	{
+		render_Hub_Map_Tab();
 	}
 	mark_State_Dirty();
 }
@@ -5506,7 +5870,7 @@ function activate_Optimal_Route_As_Guide()
 }
 
 /* ---------- Interactive Hub Maps Viewer (2-Layer World Atlas <-> Street-Level Hub Maps) ---------- */
-let active_Hub_Map_View_Layer = "world"; // "world" | "hub"
+let active_Hub_Map_View_Layer = "hub"; // "world" | "hub" — defaults to calibrated Marketplace street view (1-click World Atlas right beside it)
 let active_Hub_Map_Key = "Marketplace";
 let active_Hub_Map_Custom_Start_Pt = null; // Optional { label, u, v, disp_U, disp_V, is_Quest, auto_Mode, source_Quest, tp_Portal }
 let hub_Map_Live_Inside_Quest = null;      // Live DDO Audit quest currently inside: { hub, name, u, v, disp_U, disp_V }
@@ -5639,6 +6003,13 @@ function init_Hub_Map_Zoom_Pan_Listeners()
 	{
 		if(ev.button !== 0) { return; }
 		if(ev.target && ev.target.closest && (ev.target.closest(".hm_Zoom_Controls") || ev.target.closest(".hm_Floating_Back_Btn"))) { return; }
+		if(hub_Map_Terrain_Edit_Mode && !ev.shiftKey)
+		{
+			ev.preventDefault();
+			hub_Map_Terrain_Painting = true;
+			paint_Hub_Map_Terrain_At_Event(ev);
+			return;
+		}
 		hub_Map_Zoom_State.dragging = true;
 		hub_Map_Zoom_State.moved = false;
 		hub_Map_Zoom_State.start_X = ev.clientX;
@@ -5650,6 +6021,11 @@ function init_Hub_Map_Zoom_Pan_Listeners()
 
 	window.addEventListener("mousemove", function(ev)
 	{
+		if(hub_Map_Terrain_Painting)
+		{
+			paint_Hub_Map_Terrain_At_Event(ev);
+			return;
+		}
 		if(!hub_Map_Zoom_State.dragging) { return; }
 		const dx = ev.clientX - hub_Map_Zoom_State.start_X;
 		const dy = ev.clientY - hub_Map_Zoom_State.start_Y;
@@ -5683,6 +6059,10 @@ function init_Hub_Map_Zoom_Pan_Listeners()
 
 	window.addEventListener("mouseup", function()
 	{
+		if(hub_Map_Terrain_Painting)
+		{
+			hub_Map_Terrain_Painting = false;
+		}
 		if(!hub_Map_Zoom_State.dragging) { return; }
 		hub_Map_Zoom_State.dragging = false;
 		const vp_El = document.getElementById("hm_Map_Viewport");
@@ -5752,7 +6132,186 @@ function get_Active_Current_Hub_Node()
 	return cur.hub === "Guild Airship" ? "__Guild_Airship__" : cur.hub;
 }
 
-function open_Hub_Map_For(hub_Name = "")
+let hub_Map_Mount_Location = "modal"; // "modal" | "inline"
+let inline_Hub_Map_Expanded = true; // Default ON as a prominent workspace feature!
+let inline_Hub_Map_Tall = false;
+let hub_Map_Terrain_Edit_Mode = false;
+let hub_Map_Terrain_Brush = "o";
+let hub_Map_Terrain_Painting = false;
+
+function mount_Hub_Map_Workspace(target_Location)
+{
+	const ws = document.getElementById("hub_Map_Workspace");
+	if(!ws) { return; }
+	const dest = (target_Location === "inline")
+		? document.getElementById("inline_Hub_Map_Mount")
+		: document.getElementById("pl_Panel_hub_map");
+	if(!dest) { return; }
+	if(ws.parentElement !== dest)
+	{
+		dest.appendChild(ws);
+	}
+	hub_Map_Mount_Location = (target_Location === "inline") ? "inline" : "modal";
+	if(hub_Map_Mount_Location === "modal")
+	{
+		const dock = document.getElementById("inline_Hub_Map_Dock");
+		if(dock) { dock.classList.remove("expanded_Element"); }
+		inline_Hub_Map_Expanded = false;
+		sync_Top_Map_Dock_Button_Label();
+	}
+}
+
+function sync_Top_Map_Dock_Button_Label()
+{
+	const btn = document.getElementById("top_Map_Dock_Toggle_Btn");
+	if(!btn) { return; }
+	btn.textContent = inline_Hub_Map_Expanded ? "🗺️ Hide Interactive Map" : "🗺️ Show Interactive Map";
+	btn.classList.toggle("vm_Quick_Btn_Active", inline_Hub_Map_Expanded);
+}
+
+function toggle_Inline_Hub_Map_Dock(force_State, silent = false)
+{
+	const dock = document.getElementById("inline_Hub_Map_Dock");
+	if(!dock) { return; }
+	const want_Open = (typeof force_State === "boolean") ? force_State : !inline_Hub_Map_Expanded;
+	inline_Hub_Map_Expanded = want_Open;
+	dock.classList.toggle("expanded_Element", want_Open);
+	sync_Top_Map_Dock_Button_Label();
+	if(want_Open)
+	{
+		if(typeof close_Planners_Modal === "function")
+		{
+			const pl_Modal = document.getElementById("planners_Modal");
+			const hm_P = document.getElementById("pl_Panel_hub_map");
+			if(pl_Modal && pl_Modal.style.display !== "none" && hm_P && hm_P.style.display !== "none")
+			{
+				close_Planners_Modal();
+			}
+		}
+		mount_Hub_Map_Workspace("inline");
+		render_Hub_Map_Tab();
+	}
+	if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
+	if(!silent && typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function toggle_Inline_Map_Height()
+{
+	inline_Hub_Map_Tall = !inline_Hub_Map_Tall;
+	const mount = document.getElementById("inline_Hub_Map_Mount");
+	if(mount)
+	{
+		mount.classList.toggle("hm_Inline_Compact", !inline_Hub_Map_Tall);
+		mount.classList.toggle("hm_Inline_Tall", inline_Hub_Map_Tall);
+	}
+	const btn = document.getElementById("hm_Dock_Height_Btn");
+	if(btn) { btn.textContent = inline_Hub_Map_Tall ? "↕ Compact View" : "↕ Tall View"; }
+	if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
+}
+
+function open_Hub_Map_In_Modal()
+{
+	inline_Hub_Map_Expanded = false;
+	const dock = document.getElementById("inline_Hub_Map_Dock");
+	if(dock) { dock.classList.remove("expanded_Element"); }
+	sync_Top_Map_Dock_Button_Label();
+	mount_Hub_Map_Workspace("modal");
+	open_Planners_Modal("hub_map");
+}
+
+function toggle_Hub_Map_Terrain_Edit_Mode(force_State)
+{
+	hub_Map_Terrain_Edit_Mode = (typeof force_State === "boolean") ? force_State : !hub_Map_Terrain_Edit_Mode;
+	const bar = document.getElementById("hm_Edit_Terrain_Bar");
+	const btn = document.getElementById("hm_Edit_Terrain_Btn");
+	const vp = document.getElementById("hm_Map_Viewport");
+	if(bar) { bar.style.display = hub_Map_Terrain_Edit_Mode ? "flex" : "none"; }
+	if(btn) { btn.classList.toggle("vm_Quick_Btn_Active", hub_Map_Terrain_Edit_Mode); }
+	if(vp) { vp.classList.toggle("is_Terrain_Editing", hub_Map_Terrain_Edit_Mode); }
+	if(hub_Map_Terrain_Edit_Mode)
+	{
+		const cb = document.getElementById("hm_Show_Terrain_Cb");
+		if(cb) { cb.checked = true; }
+		if(active_Hub_Map_View_Layer !== "hub") { active_Hub_Map_View_Layer = "hub"; }
+	}
+	render_Hub_Map_Tab();
+}
+
+function set_Hub_Map_Terrain_Brush(brush_Char)
+{
+	hub_Map_Terrain_Brush = String(brush_Char || "o");
+	const btns = document.querySelectorAll("#hm_Edit_Terrain_Bar .hm_Brush_Btn");
+	for(let i = 0; i < btns.length; i++)
+	{
+		btns[i].classList.toggle("is_Active", btns[i].getAttribute("data-brush") === hub_Map_Terrain_Brush);
+	}
+}
+
+function paint_Hub_Map_Terrain_At_Event(ev)
+{
+	if(!hub_Map_Terrain_Edit_Mode || active_Hub_Map_View_Layer !== "hub") { return; }
+	const svg = document.getElementById("hm_Overlay_SVG");
+	if(!svg || typeof paint_Hub_NavGrid_Cell !== "function") { return; }
+	const hub = (typeof DDO_HUB_MAP_DATA !== "undefined") ? DDO_HUB_MAP_DATA[active_Hub_Map_Key] : null;
+	if(!hub || !hub.navGrid) { return; }
+	let u = 0, v = 0;
+	const ctm = svg.getScreenCTM ? svg.getScreenCTM() : null;
+	if(ctm && typeof svg.createSVGPoint === "function")
+	{
+		const pt = svg.createSVGPoint();
+		pt.x = ev.clientX;
+		pt.y = ev.clientY;
+		const local = pt.matrixTransform(ctm.inverse());
+		u = local.x;
+		v = local.y;
+	}
+	else
+	{
+		const rect = svg.getBoundingClientRect();
+		if(rect.width <= 0 || rect.height <= 0) { return; }
+		u = ((ev.clientX - rect.left) / rect.width) * hub.width;
+		v = ((ev.clientY - rect.top) / rect.height) * hub.height;
+	}
+	if(paint_Hub_NavGrid_Cell(active_Hub_Map_Key, u, v, hub_Map_Terrain_Brush))
+	{
+		render_Hub_Map_Tab();
+	}
+}
+
+function copy_Active_Hub_NavGrid_JSON()
+{
+	const hub = (typeof DDO_HUB_MAP_DATA !== "undefined") ? DDO_HUB_MAP_DATA[active_Hub_Map_Key] : null;
+	if(!hub || !hub.navGrid)
+	{
+		show_Toast_Message("No NavGrid loaded for this hub yet.");
+		return;
+	}
+	const txt = JSON.stringify({ hub: active_Hub_Map_Key, cellSize: hub.navGrid.cellSize, cols: hub.navGrid.cols, rows: hub.navGrid.rows, grid: hub.navGrid.grid }, null, 2);
+	if(navigator.clipboard && navigator.clipboard.writeText)
+	{
+		navigator.clipboard.writeText(txt).then(() => show_Toast_Message("Copied " + active_Hub_Map_Key + " NavGrid JSON to clipboard!"));
+	}
+	else
+	{
+		show_Toast_Message("NavGrid JSON logged to console.");
+		console.log(txt);
+	}
+}
+
+function reset_Active_Hub_NavGrid()
+{
+	if(typeof reset_Hub_NavGrid_To_Default === "function" && reset_Hub_NavGrid_To_Default(active_Hub_Map_Key))
+	{
+		render_Hub_Map_Tab();
+		show_Toast_Message("Reset " + active_Hub_Map_Key + " NavGrid to default.");
+	}
+	else
+	{
+		show_Toast_Message("NavGrid is already at default.");
+	}
+}
+
+function open_Hub_Map_For(hub_Name = "", prefer_Modal = false)
 {
 	if(typeof DDO_HUB_MAP_DATA !== "undefined")
 	{
@@ -5774,7 +6333,21 @@ function open_Hub_Map_For(hub_Name = "")
 		}
 	}
 	active_Hub_Map_Custom_Start_Pt = null;
-	open_Planners_Modal("hub_map");
+	const pl_Modal = document.getElementById("planners_Modal");
+	const modal_Already_Open = Boolean(pl_Modal && pl_Modal.style.display !== "none");
+	if(prefer_Modal || modal_Already_Open)
+	{
+		open_Hub_Map_In_Modal();
+	}
+	else
+	{
+		toggle_Inline_Hub_Map_Dock(true);
+		const dock = document.getElementById("inline_Hub_Map_Dock");
+		if(dock && typeof dock.scrollIntoView === "function")
+		{
+			dock.scrollIntoView({ behavior: "smooth", block: "nearest" });
+		}
+	}
 }
 
 function set_Hub_Map_View_Layer(layer)
@@ -5808,6 +6381,7 @@ function swap_Hub_Map_Auto_Exit_Mode(target_Mode)
 			label: tp.label || "Teleport Spawn",
 			u: tp.u,
 			v: tp.v,
+			z: tp.z,
 			disp_U: tdp.u,
 			disp_V: tdp.v,
 			is_Quest: false,
@@ -5822,6 +6396,7 @@ function swap_Hub_Map_Auto_Exit_Mode(target_Mode)
 			label: sq.name + " Exit",
 			u: sq.u,
 			v: sq.v,
+			z: sq.z,
 			disp_U: sq.disp_U,
 			disp_V: sq.disp_V,
 			is_Quest: false,
@@ -5849,18 +6424,28 @@ function find_Calibrated_Hub_Quest_Info(quest_Name)
 			if(String(q.name || "").toLowerCase() === target_LC)
 			{
 				const dq = typeof get_Hub_Display_UV === "function" ? get_Hub_Display_UV(q) : { u: q.u, v: q.v };
-				return { hub: hub_Key, name: q.name, u: q.u, v: q.v, disp_U: dq.u, disp_V: dq.v };
+				return { hub: hub_Key, name: q.name, u: q.u, v: q.v, z: q.z, disp_U: dq.u, disp_V: dq.v };
 			}
 		}
 	}
 	return null;
 }
 
-function is_Hub_Map_Modal_Open()
+function is_Hub_Map_Visible()
 {
+	const dock = document.getElementById("inline_Hub_Map_Dock");
+	if(dock && dock.classList.contains("expanded_Element") && hub_Map_Mount_Location === "inline")
+	{
+		return true;
+	}
 	const pl_Modal = document.getElementById("planners_Modal");
 	const hm_Panel = document.getElementById("pl_Panel_hub_map");
 	return Boolean(pl_Modal && pl_Modal.style.display !== "none" && hm_Panel && hm_Panel.style.display !== "none");
+}
+
+function is_Hub_Map_Modal_Open()
+{
+	return is_Hub_Map_Visible();
 }
 
 function on_Live_Quest_Entered_Update_Hub_Map(quest_Name)
@@ -5967,6 +6552,7 @@ function on_Quest_Completed_Update_Hub_Map(row_Index, exited_Area_Name = "", is_
 					label: rec_TP_Portal.label || "Teleport Spawn",
 					u: rec_TP_Portal.u,
 					v: rec_TP_Portal.v,
+					z: rec_TP_Portal.z,
 					disp_U: tdp.u,
 					disp_V: tdp.v,
 					is_Quest: false,
@@ -5985,6 +6571,7 @@ function on_Quest_Completed_Update_Hub_Map(row_Index, exited_Area_Name = "", is_
 					label: q_Info.name + " Exit",
 					u: q_Info.u,
 					v: q_Info.v,
+					z: q_Info.z,
 					disp_U: q_Info.disp_U,
 					disp_V: q_Info.disp_V,
 					is_Quest: false,
@@ -6158,6 +6745,7 @@ function build_Hub_Map_Quest_Entries(hub_Name)
 			name: q.name,
 			u: q.u,
 			v: q.v,
+			z: q.z,
 			disp_U: dp.u,
 			disp_V: dp.v,
 			kind: q.kind || "door",
@@ -6181,6 +6769,7 @@ function build_Hub_Map_Quest_Entries(hub_Name)
 			dr_Text: dr_Text,
 			status: "standard",
 			skip_Reason: "",
+			not_Routed_Reason: "",
 			route_Step: 0
 		});
 	}
@@ -6354,6 +6943,7 @@ function build_Hub_Map_Sweep_Sequence(hub_Name, entries, start_Pt, route_Mode, m
 				pruned = false;
 				let worst_Idx = -1;
 				let worst_Marg = Infinity;
+				let worst_Detour_Sec = 0;
 				for(let i = 0; i < seq.length; i++)
 				{
 					const q = seq[i];
@@ -6369,17 +6959,23 @@ function build_Hub_Map_Sweep_Sequence(hub_Name, entries, start_Pt, route_Mode, m
 						detour_Sec = Math.max(0, (t_In + t_Out) - t_Skip);
 					}
 					const detour_Min = detour_Sec / 60.0;
-					const q_Base_W = Number(q.row && q.row._base_Weight_No_Proximity !== undefined ? q.row._base_Weight_No_Proximity : (q.wt * Math.max(0.1, q.time)));
-					const marg_WT = q_Base_W / Math.max(0.1, q.time + detour_Min);
+					// Compare apples-to-apples against floor_WT using the same total Weight basis as q.wt!
+					const q_Total_W = q.wt * Math.max(0.1, q.time);
+					const marg_WT = q_Total_W / Math.max(0.1, q.time + detour_Min);
 					if(marg_WT < floor_WT && marg_WT < worst_Marg)
 					{
 						worst_Marg = marg_WT;
 						worst_Idx = i;
+						worst_Detour_Sec = detour_Sec;
 					}
 				}
 				if(worst_Idx !== -1)
 				{
-					seq.splice(worst_Idx, 1);
+					const dropped = seq.splice(worst_Idx, 1)[0];
+					if(dropped)
+					{
+						dropped.not_Routed_Reason = "Pruned by road detour (+" + Math.round(worst_Detour_Sec) + "s detour drops effective W/T from " + dropped.wt.toFixed(2) + " to " + worst_Marg.toFixed(2) + ", below " + floor_WT.toFixed(2) + " floor)";
+					}
 					seq = order_Hub_Points_With_2Opt(hub_Name, origin, seq, eff_Mob, mid_TP_Options, origin_Is_Q);
 					pruned = true;
 				}
@@ -6457,6 +7053,7 @@ function render_Hub_Map_Tab()
 	const show_Route = Boolean((document.getElementById("hm_Show_Route_Cb") || {}).checked);
 	const allow_Mid_TP = Boolean((document.getElementById("hm_Mid_Hub_TP_Cb") || {}).checked);
 	const show_Labels = Boolean((document.getElementById("hm_Show_Labels_Cb") || {}).checked);
+	const show_Terrain = Boolean((document.getElementById("hm_Show_Terrain_Cb") || {}).checked) || hub_Map_Terrain_Edit_Mode;
 	const route_Mode = (document.getElementById("hm_Route_Source_Select") || {}).value || "auto";
 	const arr_Key = (document.getElementById("hm_Arrival_Select") || {}).value || hub.default_Arrival || "__Teleport__";
 
@@ -6464,8 +7061,8 @@ function render_Hub_Map_Tab()
 	const arr_Disp = arr_Portal && typeof get_Hub_Display_UV === "function" ? get_Hub_Display_UV(arr_Portal) : arr_Portal;
 	const live_Inside_Here = (hub_Map_Live_Inside_Quest && hub_Map_Live_Inside_Quest.hub === active_Hub_Map_Key) ? hub_Map_Live_Inside_Quest : null;
 	const start_Pt = active_Hub_Map_Custom_Start_Pt
-		|| (live_Inside_Here ? { label: live_Inside_Here.name, name: live_Inside_Here.name, u: live_Inside_Here.u, v: live_Inside_Here.v, disp_U: live_Inside_Here.disp_U, disp_V: live_Inside_Here.disp_V, is_Quest: true, is_Live_Inside: true } : null)
-		|| (arr_Portal ? { label: arr_Portal.label, u: arr_Portal.u, v: arr_Portal.v, disp_U: arr_Disp.u, disp_V: arr_Disp.v, is_Quest: false } : null);
+		|| (live_Inside_Here ? { label: live_Inside_Here.name, name: live_Inside_Here.name, u: live_Inside_Here.u, v: live_Inside_Here.v, z: live_Inside_Here.z, disp_U: live_Inside_Here.disp_U, disp_V: live_Inside_Here.disp_V, is_Quest: true, is_Live_Inside: true } : null)
+		|| (arr_Portal ? { label: arr_Portal.label, u: arr_Portal.u, v: arr_Portal.v, z: arr_Portal.z, disp_U: arr_Disp.u, disp_V: arr_Disp.v, is_Quest: false } : null);
 
 	const mob_Cfg = (travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS;
 	const access_Cfg = typeof get_Active_Travel_Access_Config === "function" ? get_Active_Travel_Access_Config() : DDO_TRAVEL_ACCESS_DEFAULTS;
@@ -6493,6 +7090,60 @@ function render_Hub_Map_Tab()
 	for(let i = 0; i < route_Info.steps.length; i++)
 	{
 		route_Info.steps[i].route_Step = i + 1;
+	}
+	// Populate clear hover explanations for any un-numbered, non-completed, non-skip bubble
+	const other_Pass_By_Row = new Map();
+	if(route_Info.pass_Info && Array.isArray(route_Info.pass_Info.hub_Passes))
+	{
+		for(let p = 0; p < route_Info.pass_Info.hub_Passes.length; p++)
+		{
+			const hp = route_Info.pass_Info.hub_Passes[p];
+			const qs = hp.quests || [];
+			for(let k = 0; k < qs.length; k++)
+			{
+				const r_ID = qs[k].row_ID;
+				if(r_ID && !other_Pass_By_Row.has(r_ID)) { other_Pass_By_Row.set(r_ID, hp); }
+			}
+		}
+	}
+	for(let i = 0; i < all_Entries.length; i++)
+	{
+		const e = all_Entries[i];
+		if(e.route_Step > 0 || e.status === "completed" || e.status === "skip" || e.not_Routed_Reason) { continue; }
+		if(start_Pt && start_Pt.is_Live_Inside && e.name.toLowerCase() === String(start_Pt.name || "").toLowerCase())
+		{
+			e.not_Routed_Reason = "You are currently inside this quest (live DDO Audit)";
+		}
+		else if(!show_Route || route_Mode === "none")
+		{
+			e.not_Routed_Reason = "Route overlay is turned off";
+		}
+		else if(other_Pass_By_Row.has(e.row_ID))
+		{
+			const hp = other_Pass_By_Row.get(e.row_ID);
+			const lvl_Span = "L" + hp.level_Start + (hp.level_End > hp.level_Start ? ("–" + hp.level_End) : "");
+			e.not_Routed_Reason = "Scheduled on Pass #" + hp.pass_Num + " (" + lvl_Span + ") of " + (route_Info.pass_Info.unified ? route_Info.pass_Info.unified.label : "this route") + " — switch pass above to view it";
+		}
+		else if(route_Info.pass_Info && route_Info.pass_Info.unified)
+		{
+			e.not_Routed_Reason = "Not included in active " + route_Info.pass_Info.unified.label;
+		}
+		else if(route_Mode === "guide" || String(route_Info.label || "").startsWith("Guide:"))
+		{
+			e.not_Routed_Reason = "Not included in active Quest Guide";
+		}
+		else if(route_Mode === "optimal" || String(route_Info.label || "").startsWith("Suggested"))
+		{
+			e.not_Routed_Reason = "Not included in generated Optimal Route";
+		}
+		else if(vis_Only && !e.visible)
+		{
+			e.not_Routed_Reason = "Hidden by your active table filters ('Only Table-Visible Quests' is enabled)";
+		}
+		else
+		{
+			e.not_Routed_Reason = "Excluded from current sweep";
+		}
 	}
 
 	// Render Multi-Pass Hub Switcher Bar (Previous / Current / Upcoming / All Passes) when active Guide or Optimal/Full-Cycle Route visits this hub!
@@ -6549,6 +7200,13 @@ function render_Hub_Map_Tab()
 		+ "<path d = \"M 0 1 L 10 5 L 0 9 z\" fill = \"#f59e0b\"/>"
 		+ "</marker>"
 		+ "</defs>");
+
+	// -1. Multi-Z Weighted Terrain Navigation Grid overlay (drawn beneath POIs, routes & pins)
+	if(show_Terrain && typeof render_Hub_NavGrid_Overlay_SVG === "function")
+	{
+		const ng_SVG = render_Hub_NavGrid_Overlay_SVG(active_Hub_Map_Key, hub_Map_Terrain_Edit_Mode);
+		if(ng_SVG) { svg_Parts.push(ng_SVG); }
+	}
 
 	// 0. Service / NPC Hover Hotspots (drawn beneath routes & quest pins so they never obstruct clicking quests!)
 	if(show_POIs && Array.isArray(hub.pois))
@@ -6624,7 +7282,10 @@ function render_Hub_Map_Tab()
 				leg_Summary_Parts.push("<span class = \"hm_Route_TP_Pill\" title = \"" + escape_HTML_Attribute(tp_Tip) + "\">⚡ " + escape_HTML_Attribute(leg.tp_Landing.method_Label) + " (−" + Math.round(leg.saved_Sec) + "s)</span>");
 			}
 
-			leg_Summary_Parts.push("<button type = \"button\" class = \"hm_Route_Step_Chip\" onclick = \"select_Hub_Map_Quest_Pin(" + idx_In_All + ")\" oncontextmenu = \"open_Hub_Map_Quest_Context_Menu(event, " + idx_In_All + ")\" title = \"Road leg: " + Math.round(leg.meters) + "m (~" + Math.round(leg.seconds) + "s) · W/T: " + st.wt.toFixed(2) + " · Right-click to Skip This Life\"><span class = \"hm_Step_Num\">" + (i + 1) + "</span> " + escape_HTML_Attribute(st.name) + " <span class = \"hm_Step_Dist\">(" + Math.round(leg.meters) + "m)</span></button>");
+			const drop_Badge = leg.has_Drop ? " <span class = \"hm_Drop_Tag\" title = \"Uses elevated Z=1 → Z=0 Feather Fall drop-down shortcut\">⬇</span>" : "";
+			const jump_Badge = leg.has_Jump ? " <span class = \"hm_Jump_Tag\" title = \"Uses Jump / flat-ledge climb shortcut onto terrace or low rooftop\">⬆</span>" : "";
+			const vert_Note = (leg.has_Jump ? " · includes Jump climb" : "") + (leg.has_Drop ? " · includes Z=1→Z=0 drop-down" : "");
+			leg_Summary_Parts.push("<button type = \"button\" class = \"hm_Route_Step_Chip\" onclick = \"select_Hub_Map_Quest_Pin(" + idx_In_All + ")\" oncontextmenu = \"open_Hub_Map_Quest_Context_Menu(event, " + idx_In_All + ")\" title = \"Road leg: " + Math.round(leg.meters) + "m (~" + Math.round(leg.seconds) + "s" + vert_Note + ") · W/T: " + st.wt.toFixed(2) + " · Right-click to Skip This Life\"><span class = \"hm_Step_Num\">" + (i + 1) + "</span> " + escape_HTML_Attribute(st.name) + jump_Badge + drop_Badge + " <span class = \"hm_Step_Dist\">(" + Math.round(leg.meters) + "m)</span></button>");
 			if(leg.points && leg.points.length >= 2)
 			{
 				const pts_Str = leg.points.map(p => p.u.toFixed(1) + "," + p.v.toFixed(1)).join(" ");
@@ -6645,7 +7306,7 @@ function render_Hub_Map_Tab()
 			const cur_Disp = typeof get_Hub_Display_UV === "function" ? get_Hub_Display_UV(cur_Pt) : cur_Pt;
 			if(exit_P)
 			{
-				const ex_Route = compute_Hub_Obstacle_Route(active_Hub_Map_Key, cur_Pt, exit_P);
+				const ex_Route = compute_Hub_Obstacle_Route(active_Hub_Map_Key, cur_Pt, exit_P, mob_Cfg);
 				if(ex_Route && ex_Route.points && ex_Route.points.length >= 2)
 				{
 					const ex_Str = ex_Route.points.map(p => p.u.toFixed(1) + "," + p.v.toFixed(1)).join(" ");
@@ -6819,16 +7480,21 @@ function render_Hub_Map_Tab()
 	}
 	if(sum_El)
 	{
-		sum_El.innerHTML = "<span><strong>" + escape_HTML_Attribute(hub.label) + ":</strong> " + c_Rec + " Recommended · " + c_Std + " Standard · " + c_Skip + " Skip · " + c_Done + " Done" + (c_Ext > 0 ? (" · " + c_Ext + " ⚠️ Extreme") : "") + "</span>"
+		const has_NG = Boolean(hub.navGrid && Array.isArray(hub.navGrid.grid));
+		sum_El.innerHTML = "<span><strong>" + escape_HTML_Attribute(hub.label) + ":</strong> " + c_Rec + " Recommended · " + c_Std + " Standard · " + c_Skip + " Skip · " + c_Done + " Done" + (c_Ext > 0 ? (" · " + c_Ext + " ⚠️ Extreme") : "") + (has_NG ? " · <span class = \"pl_Sub_Hint\">Multi-Z NavGrid</span>" : "") + "</span>"
 			+ "<span><strong>Route:</strong> " + escape_HTML_Attribute(route_Info.label)
 			+ (total_Route_M > 0 ? (" · <strong>" + Math.round(total_Route_M) + "m</strong> (~" + Math.round(total_Route_Sec) + "s transit" + tp_Hint_HTML + ")") : "") + "</span>";
 	}
 	render_Hub_Map_Selected_Pin_Bar();
+	if(active_View_Mode === "map_mode" && typeof sync_View_Mode_Quick_Bar === "function")
+	{
+		sync_View_Mode_Quick_Bar();
+	}
 }
 
 function select_Hub_Map_Arrival_Portal(portal_Key)
 {
-	if(hub_Map_Zoom_State.moved) { return; }
+	if(hub_Map_Zoom_State.moved || hub_Map_Terrain_Edit_Mode) { return; }
 	active_Hub_Map_Custom_Start_Pt = null;
 	const arr_Sel = document.getElementById("hm_Arrival_Select");
 	if(arr_Sel) { arr_Sel.value = portal_Key; }
@@ -6837,7 +7503,7 @@ function select_Hub_Map_Arrival_Portal(portal_Key)
 
 function select_Hub_Map_Quest_Pin(entry_Index)
 {
-	if(hub_Map_Zoom_State.moved) { return; }
+	if(hub_Map_Zoom_State.moved || hub_Map_Terrain_Edit_Mode) { return; }
 	const e = hub_Map_Last_Rendered_Entries[entry_Index];
 	if(!e) { return; }
 	active_Hub_Map_Selected_Quest = e.name;
@@ -6863,6 +7529,7 @@ function render_Hub_Map_Selected_Pin_Bar()
 		+ " · W/T: <strong>" + e.wt.toFixed(2) + "</strong> · Exp: " + Math.round(e.xp).toLocaleString() + " · Time: " + e.time.toFixed(1) + "m"
 		+ (e.is_Extreme ? " · <span class = \"hm_Warn_Badge_Inline\">⚠️ Extreme Challenge</span>" : "")
 		+ (e.skip_Reason ? (" · <span class = \"hm_Skip_Badge_Inline\">Skip: " + escape_HTML_Attribute(e.skip_Reason) + "</span>") : "")
+		+ (!e.skip_Reason && e.route_Step === 0 && e.not_Routed_Reason ? (" · <span style = \"color:#38bdf8;\">ℹ " + escape_HTML_Attribute(e.not_Routed_Reason) + "</span>") : "")
 		+ "</div>"
 		+ "<div class = \"hm_Sel_Actions\">"
 		+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"jump_To_Quest_Row_From_Hub_Map(" + idx + ")\">Jump to Row</button>"
@@ -7192,8 +7859,8 @@ function show_Hub_Map_Quest_Tooltip(ev, entry_Index)
 	let dist_Line = "";
 	if(start_Pt && typeof compute_Hub_Obstacle_Route === "function")
 	{
-		const leg = compute_Hub_Obstacle_Route(active_Hub_Map_Key, start_Pt, e);
 		const mob_Cfg = (travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS;
+		const leg = compute_Hub_Obstacle_Route(active_Hub_Map_Key, start_Pt, e, mob_Cfg);
 		const sim = typeof simulate_Distance_Transit_Seconds === "function" ? simulate_Distance_Transit_Seconds(leg.meters, active_Hub_Map_Key, mob_Cfg) : null;
 		dist_Line = "<div class = \"hm_Tip_Row\"><strong>Road from " + escape_HTML_Attribute(start_Pt.label || "Start") + ":</strong> " + Math.round(leg.meters) + "m" + (sim ? (" (~" + sim.seconds + "s, " + sim.mode + ")") : "") + "</div>";
 	}
@@ -7204,12 +7871,15 @@ function show_Hub_Map_Quest_Tooltip(ev, entry_Index)
 		completed: "<span class = \"hm_Tip_Pill is_Done\">Completed ✓</span>"
 	};
 	const kind_Lbl = e.kind === "raid_npc" ? "Raid NPC" : (e.kind === "npc" ? "NPC Teleporter" : "Quest Entrance");
+	const cd_Info = typeof get_Effective_Combat_Difficulty === "function" ? get_Effective_Combat_Difficulty(e.row) : null;
+	const cd_Pill = cd_Info ? (" <span class = \"hm_Tip_Pill " + cd_Info.cls + "\">Diff " + (cd_Info.is_Manual ? "" : "~") + cd_Info.rating + " " + escape_HTML_Attribute(cd_Info.label) + "</span>") : "";
 	tip.innerHTML = "<div class = \"hm_Tip_Title\">" + (e.route_Step > 0 ? ("#" + e.route_Step + " · ") : "") + escape_HTML_Attribute(e.name) + "</div>"
-		+ "<div class = \"hm_Tip_Sub\">" + escape_HTML_Attribute(e.row.adventure_Tier) + " L" + e.row.level + " · " + kind_Lbl + " " + (status_Map[e.status] || "") + (!e.visible ? " <span class = \"hm_Tip_Pill is_Filtered\">Filtered Out</span>" : "") + "</div>"
+		+ "<div class = \"hm_Tip_Sub\">" + escape_HTML_Attribute(e.row.adventure_Tier) + " L" + e.row.level + " · " + kind_Lbl + " " + (status_Map[e.status] || "") + cd_Pill + (!e.visible ? " <span class = \"hm_Tip_Pill is_Filtered\">Filtered Out</span>" : "") + "</div>"
 		+ "<div class = \"hm_Tip_Row\"><strong>W/T:</strong> " + e.wt.toFixed(2) + " · <strong>Exp:</strong> " + Math.round(e.xp).toLocaleString() + " · <strong>Time:</strong> " + e.time.toFixed(1) + "m · <strong>Favor:</strong> " + e.favor + "</div>"
 		+ dist_Line
-		+ (e.is_Extreme ? "<div class = \"hm_Tip_Warn\">⚠️ <strong>Extreme Challenge:</strong> Often high value, especially with a strong party or slightly over-level to save time.</div>" : "")
+		+ (e.is_Extreme ? "<div class = \"hm_Tip_Warn\">⚠️ <strong>Extreme Challenge:</strong> Likely to contain more difficult and more abundant enemies and traps for its level.</div>" : "")
 		+ (e.skip_Reason ? ("<div class = \"hm_Tip_Skip\">✕ <strong>Skip reason:</strong> " + escape_HTML_Attribute(e.skip_Reason) + "</div>") : "")
+		+ (!e.skip_Reason && e.route_Step === 0 && e.not_Routed_Reason ? ("<div class = \"hm_Tip_Row\" style = \"color:#93c5fd;\">ℹ️ <strong>Not in current route:</strong> " + escape_HTML_Attribute(e.not_Routed_Reason) + "</div>") : "")
 		+ (e.wishlist_Items.length > 0 ? ("<div class = \"hm_Tip_Row\"><strong>★ Wishlist:</strong> " + escape_HTML_Attribute(e.wishlist_Items.join(", ")) + "</div>") : "")
 		+ (e.live_LFM ? ("<div class = \"hm_Tip_Row\"><strong>🟣 Live LFM:</strong> " + escape_HTML_Attribute(e.live_LFM.difficulty || "") + " (" + e.live_LFM.members + "/" + e.live_LFM.max_Members + ")</div>") : "")
 		+ (e.dr_Text && e.dr_Text !== "-" ? ("<div class = \"hm_Tip_Row\"><strong>DR:</strong> " + escape_HTML_Attribute(e.dr_Text) + "</div>") : "")

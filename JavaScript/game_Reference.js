@@ -600,7 +600,7 @@ for(let i = 0; i < QUEST_CHAINS.length; i++)
 
 /* ---------- Quest Tags Catalog ("What to Expect") ---------- */
 const QUEST_TAG_CATALOG = [
-	{ name: "Extreme Challenge", cls: "tag_Extreme",    tip: "Official DDO Extreme Challenge warning — significantly tougher enemies, mechanics, or damage spikes for its level" },
+	{ name: "Extreme Challenge", cls: "tag_Extreme",    tip: "Official DDO Extreme Challenge warning — likely to contain more difficult and more abundant enemies and traps for its level" },
 	{ name: "Often Skipped",     cls: "tag_Skip",       tip: "Commonly skipped in fast TR/leveling routes due to length, mechanics, or XP/effort ratio" },
 	{ name: "Dual Entrance",     cls: "tag_Dual",       tip: "Can be started from two drastically different zone entrances / either end (pathfinding checks whichever entrance is closer)" },
 	{ name: "Tile Puzzle",       cls: "tag_Puzzle",     tip: "Contains a floor tile, rune wheel, valve, or light-up puzzle" },
@@ -739,6 +739,7 @@ const DDO_TRAVEL_HUB_RULES = [
 	{ pattern: /house deneith/i,                                           hub: "House Deneith",          realm: "Stormreach",   overhead: 0.5 }
 ];
 
+const _location_Hub_Info_Memo = new Map();
 function get_Location_Hub_Info(raw_Location)
 {
 	const loc = String(raw_Location || "").trim();
@@ -746,18 +747,24 @@ function get_Location_Hub_Info(raw_Location)
 	{
 		return { hub: "Other", realm: "Other", overhead: 0.8 };
 	}
+	const cached = _location_Hub_Info_Memo.get(loc);
+	if(cached) { return cached; }
 	for(let i = 0; i < DDO_TRAVEL_HUB_RULES.length; i++)
 	{
 		if(DDO_TRAVEL_HUB_RULES[i].pattern.test(loc))
 		{
-			return {
+			const res = {
 				hub: DDO_TRAVEL_HUB_RULES[i].hub,
 				realm: DDO_TRAVEL_HUB_RULES[i].realm,
 				overhead: DDO_TRAVEL_HUB_RULES[i].overhead
 			};
+			_location_Hub_Info_Memo.set(loc, res);
+			return res;
 		}
 	}
-	return { hub: loc, realm: "Other", overhead: 0.8 };
+	const fallback = { hub: loc, realm: "Other", overhead: 0.8 };
+	_location_Hub_Info_Memo.set(loc, fallback);
+	return fallback;
 }
 
 /* ---------- DDO Loading-Zone Travel Graph & Dijkstra Shortest-Path Engine ---------- */
@@ -1126,10 +1133,14 @@ function map_Single_Segment_To_Travel_Node(seg_Str)
 	return "";
 }
 
+const _location_Travel_Nodes_Memo = new Map();
 function get_Travel_Nodes_For_Location(raw_Location)
 {
 	const loc = String(raw_Location || "").trim();
 	if(!loc || loc === "-" || loc === "Unknown Location") { return []; }
+	const cached = _location_Travel_Nodes_Memo.get(loc);
+	if(cached) { return cached; }
+	let out = [];
 	// If this is a dual-entrance location (has '/' outside parenthesized multi-hub prefixes), return BOTH destination nodes
 	if(loc.includes("/") && !loc.startsWith("("))
 	{
@@ -1140,17 +1151,28 @@ function get_Travel_Nodes_For_Location(raw_Location)
 			const n = map_Single_Segment_To_Travel_Node(parts[i]);
 			if(n && !nodes.includes(n)) { nodes.push(n); }
 		}
-		if(nodes.length > 0) { return nodes; }
+		if(nodes.length > 0)
+		{
+			_location_Travel_Nodes_Memo.set(loc, nodes);
+			return nodes;
+		}
 	}
 	// Otherwise resolve the destination zone (last segment after ' - ' if present, else whole string)
 	const segs = loc.split(" - ");
 	for(let i = segs.length - 1; i >= 0; i--)
 	{
 		const n = map_Single_Segment_To_Travel_Node(segs[i]);
-		if(n) { return [n]; }
+		if(n)
+		{
+			out = [n];
+			_location_Travel_Nodes_Memo.set(loc, out);
+			return out;
+		}
 	}
 	const fallback = map_Single_Segment_To_Travel_Node(loc);
-	return fallback ? [fallback] : [];
+	out = fallback ? [fallback] : [];
+	_location_Travel_Nodes_Memo.set(loc, out);
+	return out;
 }
 
 const DDO_PROXIMITY_TIME_DEFAULTS = {
@@ -1512,22 +1534,50 @@ const DDO_MOBILITY_DEFAULTS = {
 	tumble_Charges: 2,
 	tumble_Feat_Defensive: false,
 	tumble_Feat_Trick_Shot: false,
-	tumble_Feat_Leg_Trick_Shot: false
+	tumble_Feat_Leg_Trick_Shot: false,
+	jump_Skill: 40,
+	feather_Fall: true
 };
 
 const DDO_MOBILITY_PRESETS = {
-	standard_mount:   { label: "Standard (130% + 200% Mount)",                 sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2 },
-	standard_180:     { label: "Standard (130% + 180% Older Mount)",           sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 180, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2 },
-	standard_no_mount:{ label: "Standard On-Foot (130%, No Mount)",            sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2 },
-	fvs_ea_wings:     { label: "FvS / Exalted Angel (130% + Leap of Faith)",   sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["leap_Of_Faith"], tumble_Skill: 0,  tumble_Charges: 2 },
-	monk_20:          { label: "Monk 20 (165% + Sprint + Step + Tumble 36+)",  sustained_Speed_Pct: 165, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["abundant_Step"], tumble_Skill: 36, tumble_Charges: 2 },
-	monk18_druid2:    { label: "Monk 18 / Druid 2 (175% + Step + Tumble 36+)", sustained_Speed_Pct: 175, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["abundant_Step"], tumble_Skill: 36, tumble_Charges: 2 },
-	druid_20:         { label: "Druid 20 (210% w/ Snowslide + Tumble 36+)",    sustained_Speed_Pct: 210, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["snowslide"],     tumble_Skill: 36, tumble_Charges: 2 },
-	druid19_barb1:    { label: "Druid 19 / Barb 1 (219% + Snow + Tumble 36+)", sustained_Speed_Pct: 219, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["snowslide"],     tumble_Skill: 36, tumble_Charges: 2 },
-	sorc_air_20:      { label: "Air Savant Sorc 20 (130% + Falconry + Wind)",  sustained_Speed_Pct: 130, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["wind_Dance"],    tumble_Skill: 0,  tumble_Charges: 2 },
-	alchemist_20:     { label: "Alchemist 20 (130% + Alch Sprint 20/24s)",     sustained_Speed_Pct: 130, sprint_Boost_Pct: 50, sprint_Uptime_Pct: 83, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2 },
-	low_level:        { label: "Low Level (100% No Striding, No Mount)",       sustained_Speed_Pct: 100, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2 }
+	standard_mount:   { label: "Standard (130% + 200% Mount)",                 sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
+	standard_180:     { label: "Standard (130% + 180% Older Mount)",           sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 180, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
+	standard_no_mount:{ label: "Standard On-Foot (130%, No Mount)",            sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
+	fvs_ea_wings:     { label: "FvS / Exalted Angel (130% + Leap of Faith)",   sustained_Speed_Pct: 130, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["leap_Of_Faith"], tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
+	monk_20:          { label: "Monk 20 (165% + Sprint + Step + Tumble 36+)",  sustained_Speed_Pct: 165, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["abundant_Step"], tumble_Skill: 36, tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
+	monk18_druid2:    { label: "Monk 18 / Druid 2 (175% + Step + Tumble 36+)", sustained_Speed_Pct: 175, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["abundant_Step"], tumble_Skill: 36, tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
+	druid_20:         { label: "Druid 20 (210% w/ Snowslide + Tumble 36+)",    sustained_Speed_Pct: 210, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["snowslide"],     tumble_Skill: 36, tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
+	druid19_barb1:    { label: "Druid 19 / Barb 1 (219% + Snow + Tumble 36+)", sustained_Speed_Pct: 219, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["snowslide"],     tumble_Skill: 36, tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
+	sorc_air_20:      { label: "Air Savant Sorc 20 (130% + Falconry + Wind)",  sustained_Speed_Pct: 130, sprint_Boost_Pct: 45, sprint_Uptime_Pct: 45, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: ["wind_Dance"],    tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
+	alchemist_20:     { label: "Alchemist 20 (130% + Alch Sprint 20/24s)",     sustained_Speed_Pct: 130, sprint_Boost_Pct: 50, sprint_Uptime_Pct: 83, mount_Speed_Pct: 200, mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 40, feather_Fall: true  },
+	low_level:        { label: "Low Level (100% No Striding, No Mount)",       sustained_Speed_Pct: 100, sprint_Boost_Pct: 0,  sprint_Uptime_Pct: 0,  mount_Speed_Pct: 0,   mount_Summon_Sec: 1.5, pathing_Factor: 1.2, leaps: [],                tumble_Skill: 0,  tumble_Charges: 2, jump_Skill: 10, feather_Fall: false }
 };
+
+// Measured in-game DDO Jump height via /loc oz on level ground: 66.80 -> 70.55 = 3.75m apex at 40 Jump (hard DDO cap);
+// flat-ledge mantle grab adds ~50% (+1.88m -> 5.63m total climb reach at 40 Jump). Feather Fall negates all fall damage
+// and preserves full horizontal air speed (only disabling Tumble mid-air).
+function get_Jump_Physics_Profile(mobility_Cfg)
+{
+	const cfg = Object.assign({}, DDO_MOBILITY_DEFAULTS, mobility_Cfg || {});
+	const raw_Jump = cfg.jump_Skill !== undefined ? Number(cfg.jump_Skill) : 40;
+	const eff_Jump = Math.max(0, Math.min(40, Math.round(Number.isFinite(raw_Jump) ? raw_Jump : 40)));
+	const feather_Fall = cfg.feather_Fall !== false;
+	const direct_Height_M = Number((1.25 + (eff_Jump / 40.0) * 2.50).toFixed(2)); // 1.25m at 0 Jump -> 3.75m at 40 Jump
+	const ledge_Grab_M = Number((direct_Height_M * 1.5).toFixed(2));              // 1.88m at 0 Jump -> 5.63m at 40 Jump
+	const can_Jump_Terrace = ledge_Grab_M >= 3.2;   // Jump >= 15: hop up stepped terraces / Bazaar Tent apron
+	const can_Vault_Low_Roof = ledge_Grab_M >= 4.5; // Jump >= 28: climb low rooftops & flat-ledge vaults
+	const drop_Penalty_M = feather_Fall ? 1.2 : 4.5;
+	return {
+		jump_Skill: eff_Jump,
+		direct_Height_M: direct_Height_M,
+		ledge_Grab_M: ledge_Grab_M,
+		feather_Fall: feather_Fall,
+		can_Jump_Terrace: can_Jump_Terrace,
+		can_Vault_Low_Roof: can_Vault_Low_Roof,
+		drop_Penalty_M: drop_Penalty_M,
+		cache_Tag: (can_Vault_Low_Roof ? "R" : (can_Jump_Terrace ? "T" : "N")) + (feather_Fall ? "F" : "X")
+	};
+}
 
 function get_Tumble_Mechanics_Profile(mobility_Cfg)
 {
@@ -2374,38 +2424,38 @@ const MONSTER_TYPE_DR_TABLE = {
 	"Lich":              [
 		{ bypass: "Magic -20%", pct: 20,  kind: "mantle", label: "Magic -20%", note: "Dispellable Mantle of Invulnerability (+25 MRR): reduces magical damage by ~20% (applies to elemental & Force; Untyped/Bane bypass)" },
 		{ bypass: "Bludgeon",   pct: 25,  kind: "phys",   note: "25% physical DR (bypass: Bludgeon)" },
-		{ bypass: "Cold Imm.",  pct: 100, kind: "imm",    label: "Cold Imm.",  note: "Immune to Cold damage" },
-		{ bypass: "Elec Imm.",  pct: 100, kind: "imm",    label: "Elec Imm.",  note: "Immune to Electricity damage" }
+		{ bypass: "Cold Immune",  pct: 100, kind: "imm",    label: "Cold Immune",  note: "Immune to Cold damage" },
+		{ bypass: "Elec Immune",  pct: 100, kind: "imm",    label: "Elec Immune",  note: "Immune to Electricity damage" }
 	],
 	"Wraith":            { bypass: "Ghost Touch",          pct: 50, kind: "incorp",   note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
 	"Shadow":            { bypass: "Ghost Touch",          pct: 50, kind: "incorp",   note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
 	"Forgewraith":       [
 		{ bypass: "Ghost Touch",  pct: 50,  kind: "incorp", note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
-		{ bypass: "Fire Imm.",    pct: 100, kind: "imm",    label: "Fire Imm.",    note: "Immune to Fire damage" }
+		{ bypass: "Fire Immune",    pct: 100, kind: "imm",    label: "Fire Immune",    note: "Immune to Fire damage" }
 	],
 	"Quell":             { bypass: "Ghost Touch",          pct: 50, kind: "incorp",   note: "Incorporeal: 50% miss chance (bypass: Ghost Touch)" },
 	"Wheep":             [
 		{ bypass: "Good",         pct: 50,  kind: "mat",    note: "50% physical DR (bypass: Good)" },
-		{ bypass: "Cold Imm.",    pct: 100, kind: "imm",    label: "Cold Imm.",    note: "Immune to Cold damage" }
+		{ bypass: "Cold Immune",    pct: 100, kind: "imm",    label: "Cold Immune",    note: "Immune to Cold damage" }
 	],
 	"Iron Golem":        [
 		{ bypass: "Adamantine",     pct: 50,  kind: "mat",    note: "50% physical DR (bypass: Adamantine)" },
-		{ bypass: "Energy Abs. 50%", pct: 50, kind: "spell",  label: "Energy Abs. 50%", note: "Iron Golem Energy Absorption: ~50% reduced damage from most spells (Bypassed by: Force, Untyped, Sonic, Rust; Electricity slows)" },
-		{ bypass: "Fire Heals",     pct: 100, kind: "absorb", label: "Fire Heals",      note: "Elemental Absorption: Fire damage HEALS Iron Golems!" }
+		{ bypass: "Energy Abs. -50%", pct: 50, kind: "spell",  label: "Energy Abs. -50%", note: "Iron Golem Energy Absorption: ~50% reduced damage from most spells (Bypassed by: Force, Untyped, Sonic, Rust; Electricity slows)" },
+		{ bypass: "Fire Absorbs",     pct: 100, kind: "absorb", label: "Fire Absorbs",      note: "Elemental Absorption: Fire damage HEALS Iron Golems!" }
 	],
 	"Clay Golem":        [
 		{ bypass: "Adamantine + Bludgeon", pct: 50, kind: "mat", note: "50% physical DR (bypass: Adamantine + Bludgeon)" },
-		{ bypass: "Energy Abs. 50%", pct: 50, kind: "spell",  label: "Energy Abs. 50%", note: "Clay Golem Energy Absorption: ~50% reduced damage from most spells (Bypassed by: Force, Untyped, Disintegrate; Cold slows)" },
-		{ bypass: "Acid Heals",     pct: 100, kind: "absorb", label: "Acid Heals",      note: "Elemental Absorption: Acid damage HEALS Clay Golems!" }
+		{ bypass: "Energy Abs. -50%", pct: 50, kind: "spell",  label: "Energy Abs. -50%", note: "Clay Golem Energy Absorption: ~50% reduced damage from most spells (Bypassed by: Force, Untyped, Disintegrate; Cold slows)" },
+		{ bypass: "Acid Absorbs",     pct: 100, kind: "absorb", label: "Acid Absorbs",      note: "Elemental Absorption: Acid damage HEALS Clay Golems!" }
 	],
 	"Flesh Golem":       [
 		{ bypass: "Adamantine",     pct: 50,  kind: "mat",    note: "50% physical DR (bypass: Adamantine)" },
-		{ bypass: "Energy Abs. 50%", pct: 50, kind: "spell",  label: "Energy Abs. 50%", note: "Flesh Golem Energy Absorption: ~50% reduced damage from most spells (Bypassed by: Force, Untyped, Sonic; Fire & Cold slow)" },
-		{ bypass: "Elec Heals",     pct: 100, kind: "absorb", label: "Elec Heals",      note: "Elemental Absorption: Electricity damage HEALS Flesh Golems!" }
+		{ bypass: "Energy Abs. -50%", pct: 50, kind: "spell",  label: "Energy Abs. -50%", note: "Flesh Golem Energy Absorption: ~50% reduced damage from most spells (Bypassed by: Force, Untyped, Sonic; Fire & Cold slow)" },
+		{ bypass: "Elec Absorbs",     pct: 100, kind: "absorb", label: "Elec Absorbs",      note: "Elemental Absorption: Electricity damage HEALS Flesh Golems!" }
 	],
 	"Stone Golem":       [
 		{ bypass: "Adamantine",     pct: 50,  kind: "mat",    note: "50% physical DR (bypass: Adamantine)" },
-		{ bypass: "Energy Abs. 50%", pct: 50, kind: "spell",  label: "Energy Abs. 50%", note: "Stone Golem Energy Absorption: ~50% reduced damage from most spells (Bypassed by: Force, Untyped, Sonic, Slow / Transmute Rock to Mud)" }
+		{ bypass: "Energy Abs. -50%", pct: 50, kind: "spell",  label: "Energy Abs. -50%", note: "Stone Golem Energy Absorption: ~50% reduced damage from most spells (Bypassed by: Force, Untyped, Sonic, Slow / Transmute Rock to Mud)" }
 	],
 	"Warforged Titan":   { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine)" },
 	"Iron Defender":     { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR on Elite/Reaper (bypass: Adamantine)" },
@@ -2414,71 +2464,71 @@ const MONSTER_TYPE_DR_TABLE = {
 	"Gargoyle":          { bypass: "Adamantine",           pct: 50, kind: "mat",      note: "50% physical DR (bypass: Adamantine)" },
 	"Bearded Devil":     [
 		{ bypass: "Silver + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Silver + Good)" },
-		{ bypass: "Fire Imm.",     pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils are immune to Fire (high Acid/Cold resistance)" }
+		{ bypass: "Fire Immune",     pct: 100, kind: "imm", label: "Fire Immune", note: "Devils are immune to Fire (high Acid/Cold resistance)" }
 	],
 	"Horned Devil":      [
 		{ bypass: "Silver + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Silver + Good)" },
-		{ bypass: "Fire Imm.",     pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils are immune to Fire (high Acid/Cold resistance)" }
+		{ bypass: "Fire Immune",     pct: 100, kind: "imm", label: "Fire Immune", note: "Devils are immune to Fire (high Acid/Cold resistance)" }
 	],
 	"Orthon":            [
 		{ bypass: "Silver + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Silver + Good)" },
-		{ bypass: "Fire Imm.",     pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils are immune to Fire" }
+		{ bypass: "Fire Immune",     pct: 100, kind: "imm", label: "Fire Immune", note: "Devils are immune to Fire" }
 	],
 	"Abishai":           { bypass: "Good",                 pct: 50, kind: "mat",      note: "50% physical DR (bypass: Good); elemental immunity varies by color (Red=Fire, White=Cold, Blue=Elec, Black=Acid)" },
 	"Hellcat":           [
 		{ bypass: "Good",          pct: 50,  kind: "mat", note: "50% physical DR (bypass: Good)" },
-		{ bypass: "Fire Imm.",     pct: 100, kind: "imm", label: "Fire Imm.", note: "Immune to Fire" }
+		{ bypass: "Fire Immune",     pct: 100, kind: "imm", label: "Fire Immune", note: "Immune to Fire" }
 	],
-	"Hell Hound":        { bypass: "Fire Imm.",            pct: 100, kind: "imm",     label: "Fire Imm.", note: "Immune to Fire (vulnerable to Cold)" },
-	"Efreet":            { bypass: "Fire Imm.",            pct: 100, kind: "imm",     label: "Fire Imm.", note: "Immune to Fire (vulnerable to Cold)" },
-	"Fire Giant":        { bypass: "Fire Imm.",            pct: 100, kind: "imm",     label: "Fire Imm.", note: "Immune to Fire (vulnerable to Cold)" },
+	"Hell Hound":        { bypass: "Fire Immune",            pct: 100, kind: "imm",     label: "Fire Immune", note: "Immune to Fire (vulnerable to Cold)" },
+	"Efreet":            { bypass: "Fire Immune",            pct: 100, kind: "imm",     label: "Fire Immune", note: "Immune to Fire (vulnerable to Cold)" },
+	"Fire Giant":        { bypass: "Fire Immune",            pct: 100, kind: "imm",     label: "Fire Immune", note: "Immune to Fire (vulnerable to Cold)" },
 	"Dretch":            [
 		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron or Good)" },
-		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+		{ bypass: "Elec Immune",        pct: 100, kind: "imm", label: "Elec Immune", note: "Demons are immune to Electricity" }
 	],
 	"Hezrou":            [
 		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
-		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+		{ bypass: "Elec Immune",        pct: 100, kind: "imm", label: "Elec Immune", note: "Demons are immune to Electricity" }
 	],
 	"Glabrezu":          [
 		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
-		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+		{ bypass: "Elec Immune",        pct: 100, kind: "imm", label: "Elec Immune", note: "Demons are immune to Electricity" }
 	],
 	"Marilith":          [
 		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
-		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+		{ bypass: "Elec Immune",        pct: 100, kind: "imm", label: "Elec Immune", note: "Demons are immune to Electricity" }
 	],
 	"Succubus":          [
 		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron or Good)" },
-		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+		{ bypass: "Elec Immune",        pct: 100, kind: "imm", label: "Elec Immune", note: "Demons are immune to Electricity" }
 	],
 	"Flesh Render":      [
 		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
-		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+		{ bypass: "Elec Immune",        pct: 100, kind: "imm", label: "Elec Immune", note: "Demons are immune to Electricity" }
 	],
 	"Ice Flenser":       [
 		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
-		{ bypass: "Cold Imm.",        pct: 100, kind: "imm", label: "Cold Imm.", note: "Immune to Cold (vulnerable to Fire)" },
-		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+		{ bypass: "Cold Immune",        pct: 100, kind: "imm", label: "Cold Immune", note: "Immune to Cold (vulnerable to Fire)" },
+		{ bypass: "Elec Immune",        pct: 100, kind: "imm", label: "Elec Immune", note: "Demons are immune to Electricity" }
 	],
 	"Fire Reaver":       [
 		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
-		{ bypass: "Fire Imm.",        pct: 100, kind: "imm", label: "Fire Imm.", note: "Immune to Fire (vulnerable to Cold)" },
-		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons are immune to Electricity" }
+		{ bypass: "Fire Immune",        pct: 100, kind: "imm", label: "Fire Immune", note: "Immune to Fire (vulnerable to Cold)" },
+		{ bypass: "Elec Immune",        pct: 100, kind: "imm", label: "Elec Immune", note: "Demons are immune to Electricity" }
 	],
 	"Draegloth":         [
 		{ bypass: "Cold Iron + Good", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Good)" },
-		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Half-fiend demon: immune to Electricity" }
+		{ bypass: "Elec Immune",        pct: 100, kind: "imm", label: "Elec Immune", note: "Half-fiend demon: immune to Electricity" }
 	],
 	"Rakshasa":          { bypass: "Piercing + Good",      pct: 50, kind: "mat",      note: "50% physical DR (bypass: Piercing + Good); high Spell Resistance (requires Spell Penetration)" },
 	"Yugoloth":          [
 		{ bypass: "Good",      pct: 50,  kind: "mat", note: "50% physical DR (bypass: Good)" },
-		{ bypass: "Acid Imm.", pct: 100, kind: "imm", label: "Acid Imm.", note: "Yugoloths are immune to Acid" }
+		{ bypass: "Acid Immune", pct: 100, kind: "imm", label: "Acid Immune", note: "Yugoloths are immune to Acid" }
 	],
 	"Quori":             { bypass: "Good",                 pct: 50, kind: "mat",      note: "50% physical DR (bypass: Good)" },
 	"Eladrin":           [
 		{ bypass: "Cold Iron + Evil", pct: 50,  kind: "mat", note: "50% physical DR (bypass: Cold Iron + Evil)" },
-		{ bypass: "Elec Imm.",        pct: 100, kind: "imm", label: "Elec Imm.", note: "Eladrin are immune to Electricity" }
+		{ bypass: "Elec Immune",        pct: 100, kind: "imm", label: "Elec Immune", note: "Eladrin are immune to Electricity" }
 	],
 	"Mind Flayer":       { bypass: "Byeshk",               pct: 50, kind: "mat",      note: "50% physical DR on Daelkyr/Taken flayers (bypass: Byeshk)" },
 	"Werewolf":          { bypass: "Silver",               pct: 50, kind: "mat",      note: "50% physical DR (bypass: Silver)" },
@@ -2486,15 +2536,15 @@ const MONSTER_TYPE_DR_TABLE = {
 	"Earth Elemental":   { bypass: "DR/-",                 pct: 25, kind: "unbypass", note: "25% flat physical DR on larger elementals (spells & elemental damage bypass)" },
 	"Fire Elemental":    [
 		{ bypass: "DR/-",      pct: 25,  kind: "unbypass", note: "25% flat physical DR on larger elementals (spells & elemental damage bypass)" },
-		{ bypass: "Fire Imm.", pct: 100, kind: "imm",      label: "Fire Imm.", note: "Immune to Fire (vulnerable to Cold)" }
+		{ bypass: "Fire Immune", pct: 100, kind: "imm",      label: "Fire Immune", note: "Immune to Fire (vulnerable to Cold)" }
 	],
 	"Air Elemental":     [
 		{ bypass: "DR/-",      pct: 25,  kind: "unbypass", note: "25% flat physical DR on larger elementals (spells & elemental damage bypass)" },
-		{ bypass: "Elec Imm.", pct: 100, kind: "imm",      label: "Elec Imm.", note: "Immune to Electricity" }
+		{ bypass: "Elec Immune", pct: 100, kind: "imm",      label: "Elec Immune", note: "Immune to Electricity" }
 	],
 	"Water Elemental":   [
 		{ bypass: "DR/-",      pct: 25,  kind: "unbypass", note: "25% flat physical DR on larger elementals (spells & elemental damage bypass)" },
-		{ bypass: "Cold Imm.", pct: 100, kind: "imm",      label: "Cold Imm.", note: "Immune to Cold (vulnerable to Fire)" }
+		{ bypass: "Cold Immune", pct: 100, kind: "imm",      label: "Cold Immune", note: "Immune to Cold (vulnerable to Fire)" }
 	]
 };
 
@@ -2502,29 +2552,29 @@ const QUEST_BOSS_DR_OVERRIDES = {
 	"The Curse of Strahd":            [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Vampires / Strahd: 50% DR (bypass: Silver + Good)" }],
 	"An Invitation to Dinner":        [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Vampires / Strahd: 50% DR (bypass: Silver + Good)" }],
 	"Old Baba's Hut":                 [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "50% DR (bypass: Cold Iron + Good)" }],
-	"The Shroud":                     [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Arraetrikos (Pit Fiend): 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Pit Fiend & Devils: immune to Fire" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Portals/Enemies: 25% flat physical DR" }],
-	"The Legendary Shroud":           [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Arraetrikos: 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Pit Fiend & Devils: immune to Fire" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "25% flat physical DR" }],
-	"Tower of Despair":               [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Horoth / Suulomades: 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils: immune to Fire" }],
-	"A Vision of Destruction":        [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Suulomades: 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils: immune to Fire" }],
-	"Legendary Vision of Destruction":[{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Suulomades: 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils: immune to Fire" }],
+	"The Shroud":                     [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Arraetrikos (Pit Fiend): 50% DR (Silver + Good)" }, { bypass: "Fire Immune", pct: 100, kind: "imm", label: "Fire Immune", note: "Pit Fiend & Devils: immune to Fire" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Portals/Enemies: 25% flat physical DR" }],
+	"The Legendary Shroud":           [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Arraetrikos: 50% DR (Silver + Good)" }, { bypass: "Fire Immune", pct: 100, kind: "imm", label: "Fire Immune", note: "Pit Fiend & Devils: immune to Fire" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "25% flat physical DR" }],
+	"Tower of Despair":               [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Horoth / Suulomades: 50% DR (Silver + Good)" }, { bypass: "Fire Immune", pct: 100, kind: "imm", label: "Fire Immune", note: "Devils: immune to Fire" }],
+	"A Vision of Destruction":        [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Suulomades: 50% DR (Silver + Good)" }, { bypass: "Fire Immune", pct: 100, kind: "imm", label: "Fire Immune", note: "Devils: immune to Fire" }],
+	"Legendary Vision of Destruction":[{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Suulomades: 50% DR (Silver + Good)" }, { bypass: "Fire Immune", pct: 100, kind: "imm", label: "Fire Immune", note: "Devils: immune to Fire" }],
 	"The Lord Of Blades":             [{ bypass: "Adamantine", pct: 50, kind: "mat", note: "50% DR (Adamantine)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Lord of Blades: 25% flat physical DR" }],
 	"Legendary Lord of Blades":       [{ bypass: "Adamantine", pct: 50, kind: "mat", note: "50% DR (Adamantine)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Lord of Blades: 25% flat physical DR" }],
 	"The Master Artificer":           [{ bypass: "Adamantine", pct: 50, kind: "mat", note: "Titans / Constructs: 50% DR (Adamantine)" }, { bypass: "Energy Abs. -50%", pct: 50, kind: "spell", label: "Energy Abs. -50%", note: "Golems/Titans: reduced damage from nearly all elemental spells (Force/Untyped bypass)" }],
 	"The Jungle of Khyber":           [{ bypass: "Chaotic", pct: 50, kind: "mat", note: "Marut boss: 50% DR (bypass: Chaotic)" }],
-	"Plane of Night":                 [{ bypass: "DR/-", pct: 25, kind: "unbypass", note: "Velah: 25% flat physical DR" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Velah (Red Dragon): immune to Fire" }],
+	"Plane of Night":                 [{ bypass: "DR/-", pct: 25, kind: "unbypass", note: "Velah: 25% flat physical DR" }, { bypass: "Fire Immune", pct: 100, kind: "imm", label: "Fire Immune", note: "Velah (Red Dragon): immune to Fire" }],
 	"In The Flesh":                   [{ bypass: "Byeshk", pct: 50, kind: "mat", note: "Yaulthoon / Daelkyr: 50% DR (Byeshk)" }],
 	"The Enemy Within":               [{ bypass: "Byeshk", pct: 50, kind: "mat", note: "Mind Flayer boss: 50% DR (Byeshk)" }],
 	"Mad Tea Party":                  [{ bypass: "Good", pct: 50, kind: "mat", note: "Boss: 50% DR (Good)" }],
-	"The Devil's Details":            [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Devils/Boss: 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils: immune to Fire" }],
-	"Defiler of the Just":            [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Archons/Devils: 50% DR (Silver + Good)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils: immune to Fire" }],
-	"Accursed Ascension":             [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Black Abbot (Lich) — Dispellable Mantle of Invulnerability (+25 MRR): ~20% magic damage reduction (incl. Force; Untyped/Bane bypass)" }, { bypass: "Bludgeon", pct: 25, kind: "phys", note: "Black Abbot (Lich): 25% DR (Bludgeon)" }, { bypass: "Cold Imm.", pct: 100, kind: "imm", label: "Cold Imm.", note: "Lich: immune to Cold" }, { bypass: "Elec Imm.", pct: 100, kind: "imm", label: "Elec Imm.", note: "Lich: immune to Electricity" }],
-	"The Mark of Death":              [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Abbot (Lich) — Dispellable Mantle of Invulnerability (+25 MRR): ~20% magic damage reduction (incl. Force; Untyped/Bane bypass)" }, { bypass: "Bludgeon", pct: 25, kind: "phys", note: "Abbot (Lich): 25% DR (Bludgeon)" }, { bypass: "Silver + Good", pct: 50, kind: "mat", note: "Inferno/Vampires: 50% DR (Silver + Good)" }, { bypass: "Cold Imm.", pct: 100, kind: "imm", label: "Cold Imm.", note: "Lich: immune to Cold" }, { bypass: "Elec Imm.", pct: 100, kind: "imm", label: "Elec Imm.", note: "Lich: immune to Electricity" }],
-	"Zawabi's Revenge":               [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Queen Lailat (Marilith): 50% DR (Cold Iron + Good)" }, { bypass: "Elec Imm.", pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons: immune to Electricity" }],
-	"Caught in the Web":              [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demons/Lolth: 50% DR (Cold Iron + Good)" }, { bypass: "Elec Imm.", pct: 100, kind: "imm", label: "Elec Imm.", note: "Demons: immune to Electricity" }],
-	"Killing Time":                   [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Devils: 50% DR (Silver + Good)" }, { bypass: "Adamantine", pct: 50, kind: "mat", note: "Constructs: 50% DR (Adamantine)" }, { bypass: "Fire Imm.", pct: 100, kind: "imm", label: "Fire Imm.", note: "Devils & Fire Dragons: immune to Fire" }],
+	"The Devil's Details":            [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Devils/Boss: 50% DR (Silver + Good)" }, { bypass: "Fire Immune", pct: 100, kind: "imm", label: "Fire Immune", note: "Devils: immune to Fire" }],
+	"Defiler of the Just":            [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Archons/Devils: 50% DR (Silver + Good)" }, { bypass: "Fire Immune", pct: 100, kind: "imm", label: "Fire Immune", note: "Devils: immune to Fire" }],
+	"Accursed Ascension":             [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Black Abbot (Lich) — Dispellable Mantle of Invulnerability (+25 MRR): ~20% magic damage reduction (incl. Force; Untyped/Bane bypass)" }, { bypass: "Bludgeon", pct: 25, kind: "phys", note: "Black Abbot (Lich): 25% DR (Bludgeon)" }, { bypass: "Cold Immune", pct: 100, kind: "imm", label: "Cold Immune", note: "Lich: immune to Cold" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Elec Immune", note: "Lich: immune to Electricity" }],
+	"The Mark of Death":              [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Abbot (Lich) — Dispellable Mantle of Invulnerability (+25 MRR): ~20% magic damage reduction (incl. Force; Untyped/Bane bypass)" }, { bypass: "Bludgeon", pct: 25, kind: "phys", note: "Abbot (Lich): 25% DR (Bludgeon)" }, { bypass: "Silver + Good", pct: 50, kind: "mat", note: "Inferno/Vampires: 50% DR (Silver + Good)" }, { bypass: "Cold Immune", pct: 100, kind: "imm", label: "Cold Immune", note: "Lich: immune to Cold" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Elec Immune", note: "Lich: immune to Electricity" }],
+	"Zawabi's Revenge":               [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Queen Lailat (Marilith): 50% DR (Cold Iron + Good)" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Elec Immune", note: "Demons: immune to Electricity" }],
+	"Caught in the Web":              [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demons/Lolth: 50% DR (Cold Iron + Good)" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Elec Immune", note: "Demons: immune to Electricity" }],
+	"Killing Time":                   [{ bypass: "Silver + Good", pct: 50, kind: "mat", note: "Devils: 50% DR (Silver + Good)" }, { bypass: "Adamantine", pct: 50, kind: "mat", note: "Constructs: 50% DR (Adamantine)" }, { bypass: "Fire Immune", pct: 100, kind: "imm", label: "Fire Immune", note: "Devils & Fire Dragons: immune to Fire" }],
 	"A Sharn Welcome":                [{ bypass: "DR/-", pct: 25, kind: "unbypass", note: "Boss: 25% flat physical DR" }],
-	"And the Dead Shall Rise...":     [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Lich boss — Dispellable Mantle of Invulnerability (+25 MRR): ~20% magic damage reduction (incl. Force; Untyped/Bane bypass)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Boss: 25% flat physical DR" }, { bypass: "Cold Imm.", pct: 100, kind: "imm", label: "Cold Imm.", note: "Lich: immune to Cold" }, { bypass: "Elec Imm.", pct: 100, kind: "imm", label: "Elec Imm.", note: "Lich: immune to Electricity" }],
-	"Terror of the Demon Lords":      [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demon Lords: 50% DR (Cold Iron + Good)" }, { bypass: "Elec Imm.", pct: 100, kind: "imm", label: "Elec Imm.", note: "Demon Lords: immune to Electricity" }]
+	"And the Dead Shall Rise...":     [{ bypass: "Magic -20%", pct: 20, kind: "mantle", label: "Magic -20%", note: "Lich boss — Dispellable Mantle of Invulnerability (+25 MRR): ~20% magic damage reduction (incl. Force; Untyped/Bane bypass)" }, { bypass: "DR/-", pct: 25, kind: "unbypass", note: "Boss: 25% flat physical DR" }, { bypass: "Cold Immune", pct: 100, kind: "imm", label: "Cold Immune", note: "Lich: immune to Cold" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Elec Immune", note: "Lich: immune to Electricity" }],
+	"Terror of the Demon Lords":      [{ bypass: "Cold Iron + Good", pct: 50, kind: "mat", note: "Demon Lords: 50% DR (Cold Iron + Good)" }, { bypass: "Elec Immune", pct: 100, kind: "imm", label: "Elec Immune", note: "Demon Lords: immune to Electricity" }]
 };
 
 function get_Standard_DR_Note_For_Pill(bypass, kind, pct, custom_Detail)
@@ -2533,27 +2583,27 @@ function get_Standard_DR_Note_For_Pill(bypass, kind, pct, custom_Detail)
 	if(kind === "mantle") { return "Dispellable Mantle of Invulnerability (+25 MRR): reduces magical damage by ~20% (applies to elemental & Force; Untyped/Bane bypass)"; }
 	if(kind === "absorb")
 	{
-		if(bypass === "Fire Heals")   { return "Elemental Absorption: Fire damage HEALS this enemy!"; }
-		if(bypass === "Acid Heals")   { return "Elemental Absorption: Acid damage HEALS this enemy!"; }
-		if(bypass === "Elec Heals")   { return "Elemental Absorption: Electricity damage HEALS this enemy!"; }
-		if(bypass === "Cold Heals")   { return "Elemental Absorption: Cold damage HEALS this enemy!"; }
-		if(bypass === "Poison Heals") { return "Elemental Absorption: Poison damage HEALS this enemy!"; }
-		if(bypass === "Force Heals")  { return "Force Absorption: Force damage HEALS this enemy!"; }
-		if(bypass === "Elem Heals")   { return "Prismatic Elemental Absorption: healed by its active/corresponding elemental form or aura!"; }
+		if(bypass === "Fire Absorbs")   { return "Elemental Absorption: Fire damage HEALS this enemy!"; }
+		if(bypass === "Acid Absorbs")   { return "Elemental Absorption: Acid damage HEALS this enemy!"; }
+		if(bypass === "Elec Absorbs")   { return "Elemental Absorption: Electricity damage HEALS this enemy!"; }
+		if(bypass === "Cold Absorbs")   { return "Elemental Absorption: Cold damage HEALS this enemy!"; }
+		if(bypass === "Poison Absorbs") { return "Elemental Absorption: Poison damage HEALS this enemy!"; }
+		if(bypass === "Force Absorbs")  { return "Force Absorption: Force damage HEALS this enemy!"; }
+		if(bypass === "Elem Absorbs")   { return "Prismatic Elemental Absorption: healed by its active/corresponding elemental form or aura!"; }
 		return "Elemental Absorption: matching elemental damage HEALS this enemy!";
 	}
 	if(kind === "spell") { return "Broad Energy Absorption: ~50% reduced damage from nearly all elemental/magic spells (Force, Untyped, Sonic/Rust/Disintegrate & weapons bypass)"; }
 	if(kind === "incorp") { return "Incorporeal: 50% miss chance (bypass: Ghost Touch / Ethereal)"; }
 	if(kind === "imm")
 	{
-		if(bypass === "Align Imm.")   { return "Immune to all Alignment damage (Good, Evil, Lawful & Chaotic)"; }
-		if(bypass === "Lawful Imm.")  { return "Immune to Lawful / Axiomatic alignment damage"; }
-		if(bypass === "Chaotic Imm.") { return "Immune to Chaotic / Anarchic alignment damage"; }
-		if(bypass === "Good Imm.")    { return "Immune to Good alignment damage"; }
-		if(bypass === "Evil Imm.")    { return "Immune to Evil alignment damage"; }
-		if(bypass === "Force Imm.")   { return "Immune to Force damage"; }
-		if(bypass === "Light Imm.")   { return "Immune to Light damage"; }
-		return "Immune to " + bypass.replace(/\s*Imm\.$/, "") + " damage";
+		if(bypass === "Align Immune")   { return "Immune to all Alignment damage (Good, Evil, Lawful & Chaotic)"; }
+		if(bypass === "Lawful Immune")  { return "Immune to Lawful / Axiomatic alignment damage"; }
+		if(bypass === "Chaotic Immune") { return "Immune to Chaotic / Anarchic alignment damage"; }
+		if(bypass === "Good Immune")    { return "Immune to Good alignment damage"; }
+		if(bypass === "Evil Immune")    { return "Immune to Evil alignment damage"; }
+		if(bypass === "Force Immune")   { return "Immune to Force damage"; }
+		if(bypass === "Light Immune")   { return "Immune to Light damage"; }
+		return "Immune to " + bypass.replace(/\s*(?:Imm\.|Immune)$/, "") + " damage";
 	}
 	if(kind === "unbypass") { return "25% flat physical DR (most spells & elemental weapon damage bypass)"; }
 	const epic_Suffix = /\bEpic\b/.test(bypass)
@@ -2670,7 +2720,7 @@ function get_Quest_Modern_DR_Entries(row)
 	}
 
 	// Absorption (Heals) strictly supersedes Immunity for the same element/damage type
-	const heals_Override = { "Fire Heals": "Fire Imm.", "Acid Heals": "Acid Imm.", "Elec Heals": "Elec Imm.", "Cold Heals": "Cold Imm.", "Poison Heals": "Poison Imm.", "Force Heals": "Force Imm." };
+	const heals_Override = { "Fire Absorbs": "Fire Immune", "Acid Absorbs": "Acid Immune", "Elec Absorbs": "Elec Immune", "Cold Absorbs": "Cold Immune", "Poison Absorbs": "Poison Immune", "Force Absorbs": "Force Immune" };
 	for(const h_Key of Object.keys(heals_Override))
 	{
 		if(by_Bypass.has(h_Key)) { by_Bypass.delete(heals_Override[h_Key]); }
@@ -2685,4 +2735,187 @@ function get_Quest_Modern_DR_Summary_Text(row)
 	const list = get_Quest_Modern_DR_Entries(row);
 	if(list.length === 0) { return "-"; }
 	return list.map(e => e.label ? e.label : (e.bypass + " (" + e.pct + "%)")).join(", ");
+}
+
+/* ---------- Combat Difficulty Rating (1–5 Auto-Estimated + Per-Quest Manual Override) ---------- */
+const COMBAT_DIFFICULTY_LEVELS = {
+	1: { rating: 1, label: "Easy",      short: "1 Easy",   cls: "cd_Lvl_1", color: "#15803d", tip: "1 / 5 Easy — Light combat & minimal hazards; very safe for solo or Hardcore." },
+	2: { rating: 2, label: "Standard",  short: "2 Std",    cls: "cd_Lvl_2", color: "#0369a1", tip: "2 / 5 Standard — Typical DDO combat pacing for its level." },
+	3: { rating: 3, label: "Tough",     short: "3 Tough",  cls: "cd_Lvl_3", color: "#b45309", tip: "3 / 5 Tough — Noticeable traps, spellcasters, high enemy density, or modern scaling; stay alert on Hardcore." },
+	4: { rating: 4, label: "Dangerous", short: "4 Danger", cls: "cd_Lvl_4", color: "#c2410c", tip: "4 / 5 Dangerous — High lethality risk (deadly traps, beholder/flayer spikes, fail mechanics, or Extreme Challenge)." },
+	5: { rating: 5, label: "Brutal",    short: "5 Brutal", cls: "cd_Lvl_5", color: "#b91c1c", tip: "5 / 5 Brutal — Extreme combat spikes, endgame raid lethality, or notorious Hardcore run-ender." }
+};
+
+const _CD_CURSED_CARDS_CLIFFTOP_RE = /^(Astral Ambush|Horde of the Illithid Controller|Pilgrims' Peril|Stolen Power)$/i;
+const _CD_VERY_HIGH_SPIKE_RE = /\b(Proof is in the Poison|The Pit|The Crucible|Temple of Elemental Evil|Curse of Strahd|Too Hot to Handle|Dryad and the Demigod|Project Nemesis|Killing Time|Riding the Storm Out|Master Artificer|Lord of Blades|Defiler of the Just|Vision of Destruction|Hound of Xoriat|Tower of Despair|Fire on Thunder Peak|Skeletons in the Closet|Threats Old and New|Chronoscope)\b/i;
+const _CD_MOD_SPIKE_RE = /(\b(Slave Lords|Lords of Dust|Servants of the Overlord|Spinner of Shadows|Ghost of a Chance|Xorian Cipher|Cabal for One|Madstone Crater|Coalescence Chamber|Rainbow in the Dark|Running with the Devils|The Shroud|Amber Temple|Death House|What Goes Up|Through a Mirror Darkly|Just Business|Reach for the Sky|Blown Deadline|Soul Survivor|Grim and Barett|Subversion|Haunted Halls|Study in Sable|Good Intentions|In the Flesh|Acute Delirium|Terminal Delirium|Fleshmaker|Ghosts of Perdition|Inferno of the Damned|Desecrated Temple of Vol|Litany of the Dead|Shadow Crypt|Cursed Crypt|Sins of Attrition|Bastion of Power|Genesis Point|New Invasion|Weapon Shipment|Devil Assault|The Newcomers|Black and Blue|Tower of Frost)\b|\bInvaders!)/i;
+const _CD_MODERN_PACK_RE = /(Masterminds of Sharn|Sharn Docks|The Dragons' Hand|Feywild|Saltmarsh|Isle of Dread|Vecna Unleashed|Myth Drannor|Lamordia|Chill of Ravenloft|Terror of Demogorgon|Ravenloft|Morgrave|Grip of the Hidden Hand|Peril of the Planar Eyes|Hunter and Hunted|Sinister Secret)/i;
+const _CD_APEX_ENEMY_RE = /\b(Beholder|Armored Beholder|Chaos Beholder|Frost Beholder|Shadow Beholder|Black Dragon|Blue Dragon|Fang Dragon|Green Dragon|Red Dragon|Silver Dragon|White Dragon|Dracolich|Flesh Render|Iron Golem|Marilith|Pit Fiend|Lich|Mind Flayer|Daelkyr|Kalaraq Quori|Horned Devil|Shadow Demon|Eye Horror)\b/i;
+const _CD_HIGH_ENEMY_RE = /\b(Vampire|Adamantine Golem|Stone Golem|Clay Golem|Flesh Golem|Lamordian Flesh Golem|Mithral Golem|Rakshasa|Rust Monster|Coldlight Walker|Will o' Wisp|Wraith|Spectre|Forgewraith|Abishai|Efreet|Medusa|Cloud Giant|Storm Giant|Fire Giant|Frost Giant|Hashalaq Quori|Drider|Bearded Devil)\b/i;
+const _CD_PRIESTESS_NAME_RE = /(Drow.*Priestess|Priestess|Matron)/i;
+
+function compute_Auto_Combat_Difficulty(row)
+{
+	if(!row) { return { rating: 2, reasons: ["Default baseline"] }; }
+	const tags = Array.isArray(row.quest_Tags) ? row.quest_Tags : [];
+	const tag_Sig = tags.join("|");
+	if(row._auto_CD_Cache && row._auto_CD_Cache.sig === tag_Sig)
+	{
+		return row._auto_CD_Cache.res;
+	}
+
+	let score = 2.0;
+	const reasons = [];
+	const name = String(row.adventure_Name || "");
+	const pack = String(row.adventure_Pack || "");
+	const adv_Type = String(row.adventure_Type || "");
+	const lvl = Number(row.level || 1);
+	const tier = String(row.adventure_Tier || "Heroic");
+	const has_Tag = (re) => tags.some(t => re.test(t));
+
+	const is_Extreme = has_Tag(/extreme challenge/i);
+	const is_Traps = has_Tag(/heavy traps/i);
+	const is_Raid = adv_Type === "Raid" || has_Tag(/^raid$/i);
+	const is_Cursed_Cards = _CD_CURSED_CARDS_CLIFFTOP_RE.test(name);
+
+	// 1. Unique top-tier mechanics (Sharn Clifftop Cursed Cards) & community-known lethality spikes
+	if(is_Cursed_Cards)
+	{
+		score += 2.45;
+		reasons.push("+2.45 Sharn Clifftop Cursed Cards mechanics (top-tier difficulty)");
+	}
+	else if(is_Extreme)
+	{
+		score += 1.35;
+		reasons.push("+1.35 Extreme Challenge");
+	}
+	if(is_Traps) { score += 0.45; reasons.push("+0.45 Heavy Traps"); }
+	if(is_Raid) { score += 0.75; reasons.push("+0.75 Raid encounter"); }
+	if(adv_Type === "Solo Quest") { score -= 0.90; reasons.push("-0.90 Solo Quest"); }
+
+	const is_Very_High = !is_Cursed_Cards && _CD_VERY_HIGH_SPIKE_RE.test(name);
+	const is_Mod_Spike = !is_Cursed_Cards && !is_Very_High && _CD_MOD_SPIKE_RE.test(name);
+	if(is_Very_High) { score += 1.55; reasons.push("+1.55 Community-notorious lethality / boss spike"); }
+	else if(is_Mod_Spike) { score += 0.65; reasons.push("+0.65 Known combat / trap spike"); }
+
+	if(_CD_MODERN_PACK_RE.test(pack))
+	{
+		score += 0.50;
+		reasons.push("+0.50 Modern high-scaling pack");
+	}
+
+	// 2. Count-scaled dangerous bestiary analysis (Beholders, Dragons, Drow Priestesses, Flesh Renders, Iron Golems, etc.)
+	const qid = (typeof get_Row_ID === "function") ? get_Row_ID(row) : (tier + "::" + name);
+	const bestiary = (typeof DEFAULT_QUEST_BESTIARY_ENEMIES !== "undefined" && Array.isArray(DEFAULT_QUEST_BESTIARY_ENEMIES[qid]))
+		? DEFAULT_QUEST_BESTIARY_ENEMIES[qid]
+		: null;
+	let threat_Weight = 0;
+	const threat_Hits = [];
+	if(bestiary && bestiary.length > 0 && row.monster_Kills_Manual !== true)
+	{
+		for(let i = 0; i < bestiary.length; i++)
+		{
+			const b = bestiary[i];
+			const g = String(b.g || "");
+			const k = Math.max(1, Number(b.k || 1));
+			const named_List = Array.isArray(b.n) ? b.n : [];
+			if(_CD_APEX_ENEMY_RE.test(g) && !/Pseudodragon|Dragonborn/i.test(g))
+			{
+				threat_Weight += k * 1.8;
+				threat_Hits.push({ label: k + " " + g, w: k * 1.8 });
+			}
+			else if(/Drow/i.test(g) && named_List.some(nm => _CD_PRIESTESS_NAME_RE.test(nm)))
+			{
+				// Estimate Drow Priestess presence within the Drow group
+				const p_Matches = named_List.filter(nm => _CD_PRIESTESS_NAME_RE.test(nm)).length;
+				const share = Math.max(1, Math.round(k * Math.min(0.65, p_Matches / Math.max(1, named_List.length))));
+				threat_Weight += share * 1.65;
+				threat_Hits.push({ label: "~" + share + " Drow Priestess", w: share * 1.65 });
+			}
+			else if(_CD_HIGH_ENEMY_RE.test(g))
+			{
+				threat_Weight += k * 0.85;
+				threat_Hits.push({ label: k + " " + g, w: k * 0.85 });
+			}
+		}
+	}
+	else
+	{
+		const mk = (typeof get_Effective_Quest_Monster_Kills === "function") ? get_Effective_Quest_Monster_Kills(row) : (row.monster_Kills || {});
+		for(const m_Name of Object.keys(mk))
+		{
+			const k = Number(mk[m_Name] || 0);
+			if(k <= 0) { continue; }
+			if(_CD_APEX_ENEMY_RE.test(m_Name) && !/Pseudodragon|Dragonborn/i.test(m_Name))
+			{
+				threat_Weight += k * 1.8;
+				threat_Hits.push({ label: k + " " + m_Name, w: k * 1.8 });
+			}
+			else if(_CD_HIGH_ENEMY_RE.test(m_Name))
+			{
+				threat_Weight += k * 0.85;
+				threat_Hits.push({ label: k + " " + m_Name, w: k * 0.85 });
+			}
+		}
+	}
+	if(threat_Weight > 0)
+	{
+		threat_Hits.sort((a, b) => b.w - a.w);
+		const top_Summary = threat_Hits.slice(0, 3).map(h => h.label).join(", ");
+		// Diminishing-returns logarithmic curve strictly capped at +0.85 so large enemy counts never scale linearly out of control
+		const enemy_Bonus = Number(Math.min(0.85, 0.28 * Math.log2(1 + threat_Weight / 2.2)).toFixed(2));
+		score += enemy_Bonus;
+		reasons.push("+" + enemy_Bonus.toFixed(2) + " High-threat enemies (" + top_Summary + ")");
+	}
+
+	const wiki_DR = (typeof DEFAULT_QUEST_WIKI_DR !== "undefined" && Array.isArray(DEFAULT_QUEST_WIKI_DR[qid])) ? DEFAULT_QUEST_WIKI_DR[qid] : null;
+	if(wiki_DR && wiki_DR.some(w => w.k === "mantle" || w.k === "spell"))
+	{
+		score += 0.25;
+		reasons.push("+0.25 Spell Mantle / Broad Energy Absorption");
+	}
+
+	// 3. Starter & short low-hazard easing
+	if(tier === "Heroic" && lvl <= 3 && !is_Extreme && !is_Traps && !is_Very_High && !is_Mod_Spike && !is_Raid && threat_Weight < 4)
+	{
+		score -= 0.85;
+		reasons.push("-0.85 Starter quest (L1–L3)");
+	}
+	else if(String(row.adventure_Length || "") === "Short" && score <= 2.15 && !is_Traps && !is_Raid && threat_Weight < 4)
+	{
+		score -= 0.35;
+		reasons.push("-0.35 Short low-hazard quest");
+	}
+	if(tier === "Legendary" && lvl >= 32 && !is_Cursed_Cards && !is_Very_High && score < 3.0)
+	{
+		score += 0.35;
+		reasons.push("+0.35 High Legendary scaling (L32+)");
+	}
+
+	const rating = Math.max(1, Math.min(5, Math.round(score)));
+	if(reasons.length === 0) { reasons.push("Standard baseline for level"); }
+	const res = { rating: rating, raw_Score: Number(score.toFixed(2)), reasons: reasons };
+	row._auto_CD_Cache = { sig: tag_Sig, res: res };
+	return res;
+}
+
+function get_Effective_Combat_Difficulty(row)
+{
+	const auto_Info = compute_Auto_Combat_Difficulty(row);
+	const ov = row ? Number(row.combat_Difficulty_Override || 0) : 0;
+	const is_Manual = Number.isInteger(ov) && ov >= 1 && ov <= 5;
+	const rating = is_Manual ? ov : auto_Info.rating;
+	const meta = COMBAT_DIFFICULTY_LEVELS[rating] || COMBAT_DIFFICULTY_LEVELS[2];
+	return {
+		rating: rating,
+		auto_Rating: auto_Info.rating,
+		raw_Score: auto_Info.raw_Score,
+		is_Manual: is_Manual,
+		label: meta.label,
+		short: meta.short,
+		cls: meta.cls,
+		color: meta.color,
+		tip: meta.tip,
+		reasons: auto_Info.reasons
+	};
 }

@@ -318,6 +318,14 @@ let column_Properties = [
 	calculated: false,
 	visible: true,
 	ascending: 1
+},
+{
+	name: "combat_Difficulty",
+	display_Name: "Combat Difficulty",
+	type: "Numerical",
+	calculated: true,
+	visible: true,
+	ascending: 1
 }
 ];
 

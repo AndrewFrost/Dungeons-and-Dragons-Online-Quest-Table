@@ -589,6 +589,8 @@ function recalculate_All_Rows()
 	}
 }
 
+let suppress_Modifier_Cascade = false;
+
 function apply_Difficulty_To_Row(adventure_Index, update_First_Time_Mod = true)
 {
 	const row = table_Body_Array[adventure_Index];
@@ -596,6 +598,8 @@ function apply_Difficulty_To_Row(adventure_Index, update_First_Time_Mod = true)
 	{
 		return;
 	}
+	const prev_Suppress = suppress_Modifier_Cascade;
+	suppress_Modifier_Cascade = true;
 	set_Delving_Bonus(adventure_Index);
 	if(row.adventure_Type === "Challenge")
 	{
@@ -606,6 +610,11 @@ function apply_Difficulty_To_Row(adventure_Index, update_First_Time_Mod = true)
 		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["First-time Difficulty"], get_Default_First_Time_Difficulty_Bonus(row));
 	}
 	set_Over_Level_Penalty(adventure_Index);
+	suppress_Modifier_Cascade = prev_Suppress;
+	if(!suppress_Modifier_Cascade && table_Body_Loaded === true && typeof refresh_Experience_Modifiers_Cell === "function")
+	{
+		refresh_Experience_Modifiers_Cell(adventure_Index);
+	}
 	recalculate_Row(adventure_Index, false);
 }
 
@@ -614,9 +623,10 @@ function on_Difficulty_Settings_Changed()
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
 		apply_Difficulty_To_Row(i, true);
-		if(table_Body_Loaded === true && typeof refresh_Row_Action_Buttons === "function")
+		if(table_Body_Loaded === true && table_Row_Elements[i] && typeof build_Completed_Cell_HTML === "function")
 		{
-			refresh_Row_Action_Buttons(i);
+			const comp_Td = table_Row_Elements[i].children[column_Name_To_Array_Index.completed];
+			if(comp_Td) { comp_Td.innerHTML = build_Completed_Cell_HTML(table_Body_Array[i]); }
 		}
 	}
 	if(table_Body_Loaded === true)
@@ -632,6 +642,8 @@ function reset_All_Modifiers_To_Smart_Defaults()
 	{
 		return;
 	}
+	const prev_Suppress = suppress_Modifier_Cascade;
+	suppress_Modifier_Cascade = true;
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
 		const row = table_Body_Array[i];
@@ -648,19 +660,16 @@ function reset_All_Modifiers_To_Smart_Defaults()
 		for(let m = 0; m < defaults.length; m++)
 		{
 			row.experience_Modifiers[m] = defaults[m];
-			const mod_Cell = table_Row_Elements[i] && table_Row_Elements[i].children[column_Name_To_Array_Index.experience_Modifiers];
-			if(mod_Cell && mod_Cell.children[m])
-			{
-				mod_Cell.children[m].children[1].value = defaults[m];
-			}
 		}
 		set_Delving_Bonus(i);
 		set_Tome_Of_Learning_Bonus(i);
 		set_Experience_Modifier(i, experience_Modifier_Names_To_Array_Index["First-time Difficulty"], get_Default_First_Time_Difficulty_Bonus(row));
 		set_Over_Level_Penalty(i);
 		set_Power_Leveling_Penalty(i);
+		if(typeof refresh_Experience_Modifiers_Cell === "function") { refresh_Experience_Modifiers_Cell(i); }
 		recalculate_Row(i, false);
 	}
+	suppress_Modifier_Cascade = prev_Suppress;
 	filter_Table_Rows();
 	mark_State_Dirty();
 }
@@ -1098,13 +1107,25 @@ for(let i = 0; i < experience_Modifier_Names.length; i++)
 
 function set_Experience_Modifier(adventure_Index, modifier_Index, new_Value)
 {
+	const prev_Val = table_Body_Array[adventure_Index].experience_Modifiers[modifier_Index];
 	table_Body_Array[adventure_Index].experience_Modifiers[modifier_Index] = new_Value;
-	const mod_Cell = table_Row_Elements[adventure_Index] && table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.experience_Modifiers];
-	if(mod_Cell && mod_Cell.children[modifier_Index])
+	if(table_Body_Loaded !== true || suppress_Modifier_Cascade === true)
 	{
-		mod_Cell.children[modifier_Index].children[1].value = new_Value;
+		return;
 	}
-	if(table_Body_Loaded !== true)
+	if(typeof refresh_Experience_Modifiers_Cell === "function")
+	{
+		refresh_Experience_Modifiers_Cell(adventure_Index);
+	}
+	else
+	{
+		const mod_Cell = table_Row_Elements[adventure_Index] && table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.experience_Modifiers];
+		if(mod_Cell && mod_Cell.children[modifier_Index] && mod_Cell.children[modifier_Index].children[1])
+		{
+			mod_Cell.children[modifier_Index].children[1].value = new_Value;
+		}
+	}
+	if(prev_Val === new_Value)
 	{
 		return;
 	}
@@ -1125,30 +1146,39 @@ function reset_All_Daily_Bonuses()
 {
 	const daily_Idx = experience_Modifier_Names_To_Array_Index["Daily Bonus"];
 	const ransack_Idx = experience_Modifier_Names_To_Array_Index["Quest Ransack"];
+	const prev_Suppress = suppress_Modifier_Cascade;
+	suppress_Modifier_Cascade = true;
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
 		const row = table_Body_Array[i];
 		const a_Type = row.adventure_Type;
+		const prev_D = row.experience_Modifiers[daily_Idx];
+		const prev_R = row.experience_Modifiers[ransack_Idx];
+		let next_D = prev_D;
 		if(a_Type === "Challenge" || a_Type === "Non-Adventure" || a_Type === "Adventure Area" || a_Type === "Seasonal / Event")
 		{
-			if(row.experience_Modifiers[daily_Idx] !== 0)
-			{
-				set_Experience_Modifier(i, daily_Idx, 0);
-			}
+			next_D = 0;
 		}
 		else if(row.adventure_Tier === "Heroic")
 		{
-			set_Experience_Modifier(i, daily_Idx, .25);	//Heroic Daily Bonus is 25%
+			next_D = .25;	//Heroic Daily Bonus is 25%
 		}
 		else
 		{
-			set_Experience_Modifier(i, daily_Idx, .4);	//Epic and Legendary Daily Bonus is 40%
+			next_D = .4;	//Epic and Legendary Daily Bonus is 40%
 		}
-		if(row.experience_Modifiers[ransack_Idx] !== 0)
+		row.experience_Modifiers[daily_Idx] = next_D;
+		row.experience_Modifiers[ransack_Idx] = 0;
+		if(prev_D !== next_D || prev_R !== 0)
 		{
-			set_Experience_Modifier(i, ransack_Idx, 0);
+			if(typeof refresh_Experience_Modifiers_Cell === "function") { refresh_Experience_Modifiers_Cell(i); }
+			set_Total_Experience(i);
+			set_Reaper_Experience(i);
+			set_Total_Weight(i);
+			set_Total_Weight_Over_Time(i);
 		}
 	}
+	suppress_Modifier_Cascade = prev_Suppress;
 	filter_Table_Rows();
 }
 
@@ -1487,6 +1517,41 @@ function get_Monster_Manual_Hunter_Tier_Base_XP(tier_Index, cHunt)
 	return table[Math.min(tier_Index, table.length - 1)];
 }
 
+let _recent_Comp_Cache_Ref = null;
+let _recent_Comp_Cache_Len = -1;
+let _recent_Comp_Cache_Start = -1;
+let _recent_Comp_Cache_Top_ID = null;
+let _recent_Comp_By_Name = new Map();
+
+function get_Recent_Completions_This_Life_Map()
+{
+	const arr = Array.isArray(recent_Completions) ? recent_Completions : [];
+	const start_Ms = Number(current_Life_Started_At || 0);
+	const top_ID = arr.length > 0 ? arr[0].id : null;
+	if(_recent_Comp_Cache_Ref === arr && _recent_Comp_Cache_Len === arr.length && _recent_Comp_Cache_Start === start_Ms && _recent_Comp_Cache_Top_ID === top_ID)
+	{
+		return _recent_Comp_By_Name;
+	}
+	_recent_Comp_Cache_Ref = arr;
+	_recent_Comp_Cache_Len = arr.length;
+	_recent_Comp_Cache_Start = start_Ms;
+	_recent_Comp_Cache_Top_ID = top_ID;
+	_recent_Comp_By_Name = new Map();
+	for(let i = 0; i < arr.length; i++)
+	{
+		const s = arr[i];
+		if(!s || !s.name) { continue; }
+		const ts = parse_Snapshot_Timestamp_Ms(s);
+		if(start_Ms === 0 || !Number.isFinite(ts) || ts >= start_Ms)
+		{
+			let tiers = _recent_Comp_By_Name.get(s.name);
+			if(!tiers) { tiers = new Set(); _recent_Comp_By_Name.set(s.name, tiers); }
+			tiers.add(s.tier || "");
+		}
+	}
+	return _recent_Comp_By_Name;
+}
+
 function get_Quest_Life_Completion_Status(row)
 {
 	const res = { done_Same_Tier: false, done_Other_Tier: false, done_Any: false };
@@ -1511,24 +1576,12 @@ function get_Quest_Life_Completion_Status(row)
 			}
 		}
 	}
-	if(Array.isArray(recent_Completions) && recent_Completions.length > 0)
+	const rec_Tiers = get_Recent_Completions_This_Life_Map().get(row.adventure_Name);
+	if(rec_Tiers && rec_Tiers.size > 0)
 	{
-		const start_Ms = Number(current_Life_Started_At || 0);
-		for(let i = 0; i < recent_Completions.length; i++)
-		{
-			const s = recent_Completions[i];
-			if(s.name !== row.adventure_Name)
-			{
-				continue;
-			}
-			const ts = parse_Snapshot_Timestamp_Ms(s);
-			if(start_Ms === 0 || !Number.isFinite(ts) || ts >= start_Ms)
-			{
-				res.done_Any = true;
-				if(s.tier === row.adventure_Tier) { res.done_Same_Tier = true; }
-				else { res.done_Other_Tier = true; }
-			}
-		}
+		res.done_Any = true;
+		if(rec_Tiers.has(row.adventure_Tier)) { res.done_Same_Tier = true; }
+		if(rec_Tiers.size > 1 || !rec_Tiers.has(row.adventure_Tier)) { res.done_Other_Tier = true; }
 	}
 	return res;
 }
@@ -1983,7 +2036,7 @@ function estimate_MM_Uniques_From_Life_History(trigger_Refresh = true)
 	}
 	if(trigger_Refresh)
 	{
-		on_Monster_Manual_Settings_Changed();
+		on_Monster_Manual_Settings_Changed("xp_toggle");
 	}
 }
 
@@ -2056,29 +2109,47 @@ function apply_Quest_MM_Kills_Delta(row, sign, update_Uniques = true)
 	}
 	if(typeof render_Monster_Manual_Tracker === "function")
 	{
-		render_Monster_Manual_Tracker();
+		const mm_Sec = document.getElementById("monster_Manual_Section");
+		if(!mm_Sec || mm_Sec.classList.contains("expanded_Element"))
+		{
+			render_Monster_Manual_Tracker();
+		}
 	}
 }
 
-function on_Monster_Manual_Settings_Changed()
+function on_Monster_Manual_Settings_Changed(reason = "all")
 {
+	const need_Full_Rebuild = (reason === "scale" || reason === "all");
+	const need_Volume_Classes = (reason === "volumes");
+	if(need_Full_Rebuild && typeof sync_Cached_Monster_Kills_Width === "function")
+	{
+		sync_Cached_Monster_Kills_Width();
+	}
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
 		set_Total_Experience(i);
 		set_Total_Weight(i);
 		set_Total_Weight_Over_Time(i);
-		if(table_Body_Loaded === true && table_Row_Elements[i] && column_Name_To_Array_Index.monster_Kills !== undefined && typeof build_Monster_Kills_Cell_HTML === "function")
+		if(need_Full_Rebuild && table_Body_Loaded === true && table_Row_Elements[i] && column_Name_To_Array_Index.monster_Kills !== undefined && typeof build_Monster_Kills_Cell_HTML === "function")
 		{
 			table_Row_Elements[i].children[column_Name_To_Array_Index.monster_Kills].innerHTML = build_Monster_Kills_Cell_HTML(table_Body_Array[i]);
 		}
 	}
+	if(need_Volume_Classes && table_Body_Loaded === true && typeof refresh_Monster_Kills_MM_Ownership_Classes === "function")
+	{
+		refresh_Monster_Kills_MM_Ownership_Classes();
+	}
 	if(typeof render_Monster_Manual_Tracker === "function")
 	{
-		render_Monster_Manual_Tracker();
+		const mm_Sec = document.getElementById("monster_Manual_Section");
+		if(!mm_Sec || mm_Sec.classList.contains("expanded_Element"))
+		{
+			render_Monster_Manual_Tracker();
+		}
 	}
 	if(table_Body_Loaded === true)
 	{
-		filter_Table_Rows();
+		filter_Table_Rows({ skip_Proximity_Rebuild: true });
 	}
 	mark_State_Dirty();
 }
@@ -2597,16 +2668,30 @@ function on_Collectable_Estimator_Changed()
 {
 	if(table_Body_Loaded === true)
 	{
+		const col_Idx = column_Name_To_Array_Index.collectables;
+		const pct = get_Collectable_Estimator_Pct();
 		for(let i = 0; i < table_Body_Array.length; i++)
 		{
-			if(typeof refresh_Collectables_Cell === "function")
+			const row = table_Body_Array[i];
+			const tr = table_Row_Elements[i];
+			if(tr && col_Idx !== undefined && row.collectables_Manual !== true)
 			{
-				refresh_Collectables_Cell(i);
+				const max_Val = Math.max(0, Number(row.collectables || 0));
+				if(max_Val > 0)
+				{
+					const td = tr.children[col_Idx];
+					const val_Span = td ? td.querySelector(".col_Val_Text") : null;
+					const btn = td ? td.firstElementChild : null;
+					const eff_Val = get_Effective_Collectables(row);
+					const eff_Str = Number.isInteger(eff_Val) ? String(eff_Val) : eff_Val.toFixed(1);
+					if(val_Span) { val_Span.textContent = "~" + eff_Str; }
+					if(btn) { btn.title = "Estimated Collectables: ~" + eff_Str + " of " + max_Val + " max nodes (" + pct + "% global estimator)\nClick to log your actual Typical & Max collectables"; }
+				}
 			}
 			set_Total_Weight(i);
 			set_Total_Weight_Over_Time(i);
 		}
-		filter_Table_Rows();
+		filter_Table_Rows({ skip_Proximity_Rebuild: true });
 		mark_State_Dirty();
 	}
 }
@@ -2919,13 +3004,36 @@ function delete_Active_Timing_Profile()
 
 function character_Or_Group_Level_Changed()
 {
+	const prev_Suppress = suppress_Modifier_Cascade;
+	suppress_Modifier_Cascade = true;
+	const ol_Idx = experience_Modifier_Names_To_Array_Index["Over-level Penalty"];
+	const pl_Idx = experience_Modifier_Names_To_Array_Index["Power-leveling Penalty"];
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
+		const row = table_Body_Array[i];
+		const prev_OL = row.experience_Modifiers[ol_Idx];
+		const prev_PL = row.experience_Modifiers[pl_Idx];
 		set_Delving_Bonus(i);
 		set_Tome_Of_Learning_Bonus(i);
 		set_Over_Level_Penalty(i);
 		set_Power_Leveling_Penalty(i);
+		if(table_Body_Loaded === true)
+		{
+			if(typeof refresh_Experience_Modifiers_Cell === "function") { refresh_Experience_Modifiers_Cell(i); }
+			if(prev_OL !== row.experience_Modifiers[ol_Idx] || prev_PL !== row.experience_Modifiers[pl_Idx])
+			{
+				for(let k = 0; k < row.optional_Objectives.length; k++)
+				{
+					set_Optional_Objective_Parameter(i, k, "experience");
+				}
+			}
+			set_Total_Experience(i);
+			set_Reaper_Experience(i);
+			set_Total_Weight(i);
+			set_Total_Weight_Over_Time(i);
+		}
 	}
+	suppress_Modifier_Cascade = prev_Suppress;
 }
 
 function update_Table_Columns(column_Names)

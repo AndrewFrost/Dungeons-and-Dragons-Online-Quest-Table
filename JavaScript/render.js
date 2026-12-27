@@ -72,11 +72,6 @@ function generate_Table_Headers()
 			apply_Column_Width(i, 440);
 		}
 
-		if(column_Properties[i].visible === false)
-		{
-			new_Header.style.display = "none";
-		}
-
 		attach_Column_Resize_Handle(new_Header, i);
 		new_Header.addEventListener("mouseenter", function()
 		{
@@ -94,6 +89,10 @@ function generate_Table_Headers()
 		{
 			new_Header.classList.remove("is_Truncated");
 		});
+	}
+	if(typeof sync_Table_Column_Visibility_CSS === "function")
+	{
+		sync_Table_Column_Visibility_CSS();
 	}
 }
 
@@ -133,11 +132,11 @@ function recalculate_Table_Width()
 	let total = 0;
 	for(let i = 0; i < table_Header_Row_Element.children.length; i++)
 	{
-		const th = table_Header_Row_Element.children[i];
-		if(th.style.display === "none")
+		if(column_Properties[i] && column_Properties[i].visible === false)
 		{
 			continue;
 		}
+		const th = table_Header_Row_Element.children[i];
 		total += parseFloat(th.style.width) || th.getBoundingClientRect().width;
 	}
 	if(total > 0)
@@ -157,7 +156,7 @@ function lock_Visible_Column_Widths()
 	for(let i = 0; i < table_Header_Row_Element.children.length; i++)
 	{
 		const th = table_Header_Row_Element.children[i];
-		widths.push(th.style.display === "none" ? 0 : th.getBoundingClientRect().width);
+		widths.push((column_Properties[i] && column_Properties[i].visible === false) ? 0 : th.getBoundingClientRect().width);
 	}
 	for(let i = 0; i < table_Header_Row_Element.children.length; i++)
 	{
@@ -225,15 +224,29 @@ function attach_Column_Resize_Handle(header_El, column_Index)
 }
 
 
-function on_User_Experience_Modifier_Change(input_El, modifier_Index)
+const EXP_MOD_SHORT_LABELS = [
+	"Delving", "First-Time", "Tome", "Daily", "Persistence", "Flawless",
+	"Kills", "Traps", "Doors", "Breakables", "Ransack",
+	"Over-Level", "Power-Level", "Reentry", "Late Entry", "Other"
+];
+
+let exp_Modifiers_Popover_Element = null;
+let exp_Modifiers_Popover_Row_Index = -1;
+
+function format_Exp_Modifier_Pct(val)
 {
-	const row_Idx = get_Row_Index_From_Element(input_El);
+	const pct = Number(val || 0) * 100;
+	const clean = Math.abs(pct - Math.round(pct)) < 0.05 ? String(Math.round(pct)) : pct.toFixed(1);
+	return (pct > 0 ? "+" : "") + clean + "%";
+}
+
+function apply_Experience_Modifier_Edit_With_Undo(row_Idx, modifier_Index, next_Val)
+{
 	const row = table_Body_Array[row_Idx];
-	if(!row) { return; }
+	if(!row || !Number.isFinite(next_Val)) { return; }
 	const prev_Val = Number(row.experience_Modifiers[modifier_Index]);
-	const next_Val = Number(input_El.value);
-	if(!Number.isFinite(next_Val)) { return; }
-	if(prev_Val !== next_Val && typeof push_Undo_Action === "function")
+	if(prev_Val === next_Val) { return; }
+	if(typeof push_Undo_Action === "function")
 	{
 		const row_ID = get_Row_ID(row);
 		const mod_Name = experience_Modifier_Names[modifier_Index] || ("Modifier #" + modifier_Index);
@@ -242,12 +255,229 @@ function on_User_Experience_Modifier_Change(input_El, modifier_Index)
 			const cur_Idx = typeof get_Current_Row_Index_By_ID === "function" ? get_Current_Row_Index_By_ID(row_ID) : row_Idx;
 			if(cur_Idx === -1) { return; }
 			set_Experience_Modifier(cur_Idx, modifier_Index, prev_Val);
-			filter_Table_Rows();
+			filter_Table_Rows({ skip_Proximity_Rebuild: true });
 		});
 	}
 	set_Experience_Modifier(row_Idx, modifier_Index, next_Val);
-	filter_Table_Rows();
+	filter_Table_Rows({ skip_Proximity_Rebuild: true });
 	mark_State_Dirty();
+}
+
+function on_User_Experience_Modifier_Change(input_El, modifier_Index)
+{
+	const row_Idx = get_Row_Index_From_Element(input_El);
+	const next_Val = Number(input_El.value);
+	apply_Experience_Modifier_Edit_With_Undo(row_Idx, modifier_Index, next_Val);
+}
+
+function build_Experience_Modifiers_HTML(row)
+{
+	const mods = Array.isArray(row.experience_Modifiers) ? row.experience_Modifiers : [];
+	let net = 0;
+	const pos_Parts = [];
+	const neg_Parts = [];
+	const tip_Lines = ["Click to edit all 16 Experience Modifiers:"];
+	for(let j = 0; j < experience_Modifier_Names.length; j++)
+	{
+		const v = Number(mods[j] || 0);
+		net += v;
+		if(v !== 0)
+		{
+			const pct_Str = format_Exp_Modifier_Pct(v);
+			const short_Lbl = EXP_MOD_SHORT_LABELS[j] || experience_Modifier_Names[j];
+			if(v > 0) { pos_Parts.push(short_Lbl + " " + pct_Str); }
+			else { neg_Parts.push(short_Lbl + " " + pct_Str); }
+			tip_Lines.push("  " + experience_Modifier_Names[j] + ": " + pct_Str + " (" + v + ")");
+		}
+	}
+	const ol_Pen = Number(mods[11] || 0) + Number(mods[12] || 0);
+	const is_Zeroed = ol_Pen <= -1;
+	const net_Text = is_Zeroed ? "0 XP (Over-Level Cap)" : ("Net " + format_Exp_Modifier_Pct(net));
+	const net_Cls = is_Zeroed || net < 0 ? "exp_Mod_Net is_Neg" : (net > 0 ? "exp_Mod_Net is_Pos" : "exp_Mod_Net");
+	const pos_HTML = pos_Parts.length > 0
+		? ("<div class = \"exp_Mod_Line\">" + escape_HTML_Attribute(pos_Parts.join(" · ")) + "</div>")
+		: (neg_Parts.length === 0 ? "<div class = \"exp_Mod_Line is_Empty\">No active modifiers</div>" : "");
+	const neg_HTML = neg_Parts.length > 0
+		? ("<div class = \"exp_Mod_Line is_Pen\">" + escape_HTML_Attribute(neg_Parts.join(" · ")) + "</div>")
+		: "";
+	return "<div class = \"exp_Mod_Summary_Cell\" role = \"button\" tabindex = \"0\" title = \"" + escape_HTML_Attribute(tip_Lines.join("\n")) + "\">"
+		+ "<div class = \"exp_Mod_Top\"><span class = \"" + net_Cls + "\">" + escape_HTML_Attribute(net_Text) + "</span><span class = \"exp_Mod_Edit_Cue\" aria-hidden = \"true\">✎</span></div>"
+		+ pos_HTML + neg_HTML + "</div>";
+}
+
+function refresh_Experience_Modifiers_Cell(row_Index)
+{
+	const row = table_Body_Array[row_Index];
+	const tr = table_Row_Elements[row_Index];
+	if(!row || !tr || column_Name_To_Array_Index.experience_Modifiers === undefined) { return; }
+	const td = tr.children[column_Name_To_Array_Index.experience_Modifiers];
+	if(td)
+	{
+		td.innerHTML = build_Experience_Modifiers_HTML(row);
+	}
+	if(exp_Modifiers_Popover_Row_Index === row_Index && exp_Modifiers_Popover_Element && exp_Modifiers_Popover_Element.style.display !== "none")
+	{
+		sync_Experience_Modifiers_Popover_Values(row);
+	}
+}
+
+function sync_Experience_Modifiers_Popover_Values(row)
+{
+	if(!exp_Modifiers_Popover_Element || !row) { return; }
+	const mods = Array.isArray(row.experience_Modifiers) ? row.experience_Modifiers : [];
+	let net = 0;
+	const inputs = exp_Modifiers_Popover_Element.querySelectorAll(".exp_Mod_Pop_Input");
+	for(let j = 0; j < inputs.length; j++)
+	{
+		const v = Number(mods[j] || 0);
+		net += v;
+		if(document.activeElement !== inputs[j])
+		{
+			inputs[j].value = String(v);
+		}
+	}
+	const ol_Pen = Number(mods[11] || 0) + Number(mods[12] || 0);
+	const net_El = exp_Modifiers_Popover_Element.querySelector("#exp_Mod_Pop_Net");
+	if(net_El)
+	{
+		net_El.textContent = (ol_Pen <= -1) ? "0 XP (Over-Level Cap)" : ("Net " + format_Exp_Modifier_Pct(net));
+		net_El.className = "exp_Mod_Net " + ((ol_Pen <= -1 || net < 0) ? "is_Neg" : (net > 0 ? "is_Pos" : ""));
+	}
+}
+
+function close_Experience_Modifiers_Popover()
+{
+	if(exp_Modifiers_Popover_Element)
+	{
+		exp_Modifiers_Popover_Element.style.display = "none";
+	}
+	exp_Modifiers_Popover_Row_Index = -1;
+}
+
+function open_Experience_Modifiers_Popover(trigger_El, row_Index)
+{
+	const row = table_Body_Array[row_Index];
+	if(!row || !exp_Modifiers_Popover_Element) { return; }
+	if(typeof close_Monster_Kills_Popover === "function") { close_Monster_Kills_Popover(); }
+	if(typeof close_Collectables_Popover === "function") { close_Collectables_Popover(); }
+	if(typeof close_Row_Difficulty_Popover === "function") { close_Row_Difficulty_Popover(); }
+	exp_Modifiers_Popover_Row_Index = row_Index;
+	const title_El = exp_Modifiers_Popover_Element.querySelector(".popover_Item_Title");
+	if(title_El) { title_El.textContent = row.adventure_Tier + " L" + row.level + " " + row.adventure_Name; }
+	sync_Experience_Modifiers_Popover_Values(row);
+	exp_Modifiers_Popover_Element.style.display = "block";
+
+	const rect = trigger_El.getBoundingClientRect();
+	const pop_Rect = exp_Modifiers_Popover_Element.getBoundingClientRect();
+	let left = rect.left;
+	let top = rect.bottom + 4;
+	if(left + pop_Rect.width > window.innerWidth - 10) { left = Math.max(8, window.innerWidth - pop_Rect.width - 10); }
+	if(top + pop_Rect.height > window.innerHeight - 10) { top = Math.max(8, rect.top - pop_Rect.height - 4); }
+	exp_Modifiers_Popover_Element.style.left = left + "px";
+	exp_Modifiers_Popover_Element.style.top = top + "px";
+}
+
+function reset_Single_Row_Modifiers_To_Smart_Defaults(row_Index)
+{
+	const row = table_Body_Array[row_Index];
+	if(!row) { return; }
+	const row_ID = get_Row_ID(row);
+	const prev_Mods = row.experience_Modifiers.slice();
+	const base = BASE_ROWS_BY_ID.get(row_ID);
+	const defaults = get_Default_Experience_Modifiers(row);
+	if(base && Array.isArray(base.experience_Modifiers))
+	{
+		for(let qm = 6; qm <= 9; qm++)
+		{
+			defaults[qm] = Number(base.experience_Modifiers[qm] || 0);
+		}
+	}
+	const apply_Mods = function(idx, target_Mods, recompute_Smart)
+	{
+		const r = table_Body_Array[idx];
+		if(!r) { return; }
+		const prev_Suppress = suppress_Modifier_Cascade;
+		suppress_Modifier_Cascade = true;
+		for(let m = 0; m < target_Mods.length; m++)
+		{
+			r.experience_Modifiers[m] = target_Mods[m];
+		}
+		if(recompute_Smart)
+		{
+			set_Delving_Bonus(idx);
+			set_Tome_Of_Learning_Bonus(idx);
+			set_Experience_Modifier(idx, experience_Modifier_Names_To_Array_Index["First-time Difficulty"], get_Default_First_Time_Difficulty_Bonus(r));
+			set_Over_Level_Penalty(idx);
+			set_Power_Leveling_Penalty(idx);
+		}
+		suppress_Modifier_Cascade = prev_Suppress;
+		refresh_Experience_Modifiers_Cell(idx);
+		recalculate_Row(idx, false);
+		filter_Table_Rows({ skip_Proximity_Rebuild: true });
+	};
+	if(typeof push_Undo_Action === "function")
+	{
+		push_Undo_Action("Reset modifiers on " + row.adventure_Name, function()
+		{
+			const cur_Idx = typeof get_Current_Row_Index_By_ID === "function" ? get_Current_Row_Index_By_ID(row_ID) : row_Index;
+			if(cur_Idx !== -1) { apply_Mods(cur_Idx, prev_Mods, false); }
+		});
+	}
+	apply_Mods(row_Index, defaults, true);
+	mark_State_Dirty();
+}
+
+function init_Experience_Modifiers_Popover()
+{
+	if(exp_Modifiers_Popover_Element) { return; }
+	exp_Modifiers_Popover_Element = document.createElement("div");
+	exp_Modifiers_Popover_Element.id = "exp_Modifiers_Popover";
+	exp_Modifiers_Popover_Element.style.display = "none";
+
+	let grid_HTML = "";
+	for(let j = 0; j < experience_Modifier_Names.length; j++)
+	{
+		grid_HTML += "<label class = \"exp_Mod_Pop_Row\"><span>" + escape_HTML_Attribute(experience_Modifier_Names[j]) + "</span><input type = \"number\" class = \"exp_Mod_Pop_Input\" data-mod-idx = \"" + j + "\" step = \"0.05\"></label>";
+	}
+	exp_Modifiers_Popover_Element.innerHTML = "<div class = \"exp_Mod_Pop_Head\"><div class = \"popover_Item_Title\"></div><span id = \"exp_Mod_Pop_Net\" class = \"exp_Mod_Net\"></span></div>"
+		+ "<div class = \"popover_Item_Hint\" style = \"margin-bottom: 6px;\">Decimal bonuses (e.g. <code>0.25</code> = +25%, <code>-0.1</code> = -10%). Changes apply immediately with Ctrl+Z Undo.</div>"
+		+ "<div class = \"exp_Mod_Pop_Grid\">" + grid_HTML + "</div>"
+		+ "<div class = \"mm_Pop_Footer\"><button type = \"button\" id = \"exp_Mod_Pop_Reset_Btn\" class = \"inline_Small_Button\">Smart Defaults</button><button type = \"button\" id = \"exp_Mod_Pop_Close_Btn\" class = \"inline_Small_Button\">Close</button></div>";
+	document.body.appendChild(exp_Modifiers_Popover_Element);
+
+	const inputs = exp_Modifiers_Popover_Element.querySelectorAll(".exp_Mod_Pop_Input");
+	for(let j = 0; j < inputs.length; j++)
+	{
+		inputs[j].addEventListener("change", function(ev)
+		{
+			if(exp_Modifiers_Popover_Row_Index < 0) { return; }
+			const m_Idx = Number(ev.target.dataset.modIdx);
+			const next_Val = Number(ev.target.value);
+			apply_Experience_Modifier_Edit_With_Undo(exp_Modifiers_Popover_Row_Index, m_Idx, next_Val);
+		});
+	}
+	const reset_Btn = exp_Modifiers_Popover_Element.querySelector("#exp_Mod_Pop_Reset_Btn");
+	if(reset_Btn)
+	{
+		reset_Btn.addEventListener("click", function(ev)
+		{
+			ev.stopPropagation();
+			if(exp_Modifiers_Popover_Row_Index >= 0)
+			{
+				reset_Single_Row_Modifiers_To_Smart_Defaults(exp_Modifiers_Popover_Row_Index);
+			}
+		});
+	}
+	const close_Btn = exp_Modifiers_Popover_Element.querySelector("#exp_Mod_Pop_Close_Btn");
+	if(close_Btn) { close_Btn.addEventListener("click", close_Experience_Modifiers_Popover); }
+
+	document.addEventListener("click", function(ev)
+	{
+		if(exp_Modifiers_Popover_Row_Index >= 0 && exp_Modifiers_Popover_Element && !exp_Modifiers_Popover_Element.contains(ev.target))
+		{
+			close_Experience_Modifiers_Popover();
+		}
+	});
 }
 
 function on_User_Optional_Checkbox_Change(checkbox_El, opt_Index)
@@ -270,16 +500,6 @@ function on_User_Optional_Checkbox_Change(checkbox_El, opt_Index)
 	}
 	set_Optional_Objective_Parameter(row_Idx, opt_Index, "included", next_Inc);
 	mark_State_Dirty();
-}
-
-function build_Experience_Modifiers_HTML(row)
-{
-	let html = "";
-	for(let j = 0; j < experience_Modifier_Names.length; j++)
-	{
-		html += "<span class = \"experience_Modifier_Single_Entry\"><span class = \"experience_Modifier_Title\">" + experience_Modifier_Names[j] + ":</span><input type = \"number\" onchange = \"on_User_Experience_Modifier_Change(this, " + j + ")\" class = \"experience_Modifier_Value\" value = \"" + row.experience_Modifiers[j] + "\" step = \".05\"></span>";
-	}
-	return html;
 }
 
 function build_Optional_Objectives_HTML(row)
@@ -540,13 +760,144 @@ function build_Quest_Tags_Cell_HTML(row_Data)
 	return "<div class = \"quest_Tags_Cell\">" + parts.join("") + "</div>";
 }
 
+function build_Combat_Difficulty_Cell_HTML(row_Data)
+{
+	const info = (typeof get_Effective_Combat_Difficulty === "function")
+		? get_Effective_Combat_Difficulty(row_Data)
+		: { rating: 2, auto_Rating: 2, is_Manual: false, label: "Standard", short: "2 Std", cls: "cd_Lvl_2", tip: "", reasons: [] };
+	const prefix = info.is_Manual ? "" : "~";
+	const tip_Lines = [
+		"Combat Difficulty: " + info.rating + " / 5 (" + info.label + ")" + (info.is_Manual ? " [Manual Override; Auto: " + info.auto_Rating + "/5]" : " [Auto-Estimated]"),
+		info.tip,
+		"Signals: " + (info.reasons || []).join(" · "),
+		"Click to override (1–5) or reset to Auto."
+	];
+	return "<button type = \"button\" class = \"cd_Badge " + info.cls + (info.is_Manual ? " is_Manual" : "") + "\" onclick = \"open_Combat_Difficulty_Popover(this)\" title = \"" + escape_HTML_Attribute(tip_Lines.join("\n")) + "\">"
+		+ "<span class = \"cd_Num\">" + prefix + info.rating + "</span>"
+		+ "<span class = \"cd_Lbl\">" + escape_HTML_Attribute(info.label) + "</span>"
+		+ "</button>";
+}
+
+let active_CD_Popover_Row_Index = -1;
+function ensure_Combat_Difficulty_Popover_Element()
+{
+	let pop = document.getElementById("combat_Difficulty_Popover");
+	if(pop) { return pop; }
+	pop = document.createElement("div");
+	pop.id = "combat_Difficulty_Popover";
+	pop.className = "cd_Popover";
+	pop.style.display = "none";
+	document.body.appendChild(pop);
+	document.addEventListener("mousedown", function(ev)
+	{
+		const p = document.getElementById("combat_Difficulty_Popover");
+		if(!p || p.style.display === "none") { return; }
+		if(!p.contains(ev.target) && (!ev.target || !ev.target.closest || !ev.target.closest(".cd_Badge")))
+		{
+			close_Combat_Difficulty_Popover();
+		}
+	});
+	document.addEventListener("keydown", function(ev)
+	{
+		if(ev.key === "Escape") { close_Combat_Difficulty_Popover(); }
+	});
+	return pop;
+}
+
+function close_Combat_Difficulty_Popover()
+{
+	const pop = document.getElementById("combat_Difficulty_Popover");
+	if(pop) { pop.style.display = "none"; }
+	active_CD_Popover_Row_Index = -1;
+}
+
+function open_Combat_Difficulty_Popover(btn_El)
+{
+	const tr = btn_El ? btn_El.closest("tr") : null;
+	const row_Index = tr ? Number(tr.dataset.rowIndex) : -1;
+	if(!Number.isInteger(row_Index) || row_Index < 0 || !table_Body_Array[row_Index]) { return; }
+	const row = table_Body_Array[row_Index];
+	active_CD_Popover_Row_Index = row_Index;
+	const info = get_Effective_Combat_Difficulty(row);
+	const pop = ensure_Combat_Difficulty_Popover_Element();
+
+	let btns = "";
+	for(let r = 1; r <= 5; r++)
+	{
+		const meta = COMBAT_DIFFICULTY_LEVELS[r];
+		const is_Cur = info.is_Manual && info.rating === r;
+		const is_Auto_Mark = !info.is_Manual && info.auto_Rating === r;
+		btns += "<button type = \"button\" class = \"cd_Pop_Choice " + meta.cls + (is_Cur || is_Auto_Mark ? " is_Selected" : "") + "\" onclick = \"set_Row_Combat_Difficulty_Override(" + row_Index + ", " + r + ")\">"
+			+ "<strong>" + r + "</strong> " + escape_HTML_Attribute(meta.label) + (info.auto_Rating === r ? " <span class = \"cd_Auto_Hint\">(auto)</span>" : "")
+			+ "</button>";
+	}
+	pop.innerHTML = "<div class = \"cd_Pop_Header\">" + escape_HTML_Attribute(row.adventure_Name) + "</div>"
+		+ "<div class = \"cd_Pop_Reasons\">Auto (" + info.auto_Rating + "/5): " + escape_HTML_Attribute((info.reasons || []).join(" · ")) + "</div>"
+		+ "<div class = \"cd_Pop_Grid\">" + btns + "</div>"
+		+ "<div class = \"cd_Pop_Footer\">"
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"set_Row_Combat_Difficulty_Override(" + row_Index + ", 0)\"" + (!info.is_Manual ? " disabled" : "") + ">Reset to Auto (~" + info.auto_Rating + ")</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"close_Combat_Difficulty_Popover()\">Close</button>"
+		+ "</div>";
+
+	pop.style.display = "block";
+	const rect = btn_El.getBoundingClientRect();
+	const pw = pop.offsetWidth || 260;
+	const ph = pop.offsetHeight || 190;
+	let left = rect.left;
+	let top = rect.bottom + 4;
+	if(left + pw > window.innerWidth - 12) { left = Math.max(8, window.innerWidth - pw - 12); }
+	if(top + ph > window.innerHeight - 12) { top = Math.max(8, rect.top - ph - 4); }
+	pop.style.left = left + "px";
+	pop.style.top = top + "px";
+}
+
+function set_Row_Combat_Difficulty_Override(row_Index, new_Rating)
+{
+	const row = table_Body_Array[row_Index];
+	if(!row) { return; }
+	const row_ID = get_Row_ID(row);
+	const prev_Val = Number(row.combat_Difficulty_Override || 0);
+	const next_Val = (Number.isInteger(new_Rating) && new_Rating >= 1 && new_Rating <= 5) ? new_Rating : 0;
+	if(prev_Val === next_Val) { close_Combat_Difficulty_Popover(); return; }
+
+	const apply_Val = (idx, val) =>
+	{
+		const r = table_Body_Array[idx];
+		if(!r) { return; }
+		if(val >= 1 && val <= 5) { r.combat_Difficulty_Override = val; }
+		else { delete r.combat_Difficulty_Override; }
+		const tr = table_Row_Elements[idx];
+		const col_Idx = column_Name_To_Array_Index["combat_Difficulty"];
+		if(tr && col_Idx !== undefined && tr.children[col_Idx])
+		{
+			tr.children[col_Idx].innerHTML = build_Combat_Difficulty_Cell_HTML(r);
+		}
+		filter_Table_Rows();
+		if(typeof is_Hub_Map_Visible === "function" && is_Hub_Map_Visible() && typeof render_Hub_Map_Tab === "function")
+		{
+			render_Hub_Map_Tab();
+		}
+		mark_State_Dirty();
+	};
+
+	if(typeof push_Undo_Action === "function")
+	{
+		push_Undo_Action("Set Combat Difficulty on " + row.adventure_Name, function()
+		{
+			const cur_Idx = typeof get_Current_Row_Index_By_ID === "function" ? get_Current_Row_Index_By_ID(row_ID) : row_Index;
+			if(cur_Idx !== -1) { apply_Val(cur_Idx, prev_Val); }
+		});
+	}
+	apply_Val(row_Index, next_Val);
+	close_Combat_Difficulty_Popover();
+}
+
 const DR_ICON_SVG = {
-	// Martial Physical — 3 unmistakably distinct silhouettes:
-	// Bludgeon = heavy diagonal Maul/Warhammer block; Slashing = wide sweeping curved Scimitar; Piercing = slim straight vertical Stiletto/Spear-Dagger
-	Bludgeon:   "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"currentColor\" d = \"M9.6 1.2l5.2 5.2-3.4 3.4-2.1-2.1-5.6 5.6-1.8-1.8 5.6-5.6-2.1-2.1 4.2-2.6z\"/></svg>",
-	Slashing:   "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"currentColor\" d = \"M13.8 1.5c.8 4.4-1.3 8.1-5.6 9.8l1.2 1.2-1.1 1.1-1.6-1.6-2.2 2.2-1.5-1.5 2.2-2.2-1.4-1.4 1.1-1.1 1.3 1.3c3.3-1.4 5.2-4.2 5.3-7.4l2.3-.4z\"/></svg>",
-	Piercing:   "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"currentColor\" d = \"M8 0.8L6.2 9.2H4.2v1.5h2.9v2.8l-.8 1.2h3.4l-.8-1.2v-2.8h2.9V9.2H9.8L8 0.8z\"/></svg>",
-	// Original DDO Floating Damage Text sprites (background removed via color-decontaminated alpha matte)
+	// Vector silhouettes reference shared hidden SVG <symbol> defs (#dr_Icon_Sprite_Sheet in index.html)
+	Bludgeon:   "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-bludgeon\"/></svg>",
+	Slashing:   "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-slashing\"/></svg>",
+	Piercing:   "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-piercing\"/></svg>",
+	// Original DDO Floating Damage Text sprites (baked crisp outlines — zero runtime CSS filter cost)
 	Fire:       "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/fire.png\" alt = \"\" aria-hidden = \"true\">",
 	Elec:       "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/elec.png\" alt = \"\" aria-hidden = \"true\">",
 	Cold:       "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/cold.png\" alt = \"\" aria-hidden = \"true\">",
@@ -555,29 +906,23 @@ const DR_ICON_SVG = {
 	Sonic:      "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/sonic.png\" alt = \"\" aria-hidden = \"true\">",
 	Force:      "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/force.png\" alt = \"\" aria-hidden = \"true\">",
 	Light:      "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/light.png\" alt = \"\" aria-hidden = \"true\">",
-	// Prismatic 4-element faceted crystal orb (for shifting/corresponding Elemental Heals — distinct from Fire)
-	Elem:       "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"#fb7185\" d = \"M8 1L12.6 5.4L8 8Z\"/><path fill = \"#38bdf8\" d = \"M15 8L10.6 12.6L8 8Z\"/><path fill = \"#4ade80\" d = \"M8 15L3.4 10.6L8 8Z\"/><path fill = \"#facc15\" d = \"M1 8L5.4 3.4L8 8Z\"/><path fill = \"#f87171\" d = \"M8 1L5.4 3.4L8 8Z\"/><path fill = \"#60a5fa\" d = \"M12.6 5.4L15 8L8 8Z\"/><path fill = \"#22c55e\" d = \"M10.6 12.6L8 15L8 8Z\"/><path fill = \"#fde047\" d = \"M3.4 10.6L1 8L8 8Z\"/><circle cx = \"8\" cy = \"8\" r = \"2.2\" fill = \"#ffffff\"/><path fill = \"none\" stroke = \"#0f172a\" stroke-width = \"0.65\" d = \"M8 1L15 8L8 15L1 8Z\"/></svg>",
-	// Materials — distinct silhouettes matching each Eberron material:
-	// Adamantine = heavy solid beveled octagonal plate/block; Mithral = airy elven feather; Cold Iron = rough jagged raw iron ore rock;
-	// Silver = embossed silver coin; Byeshk = sharp otherworldly 4-pointed star; Crystal = 3-spire quartz crystal cluster
-	Adamantine: "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"#050807\" stroke = \"#2b6e52\" stroke-width = \"0.95\" d = \"M4.8 1.5h6.4l3.3 3.3v6.4l-3.3 3.3H4.8l-3.3-3.3V4.8l3.3-3.3z\"/><path fill = \"#0b1914\" d = \"M5.6 3.5h4.8l2.1 2.1v4.8l-2.1 2.1H5.6l-2.1-2.1V5.6l2.1-2.1z\"/><path fill = \"#34d399\" d = \"M5.4 3.3h5l1.6 1.6-6.2 6.2-2.2-2.2V5.1l1.8-1.8z\" opacity = \"0.34\"/><path fill = \"none\" stroke = \"#a7f3d0\" stroke-width = \"0.7\" d = \"M4.4 5.2l1.6-1.6h4.2\" opacity = \"0.55\"/></svg>",
-	Mithral:    "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"currentColor\" d = \"M13.8 1.6c-4.2.5-7.8 2.9-9.7 6.8l-.6 1.3-2 3.6 1.2.8 1.8-3.1c2.8-.1 5.4-1.3 7.2-3.4-.9.1-1.7.1-2.5-.1 1.6-.7 3-1.9 3.9-3.4-.8.1-1.5.1-2.2-.1 1.3-.6 2.3-1.5 2.9-2.4z\"/></svg>",
-	ColdIron:   "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"currentColor\" d = \"M1.5 9.8L3 4.5 5.4 5.2 7.6 1.6l3.2 2.4 2.8-.7 1 4.4-1.3 2.5.9 2.6-4.2 1.8-3.4-1.4-2.8.8-2.3-4.2z\"/><path fill = \"#1f2937\" d = \"M7.6 2.3l1.3 4.8-3.9 1.9 2.4 3.2-1.1.3-2.6-3.7 3.7-1.9-.6-3.9.8-.7zM8.9 7.1l4.8.8-.5.9-4.5-.7.2-1z\" opacity = \"0.75\"/></svg>",
-	// Silver = embossed minted coin with profile head silhouette; Byeshk = sharp otherworldly 4-pointed star; Crystal = 3-spire quartz crystal cluster
-	Silver:     "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><circle cx = \"8\" cy = \"8\" r = \"6.6\" fill = \"currentColor\"/><circle cx = \"8\" cy = \"8\" r = \"5.2\" fill = \"none\" stroke = \"#ffffff\" stroke-width = \"1\" opacity = \"0.85\"/><path fill = \"#ffffff\" d = \"M7.6 4.1c1.3 0 2.3.9 2.3 2.1 0 .5-.1.9-.4 1.3l.6.8-.5.3v.7c0 .4-.3.7-.8.8l-.2.6c1 .3 1.7.8 2.1 1.5H5.2c.4-.8 1-1.3 1.8-1.6l-.1-.9c-.8-.6-1.3-1.5-1.3-2.6 0-1.7.9-3 2-3z\" opacity = \"0.92\"/></svg>",
-	Byeshk:     "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"currentColor\" d = \"M8 0.8C8.6 5 11 7.4 15.2 8 11 8.6 8.6 11 8 15.2 7.4 11 5 8.6 0.8 8 5 7.4 7.4 5 8 0.8z\"/><circle cx = \"8\" cy = \"8\" r = \"1.4\" fill = \"#2e0a47\" opacity = \"0.7\"/></svg>",
-	Crystal:    "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"currentColor\" d = \"M8 1.1L10.3 5.2v8.6H5.7V5.2L8 1.1zM4.7 6.2L2.1 8.4l1.2 5.4h1.9V6.2h-.5zm6.6 0h-.5v7.6h1.9l1.2-5.4-2.6-2.2z\"/></svg>",
-	// Original DDO Floating Damage Text alignment sprites + 4-quadrant All-Alignments emblem
+	Elem:       "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-elem\"/></svg>",
+	Adamantine: "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-adamantine\"/></svg>",
+	Mithral:    "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-mithral\"/></svg>",
+	ColdIron:   "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-coldiron\"/></svg>",
+	Silver:     "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-silver\"/></svg>",
+	Byeshk:     "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-byeshk\"/></svg>",
+	Crystal:    "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-crystal\"/></svg>",
 	Good:       "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/good.png\" alt = \"\" aria-hidden = \"true\">",
 	Evil:       "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/evil.png\" alt = \"\" aria-hidden = \"true\">",
 	Lawful:     "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/lawful.png\" alt = \"\" aria-hidden = \"true\">",
 	Chaotic:    "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/chaotic.png\" alt = \"\" aria-hidden = \"true\">",
-	Align:      "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"#fde047\" d = \"M8 1.2L14.8 8H8V1.2z\"/><path fill = \"#ef4444\" d = \"M8 1.2V8H1.2L8 1.2z\"/><path fill = \"#60a5fa\" d = \"M1.2 8H8v6.8L1.2 8z\"/><path fill = \"#c084fc\" d = \"M8 8h6.8L8 14.8V8z\"/><path fill = \"none\" stroke = \"#0f172a\" stroke-width = \"0.85\" d = \"M8 1.2L14.8 8L8 14.8L1.2 8Z M8 1.4V14.6 M1.4 8H14.6\"/><circle cx = \"8\" cy = \"8\" r = \"1.7\" fill = \"#ffffff\" stroke = \"#0f172a\" stroke-width = \"0.65\"/></svg>",
-	Epic:       "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"currentColor\" d = \"M2 12.2L3.2 4.8 6.3 7.6 8 3l1.7 4.6 3.1-2.8L14 12.2H2z\"/></svg>",
-	Incorp:     "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"currentColor\" d = \"M8 1.8c-2.9 0-5 2.1-5 5v7.2l1.8-1.4 1.6 1.4 1.6-1.4 1.6 1.4 1.6-1.4 1.8 1.4V6.8c0-2.9-2.1-5-5-5zm-1.8 5.4a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm3.6 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z\"/></svg>",
-	Spell:      "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"currentColor\" d = \"M8 1.5L2.5 3.8v4c0 3.3 2.3 5.8 5.5 6.8 3.2-1 5.5-3.5 5.5-6.8v-4L8 1.5zm0 2.4l3.3 1.4v2.5c0 2.1-1.3 3.7-3.3 4.5-2-.8-3.3-2.4-3.3-4.5V5.3L8 3.9z\"/></svg>",
-	Mantle:     "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"currentColor\" d = \"M8 1.6C5.6 1.6 4.2 3.1 3.7 5.2L2 13.8c2-.7 4-1 6-1s4 .3 6 1L12.3 5.2C11.8 3.1 10.4 1.6 8 1.6zm0 2.4c1 0 1.8.8 1.8 1.8S9 7.6 8 7.6s-1.8-.8-1.8-1.8S7 4 8 4z\"/></svg>",
-	Flat:       "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><path fill = \"currentColor\" d = \"M8 1.4L2.6 3.5v4.3c0 3.4 2.4 5.9 5.4 6.9 3-1 5.4-3.5 5.4-6.9V3.5L8 1.4z\"/></svg>"
+	Align:      "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-align\"/></svg>",
+	Epic:       "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-epic\"/></svg>",
+	Incorp:     "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-incorp\"/></svg>",
+	Spell:      "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-spell\"/></svg>",
+	Mantle:     "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-mantle\"/></svg>",
+	Flat:       "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-flat\"/></svg>"
 };
 
 function get_DR_Pill_Visual_Class(bypass, kind)
@@ -676,25 +1021,32 @@ function get_DR_Primary_Icon_SVG(bypass, kind)
 	return DR_ICON_SVG.Flat;
 }
 
+function normalize_DR_Display_Label(lbl)
+{
+	return String(lbl || "")
+		.replace(/Energy Abs\.\s*50%/i, "Energy Abs. -50%")
+		.replace(/\bImm\./g, "Immune")
+		.replace(/\bHeals\b/g, "Absorbs");
+}
+
 function build_DR_Pill_Inner_HTML(bypass, kind, pct, label, icon_Only_Mode)
 {
+	// Clear visual severity on BOTH micro-badges and expanded full pills:
+	//   No pip = Weapon/Material/Alignment DR bypass ("Use this!")
+	//   − pip  = Immune ("0 damage — don't bother using")
+	//   × pip  = Absorbs ("DANGER — heals enemy, DO NOT USE!")
+	const pip_Mark = (kind === "absorb")
+		? "<span class = \"mm_DR_Absorb_Cross\" aria-hidden = \"true\">×</span>"
+		: ((kind === "imm") ? "<span class = \"mm_DR_Imm_Minus\" aria-hidden = \"true\">−</span>" : "");
 	if(icon_Only_Mode)
 	{
-		const svg = get_DR_Primary_Icon_SVG(bypass, kind);
-		// Clear visual severity on micro-badges:
-		//   No pip = Weapon/Material/Alignment DR bypass ("Use this!")
-		//   − pip  = Immunity ("0 damage — don't bother using")
-		//   × pip  = Absorption / Heals ("DANGER — heals enemy, DO NOT USE!")
-		const pip_Mark = (kind === "absorb")
-			? "<span class = \"mm_DR_Absorb_Cross\" aria-hidden = \"true\">×</span>"
-			: ((kind === "imm") ? "<span class = \"mm_DR_Imm_Minus\" aria-hidden = \"true\">−</span>" : "");
-		return svg + pip_Mark;
+		return get_DR_Primary_Icon_SVG(bypass, kind) + pip_Mark;
 	}
 	if(label)
 	{
 		const lead = get_DR_Primary_Icon_SVG(bypass, kind);
-		const norm_Lbl = label.replace(/Energy Abs\.\s*50%/i, "Energy Abs. -50%");
-		return lead + "<span>" + escape_HTML_Attribute(norm_Lbl) + "</span>";
+		const norm_Lbl = normalize_DR_Display_Label(label);
+		return lead + "<span>" + escape_HTML_Attribute(norm_Lbl) + "</span>" + pip_Mark;
 	}
 	const b = String(bypass || "");
 	if(kind === "unbypass" || b === "DR/-")
@@ -713,9 +1065,9 @@ function build_DR_Pill_Inner_HTML(bypass, kind, pct, label, icon_Only_Mode)
 		return "<span>" + escape_HTML_Attribute(p) + "</span>";
 	});
 	const body = rendered_Parts.join("<span>+</span>");
-	return has_Wpn
+	return (has_Wpn
 		? (body + "<span>-" + pct + "%</span>")
-		: (get_DR_Primary_Icon_SVG(bypass, kind) + "<span>" + escape_HTML_Attribute(b) + " -" + pct + "%</span>");
+		: (get_DR_Primary_Icon_SVG(bypass, kind) + "<span>" + escape_HTML_Attribute(b) + " -" + pct + "%</span>")) + pip_Mark;
 }
 
 function get_DR_Single_Part_Class(part_Name)
@@ -756,9 +1108,11 @@ function get_DR_Single_Part_Icon(part_Name)
 	return DR_ICON_SVG.Flat;
 }
 
-function build_Single_DR_Pill_HTML(bypass, kind, pct, label, tip, icon_Only_Mode)
+function build_Single_DR_Pill_HTML(bypass, kind, pct, label, tip, icon_Only_Mode, extra_Cls = "", extra_Attrs = "")
 {
 	const b = String(bypass || "");
+	const cls_Suffix = extra_Cls ? (" " + extra_Cls) : "";
+	const attrs_Suffix = extra_Attrs || "";
 	const parts = (!label && b.includes(" + ")) ? b.split(" + ").map(s => s.trim()).filter(Boolean) : [];
 	if(parts.length >= 2)
 	{
@@ -770,7 +1124,7 @@ function build_Single_DR_Pill_HTML(bypass, kind, pct, label, tip, icon_Only_Mode
 		const ico2 = get_DR_Single_Part_Icon(p2);
 		if(icon_Only_Mode)
 		{
-			return "<span class = \"mm_DR_Pill mm_DR_Combo_Icon_Badge\" style = \"--combo-split: 50%;\" title = \"" + escape_HTML_Attribute(tip) + "\">"
+			return "<span class = \"mm_DR_Pill mm_DR_Combo_Icon_Badge" + cls_Suffix + "\" style = \"--combo-split: 50%;\" title = \"" + escape_HTML_Attribute(tip) + "\"" + attrs_Suffix + ">"
 				+ "<span class = \"mm_DR_Combo_Bg_Left " + cls1 + "\" aria-hidden = \"true\"></span>"
 				+ "<span class = \"mm_DR_Combo_Bg_Right " + cls2 + "\" aria-hidden = \"true\"></span>"
 				+ "<span class = \"mm_DR_Combo_Fg mm_DR_Combo_Fg_Left " + cls1 + "\">" + ico1 + "</span>"
@@ -782,7 +1136,7 @@ function build_Single_DR_Pill_HTML(bypass, kind, pct, label, tip, icon_Only_Mode
 		const left_Weight = p1.length + 3;
 		const right_Weight = right_Label.length + 3;
 		const split_Pct = Math.max(28, Math.min(72, Math.round((left_Weight / (left_Weight + right_Weight)) * 100)));
-		return "<span class = \"mm_DR_Pill mm_DR_Combo_Pill\" style = \"--combo-split: " + split_Pct + "%;\" title = \"" + escape_HTML_Attribute(tip) + "\">"
+		return "<span class = \"mm_DR_Pill mm_DR_Combo_Pill" + cls_Suffix + "\" style = \"--combo-split: " + split_Pct + "%;\" title = \"" + escape_HTML_Attribute(tip) + "\"" + attrs_Suffix + ">"
 			+ "<span class = \"mm_DR_Combo_Bg_Left " + cls1 + "\" aria-hidden = \"true\"></span>"
 			+ "<span class = \"mm_DR_Combo_Bg_Right " + cls2 + "\" aria-hidden = \"true\"></span>"
 			+ "<span class = \"mm_DR_Combo_Fg mm_DR_Combo_Fg_Left " + cls1 + "\">" + ico1 + "<span>" + escape_HTML_Attribute(p1) + "</span></span>"
@@ -790,17 +1144,23 @@ function build_Single_DR_Pill_HTML(bypass, kind, pct, label, tip, icon_Only_Mode
 			+ "<span class = \"mm_DR_Combo_Fg mm_DR_Combo_Fg_Right " + cls2 + "\">" + ico2 + "<span>" + escape_HTML_Attribute(right_Label) + "</span></span>"
 			+ "</span>";
 	}
-	const p_Cls = get_DR_Pill_Visual_Class(bypass, kind) + (icon_Only_Mode ? " mm_DR_Icon_Badge" : "");
+	const p_Cls = get_DR_Pill_Visual_Class(bypass, kind) + (icon_Only_Mode ? " mm_DR_Icon_Badge" : "") + cls_Suffix;
 	const inner = build_DR_Pill_Inner_HTML(bypass, kind, pct, label, icon_Only_Mode);
-	return "<span class = \"mm_DR_Pill " + p_Cls + "\" title = \"" + escape_HTML_Attribute(tip) + "\">" + inner + "</span>";
+	return "<span class = \"mm_DR_Pill " + p_Cls + "\" title = \"" + escape_HTML_Attribute(tip) + "\"" + attrs_Suffix + ">" + inner + "</span>";
 }
 
 let current_MM_Column_Content_Width = 304;
+let current_MM_Width_Version = 0;
 let mm_Refit_RAF_ID = 0;
 let mm_Header_Resize_Observer = null;
 
-function get_Current_Monster_Kills_Content_Width()
+function sync_Cached_Monster_Kills_Width(explicit_Col_Width_Px)
 {
+	if(explicit_Col_Width_Px && explicit_Col_Width_Px > 40)
+	{
+		current_MM_Column_Content_Width = Math.max(76, Math.round(explicit_Col_Width_Px - 16));
+		return current_MM_Column_Content_Width;
+	}
 	if(typeof table_Header_Row_Element !== "undefined" && table_Header_Row_Element && table_Header_Row_Element.children && table_Header_Row_Element.children[21])
 	{
 		const th = table_Header_Row_Element.children[21];
@@ -810,6 +1170,11 @@ function get_Current_Monster_Kills_Content_Width()
 			current_MM_Column_Content_Width = Math.max(76, Math.round(w - 16));
 		}
 	}
+	return current_MM_Column_Content_Width;
+}
+
+function get_Current_Monster_Kills_Content_Width()
+{
 	return current_MM_Column_Content_Width;
 }
 
@@ -876,24 +1241,45 @@ function compute_Enemy_Row_Fit(avail_Px, pfx_W, name_W, badge_Widths)
 	};
 }
 
-function refit_Monster_Kills_Rows(explicit_Col_Width_Px)
+function refit_Single_Row_Monster_Kills(tr, avail_Px)
 {
-	if(explicit_Col_Width_Px && explicit_Col_Width_Px > 40)
+	if(!tr) { return; }
+	const mk_Td = tr.children[21];
+	const mm_Cell = mk_Td && mk_Td.firstElementChild;
+	const chips_Wrap = mm_Cell && mm_Cell.firstElementChild;
+	if(!chips_Wrap)
 	{
-		current_MM_Column_Content_Width = Math.max(76, Math.round(explicit_Col_Width_Px - 16));
+		tr._mm_Width_Ver = current_MM_Width_Version;
+		return;
 	}
-	const avail_Px = get_Current_Monster_Kills_Content_Width();
-	const rows = document.querySelectorAll("#table_Body .mm_Enemy_Row");
-	for(let i = 0; i < rows.length; i++)
+	const enemy_Rows = chips_Wrap.children;
+	for(let r = 0; r < enemy_Rows.length; r++)
 	{
-		const row_El = rows[i];
+		const row_El = enemy_Rows[r];
+		if(!row_El.classList.contains("mm_Enemy_Row")) { continue; }
 		const pfx_W = Number(row_El.dataset.pfxW || 0);
 		const name_W = Number(row_El.dataset.nameW || 0);
-		const badge_Els = row_El.querySelectorAll(".mm_DR_Badge_Item");
+		const content_El = row_El.firstElementChild;
+		const badges_Wrap = (content_El && content_El.children.length > 1) ? content_El.children[1] : null;
 		const b_Widths = [];
-		for(let j = 0; j < badge_Els.length; j++)
+		const badge_Els = [];
+		let more_El = null;
+		if(badges_Wrap)
 		{
-			b_Widths.push(Number(badge_Els[j].dataset.bw || 18));
+			const b_Kids = badges_Wrap.children;
+			for(let j = 0; j < b_Kids.length; j++)
+			{
+				const k_El = b_Kids[j];
+				if(k_El.classList.contains("mm_DR_More_Pill"))
+				{
+					more_El = k_El;
+				}
+				else
+				{
+					badge_Els.push(k_El);
+					b_Widths.push(Number(k_El.dataset.bw || 18));
+				}
+			}
 		}
 		const fit = compute_Enemy_Row_Fit(avail_Px, pfx_W, name_W, b_Widths);
 		const hidden_Names = [];
@@ -903,19 +1289,84 @@ function refit_Monster_Kills_Rows(explicit_Col_Width_Px)
 			badge_Els[j].classList.toggle("is_Overflow_Hidden", hide);
 			if(hide && badge_Els[j].dataset.bname) { hidden_Names.push(badge_Els[j].dataset.bname); }
 		}
-		const more_El = row_El.querySelector(".mm_DR_More_Pill");
-		if(more_El)
+		if(badges_Wrap)
 		{
-			more_El.classList.toggle("is_Hidden_More", !fit.badges_Clipped);
 			if(fit.badges_Clipped)
 			{
+				if(!more_El)
+				{
+					more_El = document.createElement("span");
+					more_El.className = "mm_DR_More_Pill";
+					more_El.textContent = "…";
+					badges_Wrap.appendChild(more_El);
+				}
+				else
+				{
+					more_El.classList.remove("is_Hidden_More");
+				}
 				const m_Tip = hidden_Names.length + " additional defense" + (hidden_Names.length === 1 ? "" : "s")
 					+ " (hover entry to expand):\n" + hidden_Names.join(", ");
 				more_El.title = m_Tip;
 				more_El.setAttribute("aria-label", m_Tip);
 			}
+			else if(more_El)
+			{
+				more_El.classList.add("is_Hidden_More");
+			}
 		}
 		row_El.classList.toggle("is_Row_Clipped", fit.name_Clipped || fit.badges_Clipped);
+	}
+	tr._mm_Width_Ver = current_MM_Width_Version;
+}
+
+function sync_Row_Monster_Kills_Width_If_Stale(tr)
+{
+	if(tr && tr._mm_Width_Ver !== undefined && tr._mm_Width_Ver !== current_MM_Width_Version)
+	{
+		refit_Single_Row_Monster_Kills(tr, current_MM_Column_Content_Width);
+	}
+}
+
+function refit_Monster_Kills_Rows(explicit_Col_Width_Px)
+{
+	const avail_Px = sync_Cached_Monster_Kills_Width(explicit_Col_Width_Px);
+	current_MM_Width_Version++;
+	const row_Count = table_Row_Elements.length;
+	for(let i = 0; i < row_Count; i++)
+	{
+		const tr = table_Row_Elements[i];
+		if(!tr || tr.classList.contains("is_Filtered")) { continue; }
+		refit_Single_Row_Monster_Kills(tr, avail_Px);
+	}
+}
+
+function refresh_Monster_Kills_MM_Ownership_Classes()
+{
+	if(!table_Body_Element) { return; }
+	const chips = table_Body_Element.querySelectorAll(".mm_Chip[data-mm-vol]");
+	for(let i = 0; i < chips.length; i++)
+	{
+		const chip = chips[i];
+		const vol = Number(chip.dataset.mmVol);
+		const owned = owned_Monster_Manual_Volumes.has(vol);
+		chip.classList.toggle("is_MM_Entry", owned);
+		chip.classList.toggle("is_MM_Unowned", !owned);
+		const book = chip.firstElementChild;
+		if(book && book.classList.contains("mm_Book_Slot"))
+		{
+			book.classList.toggle("is_Unowned_Book", !owned);
+		}
+		if(chip.title)
+		{
+			if(owned && chip.title.includes("In an unowned Monster Manual:"))
+			{
+				chip.title = chip.title.replace("In an unowned Monster Manual:", "Monster Manual:").replace(" — inactive; toggle owned volumes in Monster Manual panel)", ") — active, contributes to MM Slayer/Hunter XP");
+			}
+			else if(!owned && chip.title.includes("Monster Manual:") && !chip.title.includes("In an unowned Monster Manual:"))
+			{
+				chip.title = chip.title.replace("Monster Manual:", "In an unowned Monster Manual:").replace(") — active, contributes to MM Slayer/Hunter XP", " — inactive; toggle owned volumes in Monster Manual panel)");
+			}
+		}
 	}
 }
 
@@ -945,7 +1396,11 @@ function init_Monster_Kills_Column_Observer()
 			const w = entries[i].contentRect ? entries[i].contentRect.width : th.getBoundingClientRect().width;
 			if(w > 40)
 			{
-				schedule_Refit_Monster_Kills_Rows(w + 16);
+				const next_Content_W = Math.max(76, Math.round(w));
+				if(Math.abs(next_Content_W - current_MM_Column_Content_Width) >= 2)
+				{
+					schedule_Refit_Monster_Kills_Rows(w + 16);
+				}
 			}
 		}
 	});
@@ -968,8 +1423,9 @@ function build_Enemy_Inline_Row_HTML(cfg, avail_Px)
 		? ("<span class = \"mm_Chip_Count" + (cfg.is_Confirmed ? " is_Confirmed_Count" : "") + "\">" + cfg.count_HTML + "</span>")
 		: "";
 	const mm_State_Cls = cfg.is_MM ? (cfg.is_MM_Owned ? " is_MM_Entry" : " is_MM_Unowned") : "";
+	const mm_Vol_Attr = (cfg.is_MM && cfg.mm_Vol >= 0) ? (" data-mm-vol = \"" + cfg.mm_Vol + "\"") : "";
 	const chip_Cls = "mm_Chip" + mm_State_Cls + (cfg.has_Special ? " has_Special_Note" : "");
-	const chip_HTML = "<span class = \"" + chip_Cls + "\" title = \"" + escape_HTML_Attribute(cfg.chip_Tip) + "\">"
+	const chip_HTML = "<span class = \"" + chip_Cls + "\"" + mm_Vol_Attr + " title = \"" + escape_HTML_Attribute(cfg.chip_Tip) + "\">"
 		+ book_HTML + count_HTML + "<span class = \"mm_Chip_Name\">" + escape_HTML_Attribute(cfg.name) + "</span></span>";
 
 	let badges_HTML = "";
@@ -982,12 +1438,15 @@ function build_Enemy_Inline_Row_HTML(cfg, avail_Px)
 			const sp = badge_Specs[i];
 			const hide = i >= fit.visible_Badges;
 			if(hide) { hidden_Names.push(sp.short_Name); }
-			item_Parts.push("<span class = \"mm_DR_Badge_Item" + (hide ? " is_Overflow_Hidden" : "") + "\" data-bw = \"" + sp.w + "\" data-bname = \"" + escape_HTML_Attribute(sp.short_Name) + "\">" + sp.html + "</span>");
+			const extra_Attrs = " data-bw = \"" + sp.w + "\" data-bname = \"" + escape_HTML_Attribute(sp.short_Name) + "\"";
+			item_Parts.push(build_Single_DR_Pill_HTML(sp.bypass, sp.kind, sp.pct, sp.label, sp.tip, true, hide ? "is_Overflow_Hidden" : "", extra_Attrs));
 		}
-		const more_Tip = fit.badges_Clipped
-			? (hidden_Names.length + " additional defense" + (hidden_Names.length === 1 ? "" : "s") + " (hover entry to expand):\n" + hidden_Names.join(", "))
-			: "";
-		const more_HTML = "<span class = \"mm_DR_More_Pill" + (fit.badges_Clipped ? "" : " is_Hidden_More") + "\" title = \"" + escape_HTML_Attribute(more_Tip) + "\" aria-label = \"" + escape_HTML_Attribute(more_Tip) + "\">…</span>";
+		let more_HTML = "";
+		if(fit.badges_Clipped)
+		{
+			const more_Tip = hidden_Names.length + " additional defense" + (hidden_Names.length === 1 ? "" : "s") + " (hover entry to expand):\n" + hidden_Names.join(", ");
+			more_HTML = "<span class = \"mm_DR_More_Pill\" title = \"" + escape_HTML_Attribute(more_Tip) + "\" aria-label = \"" + escape_HTML_Attribute(more_Tip) + "\">…</span>";
+		}
 		badges_HTML = "<span class = \"mm_Enemy_DR_Badges\">" + item_Parts.join("") + more_HTML + "</span>";
 	}
 	const is_Clipped = fit.name_Clipped || fit.badges_Clipped;
@@ -1001,9 +1460,10 @@ function build_DR_Column_Cell_HTML(row_Data)
 	const pills_HTML = dr_Entries.map(e =>
 	{
 		const src_Txt = e.sources.length > 0 ? ("From: " + e.sources.join(", ")) : "";
-		const tip = (e.label || (e.bypass + " (" + e.pct + "%)")) + (e.note ? ("\n" + e.note) : "") + (src_Txt ? ("\n" + src_Txt) : "");
-		return build_Single_DR_Pill_HTML(e.bypass, e.kind, e.pct, e.label, tip, false);
-	}).join(" ");
+		const clean_Lbl = e.label ? normalize_DR_Display_Label(e.label) : "";
+		const tip = (clean_Lbl || (e.bypass + " (-" + e.pct + "%)")) + (e.note ? ("\n" + e.note) : "") + (src_Txt ? ("\n" + src_Txt) : "");
+		return build_Single_DR_Pill_HTML(e.bypass, e.kind, e.pct, clean_Lbl, tip, false);
+	}).join("");
 	const custom_Note = (row_Data.damage_Reduction_Information && row_Data.damage_Reduction_Information !== "-")
 		? ("<div class = \"dr_Col_Custom_Note\">" + escape_HTML_Attribute(row_Data.damage_Reduction_Information) + "</div>")
 		: "";
@@ -1083,13 +1543,17 @@ function get_Quest_Enemy_Display_Data(row_Data)
 				dr_Badges = b_Entry.dr.map(tup =>
 				{
 					const db = tup[0], dk = tup[1], dp = tup[2], dd = tup[3] || "";
-					const use_Lbl = (dk === "mantle" || dk === "absorb" || dk === "spell" || dk === "imm") ? db : "";
+					const use_Lbl = (dk === "mantle" || dk === "absorb" || dk === "spell" || dk === "imm") ? normalize_DR_Display_Label(db) : "";
 					const base_Note = (typeof get_Standard_DR_Note_For_Pill === "function") ? get_Standard_DR_Note_For_Pill(db, dk, dp, dd) : dd;
 					const extra_Sp = (sp_Note && (!base_Note || !base_Note.includes(sp_Note))) ? ("\n★ " + sp_Note) : "";
 					const p_Tip = (use_Lbl || (db + " (-" + dp + "%)")) + (base_Note ? ("\n" + base_Note) : "") + extra_Sp + "\nEnemy: " + n;
 					const is_Combo = (!use_Lbl && String(db).includes(" + "));
 					return {
-						html: build_Single_DR_Pill_HTML(db, dk, dp, use_Lbl, p_Tip, true),
+						bypass: db,
+						kind: dk,
+						pct: dp,
+						label: use_Lbl,
+						tip: p_Tip,
 						w: is_Combo ? 36 : 18,
 						short_Name: use_Lbl || (db + " -" + dp + "%")
 					};
@@ -1106,12 +1570,17 @@ function get_Quest_Enemy_Display_Data(row_Data)
 			const dr_List = dr_Raw ? (Array.isArray(dr_Raw) ? dr_Raw : [dr_Raw]) : [];
 			dr_Badges = dr_List.map(d =>
 			{
-				const p_Tip = (d.label || (d.bypass + " (-" + d.pct + "%)")) + (d.note ? ("\n" + d.note) : "") + "\nEnemy: " + n;
-				const is_Combo = (!d.label && String(d.bypass || "").includes(" + "));
+				const clean_Lbl = d.label ? normalize_DR_Display_Label(d.label) : "";
+				const p_Tip = (clean_Lbl || (d.bypass + " (-" + d.pct + "%)")) + (d.note ? ("\n" + d.note) : "") + "\nEnemy: " + n;
+				const is_Combo = (!clean_Lbl && String(d.bypass || "").includes(" + "));
 				return {
-					html: build_Single_DR_Pill_HTML(d.bypass, d.kind, d.pct, d.label || "", p_Tip, true),
+					bypass: d.bypass,
+					kind: d.kind,
+					pct: d.pct,
+					label: clean_Lbl,
+					tip: p_Tip,
 					w: is_Combo ? 36 : 18,
-					short_Name: d.label || (d.bypass + " -" + d.pct + "%")
+					short_Name: clean_Lbl || (d.bypass + " -" + d.pct + "%")
 				};
 			});
 		}
@@ -1295,7 +1764,7 @@ function build_Monster_Kills_Cell_HTML(row_Data)
 				const raw_Txt = (r.is_Confirmed ? "" : "~") + k_Digits;
 				const pad_Left = NBSP.repeat(Math.max(0, kill_Field_W - raw_Txt.length));
 				plain_Prefix += pad_Left + raw_Txt;
-				html_Prefix += pad_Left + (r.is_Confirmed ? k_Digits : ("<span class = \"mm_Tilde\">~</span>" + k_Digits));
+				html_Prefix += pad_Left + raw_Txt;
 			}
 			else
 			{
@@ -1324,6 +1793,7 @@ function build_Monster_Kills_Cell_HTML(row_Data)
 			name: r.name,
 			is_MM: r.is_MM,
 			is_MM_Owned: r.is_MM_Owned,
+			mm_Vol: r.is_MM && r.mm_Meta ? r.mm_Meta.vol : -1,
 			reserve_Book: has_Any_MM,
 			is_Confirmed: r.is_Confirmed,
 			has_Special: Boolean(r.sp_Note),
@@ -1884,6 +2354,10 @@ function create_Table_Row_Element(row_Data, i)
 		{
 			new_Table_Data.innerHTML = build_Quest_Tags_Cell_HTML(row_Data);
 		}
+		else if(property === "combat_Difficulty")
+		{
+			new_Table_Data.innerHTML = build_Combat_Difficulty_Cell_HTML(row_Data);
+		}
 		else
 		{
 			new_Table_Data.textContent = row_Data[property];
@@ -1892,12 +2366,9 @@ function create_Table_Row_Element(row_Data, i)
 		{
 			new_Table_Data.setAttribute("contenteditable", "true");
 		}
-		if(column_Properties[col_Index].visible === false)
-		{
-			new_Table_Data.style.display = "none";
-		}
 		new_Table_Row.appendChild(new_Table_Data);
 	}
+	new_Table_Row._mm_Width_Ver = current_MM_Width_Version;
 	return new_Table_Row;
 }
 
@@ -1969,6 +2440,14 @@ function generate_Initial_Table()	//Converts the contents of the array into HTML
 	table_Body_Loaded = false;
 	adventure_Name_To_Table_Index_Map.clear();
 	row_ID_To_Index_Map.clear();
+	if(user_State && user_State.column_Widths && user_State.column_Widths[21])
+	{
+		sync_Cached_Monster_Kills_Width(Number(user_State.column_Widths[21]));
+	}
+	else
+	{
+		sync_Cached_Monster_Kills_Width();
+	}
 	table_Row_Elements = new Array(table_Body_Array.length);
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
@@ -2134,6 +2613,10 @@ function get_Sort_Column_Value(row_Data, column_Name)
 	{
 		return (Array.isArray(row_Data.quest_Tags) && row_Data.quest_Tags.length > 0) ? row_Data.quest_Tags.join(", ") : "\uffff";
 	}
+	else if(column_Name === "combat_Difficulty")
+	{
+		return typeof get_Effective_Combat_Difficulty === "function" ? get_Effective_Combat_Difficulty(row_Data).rating : 2;
+	}
 	else
 	{
 		return row_Data[column_Name];
@@ -2180,12 +2663,14 @@ async function sort_Table(sort_Selection)    //Orders the table by a column usin
 	table_Header_Row_Element.children[current_Sort_Selection].classList.add("last_Sorted_Header");
 	await new Promise(resolve => setTimeout(resolve, 1));
 
+	const col_Name = index_To_Column_Name_Array[current_Sort_Selection];
+	const sort_Dir = column_Properties[current_Sort_Selection].ascending;
 	const paired = new Array(table_Body_Array.length);
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
-		paired[i] = { data: table_Body_Array[i], tr: table_Row_Elements[i] };
+		paired[i] = { data: table_Body_Array[i], tr: table_Row_Elements[i], key: get_Sort_Column_Value(table_Body_Array[i], col_Name) };
 	}
-	paired.sort((a, b) => generic_Stable_Sort(a.data, b.data));
+	paired.sort((a, b) => (a.key < b.key ? -sort_Dir : (a.key > b.key ? sort_Dir : 0)));
 	apply_Table_Order_From_Pairs(paired);
 }
 
@@ -2307,11 +2792,14 @@ function table_Data_Changed(table_Row, table_Column, skip_Snapshot = false)
 			row.completed = false;
 			row.completed_Difficulties = [];
 			should_Update_Uniques = !has_Quest_Been_Completed_This_Life(row);
+			const prev_Suppress = suppress_Modifier_Cascade;
+			suppress_Modifier_Cascade = true;
 			set_Tome_Of_Learning_Bonus(table_Row);
 			if(row.adventure_Type !== "Challenge" && row.adventure_Type !== "Non-Adventure" && row.adventure_Type !== "Adventure Area" && row.adventure_Type !== "Seasonal / Event")
 			{
 				set_Experience_Modifier(table_Row, 3, row.adventure_Tier === "Heroic" ? .25 : .4);
 			}
+			suppress_Modifier_Cascade = prev_Suppress;
 			apply_Difficulty_To_Row(table_Row, true);
 		}
 		else
@@ -2343,11 +2831,14 @@ function table_Data_Changed(table_Row, table_Column, skip_Snapshot = false)
 			{
 				mark_Next_Active_Guide_Step_Done(row);
 			}
+			const prev_Suppress = suppress_Modifier_Cascade;
+			suppress_Modifier_Cascade = true;
 			set_Tome_Of_Learning_Bonus(table_Row);
 			if(row.adventure_Type !== "Challenge" && row.adventure_Type !== "Non-Adventure" && row.adventure_Type !== "Adventure Area" && row.adventure_Type !== "Seasonal / Event")
 			{
 				set_Experience_Modifier(table_Row, 3, 0);
 			}
+			suppress_Modifier_Cascade = prev_Suppress;
 			apply_Difficulty_To_Row(table_Row, true);
 		}
 
@@ -3212,20 +3703,26 @@ let last_Completed_Bar_Hidden = false;
 let current_Selected_Snapshot_Index = 0;
 let editing_Snapshot_Index = -1;
 
+let sticky_Header_Offset_RAF_ID = 0;
 function update_Sticky_Header_Offset()
 {
-	if(sticky_Top_Bars_Wrapper_Element)
+	if(sticky_Header_Offset_RAF_ID) { return; }
+	sticky_Header_Offset_RAF_ID = requestAnimationFrame(function()
 	{
-		const h = sticky_Top_Bars_Wrapper_Element.offsetHeight || 0;
-		document.documentElement.style.setProperty("--sticky_Header_Offset", h + "px");
-		return;
-	}
-	if(!last_Completed_Bar_Element || last_Completed_Bar_Element.style.display === "none")
-	{
-		document.documentElement.style.setProperty("--sticky_Header_Offset", "0px");
-		return;
-	}
-	document.documentElement.style.setProperty("--sticky_Header_Offset", last_Completed_Bar_Element.offsetHeight + "px");
+		sticky_Header_Offset_RAF_ID = 0;
+		if(sticky_Top_Bars_Wrapper_Element)
+		{
+			const h = sticky_Top_Bars_Wrapper_Element.offsetHeight || 0;
+			document.documentElement.style.setProperty("--sticky_Header_Offset", h + "px");
+			return;
+		}
+		if(!last_Completed_Bar_Element || last_Completed_Bar_Element.style.display === "none")
+		{
+			document.documentElement.style.setProperty("--sticky_Header_Offset", "0px");
+			return;
+		}
+		document.documentElement.style.setProperty("--sticky_Header_Offset", last_Completed_Bar_Element.offsetHeight + "px");
+	});
 }
 
 function scroll_To_And_Highlight_Quest_Row(row_ID, adventure_Name)
@@ -3833,6 +4330,7 @@ function reset_Single_Row_To_Defaults(row_Index)
 		custom_Weight: row.custom_Weight,
 		notes: row.notes,
 		quest_Tags: Array.isArray(row.quest_Tags) ? row.quest_Tags.slice() : [],
+		combat_Difficulty_Override: Number(row.combat_Difficulty_Override || 0),
 		damage_Reduction_Information: row.damage_Reduction_Information,
 		difficulty_Override: row.difficulty_Override,
 		reaper_Level_Override: row.reaper_Level_Override,
@@ -3866,6 +4364,8 @@ function reset_Single_Row_To_Defaults(row_Index)
 			r.custom_Weight = prev_Snap.custom_Weight;
 			r.notes = prev_Snap.notes;
 			r.quest_Tags = prev_Snap.quest_Tags.slice();
+			if(prev_Snap.combat_Difficulty_Override >= 1 && prev_Snap.combat_Difficulty_Override <= 5) { r.combat_Difficulty_Override = prev_Snap.combat_Difficulty_Override; }
+			else { delete r.combat_Difficulty_Override; }
 			r.damage_Reduction_Information = prev_Snap.damage_Reduction_Information;
 			r.difficulty_Override = prev_Snap.difficulty_Override;
 			r.reaper_Level_Override = prev_Snap.reaper_Level_Override;
@@ -3917,6 +4417,7 @@ function reset_Single_Row_To_Defaults(row_Index)
 	row.custom_Weight = base.custom_Weight;
 	row.notes = base.notes;
 	row.quest_Tags = Array.isArray(base.quest_Tags) ? base.quest_Tags.slice() : [];
+	delete row.combat_Difficulty_Override;
 	row.damage_Reduction_Information = base.damage_Reduction_Information;
 	row.difficulty_Override = base.difficulty_Override || "Global";
 	row.reaper_Level_Override = Number(base.reaper_Level_Override || 0);
@@ -4202,6 +4703,14 @@ function init_Row_Action_Controls()
 			if(idx >= 0) { delete_Custom_Entry(idx); }
 			return;
 		}
+		const exp_Mod_Cell = ev.target && ev.target.closest ? ev.target.closest(".exp_Mod_Summary_Cell") : null;
+		if(exp_Mod_Cell && table_Body_Element.contains(exp_Mod_Cell))
+		{
+			ev.stopPropagation();
+			const idx = get_Row_Index_From_Element(exp_Mod_Cell);
+			if(idx >= 0) { open_Experience_Modifiers_Popover(exp_Mod_Cell, idx); }
+			return;
+		}
 		const mm_Btn = ev.target && ev.target.closest ? ev.target.closest(".row_Edit_MM_Btn") : null;
 		if(mm_Btn && table_Body_Element.contains(mm_Btn))
 		{
@@ -4257,6 +4766,18 @@ function init_Row_Action_Controls()
 					mark_State_Dirty();
 				}
 			}
+		}
+	});
+
+	table_Body_Element.addEventListener("keydown", function(ev)
+	{
+		if(ev.key !== "Enter" && ev.key !== " ") { return; }
+		const exp_Mod_Cell = ev.target && ev.target.closest ? ev.target.closest(".exp_Mod_Summary_Cell") : null;
+		if(exp_Mod_Cell && table_Body_Element.contains(exp_Mod_Cell))
+		{
+			ev.preventDefault();
+			const idx = get_Row_Index_From_Element(exp_Mod_Cell);
+			if(idx >= 0) { open_Experience_Modifiers_Popover(exp_Mod_Cell, idx); }
 		}
 	});
 
@@ -5016,7 +5537,7 @@ function set_MM_Volume_Owned(vol_Num, is_Owned)
 {
 	if(is_Owned) { owned_Monster_Manual_Volumes.add(Number(vol_Num)); }
 	else { owned_Monster_Manual_Volumes.delete(Number(vol_Num)); }
-	on_Monster_Manual_Settings_Changed();
+	on_Monster_Manual_Settings_Changed("volumes");
 }
 
 function set_All_MM_Volumes_Owned(all_Owned)
@@ -5027,7 +5548,7 @@ function set_All_MM_Volumes_Owned(all_Owned)
 	{
 		for(let v = 1; v <= 9; v++) { owned_Monster_Manual_Volumes.add(v); }
 	}
-	on_Monster_Manual_Settings_Changed();
+	on_Monster_Manual_Settings_Changed("volumes");
 }
 
 function set_MM_Kills_This_Life(monster_Name, raw_Value)
@@ -5035,7 +5556,7 @@ function set_MM_Kills_This_Life(monster_Name, raw_Value)
 	const val = Math.max(0, Math.round(Number(raw_Value || 0)));
 	if(val === 0) { delete monster_Manual_Kills_This_Life[monster_Name]; }
 	else { monster_Manual_Kills_This_Life[monster_Name] = val; }
-	on_Monster_Manual_Settings_Changed();
+	on_Monster_Manual_Settings_Changed("xp_toggle");
 }
 
 function set_MM_Uniques_This_Life(monster_Name, raw_Value)
@@ -5045,7 +5566,7 @@ function set_MM_Uniques_This_Life(monster_Name, raw_Value)
 	const val = Math.max(0, Math.min(max_H, Math.round(Number(raw_Value || 0))));
 	if(val === 0) { delete monster_Manual_Uniques_This_Life[monster_Name]; }
 	else { monster_Manual_Uniques_This_Life[monster_Name] = val; }
-	on_Monster_Manual_Settings_Changed();
+	on_Monster_Manual_Settings_Changed("xp_toggle");
 }
 
 function reset_All_MM_Kills()
@@ -5057,7 +5578,7 @@ function reset_All_MM_Kills()
 	monster_Manual_Kills_This_Life = {};
 	monster_Manual_Uniques_This_Life = {};
 	current_Life_Started_At = Date.now();
-	on_Monster_Manual_Settings_Changed();
+	on_Monster_Manual_Settings_Changed("xp_toggle");
 }
 
 function init_Monster_Manual_Tracker()
@@ -5331,6 +5852,8 @@ function execute_New_Life_Reset()
 
 	const daily_Idx = experience_Modifier_Names_To_Array_Index["Daily Bonus"];
 	const ransack_Idx = experience_Modifier_Names_To_Array_Index["Quest Ransack"];
+	const prev_Suppress = suppress_Modifier_Cascade;
+	suppress_Modifier_Cascade = true;
 
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
@@ -5365,8 +5888,10 @@ function execute_New_Life_Reset()
 			set_Tome_Of_Learning_Bonus(i);
 			apply_Difficulty_To_Row(i, false);
 		}
+		refresh_Experience_Modifiers_Cell(i);
 		refresh_Row_Action_Buttons(i);
 	}
+	suppress_Modifier_Cascade = prev_Suppress;
 	// Second pass for cross-tier Available Favor after all completions are cleared
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{

@@ -865,6 +865,12 @@ function compute_Row_Override(row, base)
 		diff.quest_Tags = curr_Tags.slice();
 		has_Change = true;
 	}
+	const curr_Combat_Diff = Number(row.combat_Difficulty_Override || 0);
+	if(curr_Combat_Diff >= 1 && curr_Combat_Diff <= 5)
+	{
+		diff.combat_Difficulty_Override = curr_Combat_Diff;
+		has_Change = true;
+	}
 	return has_Change ? diff : null;
 }
 
@@ -977,6 +983,12 @@ function apply_Row_Override(row, ov)
 	if(Array.isArray(ov.quest_Tags))
 	{
 		row.quest_Tags = ov.quest_Tags.map(t => String(t) === "Auto-Fail" ? "Failure Mechanic" : String(t));
+	}
+	if(ov.combat_Difficulty_Override !== undefined)
+	{
+		const n_CD = Number(ov.combat_Difficulty_Override || 0);
+		if(Number.isInteger(n_CD) && n_CD >= 1 && n_CD <= 5) { row.combat_Difficulty_Override = n_CD; }
+		else { delete row.combat_Difficulty_Override; }
 	}
 }
 
@@ -1130,6 +1142,7 @@ function build_Current_User_State_Payload()
 			min_Weight_Over_Time: weight_Over_Time_Lower_Limit_Input_Box_Element.value,
 			filter_Completed_Mode: filter_Completed_Mode_Select_Element ? filter_Completed_Mode_Select_Element.value : "none",
 			filter_Completed: filter_Completed_Mode_Select_Element ? (filter_Completed_Mode_Select_Element.value !== "none") : false,
+			max_Combat_Difficulty: (document.getElementById("filter_Max_Combat_Difficulty_Select") || {}).value || "5",
 			hide_Skip_This_Life: (document.getElementById("filter_Skip_This_Life_Checkbox") || {}).checked !== false,
 			contains: contains_Phrases_Input_Box_Element.value,
 			not_Contains: does_Not_Contain_Phrases_Input_Box_Element.value,
@@ -1311,6 +1324,7 @@ function apply_User_State_To_App(state)
 		{
 			filter_Completed_Mode_Select_Element.value = f.filter_Completed_Mode || (f.filter_Completed ? "any" : "none");
 		}
+		set_Val(document.getElementById("filter_Max_Combat_Difficulty_Select"), f.max_Combat_Difficulty);
 		const skip_Life_Cb = document.getElementById("filter_Skip_This_Life_Checkbox");
 		if(skip_Life_Cb && f.hide_Skip_This_Life !== undefined)
 		{
@@ -1648,6 +1662,10 @@ function apply_User_State_To_App(state)
 	if(user_State.view_Mode && typeof restore_View_Mode_State_From_Save === "function")
 	{
 		restore_View_Mode_State_From_Save(user_State.view_Mode);
+	}
+	if(typeof sync_Table_Column_Visibility_CSS === "function")
+	{
+		sync_Table_Column_Visibility_CSS();
 	}
 }
 

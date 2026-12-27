@@ -16,6 +16,7 @@ if(Object.keys(monster_Manual_Uniques_This_Life).length === 0 && (table_Body_Arr
 init_Shared_Item_Tooltip();
 init_Item_Value_Popover();
 init_Row_Action_Controls();
+if(typeof init_Experience_Modifiers_Popover === "function") { init_Experience_Modifiers_Popover(); }
 init_Monster_Kills_Popover();
 if(typeof init_Monster_Kills_Column_Observer === "function") { init_Monster_Kills_Column_Observer(); }
 if(typeof init_Collectables_Popover === "function") { init_Collectables_Popover(); }

@@ -270,32 +270,32 @@ function Extract-MonsterDefenses($m) {
     # D) Elemental & Force Healing Absorptions (explicit wiki text first, then standard golem defaults)
     $explicitHeal = $false
     if ($q -match '(?i)(?:partially\s+|greatly\s+)?heal(?:ed|s)?\s+(?:by|from)\s+[^.;,\r\n]*\bfire\b|\bfire\s+(?:damage\s+)?heals') {
-        & $addDef 'Fire Heals' 'absorb' 100 '' ''; $explicitHeal = $true
+        & $addDef 'Fire Absorbs' 'absorb' 100 '' ''; $explicitHeal = $true
     }
     if ($q -match '(?i)(?:partially\s+|greatly\s+)?heal(?:ed|s)?\s+(?:by|from)\s+[^.;,\r\n]*\bacid\b|\bacid\s+(?:damage\s+)?heals') {
-        & $addDef 'Acid Heals' 'absorb' 100 '' ''; $explicitHeal = $true
+        & $addDef 'Acid Absorbs' 'absorb' 100 '' ''; $explicitHeal = $true
     }
     if ($q -match '(?i)(?:partially\s+|greatly\s+)?heal(?:ed|s)?\s+(?:by|from)\s+[^.;,\r\n]*\b(?:electr\w*|lightning)\b|\b(?:electr\w*|lightning)\s+(?:damage\s+)?heals') {
-        & $addDef 'Elec Heals' 'absorb' 100 '' ''; $explicitHeal = $true
+        & $addDef 'Elec Absorbs' 'absorb' 100 '' ''; $explicitHeal = $true
     }
     if ($q -match '(?i)(?:partially\s+|greatly\s+)?heal(?:ed|s)?\s+(?:by|from)\s+[^.;,\r\n]*\bcold\b|\bcold\s+(?:damage\s+)?heals') {
-        & $addDef 'Cold Heals' 'absorb' 100 '' ''; $explicitHeal = $true
+        & $addDef 'Cold Absorbs' 'absorb' 100 '' ''; $explicitHeal = $true
     }
     if ($q -match '(?i)(?:partially\s+|greatly\s+)?heal(?:ed|s)?\s+(?:by|from)\s+[^.;,\r\n]*\bpoison\b|\bpoison\s+(?:damage\s+)?heals') {
-        & $addDef 'Poison Heals' 'absorb' 100 '' ''; $explicitHeal = $true
+        & $addDef 'Poison Absorbs' 'absorb' 100 '' ''; $explicitHeal = $true
     }
     if ($q -match '(?i)(?:partially\s+|greatly\s+)?heal(?:ed|s)?\s+(?:by|from)\s+[^.;,\r\n]*\bforce\b|\bforce\s+(?:damage\s+)?heals') {
-        & $addDef 'Force Heals' 'absorb' 100 $specialNote ''; $explicitHeal = $true
+        & $addDef 'Force Absorbs' 'absorb' 100 $specialNote ''; $explicitHeal = $true
     }
     if ($q -match '(?i)healed\s+by\s+(?:current\s+form|(?:its\s+)?corresponding\s+element)|heals?\s+from\s+[^.;\r\n]*varying\s+elemental') {
-        $elemHealNote = if ($specialNote) { $specialNote } else { 'Healed by its active/corresponding elemental form or aura.' }
-        & $addDef 'Elem Heals' 'absorb' 100 $elemHealNote ''
+        $elemHealNote = if ($specialNote) { $specialNote } else { 'Absorbs (healed by) its active/corresponding elemental form or aura.' }
+        & $addDef 'Elem Absorbs' 'absorb' 100 $elemHealNote ''
         $explicitHeal = $true
     }
     if (-not $explicitHeal) {
-        if ($sub -eq 'Iron Golem')      { & $addDef 'Fire Heals' 'absorb' 100 '' '' }
-        elseif ($sub -eq 'Clay Golem')  { & $addDef 'Acid Heals' 'absorb' 100 '' '' }
-        elseif ($sub -eq 'Flesh Golem') { & $addDef 'Elec Heals' 'absorb' 100 '' '' }
+        if ($sub -eq 'Iron Golem')      { & $addDef 'Fire Absorbs' 'absorb' 100 '' '' }
+        elseif ($sub -eq 'Clay Golem')  { & $addDef 'Acid Absorbs' 'absorb' 100 '' '' }
+        elseif ($sub -eq 'Flesh Golem') { & $addDef 'Elec Absorbs' 'absorb' 100 '' '' }
     }
 
     # E) Broad/All-Element Energy Absorption (~50% reduced spell damage — strictly nearly-all elements only, never 1-2 elements!)
@@ -334,57 +334,57 @@ function Extract-MonsterDefenses($m) {
         $seg = $segObj.text
         $tsSeg = $segObj.ts
         if ($seg -match '(?i)\ball\s+elemental\s+damage\b') {
-            & $addDef 'Fire Imm.' 'imm' 100 $specialNote $tsSeg
-            & $addDef 'Cold Imm.' 'imm' 100 $specialNote $tsSeg
-            & $addDef 'Elec Imm.' 'imm' 100 $specialNote $tsSeg
-            & $addDef 'Acid Imm.' 'imm' 100 $specialNote $tsSeg
+            & $addDef 'Fire Immune' 'imm' 100 $specialNote $tsSeg
+            & $addDef 'Cold Immune' 'imm' 100 $specialNote $tsSeg
+            & $addDef 'Elec Immune' 'imm' 100 $specialNote $tsSeg
+            & $addDef 'Acid Immune' 'imm' 100 $specialNote $tsSeg
         }
-        if ($seg -match '(?i)\bfire\b') { & $addDef 'Fire Imm.' 'imm' 100 '' $tsSeg }
-        if ($seg -match '(?i)\bcold\b') { & $addDef 'Cold Imm.' 'imm' 100 '' $tsSeg }
-        if ($seg -match '(?i)\b(?:electr\w*|lightning)\b') { & $addDef 'Elec Imm.' 'imm' 100 '' $tsSeg }
-        if ($seg -match '(?i)\bacid\b') { & $addDef 'Acid Imm.' 'imm' 100 '' $tsSeg }
-        if ($seg -match '(?i)\bpoison\b') { & $addDef 'Poison Imm.' 'imm' 100 '' $tsSeg }
-        if ($seg -match '(?i)\bsonic\b') { & $addDef 'Sonic Imm.' 'imm' 100 '' $tsSeg }
-        if ($seg -match '(?i)\bforce\b') { & $addDef 'Force Imm.' 'imm' 100 $specialNote $tsSeg }
-        if ($seg -match '(?i)\blight\b') { & $addDef 'Light Imm.' 'imm' 100 $specialNote $tsSeg }
+        if ($seg -match '(?i)\bfire\b') { & $addDef 'Fire Immune' 'imm' 100 '' $tsSeg }
+        if ($seg -match '(?i)\bcold\b') { & $addDef 'Cold Immune' 'imm' 100 '' $tsSeg }
+        if ($seg -match '(?i)\b(?:electr\w*|lightning)\b') { & $addDef 'Elec Immune' 'imm' 100 '' $tsSeg }
+        if ($seg -match '(?i)\bacid\b') { & $addDef 'Acid Immune' 'imm' 100 '' $tsSeg }
+        if ($seg -match '(?i)\bpoison\b') { & $addDef 'Poison Immune' 'imm' 100 '' $tsSeg }
+        if ($seg -match '(?i)\bsonic\b') { & $addDef 'Sonic Immune' 'imm' 100 '' $tsSeg }
+        if ($seg -match '(?i)\bforce\b') { & $addDef 'Force Immune' 'imm' 100 $specialNote $tsSeg }
+        if ($seg -match '(?i)\blight\b') { & $addDef 'Light Immune' 'imm' 100 $specialNote $tsSeg }
         if ($seg -match '(?i)\balignment\s+damage\b') {
-            & $addDef 'Align Imm.' 'imm' 100 $specialNote $tsSeg
+            & $addDef 'Align Immune' 'imm' 100 $specialNote $tsSeg
         } else {
-            if ($seg -match '(?i)\bgood(?:\s+damage)?\b') { & $addDef 'Good Imm.' 'imm' 100 '' $tsSeg }
-            if ($seg -match '(?i)\bevil(?:\s+damage)?\b') { & $addDef 'Evil Imm.' 'imm' 100 '' $tsSeg }
-            if ($seg -match '(?i)\b(?:axiomatic|lawful(?:\s+damage)?)\b') { & $addDef 'Lawful Imm.' 'imm' 100 '' $tsSeg }
-            if ($seg -match '(?i)\b(?:anarchic|chaotic(?:\s+damage)?)\b') { & $addDef 'Chaotic Imm.' 'imm' 100 '' $tsSeg }
+            if ($seg -match '(?i)\bgood(?:\s+damage)?\b') { & $addDef 'Good Immune' 'imm' 100 '' $tsSeg }
+            if ($seg -match '(?i)\bevil(?:\s+damage)?\b') { & $addDef 'Evil Immune' 'imm' 100 '' $tsSeg }
+            if ($seg -match '(?i)\b(?:axiomatic|lawful(?:\s+damage)?)\b') { & $addDef 'Lawful Immune' 'imm' 100 '' $tsSeg }
+            if ($seg -match '(?i)\b(?:anarchic|chaotic(?:\s+damage)?)\b') { & $addDef 'Chaotic Immune' 'imm' 100 '' $tsSeg }
         }
     }
     # Catch reversed "<Element> Immunity" phrasing as well
-    if ($qClean -match '(?i)\bfire\s+immunit') { & $addDef 'Fire Imm.' 'imm' 100 '' '' }
-    if ($qClean -match '(?i)\bcold\s+immunit') { & $addDef 'Cold Imm.' 'imm' 100 '' '' }
-    if ($qClean -match '(?i)\b(?:electr\w*|lightning)\s+immunit') { & $addDef 'Elec Imm.' 'imm' 100 '' '' }
-    if ($qClean -match '(?i)\bacid\s+immunit') { & $addDef 'Acid Imm.' 'imm' 100 '' '' }
-    if ($qClean -match '(?i)\bpoison\s+immunit') { & $addDef 'Poison Imm.' 'imm' 100 '' '' }
-    if ($qClean -match '(?i)\bsonic\s+immunit') { & $addDef 'Sonic Imm.' 'imm' 100 '' '' }
-    if ($qClean -match '(?i)\bforce\s+immunit') { & $addDef 'Force Imm.' 'imm' 100 $specialNote '' }
-    if ($qClean -match '(?i)\blight\s+immunit') { & $addDef 'Light Imm.' 'imm' 100 $specialNote '' }
+    if ($qClean -match '(?i)\bfire\s+immunit') { & $addDef 'Fire Immune' 'imm' 100 '' '' }
+    if ($qClean -match '(?i)\bcold\s+immunit') { & $addDef 'Cold Immune' 'imm' 100 '' '' }
+    if ($qClean -match '(?i)\b(?:electr\w*|lightning)\s+immunit') { & $addDef 'Elec Immune' 'imm' 100 '' '' }
+    if ($qClean -match '(?i)\bacid\s+immunit') { & $addDef 'Acid Immune' 'imm' 100 '' '' }
+    if ($qClean -match '(?i)\bpoison\s+immunit') { & $addDef 'Poison Immune' 'imm' 100 '' '' }
+    if ($qClean -match '(?i)\bsonic\s+immunit') { & $addDef 'Sonic Immune' 'imm' 100 '' '' }
+    if ($qClean -match '(?i)\bforce\s+immunit') { & $addDef 'Force Immune' 'imm' 100 $specialNote '' }
+    if ($qClean -match '(?i)\blight\s+immunit') { & $addDef 'Light Immune' 'imm' 100 $specialNote '' }
 
     # Well-established baseline immunities when a monster's wiki qualities omitted them
     if ($race -in @('Fire Elemental','Efreet','Hell Hound','Hellhound','Salamander','Red Dragon','Devil') -or $sub -in @('Fire Giant','Fire Mephit','Fire Reaver','Red Abishai','Bearded Devil','Horned Devil','Orthon','Pit Fiend','Hellcat','Forgewraith')) {
-        & $addDef 'Fire Imm.' 'imm' 100 '' ''
+        & $addDef 'Fire Immune' 'imm' 100 '' ''
     }
     if ($race -in @('Water Elemental','Ice Elemental','White Dragon','Lich','Wheep') -or $sub -in @('Frost Giant','Ice Mephit','Ice Flenser','Ice Spider','White Abishai')) {
-        & $addDef 'Cold Imm.' 'imm' 100 '' ''
+        & $addDef 'Cold Immune' 'imm' 100 '' ''
     }
     if ($race -in @('Air Elemental','Blue Dragon','Demon','Lich','Eladrin','Bralani Eladrin','Ghaele Eladrin') -or $sub -in @('Blue Abishai','Dretch','Hezrou','Glabrezu','Marilith','Succubus','Flesh Render','Ice Flenser','Fire Reaver','Draegloth','Air Mephit')) {
-        & $addDef 'Elec Imm.' 'imm' 100 '' ''
+        & $addDef 'Elec Immune' 'imm' 100 '' ''
     }
     if ($race -in @('Black Dragon','Yugoloth') -or $sub -in @('Black Abishai','Acid Mephit')) {
-        & $addDef 'Acid Imm.' 'imm' 100 '' ''
+        & $addDef 'Acid Immune' 'imm' 100 '' ''
     }
     if ($typeCleanLocal -in @('Undead','Construct','Elemental','Ooze','Plant') -or $race -in @('Devil','Demon','Abishai','Yugoloth','Golem','Living Spell','Warforged','Iron Defender','Magefire Cannon','Warforged Titan','Animated Object')) {
-        & $addDef 'Poison Imm.' 'imm' 100 '' ''
+        & $addDef 'Poison Immune' 'imm' 100 '' ''
     }
 
-    # G) Collapse all-4 alignment immunities on one monster into Align Imm., and Absorption (Heals) supersedes Immunity
-    $alignFour = @('Good Imm.','Evil Imm.','Lawful Imm.','Chaotic Imm.')
+    # G) Collapse all-4 alignment immunities on one monster into Align Immune, and Absorption supersedes Immunity
+    $alignFour = @('Good Immune','Evil Immune','Lawful Immune','Chaotic Immune')
     $alignHitCount = 0
     foreach ($d in $defs) { if ($d.k -eq 'imm' -and $alignFour -contains $d.b) { $alignHitCount++ } }
     if ($alignHitCount -eq 4) {
@@ -394,9 +394,9 @@ function Extract-MonsterDefenses($m) {
             [void]$collapsed.Add($d)
         }
         $defs = $collapsed
-        & $addDef 'Align Imm.' 'imm' 100 $specialNote ''
+        & $addDef 'Align Immune' 'imm' 100 $specialNote ''
     }
-    $healsMap = @{ 'Fire Heals'='Fire Imm.'; 'Acid Heals'='Acid Imm.'; 'Elec Heals'='Elec Imm.'; 'Cold Heals'='Cold Imm.'; 'Poison Heals'='Poison Imm.'; 'Force Heals'='Force Imm.' }
+    $healsMap = @{ 'Fire Absorbs'='Fire Immune'; 'Acid Absorbs'='Acid Immune'; 'Elec Absorbs'='Elec Immune'; 'Cold Absorbs'='Cold Immune'; 'Poison Absorbs'='Poison Immune'; 'Force Absorbs'='Force Immune' }
     $suppressed = New-Object 'System.Collections.Generic.HashSet[string]'
     foreach ($d in $defs) {
         if ($d.k -eq 'absorb' -and $healsMap.ContainsKey($d.b)) { [void]$suppressed.Add($healsMap[$d.b]) }
@@ -717,7 +717,7 @@ foreach ($r in $rows) {
         if ($sampList.Count -gt 0) { $item['n'] = @($sampList) }
         if ($g.specialNotes.Count -gt 0) { $item['nt'] = ($g.specialNotes -join ' | ') }
         if ($g.groupDr.Count -gt 0) {
-            $gHealsPairs = @{ 'Fire Heals'='Fire Imm.'; 'Acid Heals'='Acid Imm.'; 'Elec Heals'='Elec Imm.'; 'Cold Heals'='Cold Imm.'; 'Poison Heals'='Poison Imm.'; 'Force Heals'='Force Imm.' }
+            $gHealsPairs = @{ 'Fire Absorbs'='Fire Immune'; 'Acid Absorbs'='Acid Immune'; 'Elec Absorbs'='Elec Immune'; 'Cold Absorbs'='Cold Immune'; 'Poison Absorbs'='Poison Immune'; 'Force Absorbs'='Force Immune' }
             foreach ($hk in $gHealsPairs.Keys) {
                 if ($g.groupDr.ContainsKey("absorb|$hk")) { $g.groupDr.Remove("imm|$($gHealsPairs[$hk])") }
             }
@@ -798,7 +798,7 @@ foreach ($r in $rows) {
 
     # Sort & store exact Wiki DR / Mantle / Energy Abs / Heals / Immunities (Heals supersedes same-element Imm.)
     if ($drAgg.Count -gt 0) {
-        $qHealsPairs = @{ 'Fire Heals'='Fire Imm.'; 'Acid Heals'='Acid Imm.'; 'Elec Heals'='Elec Imm.'; 'Cold Heals'='Cold Imm.'; 'Poison Heals'='Poison Imm.'; 'Force Heals'='Force Imm.' }
+        $qHealsPairs = @{ 'Fire Absorbs'='Fire Immune'; 'Acid Absorbs'='Acid Immune'; 'Elec Absorbs'='Elec Immune'; 'Cold Absorbs'='Cold Immune'; 'Poison Absorbs'='Poison Immune'; 'Force Absorbs'='Force Immune' }
         foreach ($hk in $qHealsPairs.Keys) {
             $immKey = "imm|$($qHealsPairs[$hk])"
             if ($drAgg.ContainsKey("absorb|$hk") -and $drAgg.ContainsKey($immKey)) {
