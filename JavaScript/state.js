@@ -1134,6 +1134,7 @@ function build_Current_User_State_Payload()
 			proximity_Walk_Extra_Min: proximity_Walk_Extra_Min_Input_Box_Element ? proximity_Walk_Extra_Min_Input_Box_Element.value : "0.15",
 			proximity_Recall_Overhead_Sec: (document.getElementById("proximity_Recall_Overhead_Sec_Input") || {}).value || "6",
 			proximity_Teleport_Overhead_Sec: (document.getElementById("proximity_Teleport_Overhead_Sec_Input") || {}).value || "6",
+			proximity_Teleport_Mishap_Pct: (document.getElementById("proximity_Teleport_Mishap_Pct_Input") || {}).value || "3",
 			proximity_HoH_Overhead_Sec: (document.getElementById("proximity_HoH_Overhead_Sec_Input") || {}).value || "25",
 			proximity_Amortize_Mode: proximity_Amortize_Mode_Select_Element ? proximity_Amortize_Mode_Select_Element.value : "soft",
 			travel_Time_Mode: travel_Time_Mode_Select_Element ? travel_Time_Mode_Select_Element.value : "hybrid",
@@ -1189,7 +1190,8 @@ function build_Current_User_State_Payload()
 			travel_Map: typeof get_Travel_Map_State_For_Save === "function" ? get_Travel_Map_State_For_Save() : null,
 			full_Cycle: typeof get_Full_Cycle_Settings_For_Save === "function" ? get_Full_Cycle_Settings_For_Save() : null,
 			active_Time_Log: typeof get_Active_Time_Log_For_Save === "function" ? get_Active_Time_Log_For_Save() : null,
-			trainer_Plan: typeof get_Hub_Map_Trainer_Plan_For_Save === "function" ? get_Hub_Map_Trainer_Plan_For_Save() : null
+			trainer_Plan: typeof get_Hub_Map_Trainer_Plan_For_Save === "function" ? get_Hub_Map_Trainer_Plan_For_Save() : null,
+			pin_Filters: typeof get_Hub_Map_Pin_Filters_For_Save === "function" ? get_Hub_Map_Pin_Filters_For_Save() : null
 		} : null,
 		autocomplete: {
 			character_Name: character_Name_Input_Box_Element.value,
@@ -1310,6 +1312,7 @@ function apply_User_State_To_App(state)
 		set_Val(proximity_Walk_Extra_Min_Input_Box_Element, f.proximity_Walk_Extra_Min);
 		set_Val(document.getElementById("proximity_Recall_Overhead_Sec_Input"), f.proximity_Recall_Overhead_Sec);
 		set_Val(document.getElementById("proximity_Teleport_Overhead_Sec_Input"), f.proximity_Teleport_Overhead_Sec);
+		set_Val(document.getElementById("proximity_Teleport_Mishap_Pct_Input"), f.proximity_Teleport_Mishap_Pct);
 		set_Val(document.getElementById("proximity_HoH_Overhead_Sec_Input"), f.proximity_HoH_Overhead_Sec);
 		set_Val(proximity_Amortize_Mode_Select_Element, f.proximity_Amortize_Mode);
 		set_Val(travel_Time_Mode_Select_Element, f.travel_Time_Mode);
@@ -1330,8 +1333,13 @@ function apply_User_State_To_App(state)
 		if(skip_Life_Cb && f.hide_Skip_This_Life !== undefined)
 		{
 			skip_Life_Cb.checked = Boolean(f.hide_Skip_This_Life);
-			const hm_Skip_Cb = document.getElementById("hm_Hide_Skip_Life_Cb");
-			if(hm_Skip_Cb) { hm_Skip_Cb.checked = skip_Life_Cb.checked; }
+			const show_Skipped = !skip_Life_Cb.checked;
+			if(typeof hub_Map_Pin_Filters !== "undefined" && hub_Map_Pin_Filters)
+			{
+				hub_Map_Pin_Filters.show_Skip_Life = show_Skipped;
+			}
+			const hm_Skip_Cb = document.getElementById("hm_Pin_Show_Skip_Life_Cb");
+			if(hm_Skip_Cb) { hm_Skip_Cb.checked = show_Skipped; }
 		}
 		restore_Checkbox_Map_State(adventure_Tier_Name_To_Checkbox_Element_Map, f.tiers);
 		restore_Checkbox_Map_State(available_Adventure_Tiers_Name_To_Checkbox_Element_Map, f.available_Tiers);
@@ -1665,6 +1673,10 @@ function apply_User_State_To_App(state)
 		if(user_State.planners.trainer_Plan && typeof restore_Hub_Map_Trainer_Plan_From_Save === "function")
 		{
 			restore_Hub_Map_Trainer_Plan_From_Save(user_State.planners.trainer_Plan);
+		}
+		if(user_State.planners.pin_Filters && typeof restore_Hub_Map_Pin_Filters_From_Save === "function")
+		{
+			restore_Hub_Map_Pin_Filters_From_Save(user_State.planners.pin_Filters);
 		}
 	}
 

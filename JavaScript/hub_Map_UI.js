@@ -1,32 +1,20 @@
 /* Interactive Hub Maps Viewer (Street-Level Maps, Multi-Pass Sweeps, NavGrid Editor) & Zoomed-Out World Atlas */
 /* ---------- Interactive Hub Maps Viewer (2-Layer World Atlas <-> Street-Level Hub Maps) ---------- */
-let active_Hub_Map_View_Layer = "hub"; // "world" | "hub" — defaults to calibrated Marketplace street view (1-click World Atlas right beside it)
+let active_Hub_Map_View_Layer = "world"; // "world" | "hub" — defaults to World Atlas when no player is active; auto-focuses live hub when tracking an active player
+let hub_Map_User_Locked_View_Layer = false; // Set once user manually chooses Atlas vs Hub so live tracking never overrides manual navigation
 let active_Hub_Map_Key = "Marketplace";
 let active_Hub_Map_Custom_Start_Pt = null; // Optional { label, u, v, disp_U, disp_V, is_Quest, auto_Mode, source_Quest, tp_Portal }
 let hub_Map_Live_Inside_Quest = null;      // Live DDO Audit quest currently inside: { hub, name, u, v, disp_U, disp_V }
 let hub_Map_Last_Route_Exit_Hints = new Map(); // questNameLC -> { used_TP, tp_Landing, next_Name }
 let active_Hub_Map_Selected_Quest = "";
 let active_World_Atlas_Selected_Hub = "";
+let active_World_Atlas_Network_Key = "";
+let hover_World_Atlas_Network_Key = "";
 let hub_Map_Last_Rendered_Entries = [];
 let world_Atlas_Last_Stats_Map = new Map();
 let hub_Map_Zoom_State = { scale: 1, vx: 0, vy: 0, dragging: false, moved: false, start_X: 0, start_Y: 0, orig_VX: 0, orig_VY: 0, listeners_Bound: false };
 let world_Atlas_Zoom_State = { scale: 1, vx: 0, vy: 0, dragging: false, moved: false, start_X: 0, start_Y: 0, orig_VX: 0, orig_VY: 0, listeners_Bound: false };
-let active_Hub_Map_Base_Mode = "ortho"; // "ortho" (3D Textured Ortho Pin-Free default w/ fallback) | "image" (Classic Map) | "blend" | "vector_3d"
-
-function on_Hub_Map_Base_Mode_Changed(mode_Val)
-{
-	active_Hub_Map_Base_Mode = ["ortho", "vector_3d", "blend", "image"].includes(mode_Val) ? mode_Val : "ortho";
-	render_Hub_Map_Tab();
-}
-
-function on_Hub_Map_Pin_Style_Changed(style_Val)
-{
-	if(typeof active_Hub_Map_Pin_Style !== "undefined")
-	{
-		active_Hub_Map_Pin_Style = (style_Val === "vector") ? "vector" : "pixel";
-	}
-	render_Hub_Map_Tab();
-}
+let active_Hub_Map_Base_Mode = "blend"; // Classic DDO pixel pins on the Blend map (3D Textured Ortho + crisp 3D elevation contours)
 
 function resample_Polyline_For_Lane_Offset(points, max_Seg_Px = 16.0)
 {
@@ -231,12 +219,18 @@ function clear_Hub_Map_Route_Focus()
 	svg.querySelectorAll(".hm_Route_Leg_Group.is_Route_Highlighted").forEach(g => g.classList.remove("is_Route_Highlighted"));
 }
 
-function compute_Hub_Map_Scale_Factors(zoom_Scale = 1)
+function compute_Hub_Map_Scale_Factors(zoom_Scale = 1, hub_Data = null)
 {
 	const sc = Math.max(1, Number(zoom_Scale || 1));
+	const hub = hub_Data || ((typeof DDO_HUB_MAP_DATA !== "undefined" && typeof active_Hub_Map_Key !== "undefined") ? DDO_HUB_MAP_DATA[active_Hub_Map_Key] : null);
+	// Normalize SVG pin & line proportions to Marketplace's 810x695 diagonal (1067.3px) so compact plazas (Lordsmarch/Grove)
+	// and sprawling towns (Eveningstar) render equally crisp icons & arrows!
+	const diag = hub ? Math.hypot(Number(hub.width || 810), Number(hub.height || 695)) : 1067.3;
+	const map_Base = Math.max(0.42, Math.min(1.48, diag / 1067.3));
 	return {
-		pin_Scale: 1.0 / Math.pow(sc, 0.48),
-		line_Scale: 1.0 / Math.pow(sc, 0.42)
+		map_Base: map_Base,
+		pin_Scale: map_Base / Math.pow(sc, 0.48),
+		line_Scale: map_Base / Math.pow(sc, 0.42)
 	};
 }
 
@@ -261,11 +255,10 @@ function render_Route_Mid_Flow_Chevrons_SVG(points, fill_Color = "#38bdf8", incl
 			total_Len += len;
 		}
 	}
-	if(total_Len < 16 || segs.length === 0) { return ""; }
-
 	const opts = anchor_Opts || {};
 	const z_Scale = Number(opts.zoom_Scale || (typeof hub_Map_Zoom_State !== "undefined" ? hub_Map_Zoom_State.scale : 1) || 1);
 	const sf = compute_Hub_Map_Scale_Factors(z_Scale);
+	if(total_Len < 16 * sf.map_Base || segs.length === 0) { return ""; }
 	const orig_R = Number(opts.origin_R !== undefined ? opts.origin_R : 11.1);
 	const dest_R = Number(opts.dest_R !== undefined ? opts.dest_R : 11.1);
 
@@ -362,15 +355,15 @@ function render_Route_Mid_Flow_Chevrons_SVG(points, fill_Color = "#38bdf8", incl
 		}
 	}
 
-	// PRIORITY 3: Evenly distributed between-node mid-route chevrons (~230px target spacing, >=100px min gap)
+	// PRIORITY 3: Evenly distributed between-node mid-route chevrons (~230px target spacing, >=100px min gap, scaled to hub canvas)
 	const span_Start = start_D >= 0 ? start_D : desired_Start_R;
 	const span_End = end_D >= 0 ? end_D : (total_Len - desired_End_R);
 	const interior_Len = span_End - span_Start;
-	const target_Interval = 230.0;
-	const min_Gap = 100.0;
+	const target_Interval = 230.0 * sf.map_Base;
+	const min_Gap = 100.0 * sf.map_Base;
 	if(interior_Len >= min_Gap * 2)
 	{
-		let mid_Count = Math.min(4, Math.max(1, Math.floor((interior_Len + 35.0) / target_Interval)));
+		let mid_Count = Math.min(4, Math.max(1, Math.floor((interior_Len + 35.0 * sf.map_Base) / target_Interval)));
 		while(mid_Count > 0 && (interior_Len / (mid_Count + 1)) < min_Gap) { mid_Count--; }
 		for(let k = 1; k <= mid_Count; k++)
 		{
@@ -412,7 +405,7 @@ function sync_Hub_Map_Anchor_Triangles_For_Zoom(svg, zoom_Scale)
 				total_Len += len;
 			}
 		}
-		if(total_Len < 16 || segs.length === 0) { return; }
+		if(total_Len < 16 * sf.map_Base || segs.length === 0) { return; }
 		const p0 = pts[0], pLast = pts[pts.length - 1];
 		const sample_At = (td) =>
 		{
@@ -440,7 +433,7 @@ function sync_Hub_Map_Anchor_Triangles_For_Zoom(svg, zoom_Scale)
 			const node_R = parseFloat(tri.getAttribute("data-anchor-r") || "11.1");
 			const from_End = (role === "end");
 			const target_R = from_End
-				? Math.min(node_R * sf.pin_Scale + 4.6 * sf.line_Scale, Math.max(7.5, total_Len * 0.56))
+				? Math.min(node_R * sf.pin_Scale + 4.6 * sf.line_Scale, Math.max(7.5 * sf.map_Base, total_Len * 0.56))
 				: (node_R * sf.pin_Scale + 3.6 * sf.line_Scale);
 			const d = find_At_R(target_R, from_End);
 			const pt = sample_At(d);
@@ -594,13 +587,6 @@ function init_Hub_Map_Zoom_Pan_Listeners()
 	{
 		if(ev.button !== 0) { return; }
 		if(ev.target && ev.target.closest && (ev.target.closest(".hm_Zoom_Controls") || ev.target.closest(".hm_Floating_Back_Btn"))) { return; }
-		if(hub_Map_Terrain_Edit_Mode && !ev.shiftKey)
-		{
-			ev.preventDefault();
-			hub_Map_Terrain_Painting = true;
-			paint_Hub_Map_Terrain_At_Event(ev);
-			return;
-		}
 		hub_Map_Zoom_State.dragging = true;
 		hub_Map_Zoom_State.moved = false;
 		hub_Map_Zoom_State.start_X = ev.clientX;
@@ -612,11 +598,6 @@ function init_Hub_Map_Zoom_Pan_Listeners()
 
 	window.addEventListener("mousemove", function(ev)
 	{
-		if(hub_Map_Terrain_Painting)
-		{
-			paint_Hub_Map_Terrain_At_Event(ev);
-			return;
-		}
 		if(!hub_Map_Zoom_State.dragging) { return; }
 		const dx = ev.clientX - hub_Map_Zoom_State.start_X;
 		const dy = ev.clientY - hub_Map_Zoom_State.start_Y;
@@ -657,10 +638,6 @@ function init_Hub_Map_Zoom_Pan_Listeners()
 
 	window.addEventListener("mouseup", function()
 	{
-		if(hub_Map_Terrain_Painting)
-		{
-			hub_Map_Terrain_Painting = false;
-		}
 		if(!hub_Map_Zoom_State.dragging) { return; }
 		hub_Map_Zoom_State.dragging = false;
 		const vp_El = document.getElementById("hm_Map_Viewport");
@@ -698,10 +675,9 @@ function apply_Hub_Map_Zoom_Transform()
 		hub_Map_Zoom_State.vy = Math.max(0, Math.min(map_H - view_H, hub_Map_Zoom_State.vy));
 	}
 	svg.setAttribute("viewBox", hub_Map_Zoom_State.vx.toFixed(2) + " " + hub_Map_Zoom_State.vy.toFixed(2) + " " + view_W.toFixed(2) + " " + view_H.toFixed(2));
-	const inv_Pin = (1 / Math.pow(s, 0.48)).toFixed(3);
-	const inv_Line = (1 / Math.pow(s, 0.42)).toFixed(3);
-	svg.style.setProperty("--hm-pin-scale", inv_Pin);
-	svg.style.setProperty("--hm-line-scale", inv_Line);
+	const sf = compute_Hub_Map_Scale_Factors(s, hub);
+	svg.style.setProperty("--hm-pin-scale", sf.pin_Scale.toFixed(3));
+	svg.style.setProperty("--hm-line-scale", sf.line_Scale.toFixed(3));
 	sync_Hub_Map_Anchor_Triangles_For_Zoom(svg, s);
 	if(btn) { btn.textContent = Math.round(s * 100) + "%"; }
 }
@@ -746,9 +722,226 @@ function get_Active_Current_Hub_Node()
 let hub_Map_Mount_Location = "modal"; // "modal" | "inline"
 let inline_Hub_Map_Expanded = true; // Default ON as a prominent workspace feature!
 let inline_Hub_Map_Tall = false;
-let hub_Map_Terrain_Edit_Mode = false;
-let hub_Map_Terrain_Brush = "o";
-let hub_Map_Terrain_Painting = false;
+let hub_Map_Pin_Filters_Bar_Open = false;
+let hub_Map_Pin_Filters = {
+	show_Done: true,
+	show_Skip_Life: false,
+	show_Low_Skip: true,
+	show_Gates: true,
+	show_Transits: true,
+	show_Taverns: true,
+	show_Bank_Auction: true,
+	show_Shops: true,
+	show_Collectors: true,
+	show_Crafting: true,
+	show_Patrons_NPCs: true
+};
+
+const HUB_MAP_PIN_FILTER_CB_MAP = {
+	show_Done: "hm_Pin_Show_Done_Cb",
+	show_Skip_Life: "hm_Pin_Show_Skip_Life_Cb",
+	show_Low_Skip: "hm_Pin_Show_Low_Skip_Cb",
+	show_Gates: "hm_Pin_Show_Gates_Cb",
+	show_Transits: "hm_Pin_Show_Transits_Cb",
+	show_Taverns: "hm_Pin_Show_Taverns_Cb",
+	show_Bank_Auction: "hm_Pin_Show_Bank_Auction_Cb",
+	show_Shops: "hm_Pin_Show_Shops_Cb",
+	show_Collectors: "hm_Pin_Show_Collectors_Cb",
+	show_Crafting: "hm_Pin_Show_Crafting_Cb",
+	show_Patrons_NPCs: "hm_Pin_Show_Patrons_NPCs_Cb"
+};
+
+function get_Hub_Map_Pin_Filters_For_Save()
+{
+	return Object.assign({}, hub_Map_Pin_Filters);
+}
+
+function restore_Hub_Map_Pin_Filters_From_Save(saved)
+{
+	if(!saved || typeof saved !== "object") { return; }
+	for(const k of Object.keys(HUB_MAP_PIN_FILTER_CB_MAP))
+	{
+		if(saved[k] !== undefined) { hub_Map_Pin_Filters[k] = Boolean(saved[k]); }
+	}
+	sync_Hub_Map_Pin_Filter_UI();
+}
+
+function sync_Hub_Map_Pin_Filter_UI()
+{
+	let hidden_Count = 0;
+	const group_Keys = ["show_Done", "show_Low_Skip", "show_Gates", "show_Transits", "show_Taverns", "show_Bank_Auction", "show_Shops", "show_Collectors", "show_Crafting", "show_Patrons_NPCs"];
+	for(const k of Object.keys(HUB_MAP_PIN_FILTER_CB_MAP))
+	{
+		const el = document.getElementById(HUB_MAP_PIN_FILTER_CB_MAP[k]);
+		if(el) { el.checked = Boolean(hub_Map_Pin_Filters[k]); }
+	}
+	for(let i = 0; i < group_Keys.length; i++)
+	{
+		if(!hub_Map_Pin_Filters[group_Keys[i]]) { hidden_Count++; }
+	}
+	const tr_Cb = document.getElementById("hm_Pin_Show_Trainers_Cb");
+	const tr_Visible = hub_Map_Trainer_Plan.filter_Mode !== "hide";
+	if(tr_Cb) { tr_Cb.checked = tr_Visible; }
+	if(!tr_Visible) { hidden_Count++; }
+	const btn = document.getElementById("hm_Pin_Filters_Btn");
+	if(btn)
+	{
+		btn.textContent = hidden_Count > 0
+			? ("📌 Pins & Filters (" + hidden_Count + " hidden) ▾")
+			: "📌 Pins & Filters ▾";
+		btn.classList.toggle("vm_Quick_Btn_Active", hub_Map_Pin_Filters_Bar_Open || hidden_Count > 0);
+	}
+}
+
+function toggle_Hub_Map_Pin_Filters_Bar(force_State)
+{
+	hub_Map_Pin_Filters_Bar_Open = (typeof force_State === "boolean") ? force_State : !hub_Map_Pin_Filters_Bar_Open;
+	const bar = document.getElementById("hm_Pin_Filters_Bar");
+	if(bar) { bar.style.display = hub_Map_Pin_Filters_Bar_Open ? "flex" : "none"; }
+	sync_Hub_Map_Pin_Filter_UI();
+}
+
+function on_Hub_Map_Pin_Filter_Changed()
+{
+	for(const k of Object.keys(HUB_MAP_PIN_FILTER_CB_MAP))
+	{
+		const el = document.getElementById(HUB_MAP_PIN_FILTER_CB_MAP[k]);
+		if(el) { hub_Map_Pin_Filters[k] = Boolean(el.checked); }
+	}
+	sync_Hub_Map_Pin_Filter_UI();
+	render_Hub_Map_Tab();
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function on_Hub_Map_Pin_Trainers_Quick_Changed()
+{
+	const el = document.getElementById("hm_Pin_Show_Trainers_Cb");
+	if(!el) { return; }
+	if(!el.checked)
+	{
+		hub_Map_Trainer_Plan.filter_Mode = "hide";
+	}
+	else if(hub_Map_Trainer_Plan.filter_Mode === "hide")
+	{
+		hub_Map_Trainer_Plan.filter_Mode = (hub_Map_Trainer_Plan.planned_Classes && hub_Map_Trainer_Plan.planned_Classes.length > 0) ? "plan" : "all";
+	}
+	sync_Hub_Map_Pin_Filter_UI();
+	render_Hub_Map_Tab();
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function apply_Hub_Map_Pin_Filter_Preset(preset)
+{
+	if(preset === "clean")
+	{
+		hub_Map_Pin_Filters.show_Done = true;
+		hub_Map_Pin_Filters.show_Skip_Life = false;
+		hub_Map_Pin_Filters.show_Low_Skip = true;
+		hub_Map_Pin_Filters.show_Gates = true;
+		hub_Map_Pin_Filters.show_Transits = true;
+		hub_Map_Pin_Filters.show_Taverns = false;
+		hub_Map_Pin_Filters.show_Bank_Auction = false;
+		hub_Map_Pin_Filters.show_Shops = false;
+		hub_Map_Pin_Filters.show_Collectors = false;
+		hub_Map_Pin_Filters.show_Crafting = false;
+		hub_Map_Pin_Filters.show_Patrons_NPCs = false;
+		hub_Map_Trainer_Plan.filter_Mode = "hide";
+	}
+	else
+	{
+		hub_Map_Pin_Filters.show_Done = true;
+		hub_Map_Pin_Filters.show_Skip_Life = false;
+		hub_Map_Pin_Filters.show_Low_Skip = true;
+		hub_Map_Pin_Filters.show_Gates = true;
+		hub_Map_Pin_Filters.show_Transits = true;
+		hub_Map_Pin_Filters.show_Taverns = true;
+		hub_Map_Pin_Filters.show_Bank_Auction = true;
+		hub_Map_Pin_Filters.show_Shops = true;
+		hub_Map_Pin_Filters.show_Collectors = true;
+		hub_Map_Pin_Filters.show_Crafting = true;
+		hub_Map_Pin_Filters.show_Patrons_NPCs = true;
+		if(hub_Map_Trainer_Plan.filter_Mode === "hide")
+		{
+			hub_Map_Trainer_Plan.filter_Mode = (hub_Map_Trainer_Plan.planned_Classes && hub_Map_Trainer_Plan.planned_Classes.length > 0) ? "plan" : "all";
+		}
+	}
+	sync_Hub_Map_Pin_Filter_UI();
+	render_Hub_Map_Tab();
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function should_Show_Hub_POI_Category(category)
+{
+	const cat = String(category || "").toLowerCase();
+	if(cat.includes("trainer")) { return hub_Map_Trainer_Plan.filter_Mode !== "hide"; }
+	if(cat.includes("tavern")) { return hub_Map_Pin_Filters.show_Taverns !== false; }
+	if(cat.includes("bank") || cat.includes("auction") || cat.includes("mail")) { return hub_Map_Pin_Filters.show_Bank_Auction !== false; }
+	if(cat.includes("shop") || cat.includes("vendor") || cat.includes("pawn") || cat.includes("hireling")) { return hub_Map_Pin_Filters.show_Shops !== false; }
+	if(cat.includes("collector") || cat.includes("trader")) { return hub_Map_Pin_Filters.show_Collectors !== false; }
+	if(cat.includes("craft") || cat.includes("shrine") || cat.includes("altar") || cat.includes("forge")) { return hub_Map_Pin_Filters.show_Crafting !== false; }
+	return hub_Map_Pin_Filters.show_Patrons_NPCs !== false;
+}
+
+function resolve_Target_Map_For_Node(raw_Key_Or_Name)
+{
+	if(!raw_Key_Or_Name || typeof DDO_HUB_MAP_DATA === "undefined") { return null; }
+	const raw = String(raw_Key_Or_Name).trim();
+	if(!raw || raw.startsWith("__")) { return null; }
+	if(DDO_HUB_MAP_DATA[raw]) { return { map_Key: raw, label: DDO_HUB_MAP_DATA[raw].label || raw }; }
+	const norm = raw.toLowerCase().replace(/^the\s+/, "").trim();
+	const keys = Object.keys(DDO_HUB_MAP_DATA);
+	for(let i = 0; i < keys.length; i++)
+	{
+		const k = keys[i];
+		const h = DDO_HUB_MAP_DATA[k];
+		const kn = k.toLowerCase().replace(/^the\s+/, "").trim();
+		const ln = String(h && h.label || "").toLowerCase().replace(/^the\s+/, "").trim();
+		if(kn === norm || ln === norm)
+		{
+			return { map_Key: k, label: (h && h.label) || k };
+		}
+	}
+	if(norm === "korthos village" && DDO_HUB_MAP_DATA["Korthos"])
+	{
+		return { map_Key: "Korthos", label: DDO_HUB_MAP_DATA["Korthos"].label || "Korthos" };
+	}
+	return null;
+}
+
+function open_Corresponding_Map_For_Node(raw_Key_Or_Name, display_Label = "", node_Kind = "hub")
+{
+	close_Hub_Map_Context_Menu();
+	hide_Hub_Map_Tooltip();
+	const tgt = resolve_Target_Map_For_Node(raw_Key_Or_Name);
+	const shown_Name = display_Label || raw_Key_Or_Name || "this area";
+	if(!tgt)
+	{
+		if(typeof show_Toast_Message === "function")
+		{
+			const kind_Txt = node_Kind === "quest" ? "quest map" : "map";
+			show_Toast_Message("No interactive " + kind_Txt + " is available for \"" + shown_Name + "\" yet.", 2800);
+		}
+		return false;
+	}
+	const prev_Hub = active_Hub_Map_Key;
+	hub_Map_User_Locked_View_Layer = true;
+	active_Hub_Map_Key = tgt.map_Key;
+	active_Hub_Map_View_Layer = "hub";
+	active_Hub_Map_Custom_Start_Pt = null;
+	active_Hub_Map_Selected_Quest = "";
+	reset_Hub_Map_Zoom_Pan();
+	populate_Hub_Map_Arrival_Dropdown();
+	// Smart handoff: if the destination hub has a gate leading back to the hub we just came from, set arrival to that gate!
+	const dest_Hub = DDO_HUB_MAP_DATA[tgt.map_Key];
+	const arr_Sel = document.getElementById("hm_Arrival_Select");
+	if(arr_Sel && dest_Hub && Array.isArray(dest_Hub.portals) && prev_Hub && prev_Hub !== tgt.map_Key)
+	{
+		const back_Gate = dest_Hub.portals.find(p => p.key === prev_Hub);
+		if(back_Gate) { arr_Sel.value = back_Gate.key; }
+	}
+	render_Hub_Map_Tab();
+	return true;
+}
 
 /* ---------- Individual Class Trainer Filter & Character Build Plan ---------- */
 const DDO_ALL_TRAINER_CLASSES = [
@@ -1244,98 +1437,6 @@ function open_Hub_Map_In_Modal()
 	open_Planners_Modal("hub_map");
 }
 
-function toggle_Hub_Map_Terrain_Edit_Mode(force_State)
-{
-	hub_Map_Terrain_Edit_Mode = (typeof force_State === "boolean") ? force_State : !hub_Map_Terrain_Edit_Mode;
-	const bar = document.getElementById("hm_Edit_Terrain_Bar");
-	const btn = document.getElementById("hm_Edit_Terrain_Btn");
-	const vp = document.getElementById("hm_Map_Viewport");
-	if(bar) { bar.style.display = hub_Map_Terrain_Edit_Mode ? "flex" : "none"; }
-	if(btn) { btn.classList.toggle("vm_Quick_Btn_Active", hub_Map_Terrain_Edit_Mode); }
-	if(vp) { vp.classList.toggle("is_Terrain_Editing", hub_Map_Terrain_Edit_Mode); }
-	if(hub_Map_Terrain_Edit_Mode)
-	{
-		const cb = document.getElementById("hm_Show_Terrain_Cb");
-		if(cb) { cb.checked = true; }
-		if(active_Hub_Map_View_Layer !== "hub") { active_Hub_Map_View_Layer = "hub"; }
-	}
-	render_Hub_Map_Tab();
-}
-
-function set_Hub_Map_Terrain_Brush(brush_Char)
-{
-	hub_Map_Terrain_Brush = String(brush_Char || "o");
-	const btns = document.querySelectorAll("#hm_Edit_Terrain_Bar .hm_Brush_Btn");
-	for(let i = 0; i < btns.length; i++)
-	{
-		btns[i].classList.toggle("is_Active", btns[i].getAttribute("data-brush") === hub_Map_Terrain_Brush);
-	}
-}
-
-function paint_Hub_Map_Terrain_At_Event(ev)
-{
-	if(!hub_Map_Terrain_Edit_Mode || active_Hub_Map_View_Layer !== "hub") { return; }
-	const svg = document.getElementById("hm_Overlay_SVG");
-	if(!svg || typeof paint_Hub_NavGrid_Cell !== "function") { return; }
-	const hub = (typeof DDO_HUB_MAP_DATA !== "undefined") ? DDO_HUB_MAP_DATA[active_Hub_Map_Key] : null;
-	if(!hub || !hub.navGrid) { return; }
-	let u = 0, v = 0;
-	const ctm = svg.getScreenCTM ? svg.getScreenCTM() : null;
-	if(ctm && typeof svg.createSVGPoint === "function")
-	{
-		const pt = svg.createSVGPoint();
-		pt.x = ev.clientX;
-		pt.y = ev.clientY;
-		const local = pt.matrixTransform(ctm.inverse());
-		u = local.x;
-		v = local.y;
-	}
-	else
-	{
-		const rect = svg.getBoundingClientRect();
-		if(rect.width <= 0 || rect.height <= 0) { return; }
-		u = ((ev.clientX - rect.left) / rect.width) * hub.width;
-		v = ((ev.clientY - rect.top) / rect.height) * hub.height;
-	}
-	if(paint_Hub_NavGrid_Cell(active_Hub_Map_Key, u, v, hub_Map_Terrain_Brush))
-	{
-		render_Hub_Map_Tab();
-	}
-}
-
-function copy_Active_Hub_NavGrid_JSON()
-{
-	const hub = (typeof DDO_HUB_MAP_DATA !== "undefined") ? DDO_HUB_MAP_DATA[active_Hub_Map_Key] : null;
-	if(!hub || !hub.navGrid)
-	{
-		show_Toast_Message("No NavGrid loaded for this hub yet.");
-		return;
-	}
-	const txt = JSON.stringify({ hub: active_Hub_Map_Key, cellSize: hub.navGrid.cellSize, cols: hub.navGrid.cols, rows: hub.navGrid.rows, grid: hub.navGrid.grid }, null, 2);
-	if(navigator.clipboard && navigator.clipboard.writeText)
-	{
-		navigator.clipboard.writeText(txt).then(() => show_Toast_Message("Copied " + active_Hub_Map_Key + " NavGrid JSON to clipboard!"));
-	}
-	else
-	{
-		show_Toast_Message("NavGrid JSON logged to console.");
-		console.log(txt);
-	}
-}
-
-function reset_Active_Hub_NavGrid()
-{
-	if(typeof reset_Hub_NavGrid_To_Default === "function" && reset_Hub_NavGrid_To_Default(active_Hub_Map_Key))
-	{
-		render_Hub_Map_Tab();
-		show_Toast_Message("Reset " + active_Hub_Map_Key + " NavGrid to default.");
-	}
-	else
-	{
-		show_Toast_Message("NavGrid is already at default.");
-	}
-}
-
 function open_Hub_Map_For(hub_Name = "", prefer_Modal = false)
 {
 	if(typeof DDO_HUB_MAP_DATA !== "undefined")
@@ -1377,8 +1478,49 @@ function open_Hub_Map_For(hub_Name = "", prefer_Modal = false)
 
 function set_Hub_Map_View_Layer(layer)
 {
+	hub_Map_User_Locked_View_Layer = true;
 	active_Hub_Map_View_Layer = (layer === "hub") ? "hub" : "world";
 	render_Hub_Map_Tab();
+}
+
+function sync_Hub_Map_View_To_Player_Activity()
+{
+	if(hub_Map_User_Locked_View_Layer || typeof DDO_HUB_MAP_DATA === "undefined") { return; }
+	const cur_Info = typeof get_Effective_Current_Hub_Info === "function" ? get_Effective_Current_Hub_Info() : null;
+	const is_Active_Live = Boolean(cur_Info && cur_Info.source === "auto_live" && cur_Info.hub);
+	let target_Layer = "world";
+	let target_Hub = active_Hub_Map_Key;
+
+	if(is_Active_Live)
+	{
+		if(DDO_HUB_MAP_DATA[cur_Info.hub])
+		{
+			target_Layer = "hub";
+			target_Hub = cur_Info.hub;
+		}
+		else if(hub_Map_Live_Inside_Quest && hub_Map_Live_Inside_Quest.hub && DDO_HUB_MAP_DATA[hub_Map_Live_Inside_Quest.hub])
+		{
+			target_Layer = "hub";
+			target_Hub = hub_Map_Live_Inside_Quest.hub;
+		}
+	}
+
+	const changed = (active_Hub_Map_View_Layer !== target_Layer) || (target_Layer === "hub" && active_Hub_Map_Key !== target_Hub);
+	active_Hub_Map_View_Layer = target_Layer;
+	if(target_Layer === "hub" && target_Hub && DDO_HUB_MAP_DATA[target_Hub])
+	{
+		if(active_Hub_Map_Key !== target_Hub)
+		{
+			active_Hub_Map_Key = target_Hub;
+			active_Hub_Map_Custom_Start_Pt = null;
+			active_Hub_Map_Selected_Quest = "";
+			populate_Hub_Map_Arrival_Dropdown();
+		}
+	}
+	if(changed && is_Hub_Map_Modal_Open())
+	{
+		render_Hub_Map_Tab();
+	}
 }
 
 function on_Hub_Map_Arrival_Dropdown_Changed()
@@ -1479,6 +1621,12 @@ function on_Live_Quest_Entered_Update_Hub_Map(quest_Name)
 {
 	const q_Info = find_Calibrated_Hub_Quest_Info(quest_Name);
 	hub_Map_Live_Inside_Quest = q_Info || null;
+	if(q_Info && !hub_Map_User_Locked_View_Layer && typeof DDO_HUB_MAP_DATA !== "undefined" && DDO_HUB_MAP_DATA[q_Info.hub])
+	{
+		active_Hub_Map_Key = q_Info.hub;
+		active_Hub_Map_View_Layer = "hub";
+		populate_Hub_Map_Arrival_Dropdown();
+	}
 	if(q_Info && is_Hub_Map_Modal_Open())
 	{
 		if(active_Hub_Map_View_Layer === "hub" && active_Hub_Map_Key === q_Info.hub)
@@ -1625,6 +1773,7 @@ function on_Quest_Completed_Update_Hub_Map(row_Index, exited_Area_Name = "", is_
 function on_Hub_Map_Hub_Changed(hub_Key)
 {
 	if(typeof DDO_HUB_MAP_DATA === "undefined" || !DDO_HUB_MAP_DATA[hub_Key]) { return; }
+	hub_Map_User_Locked_View_Layer = true;
 	active_Hub_Map_Key = hub_Key;
 	active_Hub_Map_View_Layer = "hub";
 	active_Hub_Map_Custom_Start_Pt = null;
@@ -1705,7 +1854,7 @@ function populate_Hub_Map_Arrival_Dropdown()
 	else if(hub.default_Arrival && portals.some(p => p.key === hub.default_Arrival)) { arr_Sel.value = hub.default_Arrival; }
 }
 
-function resolve_Best_Table_Row_For_Hub_Quest(quest_Name)
+function resolve_All_Table_Rows_For_Hub_Quest(quest_Name)
 {
 	const matches = [];
 	const target_LC = String(quest_Name || "").toLowerCase();
@@ -1718,9 +1867,7 @@ function resolve_Best_Table_Row_For_Hub_Quest(quest_Name)
 			matches.push({ idx: i, row: r, visible: is_Vis });
 		}
 	}
-	if(matches.length === 0) { return null; }
-	if(matches.length === 1) { return matches[0]; }
-	// Prefer currently visible tier, then closest to character effective level, then highest W/T
+	if(matches.length <= 1) { return matches; }
 	const eff_Lvl = typeof get_Effective_Level === "function" ? get_Effective_Level() : 1;
 	matches.sort((a, b) =>
 	{
@@ -1730,7 +1877,13 @@ function resolve_Best_Table_Row_For_Hub_Quest(quest_Name)
 		if(da !== db) { return da - db; }
 		return Number(b.row.total_Weight_Over_Time || 0) - Number(a.row.total_Weight_Over_Time || 0);
 	});
-	return matches[0];
+	return matches;
+}
+
+function resolve_Best_Table_Row_For_Hub_Quest(quest_Name)
+{
+	const all = resolve_All_Table_Rows_For_Hub_Quest(quest_Name);
+	return all.length > 0 ? all[0] : null;
 }
 
 function build_Hub_Map_Quest_Entries(hub_Name)
@@ -1742,8 +1895,9 @@ function build_Hub_Map_Quest_Entries(hub_Name)
 	for(let i = 0; i < hub.quests.length; i++)
 	{
 		const q = hub.quests[i];
-		const match = resolve_Best_Table_Row_For_Hub_Quest(q.name);
-		if(!match) { continue; }
+		const all_Matches = resolve_All_Table_Rows_For_Hub_Quest(q.name);
+		if(all_Matches.length === 0) { continue; }
+		const match = all_Matches[0];
 		const r = match.row;
 		const r_ID = get_Row_ID(r);
 		const tags = Array.isArray(r.quest_Tags) ? r.quest_Tags : [];
@@ -1753,17 +1907,26 @@ function build_Hub_Map_Quest_Entries(hub_Name)
 		const is_Ransacked = Number(ransack_Info.count || 0) >= 7;
 		const raid_Lock = typeof get_Raid_Lockout_Info === "function" ? get_Raid_Lockout_Info(r) : null;
 		const is_Raid_Locked = Boolean(raid_Lock && raid_Lock.locked);
+		// Aggregate unobtained wishlisted items across ALL tiers (Heroic + Epic/Legendary) matching this quest pin!
 		const wl_Items = [];
-		if(Array.isArray(r.available_Items))
+		const wl_Seen = new Set();
+		for(let mi = 0; mi < all_Matches.length; mi++)
 		{
-			for(let k = 0; k < r.available_Items.length; k++)
+			const mr = all_Matches[mi].row;
+			if(!Array.isArray(mr.available_Items)) { continue; }
+			for(let k = 0; k < mr.available_Items.length; k++)
 			{
-				const it = r.available_Items[k];
+				const it = mr.available_Items[k];
 				const key = typeof get_Item_Key === "function" ? get_Item_Key(it) : "";
-				if(key && wl_Set.has(key))
+				if(key && wl_Set.has(key) && !wl_Seen.has(key))
 				{
 					const reg = ITEMS_BY_ID.get(key);
-					if(!reg || !reg.obtained) { wl_Items.push(it.name); }
+					if(!reg || !reg.obtained)
+					{
+						wl_Seen.add(key);
+						const tier_Tag = (all_Matches.length > 1 && mr.adventure_Tier) ? (" (" + mr.adventure_Tier + ")") : "";
+						wl_Items.push(it.name + tier_Tag);
+					}
 				}
 			}
 		}
@@ -2031,6 +2194,7 @@ function render_Hub_Map_Tab()
 	const h_Ctrl = document.getElementById("hm_Hub_Controls");
 	const w_VP = document.getElementById("hm_World_Viewport");
 	const h_VP = document.getElementById("hm_Map_Viewport");
+	const net_Strip = document.getElementById("hm_World_Network_Strip");
 	const is_World = active_Hub_Map_View_Layer === "world";
 	if(btn_W) { btn_W.classList.toggle("primary_Action_Btn", is_World); }
 	if(btn_H) { btn_H.classList.toggle("primary_Action_Btn", !is_World); }
@@ -2038,6 +2202,7 @@ function render_Hub_Map_Tab()
 	if(h_Ctrl) { h_Ctrl.style.display = is_World ? "none" : "block"; }
 	if(w_VP) { w_VP.style.display = is_World ? "block" : "none"; }
 	if(h_VP) { h_VP.style.display = is_World ? "none" : "block"; }
+	if(net_Strip) { net_Strip.style.display = is_World ? "flex" : "none"; }
 
 	if(is_World)
 	{
@@ -2052,16 +2217,10 @@ function render_Hub_Map_Tab()
 	const hub = DDO_HUB_MAP_DATA[active_Hub_Map_Key];
 	if(!hub) { return; }
 
-	const img_El = document.getElementById("hm_Base_Image");
 	const svg_El = document.getElementById("hm_Overlay_SVG");
 	const sum_El = document.getElementById("hm_Summary_Bar");
 	const leg_El = document.getElementById("hm_Legend_Strip");
-	if(!img_El || !svg_El) { return; }
-
-	if(img_El.getAttribute("src") !== hub.image)
-	{
-		img_El.src = hub.image;
-	}
+	if(!svg_El) { return; }
 	if(leg_El)
 	{
 		const leg_SVG = (inner) => "<svg class = \"hm_Legend_SVG\" viewBox = \"-11 -11 22 22\" width = \"14\" height = \"14\">" + inner + "</svg>";
@@ -2087,15 +2246,16 @@ function render_Hub_Map_Tab()
 			+ "<span class = \"hm_Attribution_Text\">Scroll to zoom · Drag to pan · " + escape_HTML_Attribute(hub.attribution || "") + "</span>";
 	}
 
-	const hide_Done = Boolean((document.getElementById("hm_Hide_Done_Cb") || {}).checked);
-	const hide_Skip_Life = (document.getElementById("hm_Hide_Skip_Life_Cb") || {}).checked !== false;
+	sync_Hub_Map_Pin_Filter_UI();
+	const show_Done = hub_Map_Pin_Filters.show_Done !== false;
+	const show_Skip_Life = hub_Map_Pin_Filters.show_Skip_Life === true;
+	const show_Low_Skip = hub_Map_Pin_Filters.show_Low_Skip !== false;
 	const vis_Only = Boolean((document.getElementById("hm_Visible_Only_Cb") || {}).checked);
-	const show_Portals = Boolean((document.getElementById("hm_Show_Portals_Cb") || {}).checked);
-	const show_POIs = Boolean((document.getElementById("hm_Show_POIs_Cb") || {}).checked);
-	const show_Route = Boolean((document.getElementById("hm_Show_Route_Cb") || {}).checked);
-	const allow_Mid_TP = Boolean((document.getElementById("hm_Mid_Hub_TP_Cb") || {}).checked);
-	const show_Labels = Boolean((document.getElementById("hm_Show_Labels_Cb") || {}).checked);
-	const show_Terrain = Boolean((document.getElementById("hm_Show_Terrain_Cb") || {}).checked) || hub_Map_Terrain_Edit_Mode;
+	const show_Gates = hub_Map_Pin_Filters.show_Gates !== false;
+	const show_Transits = hub_Map_Pin_Filters.show_Transits !== false;
+	const show_Route = (document.getElementById("hm_Show_Route_Cb") || {}).checked !== false;
+	const allow_Mid_TP = (document.getElementById("hm_Mid_Hub_TP_Cb") || {}).checked !== false;
+	const show_Labels = false;
 	const route_Mode = (document.getElementById("hm_Route_Source_Select") || {}).value || "auto";
 	const arr_Key = (document.getElementById("hm_Arrival_Select") || {}).value || hub.default_Arrival || "__Teleport__";
 
@@ -2222,22 +2382,18 @@ function render_Hub_Map_Tab()
 
 	const drawn_Entries = all_Entries.filter(e =>
 	{
-		if(hide_Done && e.completed && e.route_Step === 0) { return false; }
-		if(hide_Skip_Life && e.skip_This_Life) { return false; }
+		if(!show_Done && e.completed && e.route_Step === 0) { return false; }
+		if(!show_Skip_Life && e.skip_This_Life) { return false; }
+		if(!show_Low_Skip && e.status === "skip" && !e.skip_This_Life && e.route_Step === 0) { return false; }
 		if(vis_Only && !e.visible && e.route_Step === 0) { return false; }
 		return true;
 	});
 
-	// Build SVG contents in exact map viewBox coordinate space (with native viewBox zoom, Textured 3D Ortho & Pin-Free 3D Vector Cartography!)
-	const base_Sel = document.getElementById("hm_Map_Base_Mode_Select");
-	if(base_Sel && base_Sel.value !== active_Hub_Map_Base_Mode) { base_Sel.value = active_Hub_Map_Base_Mode; }
-	const pin_Sel = document.getElementById("hm_Map_Pin_Style_Select");
-	if(pin_Sel && typeof active_Hub_Map_Pin_Style !== "undefined" && pin_Sel.value !== active_Hub_Map_Pin_Style) { pin_Sel.value = active_Hub_Map_Pin_Style; }
+	// Build SVG contents in exact map viewBox coordinate space (Classic DDO pixel pins on the Blend map!)
+	if(typeof active_Hub_Map_Pin_Style !== "undefined") { active_Hub_Map_Pin_Style = "pixel"; }
 	const has_NG_Carto = Boolean(hub.navGrid && Array.isArray(hub.navGrid.grid) && typeof render_Hub_Vector_3D_Cartography_SVG === "function");
-	const eff_Base_Mode = (active_Hub_Map_Base_Mode === "vector_3d" || active_Hub_Map_Base_Mode === "blend")
-		? (has_NG_Carto ? active_Hub_Map_Base_Mode : "ortho")
-		: active_Hub_Map_Base_Mode;
-	const active_Map_Img = (eff_Base_Mode === "ortho" && hub.ortho_Image) ? hub.ortho_Image : hub.image;
+	const eff_Base_Mode = has_NG_Carto ? "blend" : "ortho";
+	const active_Map_Img = hub.ortho_Image || hub.image;
 	const is_Dark_Theme = Boolean(document.body && document.body.classList.contains("dark_Mode"));
 	svg_El.style.aspectRatio = hub.width + " / " + hub.height;
 
@@ -2257,27 +2413,15 @@ function render_Hub_Map_Tab()
 		+ "</marker>"
 		+ "</defs>");
 
-	// -2. Map Base Layer (3D Textured Ortho | Classic In-Game Map | Blend | 3D Vector rendered inside SVG so viewBox zoom stays 100% aligned!)
-	if(eff_Base_Mode === "vector_3d")
+	// -1. Blend Base Layer (3D Textured Ortho + subtle 3D elevation contours, compass rose & 50m scale bar)
+	if(eff_Base_Mode === "blend")
 	{
-		svg_Parts.push(render_Hub_Vector_3D_Cartography_SVG(active_Hub_Map_Key, is_Dark_Theme, false));
-	}
-	else if(eff_Base_Mode === "blend")
-	{
-		const blend_Img = hub.ortho_Image || hub.image;
-		svg_Parts.push("<image class = \"hm_SVG_Base_Image is_Blend\" href = \"" + escape_HTML_Attribute(blend_Img) + "\" x = \"0\" y = \"0\" width = \"" + hub.width + "\" height = \"" + hub.height + "\" preserveAspectRatio = \"none\"/>");
+		svg_Parts.push("<image class = \"hm_SVG_Base_Image is_Blend\" href = \"" + escape_HTML_Attribute(active_Map_Img) + "\" x = \"0\" y = \"0\" width = \"" + hub.width + "\" height = \"" + hub.height + "\" preserveAspectRatio = \"none\"/>");
 		svg_Parts.push(render_Hub_Vector_3D_Cartography_SVG(active_Hub_Map_Key, is_Dark_Theme, true));
 	}
 	else
 	{
 		svg_Parts.push("<image class = \"hm_SVG_Base_Image\" href = \"" + escape_HTML_Attribute(active_Map_Img) + "\" x = \"0\" y = \"0\" width = \"" + hub.width + "\" height = \"" + hub.height + "\" preserveAspectRatio = \"none\"/>");
-	}
-
-	// -1. Multi-Z Weighted Terrain Navigation Grid overlay (drawn beneath POIs, routes & pins)
-	if(show_Terrain && typeof render_Hub_NavGrid_Overlay_SVG === "function")
-	{
-		const ng_SVG = render_Hub_NavGrid_Overlay_SVG(active_Hub_Map_Key, hub_Map_Terrain_Edit_Mode);
-		if(ng_SVG) { svg_Parts.push(ng_SVG); }
 	}
 
 	// Resolve Ideal Next-Level / Nearest Multiclass Trainer in this hub (anchored to sweep end or arrival point!)
@@ -2288,8 +2432,8 @@ function render_Hub_Map_Tab()
 	hub_Map_Last_Ideal_Trainer_Info = ideal_Trainer_Info;
 	render_Hub_Map_Trainer_Plan_UI(ideal_Trainer_Info);
 
-	// 0. Service / NPC Hover Hotspots & Individual Class Trainers (drawn beneath routes & quest pins so they never obstruct clicking quests!)
-	if(show_POIs && Array.isArray(hub.pois))
+	// 0. Service / NPC Hover Hotspots & Individual Class Trainers (filtered per user Pin Groups!)
+	if(Array.isArray(hub.pois))
 	{
 		const tr_Mode = hub_Map_Trainer_Plan.filter_Mode || "all";
 		const planned_Set = new Set(Array.isArray(hub_Map_Trainer_Plan.planned_Classes) ? hub_Map_Trainer_Plan.planned_Classes : []);
@@ -2307,6 +2451,10 @@ function render_Hub_Map_Tab()
 					const match_Plan = planned_Set.has(cls) || (cls === "Epic" && eff_Lvl_Now >= 20);
 					if(!match_Plan) { continue; }
 				}
+			}
+			else if(!should_Show_Hub_POI_Category(poi.category))
+			{
+				continue;
 			}
 			const is_Ideal_Tr = Boolean(ideal_Trainer_Info && ideal_Trainer_Info.poi_Index === i);
 			const poi_Glyph = (typeof render_Hub_POI_Marker_SVG === "function" && poi.show_Glyph !== false)
@@ -2404,8 +2552,9 @@ function render_Hub_Map_Tab()
 			cur_From_Quest = true;
 		}
 
-		// Apply transit-map Parallel Two-Lane Offset across overlapping/out-and-back sweep legs!
-		const offset_Polys = apply_Parallel_Lane_Offsets_To_Legs(route_Leg_Layers.map(r => r.points), 2.8);
+		// Apply transit-map Parallel Two-Lane Offset across overlapping/out-and-back sweep legs (scaled to hub canvas)!
+		const sf_Hub = compute_Hub_Map_Scale_Factors(hub_Map_Zoom_State.scale, hub);
+		const offset_Polys = apply_Parallel_Lane_Offsets_To_Legs(route_Leg_Layers.map(r => r.points), 2.8 * sf_Hub.map_Base);
 		const rendered_Leg_Groups = [];
 		for(let ri = 0; ri < route_Leg_Layers.length; ri++)
 		{
@@ -2533,8 +2682,8 @@ function render_Hub_Map_Tab()
 		}
 	}
 
-	// 2. In-game style Portal Markers (visually snapped to painted map icons via disp_U/disp_V while preserving exact /loc routing!)
-	if(show_Portals && Array.isArray(hub.portals))
+	// 2. In-game style Portal Markers (filtered by Gates vs Airship/Teleporters; double-click or right-click to jump to connected map!)
+	if(Array.isArray(hub.portals))
 	{
 		for(let i = 0; i < hub.portals.length; i++)
 		{
@@ -2542,15 +2691,24 @@ function render_Hub_Map_Tab()
 			const dp = typeof get_Hub_Display_UV === "function" ? get_Hub_Display_UV(p) : { u: p.u, v: p.v };
 			const is_Start = !active_Hub_Map_Custom_Start_Pt && arr_Portal && arr_Portal.key === p.key;
 			if(p.arrival_Only && !is_Start) { continue; }
+			const p_Kind = p.kind || "hub";
+			const is_Gate_Kind = (p_Kind === "hub" || p_Kind === "wilderness");
+			if(!is_Start)
+			{
+				if(is_Gate_Kind && !show_Gates) { continue; }
+				if(!is_Gate_Kind && !show_Transits) { continue; }
+			}
 			const safe_Key = escape_HTML_Attribute(p.key);
 			const safe_Lbl = escape_HTML_Attribute(p.label);
-			const p_Kind = p.kind || "hub";
 			const marker_SVG = typeof render_Hub_Portal_Marker_SVG === "function"
 				? render_Hub_Portal_Marker_SVG(p_Kind, dp.u, dp.v, is_Start)
 				: ("<polygon points = \"" + dp.u.toFixed(1) + "," + (dp.v - 7).toFixed(1) + " " + (dp.u + 7).toFixed(1) + "," + dp.v.toFixed(1) + " " + dp.u.toFixed(1) + "," + (dp.v + 7).toFixed(1) + " " + (dp.u - 7).toFixed(1) + "," + dp.v.toFixed(1) + "\"/>");
-			svg_Parts.push("<g class = \"hm_Portal_Pin is_Kind_" + p_Kind + (is_Start ? " is_Start_Portal" : "") + "\" style = \"transform-origin: " + dp.u.toFixed(1) + "px " + dp.v.toFixed(1) + "px;\" data-portal-key = \"" + safe_Key + "\" data-portal-label = \"" + safe_Lbl + "\" data-portal-kind = \"" + p_Kind + "\" onclick = \"select_Hub_Map_Arrival_Portal(this.getAttribute('data-portal-key'))\" oncontextmenu = \"open_Hub_Map_Portal_Context_Menu(event, this.getAttribute('data-portal-key'))\" onmouseenter = \"show_Hub_Map_Portal_Tooltip(event, this.getAttribute('data-portal-label'), this.getAttribute('data-portal-kind'))" + (is_Start ? "; set_Hub_Map_Route_Focus([0])" : "") + "\" onmousemove = \"move_Hub_Map_Tooltip(event)\" onmouseleave = \"hide_Hub_Map_Tooltip()" + (is_Start ? "; clear_Hub_Map_Route_Focus()" : "") + "\">"
+			const dbl_Attr = is_Gate_Kind
+				? " ondblclick = \"event.stopPropagation(); open_Corresponding_Map_For_Node(this.getAttribute('data-portal-key'), this.getAttribute('data-portal-label'), this.getAttribute('data-portal-kind'))\""
+				: "";
+			svg_Parts.push("<g class = \"hm_Portal_Pin is_Kind_" + p_Kind + (is_Start ? " is_Start_Portal" : "") + "\" style = \"transform-origin: " + dp.u.toFixed(1) + "px " + dp.v.toFixed(1) + "px;\" data-portal-key = \"" + safe_Key + "\" data-portal-label = \"" + safe_Lbl + "\" data-portal-kind = \"" + p_Kind + "\" onclick = \"select_Hub_Map_Arrival_Portal(this.getAttribute('data-portal-key'))\"" + dbl_Attr + " oncontextmenu = \"open_Hub_Map_Portal_Context_Menu(event, this.getAttribute('data-portal-key'))\" onmouseenter = \"show_Hub_Map_Portal_Tooltip(event, this.getAttribute('data-portal-label'), this.getAttribute('data-portal-kind'), this.getAttribute('data-portal-key'))" + (is_Start ? "; set_Hub_Map_Route_Focus([0])" : "") + "\" onmousemove = \"move_Hub_Map_Tooltip(event)\" onmouseleave = \"hide_Hub_Map_Tooltip()" + (is_Start ? "; clear_Hub_Map_Route_Focus()" : "") + "\">"
 				+ marker_SVG
-				+ "<text x = \"" + dp.u.toFixed(1) + "\" y = \"" + (dp.v - 11).toFixed(1) + "\" class = \"hm_Portal_Label" + (show_Labels ? "" : " is_Hover_Only") + "\">" + safe_Lbl + "</text>"
+				+ "<text x = \"" + dp.u.toFixed(1) + "\" y = \"" + (dp.v - 11).toFixed(1) + "\" class = \"hm_Portal_Label is_Hover_Only\">" + safe_Lbl + "</text>"
 				+ "</g>");
 		}
 	}
@@ -2579,7 +2737,7 @@ function render_Hub_Map_Tab()
 		const use_Px_Quest = (typeof use_Pixel_Hub_Map_Icons === "function" && use_Pixel_Hub_Map_Icons()) && e.route_Step === 0 && e.status !== "completed" && e.status !== "skip";
 		const focus_Enter_Attr = e.route_Step > 0 ? ("; set_Hub_Map_Route_Focus([" + (e.route_Step - 1) + "," + e.route_Step + "])") : "";
 		const focus_Leave_Attr = e.route_Step > 0 ? "; clear_Hub_Map_Route_Focus()" : "";
-		let g_Html = "<g class = \"" + cls + (use_Px_Quest ? " is_Pixel_Quest" : "") + "\" style = \"transform-origin: " + dq.u.toFixed(1) + "px " + dq.v.toFixed(1) + "px;\" onclick = \"select_Hub_Map_Quest_Pin(" + idx_In_All + ")\" oncontextmenu = \"open_Hub_Map_Quest_Context_Menu(event, " + idx_In_All + ")\" onmouseenter = \"show_Hub_Map_Quest_Tooltip(event, " + idx_In_All + ")" + focus_Enter_Attr + "\" onmousemove = \"move_Hub_Map_Tooltip(event)\" onmouseleave = \"hide_Hub_Map_Tooltip()" + focus_Leave_Attr + "\">";
+		let g_Html = "<g class = \"" + cls + (use_Px_Quest ? " is_Pixel_Quest" : "") + "\" style = \"transform-origin: " + dq.u.toFixed(1) + "px " + dq.v.toFixed(1) + "px;\" data-quest-name = \"" + escape_HTML_Attribute(e.name) + "\" onclick = \"select_Hub_Map_Quest_Pin(" + idx_In_All + ")\" ondblclick = \"event.stopPropagation(); open_Corresponding_Map_For_Node(this.getAttribute('data-quest-name'), this.getAttribute('data-quest-name'), 'quest')\" oncontextmenu = \"open_Hub_Map_Quest_Context_Menu(event, " + idx_In_All + ")\" onmouseenter = \"show_Hub_Map_Quest_Tooltip(event, " + idx_In_All + ")" + focus_Enter_Attr + "\" onmousemove = \"move_Hub_Map_Tooltip(event)\" onmouseleave = \"hide_Hub_Map_Tooltip()" + focus_Leave_Attr + "\">";
 		if(e.live_LFM)
 		{
 			g_Html += "<circle class = \"hm_LFM_Ring\" cx = \"" + dq.u.toFixed(1) + "\" cy = \"" + dq.v.toFixed(1) + "\" r = \"" + (r_Pin + 4.5).toFixed(1) + "\"/>";
@@ -2656,7 +2814,7 @@ function render_Hub_Map_Tab()
 
 function select_Hub_Map_Arrival_Portal(portal_Key)
 {
-	if(hub_Map_Zoom_State.moved || hub_Map_Terrain_Edit_Mode) { return; }
+	if(hub_Map_Zoom_State.moved) { return; }
 	active_Hub_Map_Custom_Start_Pt = null;
 	const arr_Sel = document.getElementById("hm_Arrival_Select");
 	if(arr_Sel) { arr_Sel.value = portal_Key; }
@@ -2665,41 +2823,357 @@ function select_Hub_Map_Arrival_Portal(portal_Key)
 
 function select_Hub_Map_Quest_Pin(entry_Index)
 {
-	if(hub_Map_Zoom_State.moved || hub_Map_Terrain_Edit_Mode) { return; }
+	if(hub_Map_Zoom_State.moved) { return; }
 	const e = hub_Map_Last_Rendered_Entries[entry_Index];
 	if(!e) { return; }
 	active_Hub_Map_Selected_Quest = e.name;
 	render_Hub_Map_Tab();
 }
 
+function close_Hub_Map_Selected_Quest_Preview()
+{
+	active_Hub_Map_Selected_Quest = "";
+	render_Hub_Map_Tab();
+}
+
+let hub_Map_Live_Row_Bridge_Bound = false;
+let hub_Map_Live_Row_Sync_Timer = null;
+
+function schedule_Hub_Map_Live_Row_Refresh()
+{
+	if(active_Hub_Map_View_Layer !== "hub" || !active_Hub_Map_Selected_Quest) { return; }
+	const bar = document.getElementById("hm_Selected_Pin_Bar");
+	if(bar && document.activeElement && document.activeElement.isContentEditable && bar.contains(document.activeElement)) { return; }
+	if(hub_Map_Live_Row_Sync_Timer) { clearTimeout(hub_Map_Live_Row_Sync_Timer); }
+	hub_Map_Live_Row_Sync_Timer = setTimeout(function()
+	{
+		hub_Map_Live_Row_Sync_Timer = null;
+		const bar_Now = document.getElementById("hm_Selected_Pin_Bar");
+		if(bar_Now && document.activeElement && document.activeElement.isContentEditable && bar_Now.contains(document.activeElement)) { return; }
+		if(active_Hub_Map_View_Layer === "hub" && active_Hub_Map_Selected_Quest && is_Hub_Map_Visible())
+		{
+			render_Hub_Map_Selected_Pin_Bar();
+		}
+	}, 45);
+}
+
+function init_Hub_Map_Selected_Live_Row_Bridge()
+{
+	if(hub_Map_Live_Row_Bridge_Bound) { return; }
+	const bar = document.getElementById("hm_Selected_Pin_Bar");
+	if(!bar) { return; }
+	hub_Map_Live_Row_Bridge_Bound = true;
+
+	bar.addEventListener("click", function(ev)
+	{
+		const tbody = document.getElementById("hm_Selected_Live_TBody");
+		if(!tbody || !tbody.contains(ev.target)) { return; }
+
+		const chain_Btn = ev.target.closest(".chain_Flag_Badge");
+		if(chain_Btn)
+		{
+			ev.stopPropagation();
+			if(typeof toggle_Chain_Filter === "function") { toggle_Chain_Filter(chain_Btn.dataset.chainId); }
+			schedule_Hub_Map_Live_Row_Refresh();
+			return;
+		}
+		const item_Val_Btn = ev.target.closest(".item_Value_Btn");
+		if(item_Val_Btn)
+		{
+			ev.stopPropagation();
+			if(typeof open_Item_Value_Popover === "function") { open_Item_Value_Popover(item_Val_Btn, item_Val_Btn.dataset.itemKey); }
+			return;
+		}
+		const diff_Btn = ev.target.closest(".row_Diff_Btn");
+		if(diff_Btn)
+		{
+			ev.stopPropagation();
+			const idx = get_Row_Index_From_Element(diff_Btn);
+			if(idx >= 0 && typeof open_Row_Difficulty_Popover === "function") { open_Row_Difficulty_Popover(diff_Btn, idx); }
+			return;
+		}
+		const reset_Btn = ev.target.closest(".row_Reset_Btn");
+		if(reset_Btn)
+		{
+			ev.stopPropagation();
+			const idx = get_Row_Index_From_Element(reset_Btn);
+			if(idx >= 0 && typeof reset_Single_Row_To_Defaults === "function")
+			{
+				reset_Single_Row_To_Defaults(idx);
+				render_Hub_Map_Tab();
+			}
+			return;
+		}
+		const edit_Btn = ev.target.closest(".row_Edit_Custom_Btn");
+		if(edit_Btn)
+		{
+			ev.stopPropagation();
+			const idx = get_Row_Index_From_Element(edit_Btn);
+			if(idx >= 0 && typeof open_Custom_Entry_Modal === "function") { open_Custom_Entry_Modal(idx); }
+			return;
+		}
+		const del_Btn = ev.target.closest(".row_Delete_Custom_Btn");
+		if(del_Btn)
+		{
+			ev.stopPropagation();
+			const idx = get_Row_Index_From_Element(del_Btn);
+			if(idx >= 0 && typeof delete_Custom_Entry === "function")
+			{
+				delete_Custom_Entry(idx);
+				render_Hub_Map_Tab();
+			}
+			return;
+		}
+		const exp_Mod_Cell = ev.target.closest(".exp_Mod_Summary_Cell");
+		if(exp_Mod_Cell)
+		{
+			ev.stopPropagation();
+			const idx = get_Row_Index_From_Element(exp_Mod_Cell);
+			if(idx >= 0 && typeof open_Experience_Modifiers_Popover === "function") { open_Experience_Modifiers_Popover(exp_Mod_Cell, idx); }
+			return;
+		}
+		const mm_Btn = ev.target.closest(".row_Edit_MM_Btn");
+		if(mm_Btn)
+		{
+			ev.stopPropagation();
+			const idx = get_Row_Index_From_Element(mm_Btn);
+			if(idx >= 0 && typeof open_Monster_Kills_Popover === "function") { open_Monster_Kills_Popover(mm_Btn, idx); }
+			return;
+		}
+		const col_Btn = ev.target.closest(".col_Cell_Btn");
+		if(col_Btn)
+		{
+			ev.stopPropagation();
+			const idx = get_Row_Index_From_Element(col_Btn);
+			if(idx >= 0 && typeof open_Collectables_Popover === "function") { open_Collectables_Popover(col_Btn, idx); }
+			return;
+		}
+		const dr_Btn = ev.target.closest(".row_Edit_DR_Note_Btn");
+		if(dr_Btn)
+		{
+			ev.stopPropagation();
+			const idx = get_Row_Index_From_Element(dr_Btn);
+			if(idx >= 0 && table_Body_Array[idx])
+			{
+				const real_Btn = table_Row_Elements[idx] && table_Row_Elements[idx].querySelector(".row_Edit_DR_Note_Btn");
+				if(real_Btn) { real_Btn.click(); schedule_Hub_Map_Live_Row_Refresh(); }
+			}
+			return;
+		}
+		const td = ev.target.closest("td");
+		if(td && Number(td.dataset.colIdx) === column_Name_To_Array_Index.travel_Time)
+		{
+			const edit_Span = td.querySelector(".travel_Base_Editable");
+			if(edit_Span && ev.target !== edit_Span) { edit_Span.focus(); }
+		}
+	});
+
+	bar.addEventListener("input", function(ev)
+	{
+		const tbody = document.getElementById("hm_Selected_Live_TBody");
+		if(!tbody || !tbody.contains(ev.target)) { return; }
+		if(ev.target.classList && (ev.target.classList.contains("item_Obtained_Checkbox") || ev.target.classList.contains("optional_Objective_Checkbox")))
+		{
+			return;
+		}
+		const td = ev.target.closest("td");
+		if(!td || td.dataset.colIdx === undefined) { return; }
+		const col_Idx = Number(td.dataset.colIdx);
+		const row_Idx = get_Row_Index_From_Element(td);
+		if(row_Idx < 0 || !table_Row_Elements[row_Idx]) { return; }
+
+		if(col_Idx === column_Name_To_Array_Index.completed)
+		{
+			if(!ev.target.classList || !ev.target.classList.contains("completed_Main_Checkbox")) { return; }
+			const becoming_Done = Boolean(ev.target.checked);
+			const real_Cb = table_Row_Elements[row_Idx].querySelector(".completed_Main_Checkbox");
+			if(real_Cb) { real_Cb.checked = becoming_Done; }
+			table_Data_Changed(row_Idx, col_Idx);
+			if(becoming_Done)
+			{
+				on_Quest_Completed_Update_Hub_Map(row_Idx, "", false);
+			}
+			else
+			{
+				render_Hub_Map_Tab();
+			}
+			return;
+		}
+
+		// Sync contenteditable cell value straight into the live underlying table cell, then trigger table_Data_Changed!
+		const real_TD = table_Row_Elements[row_Idx].children[col_Idx];
+		if(!real_TD) { return; }
+		if(col_Idx === column_Name_To_Array_Index.travel_Time)
+		{
+			const src_Span = td.querySelector(".travel_Base_Editable");
+			const dst_Span = real_TD.querySelector(".travel_Base_Editable");
+			if(src_Span && dst_Span) { dst_Span.textContent = src_Span.textContent; }
+			else { real_TD.textContent = td.textContent; }
+		}
+		else
+		{
+			real_TD.textContent = td.textContent;
+		}
+		table_Data_Changed(row_Idx, col_Idx);
+		// Refresh calculated sibling cells in this preview row (without touching the focused editable cell!)
+		const preview_TR = td.closest("tr");
+		if(preview_TR && table_Row_Elements[row_Idx])
+		{
+			const p_Cells = preview_TR.children;
+			for(let ci = 0; ci < p_Cells.length; ci++)
+			{
+				const c_TD = p_Cells[ci];
+				if(c_TD === td) { continue; }
+				const orig_C = Number(c_TD.dataset.colIdx);
+				const src_Real = table_Row_Elements[row_Idx].children[orig_C];
+				if(src_Real && !c_TD.isContentEditable)
+				{
+					c_TD.innerHTML = src_Real.innerHTML;
+					c_TD.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+				}
+			}
+		}
+	});
+
+	bar.addEventListener("change", function(ev)
+	{
+		const tbody = document.getElementById("hm_Selected_Live_TBody");
+		if(!tbody || !tbody.contains(ev.target)) { return; }
+		if(ev.target.classList && ev.target.classList.contains("item_Obtained_Checkbox"))
+		{
+			if(typeof set_Item_Obtained === "function") { set_Item_Obtained(ev.target.dataset.itemKey, ev.target.checked); }
+			render_Hub_Map_Tab();
+			return;
+		}
+		if(ev.target.classList && ev.target.classList.contains("optional_Objective_Checkbox"))
+		{
+			schedule_Hub_Map_Live_Row_Refresh();
+		}
+	});
+
+	bar.addEventListener("focusout", function(ev)
+	{
+		const tbody = document.getElementById("hm_Selected_Live_TBody");
+		if(!tbody || !tbody.contains(ev.target)) { return; }
+		if(ev.target && ev.target.isContentEditable)
+		{
+			render_Hub_Map_Tab();
+		}
+	});
+}
+
 function render_Hub_Map_Selected_Pin_Bar()
 {
 	const bar = document.getElementById("hm_Selected_Pin_Bar");
 	if(!bar) { return; }
+	init_Hub_Map_Selected_Live_Row_Bridge();
 	const idx = hub_Map_Last_Rendered_Entries.findIndex(e => e.name === active_Hub_Map_Selected_Quest);
 	if(idx === -1)
 	{
 		bar.style.display = "none";
+		bar.innerHTML = "";
 		return;
 	}
 	const e = hub_Map_Last_Rendered_Entries[idx];
+	const all_Matches = resolve_All_Table_Rows_For_Hub_Quest(e.name);
 	const wiki_Map_URL = typeof get_DDO_Wiki_Quest_Map_URL === "function" ? get_DDO_Wiki_Quest_Map_URL(e.name) : "";
-	const kind_Lbl = e.kind === "raid_npc" ? "Raid NPC" : (e.kind === "npc" ? "NPC Teleport" : "Quest Door");
+	const target_Map = resolve_Target_Map_For_Node(e.name);
+	const safe_Name_JS = escape_HTML_Attribute(e.name).replace(/'/g, "\\'");
+
 	bar.style.display = "flex";
-	bar.innerHTML = "<div class = \"hm_Sel_Info\">"
-		+ "<strong>" + escape_HTML_Attribute(e.name) + "</strong> (" + escape_HTML_Attribute(e.row.adventure_Tier) + " L" + e.row.level + " · " + kind_Lbl + ")"
-		+ " · W/T: <strong>" + e.wt.toFixed(2) + "</strong> · Exp: " + Math.round(e.xp).toLocaleString() + " · Time: " + e.time.toFixed(1) + "m"
-		+ (e.is_Extreme ? " · <span class = \"hm_Warn_Badge_Inline\">⚠️ Extreme Challenge</span>" : "")
-		+ (e.skip_Reason ? (" · <span class = \"hm_Skip_Badge_Inline\">Skip: " + escape_HTML_Attribute(e.skip_Reason) + "</span>") : "")
+	bar.innerHTML = "";
+
+	// Compact header strip above the live table row(s)
+	const hdr = document.createElement("div");
+	hdr.className = "hm_Sel_Header_Row";
+	const row_Cnt_Note = all_Matches.length > 1 ? (" <span class = \"pl_Sub_Hint\">(" + all_Matches.length + " table rows — live-synced)</span>") : " <span class = \"pl_Sub_Hint\">(live table row)</span>";
+	hdr.innerHTML = "<div class = \"hm_Sel_Info\">"
+		+ "<strong>" + escape_HTML_Attribute(e.name) + "</strong>" + row_Cnt_Note
+		+ (e.skip_Reason ? (" · <span class = \"hm_Skip_Badge_Inline\">" + escape_HTML_Attribute(e.skip_Reason) + "</span>") : "")
 		+ (!e.skip_Reason && e.route_Step === 0 && e.not_Routed_Reason ? (" · <span style = \"color:#38bdf8;\">ℹ " + escape_HTML_Attribute(e.not_Routed_Reason) + "</span>") : "")
 		+ "</div>"
 		+ "<div class = \"hm_Sel_Actions\">"
 		+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"jump_To_Quest_Row_From_Hub_Map(" + idx + ")\">Jump to Row</button>"
-		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"toggle_Skip_This_Life_From_Hub_Map(" + idx + ")\">" + (e.skip_This_Life ? "↩ Unskip This Life" : "⏭ Skip This Life") + "</button>"
-		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"toggle_Completed_From_Hub_Map(" + idx + ")\">" + (e.completed ? "Mark Incomplete" : "Mark Completed ✓") + "</button>"
 		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"start_Hub_Map_Sweep_From_Quest(" + idx + ")\">Route From Here</button>"
+		+ (target_Map ? ("<button type = \"button\" class = \"inline_Small_Button\" onclick = \"open_Corresponding_Map_For_Node('" + safe_Name_JS + "', '" + safe_Name_JS + "', 'quest')\">🗺 Open Quest Map</button>") : "")
 		+ (wiki_Map_URL ? ("<a class = \"inline_Small_Button hm_Map_Link_Btn\" href = \"" + escape_HTML_Attribute(wiki_Map_URL) + "\" target = \"_blank\" rel = \"noopener noreferrer\">DDO Wiki Map ↗</a>") : "")
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"close_Hub_Map_Selected_Quest_Preview()\" title = \"Close live row preview\">✕</button>"
 		+ "</div>";
+	bar.appendChild(hdr);
+
+	// Live embedded copy of the active table's visible columns + matching quest row(s)
+	const visible_Cols = [];
+	const hdr_Cells = (typeof table_Header_Row_Element !== "undefined" && table_Header_Row_Element) ? table_Header_Row_Element.children : null;
+	for(let c = 0; c < column_Properties.length; c++)
+	{
+		if(column_Properties[c].visible === false) { continue; }
+		if(typeof hydrate_Lazy_Column_Cells === "function" && typeof lazy_Column_Needs_Hydration !== "undefined" && lazy_Column_Needs_Hydration.has(c))
+		{
+			hydrate_Lazy_Column_Cells(c);
+		}
+		visible_Cols.push(c);
+	}
+
+	const wrap = document.createElement("div");
+	wrap.className = "hm_Live_Row_Wrap";
+	const tbl = document.createElement("table");
+	tbl.className = "hm_Live_Row_Table";
+
+	const thead = document.createElement("thead");
+	const th_TR = document.createElement("tr");
+	for(let vi = 0; vi < visible_Cols.length; vi++)
+	{
+		const c = visible_Cols[vi];
+		const th = document.createElement("th");
+		const orig_TH = hdr_Cells && hdr_Cells[c];
+		th.textContent = (orig_TH && orig_TH.dataset && orig_TH.dataset.text_content) ? orig_TH.dataset.text_content : (column_Properties[c].title || column_Properties[c].name);
+		th_TR.appendChild(th);
+	}
+	thead.appendChild(th_TR);
+	tbl.appendChild(thead);
+
+	const tbody = document.createElement("tbody");
+	tbody.id = "hm_Selected_Live_TBody";
+	const scroll_Cols = new Set([
+		column_Name_To_Array_Index.available_Items,
+		column_Name_To_Array_Index.chest_Properties,
+		column_Name_To_Array_Index.optional_Objectives,
+		column_Name_To_Array_Index.monster_Kills
+	]);
+	for(let mi = 0; mi < all_Matches.length; mi++)
+	{
+		const m = all_Matches[mi];
+		const orig_TR = table_Row_Elements[m.idx];
+		if(!orig_TR) { continue; }
+		const tr = document.createElement("tr");
+		tr.dataset.rowId = get_Row_ID(m.row);
+		if(!m.visible)
+		{
+			tr.classList.add("is_Preview_Filtered_Out");
+			tr.title = "This tier row is currently hidden by your active table filters";
+		}
+		for(let vi = 0; vi < visible_Cols.length; vi++)
+		{
+			const c = visible_Cols[vi];
+			const orig_TD = orig_TR.children[c];
+			const td = orig_TD ? orig_TD.cloneNode(true) : document.createElement("td");
+			td.style.display = "";
+			td.dataset.colIdx = String(c);
+			td.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+			if(scroll_Cols.has(c) && td.childNodes.length > 0)
+			{
+				const sc = document.createElement("div");
+				sc.className = "hm_Live_Scroll_Cell";
+				while(td.firstChild) { sc.appendChild(td.firstChild); }
+				td.appendChild(sc);
+			}
+			tr.appendChild(td);
+		}
+		tbody.appendChild(tr);
+	}
+	tbl.appendChild(tbody);
+	wrap.appendChild(tbl);
+	bar.appendChild(wrap);
 }
 
 function toggle_Skip_This_Life_From_Hub_Map(entry_Index)
@@ -2796,7 +3270,13 @@ function open_Hub_Map_Quest_Context_Menu(ev, entry_Index)
 	const e = hub_Map_Last_Rendered_Entries[entry_Index];
 	if(!e) { return; }
 	const wiki_URL = typeof get_DDO_Wiki_Quest_Map_URL === "function" ? get_DDO_Wiki_Quest_Map_URL(e.name) : "";
+	const target_Map = resolve_Target_Map_For_Node(e.name);
+	const safe_Name_JS = escape_HTML_Attribute(e.name).replace(/'/g, "\\'");
+	const go_Map_HTML = target_Map
+		? ("<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"open_Corresponding_Map_For_Node('" + safe_Name_JS + "', '" + safe_Name_JS + "', 'quest')\">🗺 Go to Quest Map: " + escape_HTML_Attribute(target_Map.label) + " →</button>")
+		: ("<button type = \"button\" class = \"hm_Ctx_Item is_Muted\" onclick = \"open_Corresponding_Map_For_Node('" + safe_Name_JS + "', '" + safe_Name_JS + "', 'quest')\">🗺 No Interactive Quest Map Yet</button>");
 	const html = "<div class = \"hm_Ctx_Header\">" + escape_HTML_Attribute(e.name) + " <span class = \"hm_Ctx_Sub\">(W/T " + e.wt.toFixed(2) + ")</span></div>"
+		+ go_Map_HTML
 		+ "<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"toggle_Skip_This_Life_From_Hub_Map(" + entry_Index + ")\">" + (e.skip_This_Life ? "↩ Unskip This Life (Add back to route)" : "⏭ Skip This Life (Remove from route)") + "</button>"
 		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"toggle_Completed_From_Hub_Map(" + entry_Index + "); close_Hub_Map_Context_Menu();\">" + (e.completed ? "↩ Mark Incomplete" : "✓ Mark Completed") + "</button>"
 		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"start_Hub_Map_Sweep_From_Quest(" + entry_Index + "); close_Hub_Map_Context_Menu();\">🚀 Start Hub Route From Here</button>"
@@ -2837,6 +3317,14 @@ function quick_Set_TP_Overhead_From_Map(sec_Val)
 	on_Travel_Access_Settings_Changed();
 }
 
+function quick_Set_TP_Mishap_From_Map(pct_Val)
+{
+	const pct = Math.max(0, Math.min(20, Number(pct_Val || 0)));
+	const el = document.getElementById("proximity_Teleport_Mishap_Pct_Input");
+	if(el) { el.value = String(pct); }
+	on_Travel_Access_Settings_Changed();
+}
+
 function quick_Set_Recall_Overhead_From_Map(sec_Val)
 {
 	const sec = Math.max(0, Number(sec_Val || 0));
@@ -2857,13 +3345,15 @@ function open_Hub_Map_Portal_Context_Menu(ev, portal_Key = "")
 	const cur_Load_Sec = Math.round(Number(rules.min_Per_Load || 0.15) * 60);
 	const cur_Recall_Sec = Math.round(Number(rules.recall_Overhead_Sec !== undefined ? rules.recall_Overhead_Sec : 6));
 	const cur_TP_Sec = Math.round(Number(rules.teleport_Overhead_Sec !== undefined ? rules.teleport_Overhead_Sec : 6));
-	const allow_Mid = Boolean((document.getElementById("hm_Mid_Hub_TP_Cb") || {}).checked);
+	const cur_Mishap_Pct = Number(rules.teleport_Mishap_Pct !== undefined ? rules.teleport_Mishap_Pct : 3);
+	const allow_Mid = (document.getElementById("hm_Mid_Hub_TP_Cb") || {}).checked !== false;
 
 	const tp_Items = [
 		{ key: "marketplace_D12", label: "Marketplace D12 (L1+)" },
 		{ key: "teleport_Spell", label: "Teleport Spell / Scrolls (L7+)" },
-		{ key: "royal_Guard_Mask", label: "Royal Guard Mask (L11+)" },
-		{ key: "greater_Teleport", label: "Greater Teleport (L11+)" },
+		{ key: "royal_Guard_Mask", label: "Royal Guard Mask (L11+, 1/rest)" },
+		{ key: "belt_Braided_Beards", label: "Belt of Braided Beards (L26+, 3/rest)" },
+		{ key: "greater_Teleport", label: "Greater Teleport (L11+, outer hubs)" },
 		{ key: "dragonmark_Passage", label: "Dragonmark of Passage" },
 		{ key: "guild_Airship", label: "Guild Airship" },
 		{ key: "guild_Airship_Teleporter", label: "Airship Stormreach Teleporter (outbound)" }
@@ -2873,11 +3363,25 @@ function open_Hub_Map_Portal_Context_Menu(ev, portal_Key = "")
 	if(portal)
 	{
 		const sk = escape_HTML_Attribute(portal.key).replace(/'/g, "\\'");
-		html += "<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"select_Hub_Map_Arrival_Portal('" + sk + "'); close_Hub_Map_Context_Menu();\">📍 Set as Sweep Starting Point</button>";
+		const sl = escape_HTML_Attribute(portal.label || portal.key).replace(/'/g, "\\'");
+		const pk = portal.kind || "hub";
+		if(pk === "hub" || pk === "wilderness")
+		{
+			const dest_Map = resolve_Target_Map_For_Node(portal.key);
+			if(dest_Map)
+			{
+				html += "<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"open_Corresponding_Map_For_Node('" + sk + "', '" + sl + "', '" + pk + "')\">🗺 Go to Map: " + escape_HTML_Attribute(dest_Map.label) + " →</button>";
+			}
+			else
+			{
+				html += "<button type = \"button\" class = \"hm_Ctx_Item is_Muted\" onclick = \"open_Corresponding_Map_For_Node('" + sk + "', '" + sl + "', '" + pk + "')\">🗺 No Map Available (" + escape_HTML_Attribute(portal.label) + ")</button>";
+			}
+		}
+		html += "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"select_Hub_Map_Arrival_Portal('" + sk + "'); close_Hub_Map_Context_Menu();\">📍 Set as Sweep Starting Point</button>";
 		html += "<div class = \"hm_Ctx_Sep\"></div>";
 	}
 	html += "<div class = \"hm_Ctx_Section\">Quick Teleport Options (Active L" + (eff._meta ? eff._meta.effective_Level : 1) + ")</div>";
-	html += "<label class = \"hm_Ctx_Check\"><input type = \"checkbox\" " + (allow_Mid ? "checked " : "") + "onchange = \"document.getElementById('hm_Mid_Hub_TP_Cb').checked = this.checked; render_Hub_Map_Tab();\"> ⚡ Allow Mid-Hub Teleports</label>";
+	html += "<label class = \"hm_Ctx_Check\"><input type = \"checkbox\" " + (allow_Mid ? "checked " : "") + "onchange = \"const cb = document.getElementById('hm_Mid_Hub_TP_Cb'); if(cb){ cb.checked = this.checked; } render_Hub_Map_Tab();\"> ⚡ Allow Mid-Hub Teleports</label>";
 	for(let i = 0; i < tp_Items.length; i++)
 	{
 		const it = tp_Items[i];
@@ -2900,12 +3404,13 @@ function open_Hub_Map_Portal_Context_Menu(ev, portal_Key = "")
 		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_Recall_Sec >= 8 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_Recall_Overhead_From_Map(8)\">8s</button>"
 		+ "<input type = \"number\" class = \"hm_Ctx_Num\" value = \"" + cur_Recall_Sec + "\" min = \"0\" max = \"60\" step = \"1\" title = \"Custom quest recall/exit seconds before load screen\" onchange = \"quick_Set_Recall_Overhead_From_Map(this.value)\"><span>s</span>"
 		+ "</div>";
-	html += "<div class = \"hm_Ctx_Section\">Teleport Cast / Menu (" + cur_TP_Sec + "s + load)</div>";
+	html += "<div class = \"hm_Ctx_Section\">Teleport Cast / Menu (" + cur_TP_Sec + "s + load) · Sky Mishap (" + cur_Mishap_Pct + "%)</div>";
 	html += "<div class = \"hm_Ctx_Preset_Row\">"
 		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_TP_Sec <= 2 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_TP_Overhead_From_Map(2)\">2s</button>"
 		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_TP_Sec === 6 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_TP_Overhead_From_Map(6)\">6s Def</button>"
-		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_TP_Sec >= 10 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_TP_Overhead_From_Map(10)\">10s</button>"
 		+ "<input type = \"number\" class = \"hm_Ctx_Num\" value = \"" + cur_TP_Sec + "\" min = \"0\" max = \"60\" step = \"1\" title = \"Custom teleport cast+menu overhead seconds\" onchange = \"quick_Set_TP_Overhead_From_Map(this.value)\"><span>s</span>"
+		+ "<span style = \"margin-left:4px;\">Mishap:</span>"
+		+ "<input type = \"number\" class = \"hm_Ctx_Num\" value = \"" + cur_Mishap_Pct + "\" min = \"0\" max = \"20\" step = \"0.5\" title = \"Marketplace-sky teleport mishap chance (0–20%, NOT scroll spell failure)\" onchange = \"quick_Set_TP_Mishap_From_Map(this.value)\"><span>%</span>"
 		+ "</div>";
 	html += "<div class = \"hm_Ctx_Sep\"></div>";
 	html += "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"close_Hub_Map_Context_Menu(); open_Travel_Access_Settings();\">⚙ Open Full Teleports &amp; Airship Settings</button>";
@@ -2968,7 +3473,7 @@ function start_Hub_Map_Sweep_From_Quest(entry_Index)
 	render_Hub_Map_Tab();
 }
 
-function show_Hub_Map_Portal_Tooltip(ev, portal_Label, portal_Kind = "hub")
+function show_Hub_Map_Portal_Tooltip(ev, portal_Label, portal_Kind = "hub", portal_Key = "")
 {
 	const tip = document.getElementById("hm_Hover_Tooltip");
 	if(!tip) { return; }
@@ -2980,8 +3485,16 @@ function show_Hub_Map_Portal_Tooltip(ev, portal_Label, portal_Kind = "hub")
 		hub:        { icon: "✦", desc: "Public Hub / Connecting Ward" }
 	};
 	const km = kind_Meta[portal_Kind] || kind_Meta.hub;
+	let map_Hint = "";
+	if(portal_Kind === "hub" || portal_Kind === "wilderness")
+	{
+		const dest_Map = resolve_Target_Map_For_Node(portal_Key || portal_Label);
+		map_Hint = dest_Map
+			? (" · Double-click to open " + escape_HTML_Attribute(dest_Map.label) + " map")
+			: " · Double-click (no detailed map yet)";
+	}
 	tip.innerHTML = "<div class = \"hm_Tip_Title\">" + km.icon + " " + escape_HTML_Attribute(portal_Label) + "</div>"
-		+ "<div class = \"hm_Tip_Sub\">" + km.desc + " · Left-click to start route here · Right-click for quick Teleports &amp; Load Speed</div>";
+		+ "<div class = \"hm_Tip_Sub\">" + km.desc + " · Click to start route here" + map_Hint + " · Right-click for options</div>";
 	tip.style.display = "block";
 	move_Hub_Map_Tooltip(ev);
 }
@@ -3026,23 +3539,6 @@ function show_Hub_Map_Quest_Tooltip(ev, entry_Index)
 	const tip = document.getElementById("hm_Hover_Tooltip");
 	const e = hub_Map_Last_Rendered_Entries[entry_Index];
 	if(!tip || !e) { return; }
-	const arr_Key = (document.getElementById("hm_Arrival_Select") || {}).value || "__Teleport__";
-	const arr_P = get_Hub_Map_Portal_UV(active_Hub_Map_Key, arr_Key);
-	const start_Pt = active_Hub_Map_Custom_Start_Pt || arr_P;
-	let dist_Line = "";
-	if(start_Pt && typeof compute_Hub_Best_Ground_Leg === "function")
-	{
-		const mob_Cfg = (travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS;
-		const g = compute_Hub_Best_Ground_Leg(active_Hub_Map_Key, start_Pt, e, mob_Cfg);
-		dist_Line = "<div class = \"hm_Tip_Row\"><strong>Road from " + escape_HTML_Attribute(start_Pt.label || "Start") + ":</strong> " + Math.round(g.route.meters) + "m (~" + g.sim.seconds + "s, " + g.sim.mode + ")</div>";
-	}
-	else if(start_Pt && typeof compute_Hub_Obstacle_Route === "function")
-	{
-		const mob_Cfg = (travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS;
-		const leg = compute_Hub_Obstacle_Route(active_Hub_Map_Key, start_Pt, e, mob_Cfg);
-		const sim = typeof simulate_Distance_Transit_Seconds === "function" ? simulate_Distance_Transit_Seconds(leg.meters, active_Hub_Map_Key, mob_Cfg) : null;
-		dist_Line = "<div class = \"hm_Tip_Row\"><strong>Road from " + escape_HTML_Attribute(start_Pt.label || "Start") + ":</strong> " + Math.round(leg.meters) + "m" + (sim ? (" (~" + sim.seconds + "s, " + sim.mode + ")") : "") + "</div>";
-	}
 	const status_Map = {
 		recommended: "<span class = \"hm_Tip_Pill is_Rec\">Recommended</span>",
 		standard: "<span class = \"hm_Tip_Pill is_Std\">Standard</span>",
@@ -3055,15 +3551,13 @@ function show_Hub_Map_Quest_Tooltip(ev, entry_Index)
 	tip.innerHTML = "<div class = \"hm_Tip_Title\">" + (e.route_Step > 0 ? ("#" + e.route_Step + " · ") : "") + escape_HTML_Attribute(e.name) + "</div>"
 		+ "<div class = \"hm_Tip_Sub\">" + escape_HTML_Attribute(e.row.adventure_Tier) + " L" + e.row.level + " · " + kind_Lbl + " " + (status_Map[e.status] || "") + cd_Pill + (!e.visible ? " <span class = \"hm_Tip_Pill is_Filtered\">Filtered Out</span>" : "") + "</div>"
 		+ "<div class = \"hm_Tip_Row\"><strong>W/T:</strong> " + e.wt.toFixed(2) + " · <strong>Exp:</strong> " + Math.round(e.xp).toLocaleString() + " · <strong>Time:</strong> " + e.time.toFixed(1) + "m · <strong>Favor:</strong> " + e.favor + "</div>"
-		+ dist_Line
+		+ (e.wishlist_Items.length > 0 ? ("<div class = \"hm_Tip_Row\" style = \"color:#fde047;\"><strong>★ Wishlisted Items:</strong> " + escape_HTML_Attribute(e.wishlist_Items.join(", ")) + "</div>") : "")
 		+ (e.is_Extreme ? "<div class = \"hm_Tip_Warn\">⚠️ <strong>Extreme Challenge:</strong> Likely to contain more difficult and more abundant enemies and traps for its level.</div>" : "")
 		+ (e.skip_Reason ? ("<div class = \"hm_Tip_Skip\">✕ <strong>Skip reason:</strong> " + escape_HTML_Attribute(e.skip_Reason) + "</div>") : "")
 		+ (!e.skip_Reason && e.route_Step === 0 && e.not_Routed_Reason ? ("<div class = \"hm_Tip_Row\" style = \"color:#93c5fd;\">ℹ️ <strong>Not in current route:</strong> " + escape_HTML_Attribute(e.not_Routed_Reason) + "</div>") : "")
-		+ (e.wishlist_Items.length > 0 ? ("<div class = \"hm_Tip_Row\"><strong>★ Wishlist:</strong> " + escape_HTML_Attribute(e.wishlist_Items.join(", ")) + "</div>") : "")
 		+ (e.live_LFM ? ("<div class = \"hm_Tip_Row\"><strong>🟣 Live LFM:</strong> " + escape_HTML_Attribute(e.live_LFM.difficulty || "") + " (" + e.live_LFM.members + "/" + e.live_LFM.max_Members + ")</div>") : "")
-		+ (e.dr_Text && e.dr_Text !== "-" ? ("<div class = \"hm_Tip_Row\"><strong>DR:</strong> " + escape_HTML_Attribute(e.dr_Text) + "</div>") : "")
 		+ (e.tags.length > 0 ? ("<div class = \"hm_Tip_Sub\">Tags: " + escape_HTML_Attribute(e.tags.join(", ")) + "</div>") : "")
-		+ "<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; opacity:0.8;\">Click pin for Table Jump, Complete toggle &amp; DDO Wiki Dungeon Map ↗</div>";
+		+ "<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; opacity:0.8;\">Click for live table row(s) · Double-click for quest map · Right-click for options</div>";
 	tip.style.display = "block";
 	move_Hub_Map_Tooltip(ev);
 }
@@ -3271,6 +3765,47 @@ function open_World_Atlas_Pass_On_Hub_Map(node_ID, pass_Index)
 	on_World_Atlas_Node_Clicked(node_ID);
 }
 
+function toggle_World_Atlas_Network_Filter(net_Key)
+{
+	active_World_Atlas_Network_Key = (active_World_Atlas_Network_Key === net_Key) ? "" : String(net_Key || "");
+	hover_World_Atlas_Network_Key = "";
+	render_World_Atlas_View();
+}
+
+function hover_World_Atlas_Network_Filter(net_Key)
+{
+	const nxt = String(net_Key || "");
+	if(hover_World_Atlas_Network_Key === nxt) { return; }
+	hover_World_Atlas_Network_Key = nxt;
+	render_World_Atlas_View();
+}
+
+function render_World_Atlas_Network_Strip()
+{
+	const strip = document.getElementById("hm_World_Network_Strip");
+	if(!strip || typeof DDO_WORLD_ATLAS_NETWORKS === "undefined") { return; }
+	const focus_Key = hover_World_Atlas_Network_Key || active_World_Atlas_Network_Key;
+	const icon_Wrap = (kind, col, one_Way) =>
+		"<svg class = \"hm_Net_Pill_SVG\" viewBox = \"-8 -9 17 17\" width = \"15\" height = \"15\">"
+		+ (typeof render_World_Atlas_Network_Badge_SVG === "function" ? render_World_Atlas_Network_Badge_SVG(kind, col, 0, 0, one_Way, 1.0) : "")
+		+ "</svg>";
+
+	let html = "<span class = \"hm_Net_Strip_Label\">Transport Networks (hover/click):</span>"
+		+ "<button type = \"button\" class = \"hm_Net_Pill" + (!active_World_Atlas_Network_Key ? " is_Active" : "") + "\" onclick = \"toggle_World_Atlas_Network_Filter('')\" onmouseenter = \"hover_World_Atlas_Network_Filter('')\" title = \"Show clean physical gates & hub network badges without overlay arcs\">Clean Gates</button>";
+	for(let i = 0; i < DDO_WORLD_ATLAS_NETWORKS.length; i++)
+	{
+		const net = DDO_WORLD_ATLAS_NETWORKS[i];
+		const is_Act = (active_World_Atlas_Network_Key === net.key);
+		const is_Hov = (focus_Key === net.key);
+		const safe_K = escape_HTML_Attribute(net.key).replace(/'/g, "\\'");
+		html += "<button type = \"button\" class = \"hm_Net_Pill" + (is_Act ? " is_Active" : "") + (is_Hov ? " is_Focused" : "") + "\" style = \"--hm-net-col:" + net.color + ";\" onclick = \"toggle_World_Atlas_Network_Filter('" + safe_K + "')\" onmouseenter = \"hover_World_Atlas_Network_Filter('" + safe_K + "')\" onmouseleave = \"hover_World_Atlas_Network_Filter('')\" title = \"" + escape_HTML_Attribute(net.desc) + "\">"
+			+ icon_Wrap(net.kind, net.color, false) + "<span>" + escape_HTML_Attribute(net.short) + "</span></button>";
+	}
+	html += "<span class = \"hm_Net_OneWay_Legend\" title = \"Any transport badge with a top-right red-X U-turn indicates a 1-way arrival with no direct return via that same method\">"
+		+ icon_Wrap("npc", "#10b981", true) + "<span>= 1-Way (no return)</span></span>";
+	strip.innerHTML = html;
+}
+
 function render_World_Atlas_View()
 {
 	const svg_El = document.getElementById("hm_World_SVG");
@@ -3279,15 +3814,23 @@ function render_World_Atlas_View()
 	if(!svg_El || typeof DDO_WORLD_ATLAS_NODES === "undefined") { return; }
 
 	const show_Outer = Boolean((document.getElementById("hm_World_Show_Outer_Cb") || {}).checked);
-	const show_TP = Boolean((document.getElementById("hm_World_Show_TP_Cb") || {}).checked);
+	const show_Net_Icons = Boolean((document.getElementById("hm_World_Show_TP_Cb") || {}).checked);
 	const route_Mode = (document.getElementById("hm_World_Route_Select") || {}).value || "auto";
+	const focus_Net_Key = hover_World_Atlas_Network_Key || active_World_Atlas_Network_Key;
+	const focus_Net = (focus_Net_Key && typeof DDO_WORLD_ATLAS_NETWORK_BY_KEY !== "undefined") ? DDO_WORLD_ATLAS_NETWORK_BY_KEY.get(focus_Net_Key) : null;
+	const focus_Members = new Map();
+	if(focus_Net && Array.isArray(focus_Net.members))
+	{
+		for(let i = 0; i < focus_Net.members.length; i++) { focus_Members.set(focus_Net.members[i].id, focus_Net.members[i]); }
+	}
+	render_World_Atlas_Network_Strip();
 
 	const stats_Map = build_World_Atlas_Hub_Stats();
 	world_Atlas_Last_Stats_Map = stats_Map;
 
 	const visible_Nodes = DDO_WORLD_ATLAS_NODES.filter(n =>
 	{
-		if(show_Outer || n.major) { return true; }
+		if(show_Outer || n.major || focus_Members.has(n.id)) { return true; }
 		const st = stats_Map.get(n.id);
 		return Boolean(st && (st.is_Current || st.lfm_List.length > 0 || st.wishlist_Items.length > 0));
 	});
@@ -3321,10 +3864,14 @@ function render_World_Atlas_View()
 	const vb = DDO_WORLD_ATLAS_VIEWBOX;
 	init_World_Atlas_Zoom_Pan_Listeners();
 	svg_El.setAttribute("viewBox", "0 0 " + vb.width + " " + vb.height);
+	const net_Col = focus_Net ? focus_Net.color : "#38bdf8";
 	const parts = [];
 	parts.push("<defs>"
 		+ "<marker id = \"hm_World_Arrow\" viewBox = \"0 0 10 10\" refX = \"8\" refY = \"5\" markerWidth = \"6\" markerHeight = \"6\" orient = \"auto-start-reverse\">"
 		+ "<path d = \"M 0 1 L 10 5 L 0 9 z\" fill = \"#f59e0b\"/>"
+		+ "</marker>"
+		+ "<marker id = \"hm_World_Net_Arrow\" viewBox = \"0 0 10 10\" refX = \"8\" refY = \"5\" markerWidth = \"6\" markerHeight = \"6\" orient = \"auto\">"
+		+ "<path d = \"M 0 1 L 10 5 L 0 9 z\" fill = \"" + net_Col + "\"/>"
 		+ "</marker>"
 		+ "</defs>");
 
@@ -3339,8 +3886,8 @@ function render_World_Atlas_View()
 	{
 		parts.push(render_World_Atlas_Cartography_Backdrop_SVG());
 	}
-	// 8-point DDO-style compass rose in Stormreach top-left corner (4 major + 4 minor needles)
-	parts.push("<g class = \"hm_Atlas_Compass\" transform = \"translate(328, 56)\">"
+	// 8-point DDO-style compass rose in Stormreach top-left corner (Marketplace North = UP)
+	parts.push("<g class = \"hm_Atlas_Compass\" transform = \"translate(336, 58)\">"
 		+ "<circle cx = \"0\" cy = \"0\" r = \"16\"/>"
 		+ "<polygon points = \"0,-14 2.8,-2.5 0,-4 -2.8,-2.5\" class = \"hm_Compass_N\"/>"
 		+ "<polygon points = \"0,14 2.8,2.5 0,4 -2.8,2.5\"/>"
@@ -3353,39 +3900,55 @@ function render_World_Atlas_View()
 		+ "<text x = \"0\" y = \"-18\">N</text>"
 		+ "</g>");
 
-	// 2. Base walk/gate edges from DDO_TRAVEL_BASE_EDGES
-	if(typeof DDO_TRAVEL_BASE_EDGES !== "undefined")
+	// 2. Clean solid lines ONLY for physical walk-through gates, roads, bridges, and harbor ferry!
+	const phys_Edges = (typeof DDO_WORLD_ATLAS_PHYSICAL_EDGES !== "undefined") ? DDO_WORLD_ATLAS_PHYSICAL_EDGES : [];
+	for(let i = 0; i < phys_Edges.length; i++)
 	{
-		for(let i = 0; i < DDO_TRAVEL_BASE_EDGES.length; i++)
-		{
-			const [a_ID, b_ID] = DDO_TRAVEL_BASE_EDGES[i];
-			if(!visible_Set.has(a_ID) || !visible_Set.has(b_ID)) { continue; }
-			const a = DDO_WORLD_ATLAS_NODE_BY_ID.get(a_ID);
-			const b = DDO_WORLD_ATLAS_NODE_BY_ID.get(b_ID);
-			if(!a || !b) { continue; }
-			const cross_Reg = a.region !== b.region;
-			parts.push("<line class = \"hm_Atlas_Edge" + (cross_Reg ? " is_Cross_Region" : "") + "\" x1 = \"" + a.x + "\" y1 = \"" + a.y + "\" x2 = \"" + b.x + "\" y2 = \"" + b.y + "\"/>");
-		}
+		const e = phys_Edges[i];
+		if(!visible_Set.has(e.a) || !visible_Set.has(e.b)) { continue; }
+		const a = DDO_WORLD_ATLAS_NODE_BY_ID.get(e.a);
+		const b = DDO_WORLD_ATLAS_NODE_BY_ID.get(e.b);
+		if(!a || !b) { continue; }
+		const k_Cls = e.kind === "sea" ? " is_Sea" : (e.kind === "road" ? " is_Road" : " is_Gate");
+		parts.push("<line class = \"hm_Atlas_Edge" + k_Cls + (focus_Net ? " is_Dimmed" : "") + "\" x1 = \"" + a.x + "\" y1 = \"" + a.y + "\" x2 = \"" + b.x + "\" y2 = \"" + b.y + "\"/>");
 	}
 
-	// 3. Optional Airship / Teleporter links
-	if(show_TP)
+	// 3. Focused Teleport / NPC Network Overlay Arcs (ONLY drawn when user hovers or selects a single network pill!)
+	if(focus_Net)
 	{
-		const ship = DDO_WORLD_ATLAS_NODE_BY_ID.get("__Guild_Airship__");
-		if(ship && typeof DDO_AIRSHIP_DESTINATION_NODES !== "undefined")
+		const draw_Net_Arc = (a_ID, b_ID, is_One_Way) =>
 		{
-			for(let i = 0; i < DDO_AIRSHIP_DESTINATION_NODES.length; i++)
+			if(!visible_Set.has(a_ID) || !visible_Set.has(b_ID)) { return; }
+			const a = DDO_WORLD_ATLAS_NODE_BY_ID.get(a_ID);
+			const b = DDO_WORLD_ATLAS_NODE_BY_ID.get(b_ID);
+			if(!a || !b) { return; }
+			const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+			const dx = b.x - a.x, dy = b.y - a.y;
+			const len = Math.max(1, Math.hypot(dx, dy));
+			const curve = Math.min(34, len * 0.12);
+			const cx = mx - (dy / len) * curve, cy = my + (dx / len) * curve;
+			const d_Attr = "M " + a.x + "," + a.y + " Q " + cx.toFixed(1) + "," + cy.toFixed(1) + " " + b.x + "," + b.y;
+			parts.push("<path class = \"hm_Atlas_Net_Arc" + (is_One_Way ? " is_One_Way" : "") + "\" d = \"" + d_Attr + "\" stroke = \"" + net_Col + "\"" + (is_One_Way ? " marker-end = \"url(#hm_World_Net_Arrow)\"" : "") + "/>");
+		};
+		if(Array.isArray(focus_Net.links) && focus_Net.links.length > 0)
+		{
+			for(let i = 0; i < focus_Net.links.length; i++)
 			{
-				const dst_ID = DDO_AIRSHIP_DESTINATION_NODES[i];
-				if(!visible_Set.has(dst_ID)) { continue; }
-				const dst = DDO_WORLD_ATLAS_NODE_BY_ID.get(dst_ID);
-				if(!dst) { continue; }
-				parts.push("<line class = \"hm_Atlas_Edge_Airship\" x1 = \"" + ship.x + "\" y1 = \"" + ship.y + "\" x2 = \"" + dst.x + "\" y2 = \"" + dst.y + "\"/>");
+				draw_Net_Arc(focus_Net.links[i].a, focus_Net.links[i].b, Boolean(focus_Net.links[i].one_Way));
+			}
+		}
+		else if(focus_Net.key === "airship")
+		{
+			for(let i = 0; i < focus_Net.members.length; i++)
+			{
+				const m = focus_Net.members[i];
+				if(m.id === "__Guild_Airship__") { continue; }
+				draw_Net_Arc("__Guild_Airship__", m.id, Boolean(m.one_Way));
 			}
 		}
 	}
 
-	// 4. Active cross-hub route overlay (with curved arcs; midpoint transit pills drawn after nodes so they stay crisp & readable!)
+	// 4. Active cross-hub route overlay (with curved arcs; midpoint transit pills drawn after nodes)
 	const route_Pill_Parts = [];
 	if(route_Info.hubs.length >= 2)
 	{
@@ -3406,7 +3969,6 @@ function render_World_Atlas_View()
 			parts.push("<path class = \"hm_Atlas_Route_Halo\" d = \"" + d_Attr + "\"/>");
 			parts.push("<path class = \"hm_Atlas_Route_Line\" d = \"" + d_Attr + "\" marker-end = \"url(#hm_World_Arrow)\"/>");
 
-			// Midpoint transit pill on longer hops showing how you cross between hubs
 			if(len >= 68 && route_Passes[i])
 			{
 				const m_Txt = String(route_Passes[i].exit_Method || "");
@@ -3419,14 +3981,13 @@ function render_World_Atlas_View()
 				{
 					let bx = 0.25 * a.x + 0.5 * cx + 0.25 * b.x;
 					let by = 0.25 * a.y + 0.5 * cy + 0.25 * b.y;
-					// Gently nudge midpoint pill away if it sits right over an unrelated node's label
 					for(let vn = 0; vn < visible_Nodes.length; vn++)
 					{
 						const nd = visible_Nodes[vn];
 						if(nd.id === a.id || nd.id === b.id) { continue; }
-						if(Math.abs(bx - nd.x) < 34 && Math.abs(by - (nd.y + 10)) < 26)
+						if(Math.abs(bx - nd.x) < 36 && Math.abs(by - (nd.y + 12)) < 28)
 						{
-							by += (by >= nd.y) ? 20 : -20;
+							by += (by >= nd.y) ? 22 : -22;
 							break;
 						}
 					}
@@ -3440,7 +4001,7 @@ function render_World_Atlas_View()
 		}
 	}
 
-	// 5. Hub Nodes with Landmark SVG Emblems, Density Scaling, Live LFM Rings, Wishlist Stars & Current Location Beacon
+	// 5. Hub Nodes with Landmark SVG Emblems, Live LFM/Wishlist Badges & Clean Teleport/NPC Network Icon Strip!
 	let hot_Hubs = 0;
 	let lfm_Hubs = 0;
 	let mapped_Count = 0;
@@ -3457,15 +4018,21 @@ function render_World_Atlas_View()
 		else if(st.qualifying_Count >= 4 || st.best_WT >= 2.0) { heat_Cls = "is_Hot"; hot_Hubs++; }
 		else if(st.qualifying_Count >= 1 || st.incomplete_Quests.length > 0) { heat_Cls = "is_Warm"; }
 
-		const r = n.major ? (st.has_Detailed_Map ? 18 : 15) : 11.5;
+		const r = n.major ? (st.has_Detailed_Map ? 17.5 : 14.5) : 11.2;
 		const is_Sel = active_World_Atlas_Selected_Hub === n.id;
+		const in_Focus_Net = focus_Net ? focus_Members.has(n.id) : false;
+		const net_Focus_Cls = focus_Net ? (in_Focus_Net ? " is_Net_Highlight" : " is_Net_Dimmed") : "";
 		const safe_ID = escape_HTML_Attribute(n.id).replace(/'/g, "\\'");
 
-		let g = "<g class = \"hm_Atlas_Node " + heat_Cls + (st.has_Detailed_Map ? " has_Detail_Map" : (st.has_NavGrid_Ready ? " has_Terrain_Ready" : "")) + (st.is_Current ? " is_Current_Hub" : "") + (is_Sel ? " is_Selected" : "") + "\" onclick = \"on_World_Atlas_Node_Clicked('" + safe_ID + "')\" onmouseenter = \"show_World_Atlas_Node_Tooltip(event, '" + safe_ID + "')\" onmousemove = \"move_World_Atlas_Tooltip(event)\" onmouseleave = \"hide_World_Atlas_Tooltip()\">";
+		let g = "<g class = \"hm_Atlas_Node " + heat_Cls + net_Focus_Cls + (st.has_Detailed_Map ? " has_Detail_Map" : (st.has_NavGrid_Ready ? " has_Terrain_Ready" : "")) + (st.is_Current ? " is_Current_Hub" : "") + (is_Sel ? " is_Selected" : "") + "\" onclick = \"on_World_Atlas_Node_Clicked('" + safe_ID + "')\" onmouseenter = \"show_World_Atlas_Node_Tooltip(event, '" + safe_ID + "')\" onmousemove = \"move_World_Atlas_Tooltip(event)\" onmouseleave = \"hide_World_Atlas_Tooltip()\">";
 
+		if(in_Focus_Net)
+		{
+			g += "<circle class = \"hm_Atlas_Net_Ring\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + (r + 5.5) + "\" stroke = \"" + net_Col + "\"/>";
+		}
 		if(heat_Cls === "is_Hot" && (st.qualifying_Count >= 10 || st.best_WT >= 4.0))
 		{
-			const aura_R = r + Math.min(12, 4 + Math.round(st.qualifying_Count * 0.35));
+			const aura_R = r + Math.min(11, 4 + Math.round(st.qualifying_Count * 0.32));
 			g += "<circle class = \"hm_Atlas_Heat_Aura\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + aura_R + "\"/>";
 		}
 		if(st.is_Current)
@@ -3515,7 +4082,7 @@ function render_World_Atlas_View()
 			g += "<circle class = \"hm_Atlas_WL_Badge\" cx = \"" + wx.toFixed(1) + "\" cy = \"" + wy.toFixed(1) + "\" r = \"6.5\"/>";
 			g += "<text class = \"hm_Atlas_Badge_Txt_Dark\" x = \"" + wx.toFixed(1) + "\" y = \"" + (wy + 3.0).toFixed(1) + "\">★</text>";
 		}
-		// Detailed map zoom indicator (bottom-left)
+		// Detailed 3D map zoom indicator (bottom-left)
 		if(st.has_Detailed_Map)
 		{
 			const mx = n.x - r * 0.82;
@@ -3524,7 +4091,29 @@ function render_World_Atlas_View()
 			g += "<text class = \"hm_Atlas_Badge_Txt\" x = \"" + mx.toFixed(1) + "\" y = \"" + (my + 2.8).toFixed(1) + "\">+</text>";
 		}
 
-		g += "<text class = \"hm_Atlas_Label" + (n.major ? " is_Major" : "") + "\" x = \"" + n.x + "\" y = \"" + (n.y + r + 12) + "\">" + escape_HTML_Attribute(n.short || n.label) + "</text>";
+		// Hub Label directly beneath circle
+		g += "<text class = \"hm_Atlas_Label" + (n.major ? " is_Major" : "") + "\" x = \"" + n.x + "\" y = \"" + (n.y + r + 11.5) + "\">" + escape_HTML_Attribute(n.short || n.label) + "</text>";
+
+		// Compact Teleport & Colored NPC Network Badges cleanly centered under hub label (replaces dotted line spaghetti!)
+		if(show_Net_Icons && typeof DDO_WORLD_ATLAS_HUB_NETWORKS !== "undefined" && typeof render_World_Atlas_Network_Badge_SVG === "function")
+		{
+			const hub_Nets = DDO_WORLD_ATLAS_HUB_NETWORKS.get(n.id) || [];
+			const shown_Nets = focus_Net
+				? hub_Nets.filter(hn => hn.key === focus_Net.key)
+				: hub_Nets.filter(hn => hn.key !== "spell_tp" || hub_Nets.length <= 3).slice(0, 4);
+			if(shown_Nets.length > 0)
+			{
+				const step_X = 11.8;
+				const start_X = n.x - ((shown_Nets.length - 1) * step_X) / 2;
+				const badge_Y = n.y + r + 21.5;
+				for(let bi = 0; bi < shown_Nets.length; bi++)
+				{
+					const bn = shown_Nets[bi];
+					g += render_World_Atlas_Network_Badge_SVG(bn.kind, bn.color, start_X + bi * step_X, badge_Y, bn.one_Way, focus_Net ? 0.96 : 0.84);
+				}
+			}
+		}
+
 		g += "</g>";
 		parts.push(g);
 	}
@@ -3562,7 +4151,7 @@ function render_World_Atlas_View()
 					const st = stats_Map.get(hid);
 					const safe_H = escape_HTML_Attribute(hid).replace(/'/g, "\\'");
 					const map_Tag = (st && st.has_Detailed_Map) ? " 🗺" : "";
-					return "<button type = \"button\" class = \"hm_Route_Step_Chip\" onclick = \"on_World_Atlas_Node_Clicked('" + safe_H + "')\" title = \"" + (st && st.has_Detailed_Map ? "Click to zoom into street-level Hub Map" : "Click to inspect hub summary") + "\"><span class = \"hm_Step_Num\">" + (idx + 1) + "</span> " + escape_HTML_Attribute(hid) + map_Tag + "</button>";
+					return "<button type = \"button\" class = \"hm_Route_Step_Chip\" onclick = \"on_World_Atlas_Node_Clicked('" + safe_H + "')\" title = \"" + (st && st.has_Detailed_Map ? "Click to zoom into street-level 3D Hub Map" : "Click to inspect hub summary") + "\"><span class = \"hm_Step_Num\">" + (idx + 1) + "</span> " + escape_HTML_Attribute(hid) + map_Tag + "</button>";
 				}).join("<span class = \"hm_Route_Arrow_Txt\">→</span>");
 		}
 		else
@@ -3574,18 +4163,18 @@ function render_World_Atlas_View()
 	if(sum_El)
 	{
 		const cur_Hub = typeof get_Active_Current_Hub_Node === "function" ? get_Active_Current_Hub_Node() : "";
-		sum_El.innerHTML = "<span><strong>World Atlas:</strong> " + visible_Nodes.length + " hubs shown · <strong>" + hot_Hubs + "</strong> high-W/T hotspots · <strong>" + lfm_Hubs + "</strong> hubs w/ Live LFMs · <strong>" + mapped_Count + "</strong> zoomable street map(s)</span>"
-			+ "<span><strong>Current Hub:</strong> " + escape_HTML_Attribute(cur_Hub || "None (Set in Proximity)") + " · <strong>Route:</strong> " + escape_HTML_Attribute(route_Info.label) + "</span>";
+		sum_El.innerHTML = "<span><strong>World Atlas 2.0:</strong> " + visible_Nodes.length + " hubs · <strong>" + hot_Hubs + "</strong> high-W/T hotspots · <strong>" + lfm_Hubs + "</strong> Live LFM hubs · <strong>" + mapped_Count + "</strong> zoomable 3D Ortho maps</span>"
+			+ "<span><strong>Current Hub:</strong> " + escape_HTML_Attribute(cur_Hub || "None (Set in Proximity)") + " · <strong>Route:</strong> " + escape_HTML_Attribute(route_Info.label) + (focus_Net ? (" · <strong>Network:</strong> " + escape_HTML_Attribute(focus_Net.label)) : "") + "</span>";
 	}
 	if(leg_El)
 	{
 		leg_El.innerHTML = "<span><span class = \"hm_Dot hm_Dot_Rec\"></span> High-W/T Hotspot</span>"
 			+ "<span><span class = \"hm_Dot hm_Dot_Std\"></span> Active Quests</span>"
 			+ "<span><span class = \"hm_Dot hm_Dot_Done\"></span> Quiet / Done</span>"
-			+ "<span><span class = \"hm_Dot hm_Dot_LFM\">1</span> Live LFM Count</span>"
+			+ "<span><span class = \"hm_Dot hm_Dot_LFM\">1</span> Live LFM</span>"
 			+ "<span><span class = \"hm_Dot hm_Dot_WL\">★</span> Wishlist Loot</span>"
-			+ "<span><span class = \"hm_Dot hm_Dot_Zoom\">+</span> Click to Zoom Into Street Map</span>"
-			+ "<span class = \"hm_Attribution_Text\">Stormreach layout aligned to Marketplace-exit directional feel</span>";
+			+ "<span><span class = \"hm_Dot hm_Dot_Zoom\">+</span> 3D Street Map (Click to Zoom)</span>"
+			+ "<span class = \"hm_Attribution_Text\">Solid lines = physical gates/roads · Hub badges = Teleporter, Airship &amp; NPC networks</span>";
 	}
 	render_World_Atlas_Selected_Hub_Bar();
 }
@@ -3619,7 +4208,7 @@ function render_World_Atlas_Selected_Hub_Bar()
 	const safe_ID = escape_HTML_Attribute(st.node.id).replace(/'/g, "\\'");
 	const top_Names = st.incomplete_Quests.slice(0, 3).map(q => escape_HTML_Attribute(q.name) + " (" + q.wt.toFixed(2) + ")").join(", ");
 	bar.style.display = "flex";
-	bar.innerHTML = "<div class = \"hm_Sel_Info\">"
+	bar.innerHTML = "<div class = \"hm_Sel_Header_Row\"><div class = \"hm_Sel_Info\">"
 		+ "<strong>" + escape_HTML_Attribute(st.node.label) + "</strong> · "
 		+ st.qualifying_Count + " qualifying / " + st.incomplete_Quests.length + " incomplete quests"
 		+ (st.transit ? (" · Transit: <strong>" + st.transit.minutes.toFixed(2) + "m</strong> (" + escape_HTML_Attribute(st.transit.route) + ")") : "")
@@ -3629,7 +4218,7 @@ function render_World_Atlas_Selected_Hub_Bar()
 		+ (st.has_Detailed_Map ? ("<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"on_World_Atlas_Node_Clicked('" + safe_ID + "')\">Zoom Into Hub Map</button>") : "")
 		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"set_World_Atlas_Current_Hub('" + safe_ID + "')\">Set as Current Hub</button>"
 		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"filter_Table_To_World_Atlas_Hub('" + safe_ID + "')\">Filter Table to Hub</button>"
-		+ "</div>";
+		+ "</div></div>";
 }
 
 function set_World_Atlas_Current_Hub(node_ID)
@@ -3698,18 +4287,30 @@ function show_World_Atlas_Node_Tooltip(ev, node_ID)
 			).join("<br>") + "</div>")
 		: "";
 
+	const hub_Nets = (typeof DDO_WORLD_ATLAS_HUB_NETWORKS !== "undefined") ? (DDO_WORLD_ATLAS_HUB_NETWORKS.get(node_ID) || []) : [];
+	const nets_HTML = hub_Nets.length > 0
+		? ("<div class = \"hm_Tip_Row\"><strong>Transport Networks:</strong><br>"
+			+ hub_Nets.map(hn =>
+				"<span style = \"display:inline-block;width:7px;height:7px;border-radius:50%;background:" + hn.color + ";margin-right:4px;\"></span>"
+				+ "<strong>" + escape_HTML_Attribute(hn.short) + "</strong>"
+				+ (hn.one_Way ? " <span style = \"color:#fca5a5;font-weight:700;\">[1-Way · No Return]</span>" : "")
+				+ (hn.note ? (" — " + escape_HTML_Attribute(hn.note)) : "")
+			).join("<br>") + "</div>")
+		: "";
+
 	const map_Pill = st.has_Detailed_Map
-		? " <span class = \"hm_Tip_Pill is_Rec\">Street Map ✓</span>"
+		? " <span class = \"hm_Tip_Pill is_Rec\">3D Street Map ✓</span>"
 		: (st.has_NavGrid_Ready ? " <span class = \"hm_Tip_Pill\" style = \"background:#0c4a6e;color:#bae6fd;\">Terrain Grid Ready</span>" : "");
 	const max_CD_Txt = st.max_Combat_Diff >= 4 ? (" · Peak Diff: " + st.max_Combat_Diff + "/5") : "";
 	tip.innerHTML = "<div class = \"hm_Tip_Title\">" + escape_HTML_Attribute(st.node.label) + map_Pill + "</div>"
 		+ "<div class = \"hm_Tip_Sub\">" + st.qualifying_Count + " high-W/T · " + st.incomplete_Quests.length + " incomplete / " + st.total_Quests + " total" + max_CD_Txt + (st.extreme_Count > 0 ? (" · " + st.extreme_Count + " ⚠️ Extreme") : "") + "</div>"
 		+ transit_HTML
+		+ nets_HTML
 		+ pass_HTML
 		+ top_HTML
 		+ lfm_HTML
 		+ wl_HTML
-		+ "<div class = \"hm_Tip_Sub\" style = \"margin-top:4px; opacity:0.85;\">" + (st.has_Detailed_Map ? "Click to zoom into detailed Hub Map →" : "Click to set Current Hub or filter table") + "</div>";
+		+ "<div class = \"hm_Tip_Sub\" style = \"margin-top:4px; opacity:0.85;\">" + (st.has_Detailed_Map ? "Click to zoom into 3D Textured Hub Map →" : "Click to set Current Hub or filter table") + "</div>";
 	tip.style.display = "block";
 	move_World_Atlas_Tooltip(ev);
 }

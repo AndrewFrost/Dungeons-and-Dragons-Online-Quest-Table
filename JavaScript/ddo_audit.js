@@ -1499,6 +1499,10 @@ async function retrieve_Character_Location()
 			{
 				filter_Table_Rows();
 			}
+			if((prev_Area_Str !== last_Location_Entered_String || prev_Online !== is_Tracked_Character_Online) && typeof sync_Hub_Map_View_To_Player_Activity === "function")
+			{
+				sync_Hub_Map_View_To_Player_Activity();
+			}
 			if(current_Character_Level < 20)
 			{
 				current_Adventure_Tier = "Heroic";

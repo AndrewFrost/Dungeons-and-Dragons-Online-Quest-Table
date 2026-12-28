@@ -4,7 +4,7 @@ const DDO_HUB_MAP_DATA = {
 	"Marketplace": {
 		id: "Marketplace",
 		label: "The Marketplace",
-		image: "Images/Maps/marketplace.jpg",
+		image: "Images/Maps/marketplace_3d_ortho.jpg",
 		ortho_Image: "Images/Maps/marketplace_3d_ortho.jpg",
 		width: 810,
 		height: 695,
@@ -121,16 +121,16 @@ const DDO_HUB_MAP_DATA = {
 		quests: [
 			{ name: "Come Out and Slay",               u: 240.4, v: 143.8, oz: 132.0, disp_U: 245.6, disp_V: 160.6, kind: "door" },
 			{ name: "The Bookbinder Rescue",           u: 175.8, v: 220.6, oz: 131.8, disp_U: 183.3, disp_V: 228.0, kind: "door" },
-			{ name: "The Stormreaver Fresco",          u: 170.0, v: 311.5, oz: 136.0, disp_U: 177.2, disp_V: 315.0, kind: "door" },
+			{ name: "The Stormreaver Fresco",          u: 167.5, v: 313.4, oz: 141.2, disp_U: 177.2, disp_V: 315.0, kind: "door" },
 			{ name: "Repossession",                    u: 345.1, v: 328.0, oz: 126.2, disp_U: 332.4, disp_V: 326.0, kind: "door" },
 			{ name: "Freshen The Air",                 u: 518.3, v: 360.0, oz: 133.7, disp_U: 511.3, disp_V: 365.7, kind: "door" },
 			{ name: "Dirty Laundry",                   u: 362.5, v: 380.3, oz: 126.4, disp_U: 350.4, disp_V: 380.0, kind: "door" },
 			{ name: "Redfang the Unruled",             u: 550.1, v: 385.1, oz: 132.9, disp_U: 535.7, disp_V: 386.2, kind: "door" },
-			{ name: "The Swiped Signet",               u: 345.0, v: 400.0, oz: 126.4, disp_U: 335.4, disp_V: 399.9, kind: "door" },
+			{ name: "The Swiped Signet",               u: 334.3, v: 399.0, oz: 126.2, disp_U: 335.4, disp_V: 399.9, kind: "door" },
 			{ name: "The Sane Asylum",                 u: 116.1, v: 408.3, oz: 143.2, disp_U: 125.4, disp_V: 405.8, kind: "door" },
 			{ name: "Missing in Action",               u: 592.9, v: 487.8, oz: 117.8, disp_U: 583.4, disp_V: 485.0, kind: "door" },
-			{ name: "Stand Your Ground",               u: 306.0, v: 486.0, oz: 126.6, disp_U: 303.9, disp_V: 485.3, kind: "door" },
-			{ name: "Devil Assault",                   u: 337.8, v: 494.3, oz: 126.6, disp_U: 346.5, disp_V: 486.6, kind: "door" },
+			{ name: "Stand Your Ground",               u: 303.1, v: 497.7, oz: 126.3, disp_U: 303.9, disp_V: 485.3, kind: "door" },
+			{ name: "Devil Assault",                   u: 353.6, v: 494.8, oz: 126.3, disp_U: 346.5, disp_V: 486.6, kind: "door" },
 			{ name: "The Sunken Sewer",                u: 568.0, v: 492.0, oz: 117.8, disp_U: 568.2, disp_V: 489.9, kind: "door" },
 			{ name: "The Covered Culvert",             u: 552.1, v: 496.7, oz: 117.8, disp_U: 558.7, disp_V: 496.9, kind: "npc" },
 			{ name: "Proof is in the Poison",          u: 350.7, v: 526.0, oz: 137.4, disp_U: 347.2, disp_V: 522.9, kind: "door" },
@@ -462,7 +462,7 @@ function get_Effective_NavGrid_Jump_Profile(mob_Cfg, is_Mounted = false)
 	const mounted = Boolean(is_Mounted);
 	const jp = (typeof get_Jump_Physics_Profile === "function")
 		? Object.assign({}, get_Jump_Physics_Profile(mob_Cfg, mounted))
-		: { jump_Skill: 40, is_Mounted: mounted, can_Ledge_Grab: !mounted, direct_Height_M: 3.75, mantle_Reach_M: mounted ? 0 : 2.01, ledge_Grab_M: mounted ? 3.75 : 5.76, feather_Fall: true, descent_MPS: 5.17, can_Jump_Terrace: true, can_Vault_Low_Roof: !mounted, drop_Penalty_M: 1.2, cache_Tag: mounted ? "TFM" : "RFG" };
+		: { jump_Skill: 40, is_Mounted: mounted, can_Ledge_Grab: !mounted, direct_Height_M: 3.75, mantle_Reach_M: mounted ? 0 : 2.05, ledge_Grab_M: mounted ? 3.75 : 5.80, feather_Fall: true, descent_MPS: 5.17, can_Jump_Terrace: true, can_Vault_Low_Roof: !mounted, drop_Penalty_M: 1.2, cache_Tag: mounted ? "TFM" : "RFG" };
 	const wp = (typeof get_Water_Physics_Profile === "function")
 		? get_Water_Physics_Profile(mob_Cfg)
 		: { water_Weight: 2.6, best_Water_MPS: 3.0, cache_Tag: "W26" };
@@ -656,7 +656,7 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 	const has_3D = Boolean(ng.has_3D && ng.z0);
 	const z0_Arr = ng.z0, z1_Arr = ng.z1;
 	const direct_Jump_M = jump_Prof ? Number(jump_Prof.direct_Height_M || 3.75) : 3.75;
-	const ledge_Grab_M = jump_Prof ? Number(jump_Prof.ledge_Grab_M || 5.76) : 5.76;
+	const ledge_Grab_M = jump_Prof ? Number(jump_Prof.ledge_Grab_M || 5.80) : 5.80;
 	const descent_MPS = jump_Prof ? Number(jump_Prof.descent_MPS || 5.17) : 5.17;
 	const DIRS = [
 		[1, 0, 1.0], [-1, 0, 1.0], [0, 1, 1.0], [0, -1, 1.0],
@@ -753,21 +753,24 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 							const on_Bridge = (z === 1 && (cu === 5 || cv === 5));
 							const max_Stair_DZ = both_Stair ? 6.5 : (on_Stair_Edge ? 5.5 : 4.5);
 							const slope = dz / Math.max(1.0, horiz_M);
-							if(((on_Stair_Edge || on_Bridge) && dz <= max_Stair_DZ) || slope <= 0.85 || dz <= 1.35)
+							// Flat-landing physics: steep sloped rock cliffs ('r', code=2) CANNOT be ledge-grabbed or jump-chained!
+							const dest_Is_Steep_Slope = (z === 0 && cv === 2);
+							const src_Is_Steep_Slope = (z === 0 && cu === 2);
+							if(((on_Stair_Edge || on_Bridge) && dz <= max_Stair_DZ) || (!dest_Is_Steep_Slope && slope <= 0.85) || (dest_Is_Steep_Slope && slope <= 0.90) || dz <= 1.25)
 							{
 								vert_Extra += dz * 0.35; // gentle uphill grade or continuous ramp/stair
 							}
-							else if(dz <= direct_Jump_M)
+							else if(!dest_Is_Steep_Slope && dz <= direct_Jump_M)
 							{
-								vert_Extra += TERRACE_JUMP_M; // Direct Jump up steep ledge
+								vert_Extra += TERRACE_JUMP_M; // Direct Jump onto flat ground/ledge (never onto slippery cliff slope!)
 							}
-							else if(dz <= ledge_Grab_M)
+							else if(!dest_Is_Steep_Slope && !src_Is_Steep_Slope && dz <= ledge_Grab_M)
 							{
-								vert_Extra += ROOF_JUMP_M; // Flat-ledge mantle climb
+								vert_Extra += ROOF_JUMP_M; // Flat-ledge mantle climb (requires flat horizontal ledge!)
 							}
 							else
 							{
-								blocked_3D = true; // Sheer impassable cliff upward (still drop-downable in reverse!)
+								blocked_3D = true; // Sheer impassable cliff or steep un-grabable mountain slope upward!
 							}
 						}
 						else if(dz < -2.6 && cu !== 6 && cv !== 6)
@@ -936,15 +939,68 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 	}
 
 	const field = get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof);
-	if(field.dist[end_Id] >= 1e8)
+	const cols = ng.cols, total = ng.total, cells = ng.cells;
+	let eff_End = end_Id;
+	if(field.dist[eff_End] >= 1e8)
+	{
+		// Check alternate Z-layer on the exact same cell, then immediate same-elevation doorstep cells (rad 1..2)
+		const end_Flat = end_Id >= total ? (end_Id - total) : end_Id;
+		const alt_End = end_Id >= total ? end_Flat : (end_Flat + total);
+		if(field.dist[alt_End] < 1e8)
+		{
+			eff_End = alt_End;
+		}
+		else
+		{
+			const ex0 = end_Flat % cols, ey0 = (end_Flat / cols) | 0;
+			const has_Target_OZ = Boolean(ng.has_3D && ng.z0 && pt_B && pt_B.oz !== undefined && pt_B.oz !== null && Number.isFinite(Number(pt_B.oz)));
+			const target_Z = has_Target_OZ ? Number(pt_B.oz) : ((ng.has_3D && ng.z0) ? ((end_Id >= total && ng.z1 && ng.z1[end_Flat] > -500) ? ng.z1[end_Flat] : ng.z0[end_Flat]) : -9999);
+			let best_Node = -1, best_Cost = Infinity;
+			for(let rad = 1; rad <= 2; rad++)
+			{
+				for(let dy = -rad; dy <= rad; dy++)
+				{
+					const ny = ey0 + dy;
+					if(ny < 0 || ny >= ng.rows) { continue; }
+					for(let dx = -rad; dx <= rad; dx++)
+					{
+						if(Math.abs(dx) !== rad && Math.abs(dy) !== rad) { continue; }
+						const nx = ex0 + dx;
+						if(nx < 0 || nx >= cols) { continue; }
+						const nf = ny * cols + nx;
+						for(let tz = 0; tz < 2; tz++)
+						{
+							const cand = tz * total + nf;
+							if(field.dist[cand] >= 1e8) { continue; }
+							let z_Pen = 0;
+							if(ng.has_3D && ng.z0 && target_Z > -500)
+							{
+								const cz = (tz === 1 && ng.z1 && ng.z1[nf] > -500) ? ng.z1[nf] : ng.z0[nf];
+								if(cz > -500)
+								{
+									const dz = Math.abs(cz - target_Z);
+									if(dz > 8.5) { continue; }
+									z_Pen = dz * 2.5;
+								}
+							}
+							const sc = Math.hypot(dx, dy) * (ng.step_M || 3.0) + z_Pen;
+							if(sc < best_Cost) { best_Cost = sc; best_Node = cand; }
+						}
+					}
+				}
+				if(best_Node !== -1) { break; }
+			}
+			if(best_Node !== -1) { eff_End = best_Node; }
+		}
+	}
+	if(field.dist[eff_End] >= 1e8)
 	{
 		const dm = hub_UV_Distance_Meters(hub, pt_A, pt_B);
-		return { points: [disp_A, disp_B], meters: Number(dm.toFixed(1)), has_Drop: false, has_Jump: false };
+		return { points: [disp_A, disp_B], meters: Number((dm * 2.5 + 40).toFixed(1)), has_Drop: false, has_Jump: false, is_Fallback: true };
 	}
 
 	const raw = [];
-	const cols = ng.cols, total = ng.total, cells = ng.cells;
-	let cur = end_Id;
+	let cur = eff_End;
 	let guard = 0;
 	let uses_Water = false;
 	let uses_Lava = false;
@@ -2115,6 +2171,10 @@ function get_Available_Mid_Hub_Teleport_Options(hub_Name, access_Cfg, time_Rules
 	const tp_Over_Min = Math.max(0, Number(rules.teleport_Overhead_Sec !== undefined ? rules.teleport_Overhead_Sec : 6)) / 60.0;
 	const hoh_Over_Min = Math.max(0, Number(rules.hall_Of_Heroes_Overhead_Sec !== undefined ? rules.hall_Of_Heroes_Overhead_Sec : 25)) / 60.0;
 	const std_TP_Def = min_Load + tp_Over_Min;
+	// Standard Teleport spell / D12 / Mask / Belt / Dragonmark share an adjustable sky-mishap chance (0–20%, default 3%)
+	// Exact geometric expected-value multiplier: 1 + p/(1-p) (Greater Teleport & Expansion teleports have 0% mishap)
+	const tp_Mishap_Mult = (typeof get_Teleport_Mishap_Multiplier === "function") ? get_Teleport_Mishap_Multiplier(rules) : (1.0 + (0.03 / 0.97));
+	const std_TP_Mishap_Def = Number((std_TP_Def * tp_Mishap_Mult).toFixed(4));
 	const hoh_TP_Def = min_Load + hoh_Over_Min;
 	const get_Cost = (m_Key, def_Min) => (typeof get_Effective_Method_Cost === "function" ? get_Effective_Method_Cost(m_Key, def_Min, travel_Map) : def_Min);
 
@@ -2124,7 +2184,7 @@ function get_Available_Mid_Hub_Teleport_Options(hub_Name, access_Cfg, time_Rules
 	{
 		if(!best_Method || mins < best_Method.minutes) { best_Method = { label: lbl, minutes: Math.max(0.02, Number(mins)) }; }
 	};
-	if(hub_Name === "Marketplace" && cfg.marketplace_D12) { consider("Marketplace D12", get_Cost("marketplace_D12", std_TP_Def)); }
+	if(hub_Name === "Marketplace" && cfg.marketplace_D12) { consider("Marketplace D12", get_Cost("marketplace_D12", std_TP_Mishap_Def)); }
 	if(hub_Name === "Eveningstar" && cfg.key_Eveningstar) { consider("Key to Eveningstar", get_Cost("key_Eveningstar", std_TP_Def)); }
 	if(hub_Name === "Hall of Heroes" && cfg.hall_Of_Heroes_Passport) { consider("Hall of Heroes Passport", get_Cost("hall_Of_Heroes_Passport", hoh_TP_Def)); }
 	if(hub_Name === "Sharn" && cfg.sharn_Boarding_Pass) { consider("Sharn Boarding Pass", get_Cost("expansion_Teleport", std_TP_Def)); }
@@ -2138,12 +2198,12 @@ function get_Available_Mid_Hub_Teleport_Options(hub_Name, access_Cfg, time_Rules
 	if(hub_Name === "The Darklake" && cfg.darklake_Teleport) { consider("Darklake Teleport", get_Cost("expansion_Teleport", std_TP_Def)); }
 	if(typeof DDO_TELEPORT_SPELL_DESTINATIONS !== "undefined" && DDO_TELEPORT_SPELL_DESTINATIONS.includes(hub_Name))
 	{
-		if(cfg.teleport_Spell) { consider("Teleport", get_Cost("teleport_Spell", std_TP_Def)); }
-		if(cfg.royal_Guard_Mask) { consider("Royal Guard Mask", get_Cost("royal_Guard_Mask", std_TP_Def)); }
-		if(cfg.dragonmark_Passage) { consider("Dragonmark Teleport", get_Cost("dragonmark_Passage", std_TP_Def)); }
-		if(cfg.greater_Teleport) { consider("Greater Teleport", get_Cost("greater_Teleport", std_TP_Def)); }
+		if(cfg.teleport_Spell) { consider("Teleport", get_Cost("teleport_Spell", std_TP_Mishap_Def)); }
+		if(cfg.belt_Braided_Beards) { consider("Belt of Braided Beards", get_Cost("belt_Braided_Beards", std_TP_Mishap_Def)); }
+		if(cfg.royal_Guard_Mask) { consider("Royal Guard Mask", get_Cost("royal_Guard_Mask", std_TP_Mishap_Def)); }
+		if(cfg.dragonmark_Passage) { consider("Dragonmark Teleport", get_Cost("dragonmark_Passage", std_TP_Mishap_Def)); }
 	}
-	if(typeof DDO_GREATER_TELEPORT_EXTRA_DESTINATIONS !== "undefined" && DDO_GREATER_TELEPORT_EXTRA_DESTINATIONS.includes(hub_Name) && cfg.greater_Teleport)
+	if(typeof DDO_GREATER_TELEPORT_DESTINATIONS !== "undefined" && DDO_GREATER_TELEPORT_DESTINATIONS.includes(hub_Name) && cfg.greater_Teleport)
 	{
 		consider("Greater Teleport", get_Cost("greater_Teleport", std_TP_Def));
 	}
@@ -2303,143 +2363,486 @@ function compute_Hub_Optimal_Leg(hub_Name, pt_A, pt_B, mob_Cfg, mid_TP_Options =
 	};
 }
 
-/* ---------- Zoomed-Out World Atlas Layout (Marketplace-Exit Directional Feel + Realms) ---------- */
-const DDO_WORLD_ATLAS_VIEWBOX = { width: 1220, height: 740 };
+/* ---------- Zoomed-Out World Atlas 2.0 (Marketplace True-North Feel, Dual Halls of Heroes, Clean Gate Lines & Teleport Network Badges) ---------- */
+const DDO_WORLD_ATLAS_VIEWBOX = { width: 1280, height: 760 };
 
 // Optional high-res in-game landmark PNG overrides (Images/AtlasLandmarks/<node_or_icon>.png)
 const DDO_WORLD_ATLAS_LANDMARK_SPRITES = {};
 
 const DDO_WORLD_ATLAS_REGIONS = [
-	{ id: "sharn",       label: "SHARN & BRELAND",              x: 16,  y: 16,  w: 265, h: 185, cls: "hm_Reg_Sharn" },
-	{ id: "xendrik",     label: "XEN'DRIK EXPEDITIONS",         x: 16,  y: 215, w: 265, h: 272, cls: "hm_Reg_Xendrik" },
-	{ id: "sea",         label: "SEA, GROVE & ISLANDS",         x: 16,  y: 502, w: 558, h: 222, cls: "hm_Reg_Sea" },
-	{ id: "stormreach",  label: "STORMREACH",                   x: 296, y: 16,  w: 500, h: 471, cls: "hm_Reg_Stormreach" },
-	{ id: "mists",       label: "UNDEAD & THE MISTS",           x: 810, y: 16,  w: 394, h: 185, cls: "hm_Reg_Mists" },
-	{ id: "planes",      label: "OUTER PLANES & FEYWILD",       x: 588, y: 502, w: 208, h: 222, cls: "hm_Reg_Planes" },
-	{ id: "realms",      label: "FORGOTTEN REALMS & UNDERDARK", x: 810, y: 215, w: 394, h: 509, cls: "hm_Reg_Realms" }
+	{ id: "sharn",       label: "SHARN & BRELAND",              x: 16,  y: 16,  w: 272, h: 184, cls: "hm_Reg_Sharn" },
+	{ id: "xendrik",     label: "XEN'DRIK EXPEDITIONS",         x: 16,  y: 214, w: 272, h: 278, cls: "hm_Reg_Xendrik" },
+	{ id: "sea",         label: "SEA, GROVE & ISLANDS",         x: 16,  y: 506, w: 582, h: 238, cls: "hm_Reg_Sea" },
+	{ id: "stormreach",  label: "STORMREACH (MARKETPLACE NORTH = UP)", x: 302, y: 16, w: 516, h: 476, cls: "hm_Reg_Stormreach" },
+	{ id: "mists",       label: "UNDEAD & THE MISTS",           x: 832, y: 16,  w: 432, h: 184, cls: "hm_Reg_Mists" },
+	{ id: "planes",      label: "OUTER PLANES & FEYWILD",       x: 612, y: 506, w: 206, h: 238, cls: "hm_Reg_Planes" },
+	{ id: "realms",      label: "FORGOTTEN REALMS & UNDERDARK", x: 832, y: 214, w: 432, h: 530, cls: "hm_Reg_Realms" }
 ];
 
-// Positioned using Marketplace-exit directional "feel" with generous breathing room:
-// Deneith North, Phiarlan NW, Jorasco NE, Kundarak E/NE, Catacombs/Cannith East, Lordsmarch/Twelve SW, Harbor South!
+// Positioned using Marketplace-exit directional "feel" (local map UP = North):
+// - Hall of Heroes (Eberron) sits directly on the WEST side of Marketplace!
+// - Phiarlan (NW), Deneith (N), Jorasco (NE), Kundarak (ENE), Catacombs & Cannith (directly EAST!)
+// - Lordsmarch & The Twelve (WSW/SW), Harbor (directly SOUTH with sea coast & ships)
+// - Hall of Heroes (FR) sits on the WEST edge of Eveningstar, bridged across realms to Eberron's Hall of Heroes!
 const DDO_WORLD_ATLAS_NODES = [
-	// Central Stormreach (Marketplace at center: 538, 248)
-	{ id: "__Guild_Airship__",       label: "Guild Airship",        short: "Airship",     x: 626, y: 56,  region: "stormreach", icon: "airship",    major: true  },
-	{ id: "House Deneith",           label: "House Deneith",        short: "Deneith",     x: 515, y: 105, region: "stormreach", icon: "shield",     major: true  },
-	{ id: "House Phiarlan",          label: "House Phiarlan",       short: "Phiarlan",    x: 382, y: 138, region: "stormreach", icon: "mask",       major: true  },
-	{ id: "House Jorasco",           label: "House Jorasco",        short: "Jorasco",     x: 642, y: 135, region: "stormreach", icon: "chalice",    major: true  },
-	{ id: "House Kundarak",          label: "House Kundarak",       short: "Kundarak",    x: 734, y: 196, region: "stormreach", icon: "vault",      major: true  },
-	{ id: "Marketplace",             label: "The Marketplace",      short: "Marketplace", x: 538, y: 248, region: "stormreach", icon: "tent",       major: true  },
-	{ id: "The Catacombs",           label: "The Catacombs",        short: "Catacombs",   x: 658, y: 248, region: "stormreach", icon: "crypt",      major: false },
-	{ id: "House Cannith",           label: "House Cannith",        short: "Cannith",     x: 742, y: 288, region: "stormreach", icon: "cog",        major: true  },
-	{ id: "The Subterrane",          label: "The Subterrane",       short: "Subterrane",  x: 634, y: 312, region: "stormreach", icon: "cavern",     major: false },
-	{ id: "Steam Tunnels",           label: "Steam Tunnels",        short: "Steam Tun.",  x: 640, y: 370, region: "stormreach", icon: "cog",        major: false },
-	{ id: "Lordsmarch Plaza",        label: "Lordsmarch Plaza",     short: "Lordsmarch",  x: 412, y: 278, region: "stormreach", icon: "arch",       major: true  },
-	{ id: "The Twelve",              label: "The Twelve",           short: "The Twelve",  x: 372, y: 360, region: "stormreach", icon: "obelisk",    major: true  },
-	{ id: "Tower of the Twelve",     label: "Tower of the Twelve",  short: "Twelve Twr",  x: 336, y: 438, region: "stormreach", icon: "obelisk",    major: false },
-	{ id: "Hall of Heroes",          label: "Hall of Heroes",       short: "Hall Heroes", x: 738, y: 388, region: "stormreach", icon: "portal",     major: true  },
-	{ id: "Harbor",                  label: "The Harbor",           short: "Harbor",      x: 522, y: 415, region: "stormreach", icon: "beacon",     major: true  },
-	{ id: "Waterworks",              label: "Waterworks",           short: "Waterworks",  x: 438, y: 454, region: "stormreach", icon: "cavern",     major: false },
-	{ id: "Inspired Quarter",        label: "Inspired Quarter",     short: "Inspired Q.", x: 604, y: 454, region: "stormreach", icon: "spire",      major: false },
-	{ id: "Spinner's Prison",        label: "Spinner's Prison",     short: "Spinner's",   x: 704, y: 454, region: "stormreach", icon: "portal",     major: false },
+	// Central Stormreach (Marketplace at center: 556, 256)
+	{ id: "__Guild_Airship__",       label: "Guild Airship",            short: "Airship",      x: 726, y: 58,  region: "stormreach", icon: "airship", major: true  },
+	{ id: "House Deneith",           label: "House Deneith",            short: "Deneith",      x: 528, y: 92,  region: "stormreach", icon: "shield",  major: true  },
+	{ id: "House Phiarlan",          label: "House Phiarlan",           short: "Phiarlan",     x: 392, y: 132, region: "stormreach", icon: "mask",    major: true  },
+	{ id: "House Jorasco",           label: "House Jorasco",            short: "Jorasco",      x: 646, y: 120, region: "stormreach", icon: "chalice", major: true  },
+	{ id: "House Kundarak",          label: "House Kundarak",           short: "Kundarak",     x: 752, y: 182, region: "stormreach", icon: "vault",   major: true  },
+	{ id: "Black Anvil Forest",      label: "Black Anvil Forest",       short: "Black Anvil",  x: 766, y: 108, region: "stormreach", icon: "crag",    major: false },
+	{ id: "Hall of Heroes",          label: "Hall of Heroes (Eberron)", short: "HoH (Eb)",     x: 462, y: 238, region: "stormreach", icon: "portal",  major: true  },
+	{ id: "Marketplace",             label: "The Marketplace",          short: "Marketplace",  x: 556, y: 256, region: "stormreach", icon: "tent",    major: true  },
+	{ id: "The Catacombs",           label: "The Catacombs",            short: "Catacombs",    x: 666, y: 244, region: "stormreach", icon: "crypt",   major: false },
+	{ id: "House Cannith",           label: "House Cannith",            short: "Cannith",      x: 758, y: 274, region: "stormreach", icon: "cog",     major: true  },
+	{ id: "The Subterrane",          label: "The Subterrane",           short: "Subterrane",   x: 648, y: 318, region: "stormreach", icon: "cavern",  major: false },
+	{ id: "Steam Tunnels",           label: "Steam Tunnels",            short: "Steam Tun.",   x: 742, y: 356, region: "stormreach", icon: "cog",     major: false },
+	{ id: "Lordsmarch Plaza",        label: "Lordsmarch Plaza",         short: "Lordsmarch",   x: 410, y: 312, region: "stormreach", icon: "arch",    major: true  },
+	{ id: "The Twelve",              label: "The Twelve",               short: "The Twelve",   x: 368, y: 386, region: "stormreach", icon: "obelisk", major: true  },
+	{ id: "Tower of the Twelve",     label: "Tower of the Twelve",      short: "Twelve Twr",   x: 334, y: 454, region: "stormreach", icon: "obelisk", major: false },
+	{ id: "Harbor",                  label: "The Harbor",               short: "Harbor",       x: 536, y: 406, region: "stormreach", icon: "beacon",  major: true  },
+	{ id: "Waterworks",              label: "Waterworks",               short: "Waterworks",   x: 444, y: 458, region: "stormreach", icon: "cavern",  major: false },
+	{ id: "Inspired Quarter",        label: "Inspired Quarter",         short: "Inspired Q.",  x: 626, y: 456, region: "stormreach", icon: "spire",   major: false },
+	{ id: "Spinner's Prison",        label: "Spinner's Prison",         short: "Spinner's",    x: 734, y: 454, region: "stormreach", icon: "portal",  major: false },
 
 	// Sharn & Breland (NW)
-	{ id: "Sharn",                   label: "Sharn (Clifftop)",     short: "Sharn",       x: 145, y: 98,  region: "sharn",      icon: "sharn",      major: true  },
-	{ id: "Sharn Cliffside Docks",   label: "Sharn Cliffside Docks",short: "Cliffside",   x: 222, y: 158, region: "sharn",      icon: "ship",       major: false },
-	{ id: "The Cogs",                label: "The Cogs",             short: "The Cogs",    x: 68,  y: 155, region: "sharn",      icon: "cog",        major: true  },
-	{ id: "Morgrave University",     label: "Morgrave University",  short: "Morgrave",    x: 222, y: 66,  region: "sharn",      icon: "spire",      major: true  },
+	{ id: "Sharn",                   label: "Sharn (Clifftop)",         short: "Sharn",        x: 152, y: 102, region: "sharn",      icon: "sharn",   major: true  },
+	{ id: "Sharn Cliffside Docks",   label: "Sharn Cliffside Docks",    short: "Cliffside",    x: 230, y: 160, region: "sharn",      icon: "ship",    major: false },
+	{ id: "The Cogs",                label: "The Cogs",                 short: "The Cogs",     x: 70,  y: 160, region: "sharn",      icon: "cog",     major: true  },
+	{ id: "Morgrave University",     label: "Morgrave University",      short: "Morgrave",     x: 230, y: 66,  region: "sharn",      icon: "spire",   major: true  },
 
 	// Xen'drik Expeditions (W)
-	{ id: "Tangleroot Gorge",        label: "Tangleroot Gorge",     short: "Tangleroot",  x: 212, y: 256, region: "xendrik",    icon: "tree",       major: false },
-	{ id: "Ruins of Threnal",        label: "Ruins of Threnal",     short: "Threnal",     x: 96,  y: 266, region: "xendrik",    icon: "crag",       major: false },
-	{ id: "Sorrowdusk Isle",         label: "Sorrowdusk Isle",      short: "Sorrowdusk",  x: 212, y: 318, region: "xendrik",    icon: "crag",       major: false },
-	{ id: "Searing Heights",         label: "Searing Heights",      short: "Searing Hts", x: 212, y: 382, region: "xendrik",    icon: "volcano",    major: false },
-	{ id: "Gianthold",               label: "Gianthold",            short: "Gianthold",   x: 92,  y: 334, region: "xendrik",    icon: "crag",       major: true  },
-	{ id: "Sands of Menechtarun",    label: "Sands of Menechtarun", short: "Sands",       x: 92,  y: 400, region: "xendrik",    icon: "pyramid",    major: true  },
-	{ id: "Reaver's Refuge",         label: "Reaver's Refuge",      short: "Reaver's",    x: 196, y: 450, region: "xendrik",    icon: "crag",       major: true  },
-	{ id: "Restless Isles",          label: "Restless Isles",       short: "Restless",    x: 84,  y: 454, region: "xendrik",    icon: "ship",       major: false },
+	{ id: "Tangleroot Gorge",        label: "Tangleroot Gorge",         short: "Tangleroot",   x: 220, y: 258, region: "xendrik",    icon: "tree",    major: false },
+	{ id: "Ruins of Threnal",        label: "Ruins of Threnal",         short: "Threnal",      x: 98,  y: 264, region: "xendrik",    icon: "crag",    major: false },
+	{ id: "Sorrowdusk Isle",         label: "Sorrowdusk Isle",          short: "Sorrowdusk",   x: 220, y: 322, region: "xendrik",    icon: "crag",    major: false },
+	{ id: "Searing Heights",         label: "Searing Heights",          short: "Searing Hts",  x: 220, y: 388, region: "xendrik",    icon: "volcano", major: false },
+	{ id: "Gianthold",               label: "Gianthold",                short: "Gianthold",    x: 94,  y: 334, region: "xendrik",    icon: "crag",    major: true  },
+	{ id: "Sands of Menechtarun",    label: "Sands of Menechtarun",     short: "Sands",        x: 94,  y: 400, region: "xendrik",    icon: "pyramid", major: true  },
+	{ id: "Reaver's Refuge",         label: "Reaver's Refuge",          short: "Reaver's",     x: 204, y: 454, region: "xendrik",    icon: "crag",    major: true  },
+	{ id: "Restless Isles",          label: "Restless Isles",           short: "Restless",     x: 88,  y: 458, region: "xendrik",    icon: "ship",    major: false },
 
 	// Sea, Gatekeeper's Grove & Islands (SW/S)
-	{ id: "Gatekeeper's Grove",      label: "Gatekeeper's Grove",   short: "Gatekeeper",  x: 292, y: 564, region: "sea",        icon: "grove",      major: true  },
-	{ id: "Cerulean Hills",          label: "Cerulean Hills",       short: "Cerulean",    x: 396, y: 548, region: "sea",        icon: "tree",       major: false },
-	{ id: "Keep on the Borderlands", label: "Keep on the Borderlands",short: "Borderlands",x: 182, y: 554, region: "sea",       icon: "shield",     major: true  },
-	{ id: "Temple of Elemental Evil",label: "Temple of Elemental Evil",short: "ToEE",     x: 84,  y: 564, region: "sea",        icon: "crypt",      major: false },
-	{ id: "Saltmarsh",               label: "Saltmarsh",            short: "Saltmarsh",   x: 146, y: 652, region: "sea",        icon: "ship",       major: true  },
-	{ id: "Three-Barrel Cove",       label: "Three-Barrel Cove",    short: "3BC",         x: 286, y: 664, region: "sea",        icon: "ship",       major: true  },
-	{ id: "Ataraxia's Haven",        label: "Ataraxia's Haven",     short: "Ataraxia",    x: 388, y: 668, region: "sea",        icon: "ship",       major: false },
-	{ id: "Isle of Dread",           label: "Isle of Dread",        short: "Isle Dread",  x: 504, y: 658, region: "sea",        icon: "volcano",    major: true  },
-	{ id: "Korthos",                 label: "Korthos Village",      short: "Korthos",     x: 504, y: 558, region: "sea",        icon: "beacon",     major: true  },
+	{ id: "Gatekeeper's Grove",      label: "Gatekeeper's Grove",       short: "Gatekeeper",   x: 306, y: 568, region: "sea",        icon: "grove",   major: true  },
+	{ id: "Cerulean Hills",          label: "Cerulean Hills",           short: "Cerulean",     x: 416, y: 556, region: "sea",        icon: "tree",    major: false },
+	{ id: "Keep on the Borderlands", label: "Keep on the Borderlands",  short: "Borderlands",  x: 190, y: 564, region: "sea",        icon: "shield",  major: true  },
+	{ id: "Temple of Elemental Evil",label: "Temple of Elemental Evil", short: "ToEE",         x: 84,  y: 572, region: "sea",        icon: "crypt",   major: false },
+	{ id: "Saltmarsh",               label: "Saltmarsh",                short: "Saltmarsh",    x: 152, y: 668, region: "sea",        icon: "ship",    major: true  },
+	{ id: "Three-Barrel Cove",       label: "Three-Barrel Cove",        short: "3BC",          x: 298, y: 678, region: "sea",        icon: "ship",    major: true  },
+	{ id: "Ataraxia's Haven",        label: "Ataraxia's Haven",         short: "Ataraxia",     x: 408, y: 682, region: "sea",        icon: "ship",    major: false },
+	{ id: "Isle of Dread",           label: "Isle of Dread",            short: "Isle Dread",   x: 528, y: 672, region: "sea",        icon: "volcano", major: true  },
+	{ id: "Korthos",                 label: "Korthos Village",          short: "Korthos",      x: 528, y: 566, region: "sea",        icon: "beacon",  major: true  },
 
 	// Undead, Houses Outer & The Mists (NE)
-	{ id: "The Necropolis",          label: "The Necropolis",       short: "Necropolis",  x: 874, y: 74,  region: "mists",      icon: "crypt",      major: true  },
-	{ id: "Orchard of the Macabre",  label: "Orchard of the Macabre",short: "Orchard",    x: 998, y: 68,  region: "mists",      icon: "crypt",      major: true  },
-	{ id: "Delera's Graveyard",      label: "Delera's Graveyard",   short: "Delera's",    x: 1126,y: 72,  region: "mists",      icon: "crypt",      major: false },
-	{ id: "Barovia",                 label: "Barovia (Ravenloft)",  short: "Barovia",     x: 960, y: 152, region: "mists",      icon: "castle",     major: true  },
-	{ id: "Lamordia",                label: "Lamordia",             short: "Lamordia",    x: 1116,y: 152, region: "mists",      icon: "castle",     major: true  },
-	{ id: "The Red Fens",            label: "The Red Fens",         short: "Red Fens",    x: 858, y: 156, region: "mists",      icon: "tree",       major: false },
-	{ id: "Black Anvil Forest",      label: "Black Anvil Forest",   short: "Black Anvil", x: 744, y: 112, region: "stormreach", icon: "crag",       major: false },
+	{ id: "The Necropolis",          label: "The Necropolis",           short: "Necropolis",   x: 902, y: 74,  region: "mists",      icon: "crypt",   major: true  },
+	{ id: "Orchard of the Macabre",  label: "Orchard of the Macabre",   short: "Orchard",      x: 1038,y: 68,  region: "mists",      icon: "crypt",   major: true  },
+	{ id: "Delera's Graveyard",      label: "Delera's Graveyard",       short: "Delera's",     x: 1178,y: 74,  region: "mists",      icon: "crypt",   major: false },
+	{ id: "The Red Fens",            label: "The Red Fens",             short: "Red Fens",     x: 892, y: 156, region: "mists",      icon: "tree",    major: false },
+	{ id: "Barovia",                 label: "Barovia (Ravenloft)",      short: "Barovia",      x: 1018,y: 152, region: "mists",      icon: "castle",  major: true  },
+	{ id: "Lamordia",                label: "Lamordia",                 short: "Lamordia",     x: 1168,y: 152, region: "mists",      icon: "castle",  major: true  },
 
 	// Outer Planes & Feywild (S/SE)
-	{ id: "Meridia",                 label: "Meridia",              short: "Meridia",     x: 644, y: 564, region: "planes",     icon: "portal",     major: true  },
-	{ id: "Vale of Twilight",        label: "Vale of Twilight",     short: "Vale",        x: 644, y: 658, region: "planes",     icon: "tree",       major: false },
-	{ id: "Shavarath (Amrath)",      label: "Shavarath (Amrath)",   short: "Amrath",      x: 738, y: 564, region: "planes",     icon: "volcano",    major: true  },
-	{ id: "Hut from Beyond",         label: "Hut from Beyond",      short: "Fey Hut",     x: 738, y: 626, region: "planes",     icon: "fey",        major: false },
-	{ id: "The Feywild",             label: "The Feywild",          short: "Feywild",     x: 738, y: 686, region: "planes",     icon: "fey",        major: true  },
+	{ id: "Meridia",                 label: "Meridia",                  short: "Meridia",      x: 668, y: 572, region: "planes",     icon: "portal",  major: true  },
+	{ id: "Vale of Twilight",        label: "Vale of Twilight",         short: "Vale",         x: 668, y: 676, region: "planes",     icon: "tree",    major: false },
+	{ id: "Shavarath (Amrath)",      label: "Shavarath (Amrath)",       short: "Amrath",       x: 762, y: 572, region: "planes",     icon: "volcano", major: true  },
+	{ id: "Hut from Beyond",         label: "Hut from Beyond",          short: "Fey Hut",      x: 762, y: 636, region: "planes",     icon: "fey",     major: false },
+	{ id: "The Feywild",             label: "The Feywild",              short: "Feywild",      x: 762, y: 702, region: "planes",     icon: "fey",     major: true  },
 
 	// Forgotten Realms & Underdark (East)
-	{ id: "Eveningstar",             label: "Eveningstar",          short: "Eveningstar", x: 944, y: 332, region: "realms",     icon: "tree",       major: true  },
-	{ id: "Eveningstar Cavern",      label: "Eveningstar Cavern",   short: "Est. Cavern", x: 892, y: 440, region: "realms",     icon: "cavern",     major: true  },
-	{ id: "King's Forest",           label: "King's Forest",        short: "King's For.", x: 858, y: 268, region: "realms",     icon: "tree",       major: false },
-	{ id: "The High Road",           label: "The High Road",        short: "High Road",   x: 944, y: 254, region: "realms",     icon: "arch",       major: false },
-	{ id: "Wheloon",                 label: "Wheloon",              short: "Wheloon",     x: 1054,y: 264, region: "realms",     icon: "castle",     major: true  },
-	{ id: "Storm Horns",             label: "Storm Horns",          short: "Storm Horns", x: 1144,y: 316, region: "realms",     icon: "crag",       major: false },
-	{ id: "Tethyamar",               label: "Tethyamar",            short: "Tethyamar",   x: 1054,y: 360, region: "realms",     icon: "crag",       major: false },
-	{ id: "Thunderholme",            label: "Thunderholme",         short: "Thunderholme",x: 1144,y: 404, region: "realms",     icon: "volcano",    major: false },
-	{ id: "Myth Drannor",            label: "Myth Drannor",         short: "Myth Drannor",x: 1078,y: 480, region: "realms",     icon: "spire",      major: true  },
-	{ id: "The Underdark",           label: "The Underdark",        short: "Underdark",   x: 924, y: 558, region: "realms",     icon: "cavern",     major: true  },
-	{ id: "Sschindylryn",            label: "Sschindylryn",         short: "Sschindylryn",x: 1044,y: 568, region: "realms",     icon: "spire",      major: false },
-	{ id: "The Demonweb",            label: "The Demonweb",         short: "Demonweb",    x: 1134,y: 632, region: "realms",     icon: "portal",     major: false },
-	{ id: "The Darklake",            label: "The Darklake",         short: "Darklake",    x: 944, y: 672, region: "realms",     icon: "cavern",     major: true  }
+	{ id: "Hall of Heroes (FR)",     label: "Hall of Heroes (FR)",      short: "HoH (FR)",     x: 894, y: 336, region: "realms",     icon: "portal",  major: true  },
+	{ id: "Eveningstar",             label: "Eveningstar",              short: "Eveningstar",  x: 988, y: 336, region: "realms",     icon: "tree",    major: true  },
+	{ id: "Eveningstar Cavern",      label: "Eveningstar Cavern",       short: "Est. Cavern",  x: 924, y: 454, region: "realms",     icon: "cavern",  major: true  },
+	{ id: "King's Forest",           label: "King's Forest",            short: "King's For.",  x: 886, y: 266, region: "realms",     icon: "tree",    major: false },
+	{ id: "The High Road",           label: "The High Road",            short: "High Road",    x: 988, y: 256, region: "realms",     icon: "arch",    major: false },
+	{ id: "Wheloon",                 label: "Wheloon",                  short: "Wheloon",      x: 1106,y: 266, region: "realms",     icon: "castle",  major: true  },
+	{ id: "Storm Horns",             label: "Storm Horns",              short: "Storm Horns",  x: 1202,y: 320, region: "realms",     icon: "crag",    major: false },
+	{ id: "Tethyamar",               label: "Tethyamar",                short: "Tethyamar",    x: 1106,y: 368, region: "realms",     icon: "crag",    major: false },
+	{ id: "Thunderholme",            label: "Thunderholme",             short: "Thunderholme", x: 1202,y: 416, region: "realms",     icon: "volcano", major: false },
+	{ id: "Myth Drannor",            label: "Myth Drannor",             short: "Myth Drannor", x: 1134,y: 492, region: "realms",     icon: "spire",   major: true  },
+	{ id: "The Underdark",           label: "The Underdark",            short: "Underdark",    x: 948, y: 572, region: "realms",     icon: "cavern",  major: true  },
+	{ id: "Sschindylryn",            label: "Sschindylryn",             short: "Sschindylryn", x: 1084,y: 582, region: "realms",     icon: "spire",   major: false },
+	{ id: "The Demonweb",            label: "The Demonweb",             short: "Demonweb",     x: 1192,y: 650, region: "realms",     icon: "portal",  major: false },
+	{ id: "The Darklake",            label: "The Darklake",             short: "Darklake",     x: 974, y: 692, region: "realms",     icon: "cavern",  major: true  }
 ];
 
 const DDO_WORLD_ATLAS_NODE_BY_ID = new Map(DDO_WORLD_ATLAS_NODES.map(n => [n.id, n]));
 
-// Hubs with automated Multi-Z terrain NavGrids already analyzed (ready for quest-door mapping)
+// Physical walk-through gates, roads, bridges, tunnels, and local harbor ferries ONLY (zero teleport spaghetti!)
+const DDO_WORLD_ATLAS_PHYSICAL_EDGES = [
+	// Stormreach core city gates
+	{ a: "Marketplace", b: "Hall of Heroes",      kind: "gate" },
+	{ a: "Marketplace", b: "House Phiarlan",      kind: "gate" },
+	{ a: "Marketplace", b: "House Deneith",       kind: "gate" },
+	{ a: "Marketplace", b: "House Jorasco",       kind: "gate" },
+	{ a: "Marketplace", b: "House Kundarak",      kind: "gate" },
+	{ a: "Marketplace", b: "The Catacombs",       kind: "gate" },
+	{ a: "Marketplace", b: "House Cannith",       kind: "gate" },
+	{ a: "Marketplace", b: "The Subterrane",      kind: "gate" },
+	{ a: "Marketplace", b: "Steam Tunnels",       kind: "gate" },
+	{ a: "Marketplace", b: "Lordsmarch Plaza",    kind: "gate" },
+	{ a: "Marketplace", b: "The Twelve",          kind: "gate" },
+	{ a: "Marketplace", b: "Harbor",              kind: "gate" },
+	{ a: "Lordsmarch Plaza", b: "Harbor",         kind: "gate" },
+	{ a: "Lordsmarch Plaza", b: "The Twelve",     kind: "gate" },
+	{ a: "The Twelve", b: "Tower of the Twelve",  kind: "gate" },
+	{ a: "Harbor", b: "Waterworks",               kind: "gate" },
+	{ a: "Harbor", b: "Inspired Quarter",         kind: "gate" },
+	{ a: "Harbor", b: "Spinner's Prison",         kind: "gate" },
+	{ a: "Harbor", b: "Cerulean Hills",           kind: "road" },
+	{ a: "Harbor", b: "Gatekeeper's Grove",       kind: "road" },
+	{ a: "Harbor", b: "Hut from Beyond",          kind: "road" },
+	{ a: "Harbor", b: "Korthos",                  kind: "sea"  },
+	// Contiguous ward exits
+	{ a: "House Phiarlan", b: "Tangleroot Gorge", kind: "road" },
+	{ a: "House Phiarlan", b: "The Necropolis",   kind: "road" },
+	{ a: "The Necropolis", b: "Orchard of the Macabre", kind: "gate" },
+	{ a: "House Jorasco",  b: "Delera's Graveyard", kind: "road" },
+	{ a: "House Kundarak", b: "Black Anvil Forest", kind: "road" },
+	{ a: "House Kundarak", b: "The Red Fens",     kind: "road" },
+	{ a: "Marketplace",    b: "Searing Heights",  kind: "road" },
+	// Sharn contiguous bridges & lifts
+	{ a: "Sharn", b: "Sharn Cliffside Docks",     kind: "gate" },
+	{ a: "Sharn", b: "The Cogs",                  kind: "gate" },
+	{ a: "Sharn", b: "Morgrave University",       kind: "gate" },
+	// Gatekeeper's Grove immediate sanctuary gates & Outer Planes
+	{ a: "Gatekeeper's Grove", b: "Keep on the Borderlands", kind: "gate" },
+	{ a: "Gatekeeper's Grove", b: "Temple of Elemental Evil", kind: "gate" },
+	{ a: "Meridia",            b: "Vale of Twilight", kind: "gate" },
+	{ a: "Hut from Beyond",    b: "The Feywild",      kind: "gate" },
+	// Forgotten Realms & Underdark contiguous roads/caverns
+	{ a: "Eveningstar",        b: "Hall of Heroes (FR)", kind: "gate" },
+	{ a: "Eveningstar",        b: "Eveningstar Cavern",  kind: "gate" },
+	{ a: "Hall of Heroes (FR)",b: "Eveningstar Cavern",  kind: "gate" },
+	{ a: "Eveningstar",        b: "King's Forest",       kind: "road" },
+	{ a: "Eveningstar",        b: "The High Road",       kind: "road" },
+	{ a: "Eveningstar",        b: "Wheloon",             kind: "road" },
+	{ a: "Eveningstar",        b: "Storm Horns",         kind: "road" },
+	{ a: "Eveningstar",        b: "Thunderholme",        kind: "road" },
+	{ a: "Eveningstar Cavern", b: "The Underdark",       kind: "gate" },
+	{ a: "The Underdark",      b: "Sschindylryn",        kind: "gate" },
+	{ a: "Sschindylryn",       b: "The Demonweb",        kind: "gate" },
+	{ a: "The Underdark",      b: "The Darklake",        kind: "gate" }
+];
+
+// Clean Teleport & Colored NPC Transportation Networks (replaces cluttered dotted spaghetti lines!)
+// Each hub entry supports { id, one_Way, note, role } — one_Way renders a top-right U-turn-with-red-X indicator!
+const DDO_WORLD_ATLAS_NETWORKS = [
+	{
+		key: "teleporter",
+		label: "Stormreach Teleporter",
+		short: "Teleporter",
+		color: "#38bdf8",
+		kind: "teleporter",
+		desc: "In-game Stormreach Teleporter stone network (instant free warp between Stormreach hubs; Marketplace South landing is 1-way arrival).",
+		hub_Origin: "Marketplace",
+		members: [
+			{ id: "Marketplace",        one_Way: false, note: "2-way at Marketplace North (+ 1-way arrival at South Harbor Gate)" },
+			{ id: "House Phiarlan",     one_Way: false, note: "2-way Stormreach Teleporter" },
+			{ id: "House Jorasco",      one_Way: false, note: "2-way Stormreach Teleporter" },
+			{ id: "House Kundarak",     one_Way: false, note: "2-way Stormreach Teleporter" },
+			{ id: "House Deneith",      one_Way: false, note: "2-way Stormreach Teleporter" },
+			{ id: "House Cannith",      one_Way: false, note: "2-way Stormreach Teleporter" },
+			{ id: "The Twelve",         one_Way: false, note: "2-way Stormreach Teleporter" },
+			{ id: "Hall of Heroes",     one_Way: false, note: "2-way Stormreach Teleporter" },
+			{ id: "Gatekeeper's Grove", one_Way: false, note: "2-way Stormreach Teleporter" }
+		]
+	},
+	{
+		key: "airship",
+		label: "Guild Airship",
+		short: "Airship",
+		color: "#22c55e",
+		kind: "airship",
+		desc: "Guild Airship Captain network. Green anchor = Tower departure & arrival; anchor with red-X U-turn = 1-way drop-off only (no boarding tower).",
+		hub_Origin: "__Guild_Airship__",
+		members: [
+			{ id: "__Guild_Airship__",  one_Way: false, note: "Guild Airship Captain & Cargo Deck" },
+			{ id: "Harbor",             one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "Marketplace",        one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "House Phiarlan",     one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "House Jorasco",      one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "House Kundarak",     one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "House Deneith",      one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "The Twelve",         one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "Gatekeeper's Grove", one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "Hall of Heroes",     one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "Sharn",              one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "Gianthold",          one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "Sands of Menechtarun", one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "Three-Barrel Cove",  one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "Ataraxia's Haven",   one_Way: false, note: "Airship Tower (board & land)" },
+			{ id: "Shavarath (Amrath)", one_Way: false, note: "Airship Tower (board & land)" },
+			// One-way Airship drop-off destinations (no boarding tower!)
+			{ id: "House Cannith",      one_Way: true,  note: "1-way Airship drop-off (no boarding tower)" },
+			{ id: "The Necropolis",     one_Way: true,  note: "1-way Airship drop-off (no boarding tower)" },
+			{ id: "Meridia",            one_Way: true,  note: "1-way Airship drop-off (no boarding tower)" },
+			{ id: "Korthos",            one_Way: true,  note: "1-way Airship drop-off (no boarding tower)" },
+			{ id: "Restless Isles",     one_Way: true,  note: "1-way Airship drop-off (no boarding tower)" },
+			{ id: "Reaver's Refuge",    one_Way: true,  note: "1-way Airship drop-off (no boarding tower)" }
+		]
+	},
+	{
+		key: "spell_tp",
+		label: "Spell / Item Teleport",
+		short: "Spell/Item TP",
+		color: "#6366f1",
+		kind: "spell_tp",
+		desc: "Direct Teleport / Greater Teleport spells, Royal Guard Mask, Belt of Braided Beards, D12, Hall of Heroes Passport, Key to Eveningstar, and Expansion Teleport items.",
+		hub_Origin: "Marketplace",
+		members: [
+			{ id: "Harbor",               one_Way: false, note: "Teleport / Mask / Dragonmark" },
+			{ id: "Marketplace",          one_Way: false, note: "D12 / Teleport / Mask / Dragonmark" },
+			{ id: "House Phiarlan",       one_Way: false, note: "Teleport / Mask / Dragonmark" },
+			{ id: "House Jorasco",        one_Way: false, note: "Teleport / Mask / Dragonmark" },
+			{ id: "House Kundarak",       one_Way: false, note: "Teleport / Mask / Dragonmark" },
+			{ id: "House Deneith",        one_Way: false, note: "Teleport / Mask / Dragonmark" },
+			{ id: "House Cannith",        one_Way: false, note: "Teleport / Mask / Dragonmark" },
+			{ id: "The Twelve",           one_Way: false, note: "Teleport / Mask / Belt / Dragonmark" },
+			{ id: "Gatekeeper's Grove",   one_Way: false, note: "Teleport / Mask / Belt / Dragonmark" },
+			{ id: "The Necropolis",       one_Way: false, note: "Teleport (Lower) / Greater Teleport (Upper)" },
+			{ id: "Meridia",              one_Way: false, note: "Teleport / Greater Teleport (after unlock)" },
+			{ id: "Gianthold",            one_Way: false, note: "Greater Teleport" },
+			{ id: "Sands of Menechtarun", one_Way: false, note: "Greater Teleport (Zawabi's Refuge)" },
+			{ id: "Orchard of the Macabre", one_Way: false, note: "Greater Teleport (Upper Necropolis)" },
+			{ id: "Restless Isles",       one_Way: false, note: "Greater Teleport (+ Twilight Forge)" },
+			{ id: "Hall of Heroes",       one_Way: false, note: "Hall of Heroes Passport (~25s relog)" },
+			{ id: "Hall of Heroes (FR)",  one_Way: false, note: "Hall of Heroes Passport (FR wing)" },
+			{ id: "Sharn",                one_Way: false, note: "Sharn Boarding Pass" },
+			{ id: "Morgrave University",  one_Way: false, note: "Morgrave Teleport" },
+			{ id: "Barovia",              one_Way: false, note: "Bottle of Mist" },
+			{ id: "Lamordia",             one_Way: false, note: "Lamordia Teleport" },
+			{ id: "The Feywild",          one_Way: false, note: "Feywild Tuning Fork" },
+			{ id: "Saltmarsh",            one_Way: false, note: "Saltmarsh Teleport" },
+			{ id: "Isle of Dread",        one_Way: false, note: "Isle of Dread Teleport" },
+			{ id: "Eveningstar",          one_Way: false, note: "Key to Eveningstar" },
+			{ id: "Myth Drannor",         one_Way: false, note: "Myth Drannor Teleport" },
+			{ id: "The Darklake",         one_Way: false, note: "Darklake Teleport" }
+		]
+	},
+	{
+		key: "npc_expedition",
+		label: "NPC: Expedition Guides",
+		short: "Expeditions",
+		color: "#f59e0b",
+		kind: "npc",
+		desc: "Amber NPC Guide network: Stormreach airship/expedition guides in Marketplace, Harbor, Phiarlan & The Twelve to Xen'drik, Sharn, Meridia & Amrath.",
+		links: [
+			{ a: "Marketplace",    b: "Gianthold",            one_Way: false },
+			{ a: "Marketplace",    b: "Sands of Menechtarun", one_Way: false },
+			{ a: "Marketplace",    b: "Restless Isles",       one_Way: false },
+			{ a: "Marketplace",    b: "Reaver's Refuge",      one_Way: false },
+			{ a: "House Phiarlan", b: "Ruins of Threnal",     one_Way: false },
+			{ a: "The Twelve",     b: "Meridia",              one_Way: false },
+			{ a: "The Twelve",     b: "Shavarath (Amrath)",   one_Way: false },
+			{ a: "The Twelve",     b: "Sharn",                one_Way: true  },
+			{ a: "Harbor",         b: "Sharn",                one_Way: false }
+		],
+		members: [
+			{ id: "Marketplace",          one_Way: false, note: "Guides to Gianthold, Sands, Restless Isles & Reaver's Refuge" },
+			{ id: "Harbor",               one_Way: false, note: "Airship Dock Guide ↔ Sharn" },
+			{ id: "The Twelve",           one_Way: false, note: "Guides to Meridia, Shavarath & Sharn (1-way)" },
+			{ id: "House Phiarlan",       one_Way: false, note: "Guide to Ruins of Threnal" },
+			{ id: "Gianthold",            one_Way: false, note: "2-way NPC Guide ↔ Marketplace" },
+			{ id: "Sands of Menechtarun", one_Way: false, note: "2-way NPC Guide ↔ Marketplace" },
+			{ id: "Restless Isles",       one_Way: false, note: "2-way NPC Guide ↔ Marketplace" },
+			{ id: "Reaver's Refuge",      one_Way: false, note: "2-way NPC Guide ↔ Marketplace" },
+			{ id: "Ruins of Threnal",     one_Way: false, note: "2-way NPC Guide ↔ House Phiarlan" },
+			{ id: "Meridia",              one_Way: false, note: "2-way NPC Guide ↔ The Twelve" },
+			{ id: "Shavarath (Amrath)",   one_Way: false, note: "2-way NPC Guide ↔ The Twelve" },
+			{ id: "Sharn",                one_Way: false, note: "2-way NPC Guide ↔ Harbor (1-way from The Twelve)" }
+		]
+	},
+	{
+		key: "npc_port",
+		label: "NPC: Sea Captains / Port Agents",
+		short: "Sea Captains",
+		color: "#14b8a6",
+		kind: "npc",
+		desc: "Teal NPC Sea Captain / Port Agent network from Harbor, House Deneith & House Kundarak docks to island hubs.",
+		links: [
+			{ a: "Harbor",         b: "Three-Barrel Cove",     one_Way: false },
+			{ a: "Harbor",         b: "Ataraxia's Haven",      one_Way: false },
+			{ a: "Harbor",         b: "Isle of Dread",         one_Way: false },
+			{ a: "Harbor",         b: "Sharn Cliffside Docks", one_Way: false },
+			{ a: "House Deneith",  b: "Sorrowdusk Isle",       one_Way: false },
+			{ a: "House Deneith",  b: "Three-Barrel Cove",     one_Way: false },
+			{ a: "House Deneith",  b: "Ataraxia's Haven",      one_Way: false },
+			{ a: "House Kundarak", b: "Ataraxia's Haven",      one_Way: false }
+		],
+		members: [
+			{ id: "Harbor",                one_Way: false, note: "Port Agents to 3BC, Ataraxia, Isle of Dread & Cliffside Docks" },
+			{ id: "House Deneith",         one_Way: false, note: "Deneith Dock Captains to Sorrowdusk, 3BC & Ataraxia" },
+			{ id: "House Kundarak",        one_Way: false, note: "Kundarak Port Agent to Ataraxia's Haven" },
+			{ id: "Three-Barrel Cove",     one_Way: false, note: "2-way Sea Captain ↔ Harbor / Deneith" },
+			{ id: "Ataraxia's Haven",      one_Way: false, note: "2-way Port Agent ↔ Harbor / Deneith / Kundarak" },
+			{ id: "Sorrowdusk Isle",       one_Way: false, note: "2-way Ship ↔ House Deneith" },
+			{ id: "Isle of Dread",         one_Way: false, note: "2-way Captain ↔ Harbor" },
+			{ id: "Sharn Cliffside Docks", one_Way: false, note: "2-way Ship ↔ Harbor" }
+		]
+	},
+	{
+		key: "npc_gatekeeper",
+		label: "NPC: Gatekeeper Guides",
+		short: "Gatekeepers",
+		color: "#10b981",
+		kind: "npc",
+		desc: "Emerald NPC Gatekeeper network centered at Gatekeeper's Grove. Red-X U-turn badge marks 1-way drops with no return NPC.",
+		links: [
+			{ a: "Gatekeeper's Grove", b: "The Twelve",    one_Way: false },
+			{ a: "Gatekeeper's Grove", b: "Saltmarsh",     one_Way: false },
+			{ a: "Gatekeeper's Grove", b: "Myth Drannor",  one_Way: false },
+			{ a: "Gatekeeper's Grove", b: "The Darklake",  one_Way: false },
+			{ a: "Gatekeeper's Grove", b: "Eveningstar",   one_Way: true  },
+			{ a: "Gatekeeper's Grove", b: "Wheloon",       one_Way: true  },
+			{ a: "Gatekeeper's Grove", b: "House Cannith", one_Way: true  },
+			{ a: "Gatekeeper's Grove", b: "Shavarath (Amrath)", one_Way: true }
+		],
+		members: [
+			{ id: "Gatekeeper's Grove", one_Way: false, note: "Gatekeeper Planar Hub (guides to Saltmarsh, Borderlands, ToEE, Twelve, FR & Darklake)" },
+			{ id: "The Twelve",         one_Way: false, note: "2-way Gatekeeper Portal ↔ Grove" },
+			{ id: "Saltmarsh",          one_Way: false, note: "2-way Gatekeeper Guide ↔ Grove" },
+			{ id: "Myth Drannor",       one_Way: false, note: "2-way Gatekeeper Portal ↔ Grove" },
+			{ id: "The Darklake",       one_Way: false, note: "2-way Gatekeeper Portal ↔ Grove" },
+			{ id: "Eveningstar",        one_Way: true,  note: "1-way Gatekeeper arrival from Grove (no direct Grove return)" },
+			{ id: "Wheloon",            one_Way: true,  note: "1-way Gatekeeper arrival from Grove (no direct Grove return)" },
+			{ id: "House Cannith",      one_Way: true,  note: "1-way Gatekeeper arrival from Grove (no direct Grove return)" },
+			{ id: "Shavarath (Amrath)", one_Way: true,  note: "1-way Gatekeeper arrival from Grove (no direct Grove return)" }
+		]
+	},
+	{
+		key: "npc_mist",
+		label: "NPC: Mists & Planar Portals",
+		short: "Mists/Planar",
+		color: "#a855f7",
+		kind: "npc",
+		desc: "Violet NPC/Portal network linking Eberron ↔ Forgotten Realms (Hall of Heroes & Spinner's Rift), Ravenloft Mists (Barovia/Lamordia), and Eveningstar expedition guides.",
+		links: [
+			{ a: "Hall of Heroes",   b: "Hall of Heroes (FR)", one_Way: false },
+			{ a: "Spinner's Prison", b: "Eveningstar Cavern",  one_Way: false },
+			{ a: "House Jorasco",    b: "Barovia",             one_Way: false },
+			{ a: "House Jorasco",    b: "Lamordia",            one_Way: false },
+			{ a: "Eveningstar",      b: "Barovia",             one_Way: false },
+			{ a: "Eveningstar",      b: "Lamordia",            one_Way: false },
+			{ a: "Eveningstar",      b: "Tethyamar",           one_Way: false },
+			{ a: "Eveningstar",      b: "Myth Drannor",        one_Way: false }
+		],
+		members: [
+			{ id: "Hall of Heroes",      one_Way: false, note: "2-way Planar Bridge ↔ Hall of Heroes (FR)" },
+			{ id: "Hall of Heroes (FR)", one_Way: false, note: "2-way Planar Bridge ↔ Hall of Heroes (Eberron)" },
+			{ id: "Spinner's Prison",    one_Way: false, note: "2-way Rift ↔ Eveningstar Cavern" },
+			{ id: "Eveningstar Cavern",  one_Way: false, note: "2-way Rift ↔ Spinner's Prison" },
+			{ id: "House Jorasco",       one_Way: false, note: "Mists Guides to Barovia & Lamordia" },
+			{ id: "Barovia",             one_Way: false, note: "2-way Mists ↔ House Jorasco / Eveningstar" },
+			{ id: "Lamordia",            one_Way: false, note: "2-way Mists ↔ House Jorasco / Eveningstar" },
+			{ id: "Eveningstar",         one_Way: false, note: "Mists (Barovia/Lamordia) & Guides (Tethyamar/Myth Drannor)" },
+			{ id: "Tethyamar",           one_Way: false, note: "2-way Guide ↔ Eveningstar" },
+			{ id: "Myth Drannor",        one_Way: false, note: "2-way Guide ↔ Eveningstar" }
+		]
+	}
+];
+
+const DDO_WORLD_ATLAS_NETWORK_BY_KEY = new Map(DDO_WORLD_ATLAS_NETWORKS.map(net => [net.key, net]));
+
+// Precompute per-hub network membership list for fast badge rendering & hover cards
+const DDO_WORLD_ATLAS_HUB_NETWORKS = new Map();
+for(let ni = 0; ni < DDO_WORLD_ATLAS_NETWORKS.length; ni++)
+{
+	const net = DDO_WORLD_ATLAS_NETWORKS[ni];
+	for(let mi = 0; mi < net.members.length; mi++)
+	{
+		const mem = net.members[mi];
+		if(!DDO_WORLD_ATLAS_HUB_NETWORKS.has(mem.id)) { DDO_WORLD_ATLAS_HUB_NETWORKS.set(mem.id, []); }
+		DDO_WORLD_ATLAS_HUB_NETWORKS.get(mem.id).push({
+			key: net.key,
+			label: net.label,
+			short: net.short,
+			color: net.color,
+			kind: net.kind,
+			one_Way: Boolean(mem.one_Way),
+			note: mem.note || ""
+		});
+	}
+}
+
+// Hubs with automated Multi-Z terrain NavGrids already analyzed
 const DDO_NAVGRID_READY_HUBS = new Set([
 	"Marketplace", "Harbor", "Eveningstar", "The Twelve",
 	"House Jorasco", "House Phiarlan", "House Kundarak", "House Deneith", "House Cannith",
 	"Korthos", "Sharn", "Lordsmarch Plaza", "Gatekeeper's Grove"
 ]);
 
+function render_World_Atlas_Network_Badge_SVG(net_Kind, color, cx, cy, is_One_Way = false, scale = 1.0)
+{
+	// Compact high-contrast miniature network badge for Atlas nodes & interactive legend:
+	// - teleporter: faceted ice-blue Stormreach Teleporter crystal globe
+	// - airship: emerald Guild Airship anchor
+	// - spell_tp: indigo-cobalt Spell/Item Teleport concentric ring
+	// - npc: colored NPC person silhouette
+	// - is_One_Way: top-right miniature white U-turn arrow crossed by a bold red X (no return!)
+	const x = cx.toFixed(1), y = cy.toFixed(1);
+	const sc = scale !== 1.0 ? (" scale(" + scale.toFixed(2) + ")") : "";
+	let inner = "<circle cx = \"0\" cy = \"0\" r = \"5.6\" fill = \"#0f172a\" stroke = \"" + color + "\" stroke-width = \"1.15\"/>";
+	if(net_Kind === "teleporter")
+	{
+		inner += "<circle cx = \"0\" cy = \"0\" r = \"3.5\" fill = \"#38bdf8\"/>"
+			+ "<polygon points = \"-2.2,-1.6 1.0,-2.8 2.6,-0.2 0.2,2.2 -2.3,1.0\" fill = \"#e0f2fe\"/>"
+			+ "<circle cx = \"-0.9\" cy = \"-0.9\" r = \"0.9\" fill = \"#ffffff\"/>";
+	}
+	else if(net_Kind === "airship")
+	{
+		inner += "<path d = \"M 0,-3.4 L 0,3.2 M -2.4,-1.4 L 2.4,-1.4 M -3.0,1.2 C -3.0,3.4 3.0,3.4 3.0,1.2\" fill = \"none\" stroke = \"#4ade80\" stroke-width = \"1.35\" stroke-linecap = \"round\" stroke-linejoin = \"round\"/>";
+	}
+	else if(net_Kind === "spell_tp")
+	{
+		inner += "<circle cx = \"0\" cy = \"0\" r = \"3.3\" fill = \"none\" stroke = \"#818cf8\" stroke-width = \"1.35\"/>"
+			+ "<circle cx = \"0\" cy = \"0\" r = \"1.2\" fill = \"#e0e7ff\"/>";
+	}
+	else
+	{
+		// Colored NPC person icon (head + curved shoulders)
+		inner += "<circle cx = \"0\" cy = \"-1.9\" r = \"1.75\" fill = \"" + color + "\"/>"
+			+ "<path d = \"M -3.1,3.3 C -3.1,0.7 3.1,0.7 3.1,3.3 Z\" fill = \"" + color + "\"/>";
+	}
+	if(is_One_Way)
+	{
+		// Top-right 1-way indicator: tiny U-turn arrow with bold red X through it!
+		inner += "<g transform = \"translate(4.3,-4.2)\">"
+			+ "<circle cx = \"0\" cy = \"0\" r = \"3.35\" fill = \"#0f172a\" stroke = \"#f87171\" stroke-width = \"0.85\"/>"
+			+ "<path d = \"M -1.5,1.5 L -1.5,-0.5 A 1.3,1.3 0 0 1 1.1,-0.5 L 1.1,1.0 M 0.1,0.2 L 1.1,1.3 L 2.0,0.2\" fill = \"none\" stroke = \"#f8fafc\" stroke-width = \"0.9\" stroke-linecap = \"round\" stroke-linejoin = \"round\"/>"
+			+ "<path d = \"M -2.1,-2.1 L 2.1,2.1 M 2.1,-2.1 L -2.1,2.1\" fill = \"none\" stroke = \"#ef4444\" stroke-width = \"1.25\" stroke-linecap = \"round\"/>"
+			+ "</g>";
+	}
+	return "<g class = \"hm_Atlas_Net_Badge" + (is_One_Way ? " is_One_Way" : "") + "\" transform = \"translate(" + x + "," + y + ")" + sc + "\" pointer-events = \"none\">" + inner + "</g>";
+}
+
 function render_World_Atlas_Cartography_Backdrop_SVG()
 {
-	// Stylized fantasy cartography backdrops: Stormreach coastline/bay, Marketplace radial gate roads,
-	// Sharn clouds, Mists of Ravenloft fog swirls, Eveningstar river, mountain ridges, & Underdark rift
+	// Stylized fantasy cartography backdrops aligned to the 1280x760 World Atlas 2.0 layout
 	return "<g class = \"hm_Atlas_Decor\" pointer-events = \"none\">"
-		// Subtle decorative outer cartography frame
-		+ "<rect class = \"hm_Atlas_Frame\" x = \"6\" y = \"6\" width = \"1208\" height = \"728\" rx = \"14\"/>"
+		+ "<rect class = \"hm_Atlas_Frame\" x = \"6\" y = \"6\" width = \"1268\" height = \"748\" rx = \"14\"/>"
 		// Sharn floating-spire cloud layers (NW)
-		+ "<path class = \"hm_Atlas_Cloud\" d = \"M 34,126 Q 55,112 78,122 Q 102,108 130,122 Q 154,116 176,128 M 162,88 Q 186,74 214,84 Q 240,76 266,90\"/>"
+		+ "<path class = \"hm_Atlas_Cloud\" d = \"M 34,126 Q 56,112 80,122 Q 106,108 134,122 Q 160,116 184,128 M 168,88 Q 194,74 224,84 Q 250,76 276,90\"/>"
 		// Stormreach Harbor water bay & river inlet
-		+ "<path class = \"hm_Atlas_Water\" d = \"M 304,485 Q 410,438 518,450 Q 620,460 778,485 L 788,485 L 788,470 Q 650,420 520,425 Q 395,430 304,468 Z\"/>"
-		// Stormreach central road ring + radial boulevard hints radiating from Marketplace (538, 248)
-		+ "<circle class = \"hm_Atlas_City_Ring\" cx = \"538\" cy = \"248\" r = \"72\"/>"
-		+ "<circle class = \"hm_Atlas_City_Ring\" cx = \"538\" cy = \"248\" r = \"132\" opacity = \"0.55\"/>"
+		+ "<path class = \"hm_Atlas_Water\" d = \"M 310,490 Q 418,442 532,454 Q 638,464 800,490 L 810,490 L 810,474 Q 666,422 534,428 Q 404,434 310,472 Z\"/>"
+		// Stormreach central road ring + radial boulevard hints radiating from Marketplace (556, 256)
+		+ "<circle class = \"hm_Atlas_City_Ring\" cx = \"556\" cy = \"256\" r = \"74\"/>"
+		+ "<circle class = \"hm_Atlas_City_Ring\" cx = \"556\" cy = \"256\" r = \"138\" opacity = \"0.52\"/>"
 		// Stylized Stormreach parchment ribbon banner under Harbor
-		+ "<path class = \"hm_Atlas_Banner\" d = \"M 462,469 Q 522,461 582,469 L 577,481 Q 522,473 467,481 Z\"/>"
+		+ "<path class = \"hm_Atlas_Banner\" d = \"M 474,474 Q 536,466 598,474 L 593,486 Q 536,478 479,486 Z\"/>"
 		// Sea waves inside Sea/Islands panel
-		+ "<path class = \"hm_Atlas_Wave\" d = \"M 46,612 Q 68,604 90,612 T 134,612 M 212,616 Q 234,608 256,616 T 300,616 M 336,602 Q 358,594 380,602 T 424,602 M 438,696 Q 460,688 482,696 T 526,696\"/>"
+		+ "<path class = \"hm_Atlas_Wave\" d = \"M 46,626 Q 68,618 90,626 T 134,626 M 218,630 Q 240,622 262,630 T 306,630 M 352,616 Q 374,608 396,616 T 440,616 M 456,714 Q 478,706 500,714 T 544,714\"/>"
 		// Xen'drik mountain range silhouettes
-		+ "<path class = \"hm_Atlas_Mtn\" d = \"M 34,344 L 48,322 L 62,344 M 132,302 L 146,280 L 160,302 M 142,410 L 154,390 L 166,410 M 36,422 L 50,402 L 64,422\"/>"
+		+ "<path class = \"hm_Atlas_Mtn\" d = \"M 34,344 L 48,322 L 62,344 M 136,302 L 150,280 L 164,302 M 146,412 L 158,392 L 170,412 M 36,424 L 50,404 L 64,424\"/>"
 		// Mists of Ravenloft drifting fog veil (NE)
-		+ "<path class = \"hm_Atlas_Mist\" d = \"M 824,116 Q 892,98 960,116 T 1096,112 T 1192,120 M 832,184 Q 912,168 994,184 T 1184,180\"/>"
+		+ "<path class = \"hm_Atlas_Mist\" d = \"M 848,116 Q 922,98 996,116 T 1142,112 T 1248,120 M 856,184 Q 942,168 1030,184 T 1240,180\"/>"
 		// Eveningstar winding river across Forgotten Realms
-		+ "<path class = \"hm_Atlas_River\" d = \"M 824,312 Q 876,304 926,336 Q 974,368 992,416 Q 1004,458 968,488\"/>"
+		+ "<path class = \"hm_Atlas_River\" d = \"M 848,314 Q 912,306 968,338 Q 1020,372 1038,422 Q 1052,466 1012,498\"/>"
 		// Storm Horns & Thunderholme mountain ridges
-		+ "<path class = \"hm_Atlas_Mtn\" d = \"M 1098,288 L 1114,264 L 1130,288 M 1118,358 L 1134,334 L 1150,358 M 1155,442 L 1170,420 L 1185,442\"/>"
+		+ "<path class = \"hm_Atlas_Mtn\" d = \"M 1152,292 L 1168,268 L 1184,292 M 1172,366 L 1188,342 L 1204,366 M 1212,452 L 1227,430 L 1242,452\"/>"
 		// Outer Planes astral ring
-		+ "<ellipse class = \"hm_Atlas_Planes_Arc\" cx = \"692\" cy = \"618\" rx = \"86\" ry = \"78\"/>"
+		+ "<ellipse class = \"hm_Atlas_Planes_Arc\" cx = \"715\" cy = \"632\" rx = \"84\" ry = \"84\"/>"
 		// Underdark subterranean divider wave
-		+ "<path class = \"hm_Atlas_Underdark_Arc\" d = \"M 822,506 Q 940,486 1045,512 Q 1125,530 1192,518\"/>"
+		+ "<path class = \"hm_Atlas_Underdark_Arc\" d = \"M 846,518 Q 974,496 1094,524 Q 1180,542 1250,530\"/>"
 		+ "</g>";
 }
 

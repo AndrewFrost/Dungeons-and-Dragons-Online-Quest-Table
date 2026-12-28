@@ -1236,8 +1236,8 @@ function compute_Full_Cycle_Route(opts)
 		const c = a_Cfg || raw_Access;
 		const key = nodes_Arr.join(",") + "|" + (entry_P || "")
 			+ "|" + (c.teleport_Spell ? 1 : 0) + (c.greater_Teleport ? 1 : 0)
-			+ (c.royal_Guard_Mask ? 1 : 0) + (c.dragonmark_Passage ? 1 : 0)
-			+ (c.guild_Airship ? 1 : 0);
+			+ (c.royal_Guard_Mask ? 1 : 0) + (c.belt_Braided_Beards ? 1 : 0)
+			+ (c.dragonmark_Passage ? 1 : 0) + (c.guild_Airship ? 1 : 0);
 		let cached = path_Memo.get(key);
 		if(!cached)
 		{
@@ -1565,6 +1565,7 @@ function compute_Full_Cycle_Route(opts)
 		const cur_Has_Trainers = get_Hub_Service_Capabilities(sim_Hub).has_Trainers;
 		const unlocks_Key_Milestone = (sim_Level + 1 === 7 && raw_Access.teleport_Spell)
 			|| (sim_Level + 1 === 11 && (raw_Access.greater_Teleport || raw_Access.royal_Guard_Mask))
+			|| (sim_Level + 1 === 26 && raw_Access.belt_Braided_Beards)
 			|| gear_Swap_Set.has(sim_Level + 1);
 		const near_Bank_Cap = sim_XP >= (bank_Cap_XP - 4500);
 
@@ -1596,6 +1597,7 @@ function compute_Full_Cycle_Route(opts)
 			if(old_Lvl < 7 && new_Lvl >= 7 && raw_Access.teleport_Spell) { unlocks.push("Teleport unlocked!"); }
 			if(old_Lvl < 11 && new_Lvl >= 11 && raw_Access.greater_Teleport) { unlocks.push("Greater TP unlocked!"); }
 			if(old_Lvl < 11 && new_Lvl >= 11 && raw_Access.royal_Guard_Mask) { unlocks.push("Royal Guard Mask!"); }
+			if(old_Lvl < 26 && new_Lvl >= 26 && raw_Access.belt_Braided_Beards) { unlocks.push("Belt of Braided Beards (3/rest TP)!"); }
 			const do_Gear_Here = crossed_Gear.length > 0;
 			let extra_Bank_Min = 0;
 			if(do_Gear_Here)
@@ -2154,7 +2156,7 @@ function build_Hub_Passes_From_Steps(quest_Steps, timeline_Arr = null)
 					cur_P.exit_Portal_Key = "__Teleporter__";
 					cur_P.exit_Next_Arrival = /marketplace south/i.test(rt) ? "__Teleporter_South__" : "__Teleporter__";
 				}
-				else if(/teleport|d12|passport|key to|boarding pass|mist|tuning fork|royal guard|dragonmark/i.test(via))
+				else if(/teleport|d12|passport|key to|boarding pass|mist|tuning fork|royal guard|braided beard|dragonmark/i.test(via))
 				{
 					cur_P.exit_Portal_Key = "__Direct_TP__";
 					cur_P.exit_Next_Arrival = "__Teleport__";

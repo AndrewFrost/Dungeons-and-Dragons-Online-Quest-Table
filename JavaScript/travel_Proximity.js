@@ -78,6 +78,7 @@ function get_Proximity_Settings_For_Save()
 		walk_Extra_Min: rules.walk_Extra_Min,
 		recall_Overhead_Sec: rules.recall_Overhead_Sec,
 		teleport_Overhead_Sec: rules.teleport_Overhead_Sec,
+		teleport_Mishap_Pct: rules.teleport_Mishap_Pct,
 		hall_Of_Heroes_Overhead_Sec: rules.hall_Of_Heroes_Overhead_Sec,
 		amortize_Mode: amort
 	};
@@ -110,6 +111,11 @@ function restore_Proximity_Settings_From_Save(saved_Prox)
 	{
 		const tp_El = document.getElementById("proximity_Teleport_Overhead_Sec_Input");
 		if(tp_El) { tp_El.value = String(Math.max(0, Number(saved_Prox.teleport_Overhead_Sec))); }
+	}
+	if(saved_Prox.teleport_Mishap_Pct !== undefined && Number.isFinite(Number(saved_Prox.teleport_Mishap_Pct)))
+	{
+		const mh_El = document.getElementById("proximity_Teleport_Mishap_Pct_Input");
+		if(mh_El) { mh_El.value = String(Math.max(0, Math.min(20, Number(saved_Prox.teleport_Mishap_Pct)))); }
 	}
 	if(saved_Prox.hall_Of_Heroes_Overhead_Sec !== undefined && Number.isFinite(Number(saved_Prox.hall_Of_Heroes_Overhead_Sec)))
 	{
@@ -1190,6 +1196,7 @@ const TRAVEL_ACCESS_CHECKBOX_MAP = {
 	marketplace_D12: "ta_Marketplace_D12",
 	teleport_Spell: "ta_Teleport_Spell",
 	royal_Guard_Mask: "ta_Royal_Guard_Mask",
+	belt_Braided_Beards: "ta_Belt_Braided_Beards",
 	greater_Teleport: "ta_Greater_Teleport",
 	dragonmark_Passage: "ta_Dragonmark_Passage",
 	key_Eveningstar: "ta_Key_Eveningstar",

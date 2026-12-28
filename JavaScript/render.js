@@ -1979,8 +1979,13 @@ function toggle_Row_Skip_This_Life_From_Button(btn_El)
 
 function on_Hide_Skip_This_Life_Filter_Changed(checked)
 {
-	const hm_Cb = document.getElementById("hm_Hide_Skip_Life_Cb");
-	if(hm_Cb) { hm_Cb.checked = Boolean(checked); }
+	const show_Skipped = !Boolean(checked);
+	if(typeof hub_Map_Pin_Filters !== "undefined" && hub_Map_Pin_Filters)
+	{
+		hub_Map_Pin_Filters.show_Skip_Life = show_Skipped;
+	}
+	const hm_Cb = document.getElementById("hm_Pin_Show_Skip_Life_Cb");
+	if(hm_Cb) { hm_Cb.checked = show_Skipped; }
 	filter_Table_Rows();
 	mark_State_Dirty();
 }
@@ -2138,6 +2143,10 @@ function refresh_Row_Action_Buttons(row_Index)
 	if(name_Td)
 	{
 		name_Td.innerHTML = build_Adventure_Name_Cell_HTML(row_Data);
+	}
+	if(typeof schedule_Hub_Map_Live_Row_Refresh === "function")
+	{
+		schedule_Hub_Map_Live_Row_Refresh();
 	}
 }
 

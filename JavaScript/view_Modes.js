@@ -216,8 +216,6 @@ function render_View_Mode_Quick_Bar_HTML()
 		html = ""
 			+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"open_Optimal_Next_Route_Planner()\" title = \"Generate a multi-hub optimal quest route to plot across the World Atlas and Hub Maps\">Suggest Next Route</button>"
 			+ "<button type = \"button\" id = \"vm_Map_Filter_Hub_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_VM_Filter_Table_To_Active_Hub()\" title = \"Filter the companion table below to quests located in the currently viewed Hub\">Filter Table to Hub</button>"
-			+ "<label class = \"vm_Quick_Item inline_Check_Label\" title = \"Overlay the multi-Z weighted terrain navigation grid on calibrated hubs\"><input type = \"checkbox\" id = \"vm_Map_Terrain_Cb\" onchange = \"on_VM_Map_Terrain_Grid_Changed(this.checked)\"> Terrain Grid</label>"
-			+ "<button type = \"button\" id = \"vm_Map_Brush_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_Hub_Map_Terrain_Edit_Mode(); sync_View_Mode_Quick_Bar();\" title = \"Toggle interactive terrain cell brush on the active hub map\">🖌 Edit Terrain</button>"
 			+ "<button type = \"button\" id = \"vm_Map_Height_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_Inline_Map_Height()\" title = \"Toggle inline map viewport height between Compact and Tall\">↕ Tall View</button>"
 			+ "<button type = \"button\" id = \"vm_Map_Opts_Toggle_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_Table_Options_Beside_Map()\" title = \"Expand Table Options side-by-side next to the map on wide screens\">Show Options</button>"
 			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"reset_Filters()\">Reset Filters</button>";
@@ -397,11 +395,6 @@ function sync_View_Mode_Quick_Bar()
 			fh_Btn.textContent = is_Filtered_Here ? ("Showing: " + active_Hub_Map_Key + " ✕") : ("Filter Table to " + active_Hub_Map_Key);
 			fh_Btn.classList.toggle("vm_Quick_Btn_Active", is_Filtered_Here);
 		}
-		const ter_Cb = document.getElementById("vm_Map_Terrain_Cb");
-		const main_Ter_Cb = document.getElementById("hm_Show_Terrain_Cb");
-		if(ter_Cb && main_Ter_Cb) { ter_Cb.checked = Boolean(main_Ter_Cb.checked); }
-		const br_Btn = document.getElementById("vm_Map_Brush_Btn");
-		if(br_Btn) { br_Btn.classList.toggle("vm_Quick_Btn_Active", Boolean(hub_Map_Terrain_Edit_Mode)); }
 		const hgt_Btn = document.getElementById("vm_Map_Height_Btn");
 		if(hgt_Btn) { hgt_Btn.textContent = inline_Hub_Map_Tall ? "↕ Compact View" : "↕ Tall View"; }
 		const opt_Btn = document.getElementById("vm_Map_Opts_Toggle_Btn");
@@ -598,18 +591,6 @@ function toggle_VM_Filter_Table_To_Active_Hub()
 	}
 	filter_Table_Rows();
 	if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
-}
-
-function on_VM_Map_Terrain_Grid_Changed(is_Checked)
-{
-	const cb = document.getElementById("hm_Show_Terrain_Cb");
-	if(cb) { cb.checked = Boolean(is_Checked); }
-	if(is_Checked && active_Hub_Map_View_Layer !== "hub")
-	{
-		active_Hub_Map_View_Layer = "hub";
-	}
-	render_Hub_Map_Tab();
-	sync_View_Mode_Quick_Bar();
 }
 
 function toggle_Table_Options_Beside_Map()

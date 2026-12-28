@@ -774,6 +774,7 @@ const DDO_TRAVEL_ACCESS_DEFAULTS = {
 	marketplace_D12: true,
 	teleport_Spell: true,
 	royal_Guard_Mask: true,
+	belt_Braided_Beards: true,
 	greater_Teleport: true,
 	dragonmark_Passage: false,
 	key_Eveningstar: true,
@@ -804,6 +805,7 @@ const DDO_HUB_SERVICES = {
 	"Marketplace":         { has_Trainers: true,  has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 16, bank_Sec: 14, shop_Sec: 10 },
 	"Harbor":              { has_Trainers: true,  has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 15, bank_Sec: 14, shop_Sec: 10 },
 	"Hall of Heroes":      { has_Trainers: true,  has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 12, bank_Sec: 12, shop_Sec: 10 },
+	"Hall of Heroes (FR)": { has_Trainers: true,  has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 12, bank_Sec: 12, shop_Sec: 10 },
 	"Eveningstar":         { has_Trainers: true,  has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 16, bank_Sec: 14, shop_Sec: 10 },
 	"Sharn":               { has_Trainers: true,  has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 16, bank_Sec: 14, shop_Sec: 10 },
 	"Korthos":             { has_Trainers: true,  has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 12, bank_Sec: 0,  shop_Sec: 10 },
@@ -895,11 +897,18 @@ function resolve_Effective_Travel_Access_Config(raw_Cfg, effective_Level = 1, ch
 		locked_By_Level.push("Teleport (L7)");
 	}
 
-	// Royal Guard Mask (ML 11)
+	// Royal Guard Mask (ML 11, 1/rest)
 	if(raw.royal_Guard_Mask && lvl < 11)
 	{
 		eff.royal_Guard_Mask = false;
 		locked_By_Level.push("Royal Guard Mask (L11)");
+	}
+
+	// Belt of Braided Beards (ML 26, 3/rest)
+	if(raw.belt_Braided_Beards && lvl < 26)
+	{
+		eff.belt_Braided_Beards = false;
+		locked_By_Level.push("Belt of Braided Beards (L26)");
 	}
 
 	// Greater Teleport (ML 11 default unlock, or native Wizard 13+ / Sorcerer 14+)
@@ -946,13 +955,17 @@ const DDO_AIRSHIP_DESTINATION_NODES = [
 
 const DDO_TELEPORT_SPELL_DESTINATIONS = [
 	"Harbor", "Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
-	"House Deneith", "House Cannith", "The Twelve", "The Necropolis", "Meridia"
+	"House Deneith", "House Cannith", "The Twelve", "Gatekeeper's Grove", "The Necropolis", "Meridia"
 ];
 
-const DDO_GREATER_TELEPORT_EXTRA_DESTINATIONS = [
-	"Gianthold", "Sands of Menechtarun", "Orchard of the Macabre",
-	"Three-Barrel Cove", "Ataraxia's Haven", "Restless Isles", "Reaver's Refuge"
+// Greater Teleport has its own separate in-game destination list (verified from DDO .dat):
+// Gianthold, Zawabi's Refuge (Sands), Upper Necropolis / Orchard, Restless Isles (+ Twilight Forge), Meridia, & Portable Hole.
+// It does NOT cover Stormreach wards (Marketplace, Harbor, Houses, The Twelve, Gatekeeper's Grove)!
+const DDO_GREATER_TELEPORT_DESTINATIONS = [
+	"Gianthold", "Sands of Menechtarun", "The Necropolis",
+	"Orchard of the Macabre", "Restless Isles", "Meridia"
 ];
+const DDO_GREATER_TELEPORT_EXTRA_DESTINATIONS = DDO_GREATER_TELEPORT_DESTINATIONS;
 
 // Base walking/gate loading-zone connections (bidirectional unless directed: true)
 const DDO_TRAVEL_BASE_EDGES = [
@@ -1027,8 +1040,11 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["Hut from Beyond", "The Feywild"],
 	["Hut from Beyond", "Court of the Wild Hunt"],
 	["The Feywild", "Court of the Wild Hunt"],
+	["Hall of Heroes", "Hall of Heroes (FR)"],
 	["Hall of Heroes", "Eveningstar"],
 	["Hall of Heroes", "Eveningstar Cavern"],
+	["Hall of Heroes (FR)", "Eveningstar"],
+	["Hall of Heroes (FR)", "Eveningstar Cavern"],
 	["Spinner's Prison", "Eveningstar Cavern"],
 	["Eveningstar", "Eveningstar Cavern"],
 	["Eveningstar", "King's Forest"],
@@ -1180,15 +1196,27 @@ const DDO_PROXIMITY_TIME_DEFAULTS = {
 	walk_Extra_Min: 0.15,
 	recall_Overhead_Sec: 6,
 	teleport_Overhead_Sec: 6,
+	teleport_Mishap_Pct: 3,
 	hall_Of_Heroes_Overhead_Sec: 25
 };
+
+function get_Teleport_Mishap_Multiplier(rules)
+{
+	const raw = (rules && rules.teleport_Mishap_Pct !== undefined)
+		? Number(rules.teleport_Mishap_Pct)
+		: DDO_PROXIMITY_TIME_DEFAULTS.teleport_Mishap_Pct;
+	const pct = Number.isFinite(raw) ? Math.max(0, Math.min(20, raw)) : 3;
+	const p = pct / 100.0;
+	return 1.0 + (p / Math.max(0.01, 1.0 - p));
+}
 
 const DDO_TRAVEL_METHOD_LABELS = {
 	stormreach_Teleporter: "Stormreach Teleporter",
 	airship_Board: "Guild Airship (Board Tower)",
 	airship_Navigate: "Guild Airship (Navigator)",
 	teleport_Spell: "Teleport Spell / Scrolls (ML 7)",
-	royal_Guard_Mask: "Royal Guard Mask (ML 11)",
+	royal_Guard_Mask: "Royal Guard Mask (ML 11, 1/rest)",
+	belt_Braided_Beards: "Belt of Braided Beards (ML 26, 3/rest)",
 	dragonmark_Passage: "Dragonmark of Passage (Teleport)",
 	greater_Teleport: "Greater Teleport (ML 11)",
 	marketplace_D12: "Marketplace D12 (ML 1)",
@@ -1275,9 +1303,10 @@ function detect_Teleport_Method_For_Destination(dest_Node, access_Cfg)
 		{ key: "lamordia_Teleport", nodes: ["Lamordia"], label: "Lamordia Teleport" },
 		{ key: "darklake_Teleport", nodes: ["The Darklake"], label: "Darklake Teleport" },
 		{ key: "teleport_Spell", nodes: DDO_TELEPORT_SPELL_DESTINATIONS, label: "Teleport" },
+		{ key: "belt_Braided_Beards", nodes: DDO_TELEPORT_SPELL_DESTINATIONS, label: "Belt of Braided Beards" },
 		{ key: "royal_Guard_Mask", nodes: DDO_TELEPORT_SPELL_DESTINATIONS, label: "Royal Guard Mask" },
 		{ key: "dragonmark_Passage", nodes: DDO_TELEPORT_SPELL_DESTINATIONS, label: "Dragonmark Teleport" },
-		{ key: "greater_Teleport", nodes: DDO_TELEPORT_SPELL_DESTINATIONS.concat(DDO_GREATER_TELEPORT_EXTRA_DESTINATIONS), label: "Greater Teleport" }
+		{ key: "greater_Teleport", nodes: DDO_GREATER_TELEPORT_DESTINATIONS, label: "Greater Teleport" }
 	];
 	for(let i = 0; i < exp_Map.length; i++)
 	{
@@ -1577,7 +1606,7 @@ const DDO_MOBILITY_PRESETS = {
 //     Drop 2: oz 194.79 -> 164.79 (-30.00m) in ~1.48s free-fall (+0.17s run-off) => confirms g ~= 27.5 m/s^2 (~35 m/s terminal cap)
 //     Unmounted players hold Block during drops to fall at full gravity and release just before landing (0 fall damage);
 //     mounted players stay capped at 5.17 m/s Feather Fall since Block dismounts!
-const DDO_LEDGE_GRAB_MANTLE_M = 2.01;
+const DDO_LEDGE_GRAB_MANTLE_M = 2.05; // 3.75m jump + 2.05m mantle = neat 5.80m total at 40 Jump (measured 5.76m in-game)
 const DDO_FEATHER_FALL_DESCENT_MPS = 5.17;
 const DDO_NORMAL_FALL_GRAVITY_MPS2 = 27.5;
 const DDO_NORMAL_FALL_TERMINAL_MPS = 35.0;
@@ -1618,7 +1647,7 @@ function get_Jump_Physics_Profile(mobility_Cfg, is_Mounted = false)
 	const feather_Fall = cfg.feather_Fall !== false;
 	const mounted = Boolean(is_Mounted);
 	const direct_Height_M = Number((1.25 + (eff_Jump / 40.0) * 2.50).toFixed(2)); // 1.25m at 0 Jump -> 3.75m at 40 Jump
-	const ledge_Grab_M = mounted ? direct_Height_M : Number((direct_Height_M + DDO_LEDGE_GRAB_MANTLE_M).toFixed(2)); // 5.76m at 40 Jump on foot; mounted: NO ledge grab!
+	const ledge_Grab_M = mounted ? direct_Height_M : Number((direct_Height_M + DDO_LEDGE_GRAB_MANTLE_M).toFixed(2)); // 5.80m at 40 Jump on foot; mounted: NO ledge grab!
 	const can_Jump_Terrace = mounted ? (direct_Height_M >= 2.8) : (ledge_Grab_M >= 3.2);
 	const can_Vault_Low_Roof = mounted ? (direct_Height_M >= 4.2) : (ledge_Grab_M >= 4.5); // Mounts cannot mantle high roofs
 	const can_Block_Fast_Fall = !mounted;
@@ -2224,17 +2253,21 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 	const tp_Over_Min = Math.max(0, Number(rules.teleport_Overhead_Sec !== undefined ? rules.teleport_Overhead_Sec : DDO_PROXIMITY_TIME_DEFAULTS.teleport_Overhead_Sec)) / 60.0;
 	const hoh_Over_Min = Math.max(0, Number(rules.hall_Of_Heroes_Overhead_Sec !== undefined ? rules.hall_Of_Heroes_Overhead_Sec : DDO_PROXIMITY_TIME_DEFAULTS.hall_Of_Heroes_Overhead_Sec)) / 60.0;
 	const std_TP_Def = Number((min_Per_Load + tp_Over_Min).toFixed(3));
+	// Standard Teleport / D12 / Royal Guard Mask / Belt of Braided Beards / Dragonmark share an adjustable sky-mishap failure chance (default 3%, range 0–20%);
+	// geometric recast recovery EV multiplies (cast + load) by 1 + p/(1-p) (~+0.46s at default 3% with 6s cast + 9s load). Greater TP & Expansion items have 0% mishap.
+	const std_TP_Mishap_Def = Number((std_TP_Def * get_Teleport_Mishap_Multiplier(rules)).toFixed(4));
 	const hoh_TP_Def = Number((min_Per_Load + hoh_Over_Min).toFixed(3));
 	const tp_Cost = get_Effective_Method_Cost("stormreach_Teleporter", min_Per_Load, travel_Map);
 	const ship_Board_Cost = get_Effective_Method_Cost("airship_Board", min_Per_Load, travel_Map);
 	const ship_Cap_Walk_Min = Number((DDO_AIRSHIP_PHYSICS_DEFAULTS.captain_Walk_Sec / 60).toFixed(3));
 	const ship_Nav_Cost = get_Effective_Method_Cost("airship_Navigate", Number((min_Per_Load + ship_Cap_Walk_Min).toFixed(3)), travel_Map);
 	const ship_TP_Deck_Min = Number(((2 * min_Per_Load) + (DDO_AIRSHIP_PHYSICS_DEFAULTS.teleporter_Walk_Sec / 60)).toFixed(3));
-	const spell_Tp_Cost = get_Effective_Method_Cost("teleport_Spell", std_TP_Def, travel_Map);
-	const mask_Tp_Cost = get_Effective_Method_Cost("royal_Guard_Mask", std_TP_Def, travel_Map);
-	const dm_Tp_Cost = get_Effective_Method_Cost("dragonmark_Passage", std_TP_Def, travel_Map);
+	const spell_Tp_Cost = get_Effective_Method_Cost("teleport_Spell", std_TP_Mishap_Def, travel_Map);
+	const belt_Tp_Cost = get_Effective_Method_Cost("belt_Braided_Beards", std_TP_Mishap_Def, travel_Map);
+	const mask_Tp_Cost = get_Effective_Method_Cost("royal_Guard_Mask", std_TP_Mishap_Def, travel_Map);
+	const dm_Tp_Cost = get_Effective_Method_Cost("dragonmark_Passage", std_TP_Mishap_Def, travel_Map);
 	const spell_Gtp_Cost = get_Effective_Method_Cost("greater_Teleport", std_TP_Def, travel_Map);
-	const d12_Cost = get_Effective_Method_Cost("marketplace_D12", std_TP_Def, travel_Map);
+	const d12_Cost = get_Effective_Method_Cost("marketplace_D12", std_TP_Mishap_Def, travel_Map);
 	const est_Key_Cost = get_Effective_Method_Cost("key_Eveningstar", std_TP_Def, travel_Map);
 	const hoh_Cost = get_Effective_Method_Cost("hall_Of_Heroes_Passport", hoh_TP_Def, travel_Map);
 	const exp_Cost = get_Effective_Method_Cost("expansion_Teleport", std_TP_Def, travel_Map);
@@ -2360,12 +2393,12 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 		}
 	};
 	if(cfg.teleport_Spell) { add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Teleport", spell_Tp_Cost); }
+	if(cfg.belt_Braided_Beards) { add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Belt of Braided Beards", belt_Tp_Cost); }
 	if(cfg.royal_Guard_Mask) { add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Royal Guard Mask", mask_Tp_Cost); }
 	if(cfg.dragonmark_Passage) { add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Dragonmark Teleport", dm_Tp_Cost); }
 	if(cfg.greater_Teleport)
 	{
-		add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Greater Teleport", spell_Gtp_Cost);
-		add_Global(DDO_GREATER_TELEPORT_EXTRA_DESTINATIONS, "Greater Teleport", spell_Gtp_Cost);
+		add_Global(DDO_GREATER_TELEPORT_DESTINATIONS, "Greater Teleport", spell_Gtp_Cost);
 	}
 	if(cfg.marketplace_D12) { add_Global(["Marketplace"], "Marketplace D12", d12_Cost); }
 	if(cfg.key_Eveningstar) { add_Global(["Eveningstar"], "Key to Eveningstar", est_Key_Cost); }

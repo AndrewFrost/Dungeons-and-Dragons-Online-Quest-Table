@@ -2633,11 +2633,13 @@ function get_Proximity_Time_Rules()
 	const def_Walk = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.walk_Extra_Min : 0.15;
 	const def_Recall_Sec = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.recall_Overhead_Sec : 6;
 	const def_TP_Sec = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.teleport_Overhead_Sec : 6;
+	const def_TP_Mishap_Pct = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.teleport_Mishap_Pct : 3;
 	const def_HoH_Sec = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.hall_Of_Heroes_Overhead_Sec : 25;
 	let min_Per_Load = def_Load;
 	let walk_Extra_Min = def_Walk;
 	let recall_Overhead_Sec = def_Recall_Sec;
 	let teleport_Overhead_Sec = def_TP_Sec;
+	let teleport_Mishap_Pct = def_TP_Mishap_Pct;
 	let hall_Of_Heroes_Overhead_Sec = def_HoH_Sec;
 	const read_El_Num = (el, fallback) =>
 	{
@@ -2651,12 +2653,14 @@ function get_Proximity_Time_Rules()
 	if(typeof proximity_Walk_Extra_Min_Input_Box_Element !== "undefined") { walk_Extra_Min = read_El_Num(proximity_Walk_Extra_Min_Input_Box_Element, def_Walk); }
 	recall_Overhead_Sec = read_El_Num(document.getElementById("proximity_Recall_Overhead_Sec_Input"), def_Recall_Sec);
 	teleport_Overhead_Sec = read_El_Num(document.getElementById("proximity_Teleport_Overhead_Sec_Input"), def_TP_Sec);
+	teleport_Mishap_Pct = Math.max(0, Math.min(20, read_El_Num(document.getElementById("proximity_Teleport_Mishap_Pct_Input"), def_TP_Mishap_Pct)));
 	hall_Of_Heroes_Overhead_Sec = read_El_Num(document.getElementById("proximity_HoH_Overhead_Sec_Input"), def_HoH_Sec);
 	return {
 		min_Per_Load: min_Per_Load,
 		walk_Extra_Min: walk_Extra_Min,
 		recall_Overhead_Sec: recall_Overhead_Sec,
 		teleport_Overhead_Sec: teleport_Overhead_Sec,
+		teleport_Mishap_Pct: teleport_Mishap_Pct,
 		hall_Of_Heroes_Overhead_Sec: hall_Of_Heroes_Overhead_Sec
 	};
 }

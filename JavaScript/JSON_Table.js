@@ -564,7 +564,7 @@ let table_Body_Array = [{
 	"saga_Experience": 0,
 	"base_Experience": 244,
 	"experience_Modifiers": [1,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
-	"optional_Objectives": [{"title":"Kill the sahuagin warrior","value":0.05,"experience":0,"included":false}],
+	"optional_Objectives": [],
 	"total_Experience": 0,
 	"reaper_Experience": 0,
 	"total_Favor": 6,
@@ -581,7 +581,7 @@ let table_Body_Array = [{
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Rare 5% optional (\"Kill the sahuagin warrior\") pending in-game verification after the quest rework.",
+	"notes": "Special Trivia: Game files still contain text for a 5% optional (\"Kill the sahuagin warrior\") that used to spawn a rare Sahuagin with an extra chest prior to the quest rework, but it appears removed in the reworked quest (0/4 test runs).",
 	"quest_Tags": ["Failure Mechanic"]
 },
 {
@@ -646,7 +646,7 @@ let table_Body_Array = [{
 	"saga_Experience": 0,
 	"base_Experience": 292,
 	"experience_Modifiers": [1,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
-	"optional_Objectives": [{"title":"Slay the Sahuagin Templar","value":0.1,"experience":0,"included":false}],
+	"optional_Objectives": [],
 	"total_Experience": 0,
 	"reaper_Experience": 0,
 	"total_Favor": 6,
@@ -663,7 +663,7 @@ let table_Body_Array = [{
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Undocumented 10% optional (\"Slay the Sahuagin Templar\") pending in-game verification.",
+	"notes": "Special Trivia: Game files contain a 10% optional string (\"Slay the Sahuagin Templar\"); the named Sahuagin still spawns in-quest, but defeating it no longer triggers an optional or awards bonus XP.",
 	"quest_Tags": ["Tile Puzzle"]
 },
 {
@@ -1384,7 +1384,7 @@ let table_Body_Array = [{
 	"saga_Experience": 0,
 	"base_Experience": 412,
 	"experience_Modifiers": [1,0.45,0.5,0.25,0.1,0.1,0,0,0,0,0,0,0,0,0,0],
-	"optional_Objectives": [{"title":"Kill Blacktail","value":0.1,"experience":0,"included":false}],
+	"optional_Objectives": [],
 	"total_Experience": 0,
 	"reaper_Experience": 0,
 	"total_Favor": 6,
@@ -1401,7 +1401,7 @@ let table_Body_Array = [{
 	"total_Time": 0,
 	"total_Weight_Over_Time": 0,
 	"damage_Reduction_Information": "-",
-	"notes": "Requires a Reaper to spawn in order to get the 10 kills required to award Reaper Experience. Rare 10% optional (\"Kill Blacktail\") pending in-game verification.",
+	"notes": "Requires a Reaper to spawn in order to get the 10 kills required to award Reaper Experience. Special Trivia: Game files contain a 10% optional string (\"Kill Blacktail\"); Blacktail still spawns reliably (4/4 test runs), but defeating it no longer triggers an optional or awards bonus XP.",
 	"quest_Tags": []
 },
 {

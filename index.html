@@ -406,8 +406,10 @@
 					<div class = "option_Row" style = "margin-bottom: 5px; gap: 8px; flex-wrap: wrap;">
 						<span class = "option_Inline_Hint has_Tooltip" style = "margin-left: 0;" title = "Seconds spent recalling/exiting after finishing a quest before its loading screen (default 6s; lower to ~2–3s if using Dimension Door or a recall bypass). Since both Recall and casting Teleport from inside a quest share 1 dungeon-exit loading screen, direct Teleport beats Recall+walk whenever (TP Cast − Recall) + Walk(Spawn→Next) is faster than Walk(Exit→Next)!">Quest Recall / Exit (s):</span>
 						<input type = "number" id = "proximity_Recall_Overhead_Sec_Input" class = "filter_Number_Input" value = "6" min = "0" max = "60" step = "1" onchange = "on_Travel_Access_Settings_Changed()" title = "Default 6s (+ 1 loading screen); lower to 2–3s with Dimension Door">
-						<span class = "option_Inline_Hint has_Tooltip" title = "Average cast/clicky + menu overhead added on top of 1 loading screen for normal Teleports (Teleport, D12, Royal Guard Mask, Dragonmark, Expansion items; default 6s)">Teleport Cast/Menu (s):</span>
+						<span class = "option_Inline_Hint has_Tooltip" title = "Average cast/clicky + menu overhead added on top of 1 loading screen for normal Teleports (Teleport, D12, Royal Guard Mask, Belt of Braided Beards, Dragonmark, Expansion items; default 6s).">Teleport Cast/Menu (s):</span>
 						<input type = "number" id = "proximity_Teleport_Overhead_Sec_Input" class = "filter_Number_Input" value = "6" min = "0" max = "60" step = "1" onchange = "on_Travel_Access_Settings_Changed()" title = "Default 6s (+ 1 loading screen)">
+						<span class = "option_Inline_Hint has_Tooltip" title = "Estimated chance (0%–20%, default 3%) of a Teleport mishap dropping you high above the Marketplace and requiring a recast (~+0.46s expected recovery time at 3% with default 6s cast + 9s load). Models the random Marketplace-sky mishap event on standard Teleport, D12, Royal Guard Mask, Belt of Braided Beards, and Dragonmark — NOT scroll Arcane Spell Failure or UMD failure. Greater Teleport &amp; Expansion items have 0% mishap.">Teleport Mishap (%):</span>
+						<input type = "number" id = "proximity_Teleport_Mishap_Pct_Input" class = "filter_Number_Input" style = "width: 52px;" value = "3" min = "0" max = "20" step = "0.5" onchange = "on_Travel_Access_Settings_Changed()" title = "Marketplace-sky teleport mishap chance (0%–20%, default 3%, ~+0.46s average recovery at default timings; NOT scroll spell failure)">
 						<span class = "option_Inline_Hint has_Tooltip" title = "Extra overhead added on top of 1 loading screen for Hall of Heroes Passport, since you have to log out to character select and log back in (default 25s)">Hall of Heroes Logout/Relog (s):</span>
 						<input type = "number" id = "proximity_HoH_Overhead_Sec_Input" class = "filter_Number_Input" value = "25" min = "0" max = "120" step = "1" onchange = "on_Travel_Access_Settings_Changed()" title = "Default 25s (+ 1 loading screen)">
 						<span id = "travel_Access_Status_Hint" class = "option_Inline_Hint" style = "font-weight: 600;"></span>
@@ -416,9 +418,10 @@
 						<label class = "inline_Check_Label" title = "Guild Airship (3-zone layout: Arrival Deck w/ 3s Buff Bar + ~5s to Captain; Cargo Banker is 1 load down + 1 load back up; default ON)"><input type = "checkbox" id = "ta_Guild_Airship" onchange = "on_Travel_Access_Settings_Changed()" checked> Guild Airship</label>
 						<label class = "inline_Check_Label" title = "Guild Airship Stormreach Teleporter amenity (outbound-only in a 3rd loading zone, ~10s walk; adds Airship outbound access to Gatekeeper's Grove, Lordsmarch Plaza, Hall of Heroes, and Marketplace South 1-way; default ON)"><input type = "checkbox" id = "ta_Guild_Airship_Teleporter" onchange = "on_Travel_Access_Settings_Changed()" checked> Airship Stormreach Teleporter</label>
 						<label class = "inline_Check_Label" title = "Commemorative Stormreach D12 (ML 1): direct jump to Marketplace from anywhere"><input type = "checkbox" id = "ta_Marketplace_D12" onchange = "on_Travel_Access_Settings_Changed()" checked> Marketplace D12 (L1+)</label>
-						<label class = "inline_Check_Label" title = "Teleport Spell / Scrolls (activates at Level 7+, or automatically for Wizard 9+ / Sorcerer 10+): Harbor, Marketplace, Houses, Twelve, Necropolis, Meridia"><input type = "checkbox" id = "ta_Teleport_Spell" onchange = "on_Travel_Access_Settings_Changed()" checked> Teleport Spell / Scrolls (L7+)</label>
-						<label class = "inline_Check_Label" title = "Royal Guard Mask (ML 11 clicky): activates at Level 11+ for standard Teleport destinations"><input type = "checkbox" id = "ta_Royal_Guard_Mask" onchange = "on_Travel_Access_Settings_Changed()" checked> Royal Guard Mask (L11+)</label>
-						<label class = "inline_Check_Label" title = "Greater Teleport (activates at Level 11+, or automatically for Wizard 13+ / Sorcerer 14+): all Teleport hubs plus Gianthold, Sands, Orchard, 3BC, Ataraxia, Restless Isles, Reaver's Refuge"><input type = "checkbox" id = "ta_Greater_Teleport" onchange = "on_Travel_Access_Settings_Changed()" checked> Greater Teleport (L11+)</label>
+						<label class = "inline_Check_Label" title = "Teleport Spell / Scrolls (activates at Level 7+, or automatically for Wizard 9+ / Sorcerer 10+): Harbor, Marketplace, Houses, Twelve, Gatekeeper's Grove, Lower Necropolis, Meridia (~+0.46s avg sky-mishap recovery at default 3%)"><input type = "checkbox" id = "ta_Teleport_Spell" onchange = "on_Travel_Access_Settings_Changed()" checked> Teleport Spell / Scrolls (L7+)</label>
+						<label class = "inline_Check_Label" title = "Royal Guard Mask (ML 11 clicky, 1/rest Teleport): activates at Level 11+ for standard Teleport destinations (recharges automatically as you teleport out of a finished quest; ~+0.46s avg sky-mishap recovery at default 3%)"><input type = "checkbox" id = "ta_Royal_Guard_Mask" onchange = "on_Travel_Access_Settings_Changed()" checked> Royal Guard Mask (L11+, 1/rest)</label>
+						<label class = "inline_Check_Label" title = "Belt of Braided Beards (ML 26 raid clicky, 3/rest Teleport): activates at Level 26+ for standard Teleport destinations with 3 charges per rest (~+0.46s avg sky-mishap recovery at default 3%)"><input type = "checkbox" id = "ta_Belt_Braided_Beards" onchange = "on_Travel_Access_Settings_Changed()" checked> Belt of Braided Beards (L26+, 3/rest)</label>
+						<label class = "inline_Check_Label" title = "Greater Teleport (activates at Level 11+, or automatically for Wizard 13+ / Sorcerer 14+): separate outer-hub list — Gianthold, Zawabi's Refuge (Sands), Upper Necropolis / Orchard, Restless Isles (+ Twilight Forge), Meridia, &amp; Portable Hole (0% sky mishap; does NOT cover Stormreach wards)"><input type = "checkbox" id = "ta_Greater_Teleport" onchange = "on_Travel_Access_Settings_Changed()" checked> Greater Teleport (L11+)</label>
 						<label class = "inline_Check_Label" title = "Human Dragonmark of Passage (Greater Dragonmark): manual opt-in, grants Teleport destinations from Level 1+"><input type = "checkbox" id = "ta_Dragonmark_Passage" onchange = "on_Travel_Access_Settings_Changed()"> Dragonmark of Passage (Teleport)</label>
 						<label class = "inline_Check_Label" title = "Key to the City - Eveningstar: direct jump to Eveningstar from anywhere"><input type = "checkbox" id = "ta_Key_Eveningstar" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Key to Eveningstar</label>
 						<label class = "inline_Check_Label" title = "Hall of Heroes Passport: jump to Hall of Heroes via logout/relog (weighted at customizable 25s + loading screen)"><input type = "checkbox" id = "ta_Hall_Of_Heroes_Passport" onchange = "on_Travel_Access_Settings_Changed()" checked> Hall of Heroes Passport (25s+load)</label>
@@ -864,7 +867,7 @@
 					<div class = "help_Card">
 						<h4>Proximity, Cluster Density &amp; Mobility / Tumble Physics</h4>
 						<ul>
-							<li><strong>Travel Time &amp; Proximity:</strong> Proximity converts optimal loading-zone &amp; walking hops into transit minutes shown inline (e.g. <code>0.27 + ~0.5</code>) and factored into <em>Total Time</em> &amp; <em>W/T</em>, with auto-unlocked level/class teleports (D12, Teleport, Greater TP, Royal Guard Mask, Airship, Expansions).</li>
+							<li><strong>Travel Time &amp; Proximity:</strong> Proximity converts optimal loading-zone &amp; walking hops into transit minutes shown inline (e.g. <code>0.27 + ~0.5</code>) and factored into <em>Total Time</em> &amp; <em>W/T</em>, with auto-unlocked level/class teleports (D12, Teleport, Greater TP, Royal Guard Mask, Belt of Braided Beards, Airship, Expansions).</li>
 							<li><strong>Cluster Density &amp; Amortization:</strong> Dense hubs amortize travel across nearby quests (<em>Soft ÷ √N</em> default); switch between <em>Hybrid</em>, <em>Dynamic Estimate</em>, and <em>Exact Measured</em> travel modes in Options.</li>
 							<li><strong>Mobility, Tumble &amp; <code>/loc</code> Importer:</strong> Configure speed, sprints, leaps, Mount (180%/200%), and additive <strong>Tumble</strong> (<code>0 / 1–35 / 36+</code>, <code>2–6</code> charges, <code>8s</code> recharge reduced by <em>Defensive Tumble</em> / <em>Trick Shot</em>), or paste raw DDO <code>/loc</code> lines under <strong>Planners → Travel Map</strong>.</li>
 						</ul>
@@ -1322,72 +1325,62 @@
 								<option value = "all">All Route Steps</option>
 							</select>
 							<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_World_Show_Outer_Cb" checked onchange = "render_Hub_Map_Tab()"> Outer Zones</label>
-							<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_World_Show_TP_Cb" onchange = "render_Hub_Map_Tab()"> Airship/TP Links</label>
+							<label class = "inline_Check_Label" title = "Show compact Stormreach Teleporter, Guild Airship, Spell/Item Teleport, and colored NPC Transport badges on each hub (top-right U-turn with red X = 1-way arrival)"><input type = "checkbox" id = "hm_World_Show_TP_Cb" checked onchange = "render_Hub_Map_Tab()"> Network Icons</label>
 							<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_World_Vis_Only_Cb" onchange = "render_Hub_Map_Tab()"> Table Filters Only</label>
 						</span>
 					</div>
 					<div id = "hm_Hub_Controls" style = "display: none;">
-						<div class = "option_Row" style = "gap: 8px; flex-wrap: wrap; margin-bottom: 5px;">
-							<button type = "button" class = "inline_Small_Button" onclick = "set_Hub_Map_View_Layer('world')" title = "Zoom back out to the full DDO World Atlas">🔍− Zoom Out to World</button>
-							<span class = "option_Inline_Hint has_Tooltip" title = "Switch between the pin-free 3D Textured Orthographic render (from DDO world geometry + textures), Classic In-Game map, Blend mode, or the 3D NavGrid Vector view">Map Base:</span>
-							<select id = "hm_Map_Base_Mode_Select" onchange = "on_Hub_Map_Base_Mode_Changed(this.value)" style = "max-width: 195px;">
-								<option value = "ortho" selected>3D Textured Ortho (Pin-Free)</option>
-								<option value = "image">In-Game Map (Classic)</option>
-								<option value = "blend">Blend (Map + 3D Contours)</option>
-								<option value = "vector_3d">3D NavGrid Vector</option>
-							</select>
-							<span class = "option_Inline_Hint has_Tooltip" title = "Toggle between authentic original DDO pixel-art map pins and remastered vector SVG pins">Pins:</span>
-							<select id = "hm_Map_Pin_Style_Select" onchange = "on_Hub_Map_Pin_Style_Changed(this.value)" style = "max-width: 135px;">
-								<option value = "pixel" selected>Original DDO</option>
-								<option value = "vector">Vector SVG</option>
-							</select>
-							<span class = "option_Inline_Hint">Start / Arrival:</span>
-							<select id = "hm_Arrival_Select" onchange = "on_Hub_Map_Arrival_Dropdown_Changed()" style = "max-width: 175px;"></select>
-							<span class = "option_Inline_Hint">Route Overlay:</span>
-							<select id = "hm_Route_Source_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 215px;">
-								<option value = "auto" selected>Auto (Guide → Optimal → Top W/T)</option>
+						<div class = "option_Row" style = "gap: 7px; flex-wrap: wrap; margin-bottom: 5px;">
+							<button type = "button" class = "inline_Small_Button" onclick = "set_Hub_Map_View_Layer('world')" title = "Zoom back out to the full DDO World Atlas">← World</button>
+							<span class = "option_Inline_Hint" style = "margin-left: 0;">Start:</span>
+							<select id = "hm_Arrival_Select" onchange = "on_Hub_Map_Arrival_Dropdown_Changed()" style = "max-width: 170px;"></select>
+							<span class = "option_Inline_Hint">Route:</span>
+							<select id = "hm_Route_Source_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 195px;">
+								<option value = "auto" selected>Auto (Guide → Optimal → W/T)</option>
 								<option value = "guide">Active Quest Guide</option>
 								<option value = "optimal">Suggested Optimal Route</option>
 								<option value = "wt_sweep">Top Visible W/T Sweep</option>
 								<option value = "none">None (Pins Only)</option>
 							</select>
-							<span class = "option_Inline_Hint has_Tooltip" title = "Marks lower-value quests as 'Better to Skip' (red ✕). Extreme Challenge quests are NOT auto-skipped — they get a separate ⚠️ Difficulty Warning instead.">Skip Rule:</span>
-							<select id = "hm_Skip_Rule_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 175px;">
-								<option value = "bottom25" selected>Bottom 25% W/T (Auto)</option>
+							<span class = "option_Inline_Hint has_Tooltip" title = "Marks lower-value quests as 'Better to Skip' (red ✕). Extreme Challenge quests are NOT auto-skipped — they get a separate ⚠️ Difficulty Warning instead.">Skip:</span>
+							<select id = "hm_Skip_Rule_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 150px;">
+								<option value = "bottom25" selected>Bottom 25% W/T</option>
 								<option value = "below_median">Below Median W/T</option>
 								<option value = "wt_05">W/T &lt; 0.50</option>
 								<option value = "wt_10">W/T &lt; 1.00</option>
-								<option value = "tags_only">Often-Skipped / Ransack Only</option>
+								<option value = "tags_only">Tags / Ransack Only</option>
 							</select>
-						</div>
-						<div class = "option_Row" style = "gap: 10px; flex-wrap: wrap; margin-bottom: 6px;">
-							<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Hide_Done_Cb" onchange = "render_Hub_Map_Tab()"> Hide Completed</label>
-							<label class = "inline_Check_Label" title = "Hide quests marked 'Skip This Life' (right-click any quest pin to toggle Skip This Life and immediately recompute the route)"><input type = "checkbox" id = "hm_Hide_Skip_Life_Cb" checked onchange = "render_Hub_Map_Tab()"> Hide Skipped (This Life)</label>
-							<label class = "inline_Check_Label" title = "Show only quests currently passing your active table filters"><input type = "checkbox" id = "hm_Visible_Only_Cb" onchange = "render_Hub_Map_Tab()"> Active Table Filters Only</label>
-							<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Show_Portals_Cb" checked onchange = "render_Hub_Map_Tab()"> Show Portals</label>
-							<label class = "inline_Check_Label" title = "Hover over banks, trainers, pawn shops, hirelings, auctioneer, tavern, and patron agents for details"><input type = "checkbox" id = "hm_Show_POIs_Cb" checked onchange = "render_Hub_Map_Tab()"> Show Services / NPCs</label>
-							<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Show_Route_Cb" checked onchange = "render_Hub_Map_Tab()"> Show Route</label>
-							<label class = "inline_Check_Label" title = "Automatically use your enabled hub Teleports mid-sweep whenever teleporting to Spawn saves ≥ 1.5s over walking (right-click any portal or teleport marker to quickly tweak teleports &amp; load speed)"><input type = "checkbox" id = "hm_Mid_Hub_TP_Cb" checked onchange = "render_Hub_Map_Tab()"> Allow Mid-Hub Teleports</label>
-							<label class = "inline_Check_Label" title = "When a quest is completed (via live DDO Audit or Mark Completed ✓ on the map), automatically move the sweep start point to that quest's recommended exit (Quest Exit or Teleport Spawn) with 1-click swap/reset controls"><input type = "checkbox" id = "hm_Auto_Advance_Cb" checked onchange = "render_Hub_Map_Tab()"> Auto-Advance Start on ✓</label>
-							<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Show_Labels_Cb" onchange = "render_Hub_Map_Tab()"> Pin Labels</label>
-							<label class = "inline_Check_Label" title = "Overlay the multi-Z weighted terrain navigation grid (green = open street Z=0, cyan = raised Z=1 platform, purple = bridge overpass Z=1 + walkable underpass Z=0, gold = two-way stairs/ramps, red = solid walls/buildings)"><input type = "checkbox" id = "hm_Show_Terrain_Cb" onchange = "render_Hub_Map_Tab()"> Terrain Grid</label>
-							<button type = "button" id = "hm_Edit_Terrain_Btn" class = "inline_Small_Button" onclick = "toggle_Hub_Map_Terrain_Edit_Mode()" title = "Interactively paint/correct terrain cells (walls, open streets, bridges, stairs, water) and immediately recompute optimal hub routes">🖌 Edit Terrain</button>
-							<button type = "button" id = "hm_Trainer_Plan_Btn" class = "inline_Small_Button" onclick = "toggle_Hub_Map_Trainer_Plan_Bar()" title = "Filter individual Class Trainers by your character's planned classes (e.g. Monk &amp; Druid) and highlight/route directly to your ideal next-level or nearest multiclass trainer">🎓 Trainers: All</button>
 							<span class = "option_Inline_Hint" style = "margin-left: 0;">Min W/T:</span>
-							<input type = "number" id = "hm_Min_WT_Input" class = "filter_Number_Input" style = "width: 52px;" value = "0" min = "0" max = "50" step = "0.1" onchange = "render_Hub_Map_Tab()" title = "Quickly filter out low W/T quests from the map route without changing global settings">
+							<input type = "number" id = "hm_Min_WT_Input" class = "filter_Number_Input" style = "width: 50px;" value = "0" min = "0" max = "50" step = "0.1" onchange = "render_Hub_Map_Tab()" title = "Quickly filter out low W/T quests from the map route without changing global settings">
+							<button type = "button" id = "hm_Pin_Filters_Btn" class = "inline_Small_Button" onclick = "toggle_Hub_Map_Pin_Filters_Bar()" title = "Show or hide groups of pins (quests, gates, taverns, shops, collectors, crafting, banks, patrons) and routing toggles">📌 Pins &amp; Filters ▾</button>
+							<button type = "button" id = "hm_Trainer_Plan_Btn" class = "inline_Small_Button" onclick = "toggle_Hub_Map_Trainer_Plan_Bar()" title = "Filter individual Class Trainers by your character's planned classes (e.g. Monk &amp; Druid) and highlight/route directly to your ideal next-level or nearest multiclass trainer">🎓 Trainers: All</button>
 							<button type = "button" id = "hm_Clear_Hub_Skips_Btn" class = "inline_Small_Button" onclick = "clear_Skip_This_Life_In_Active_Hub()" style = "display: none;" title = "Restore all quests in this hub that were marked Skip This Life">Restore Skipped (0)</button>
 						</div>
-						<div id = "hm_Edit_Terrain_Bar" class = "hm_Terrain_Brush_Bar" style = "display: none;">
-							<span><strong>🖌 Terrain Brush</strong> <span class = "pl_Sub_Hint">(click or drag on map; routes live-update):</span></span>
-							<button type = "button" class = "hm_Brush_Btn is_Active" data-brush = "o" onclick = "set_Hub_Map_Terrain_Brush('o')" title = "Open Street / Plaza (Z=0, 1.0×)">🟢 Open Z0</button>
-							<button type = "button" class = "hm_Brush_Btn" data-brush = "." onclick = "set_Hub_Map_Terrain_Brush('.')" title = "Blocked Wall / Roof / Building">🔴 Wall</button>
-							<button type = "button" class = "hm_Brush_Btn" data-brush = "b" onclick = "set_Hub_Map_Terrain_Brush('b')" title = "Raised Platform / Tent (Z=1, 1-way drop-down to Z=0)">🔷 Raised Z1</button>
-							<button type = "button" class = "hm_Brush_Btn" data-brush = "j" onclick = "set_Hub_Map_Terrain_Brush('j')" title = "Jumpable Low Rooftop / Stepped Terrace (Z=1 climbable at high Jump, 1-way drop-down)">🟠 Jumpable Roof</button>
-							<button type = "button" class = "hm_Brush_Btn" data-brush = "u" onclick = "set_Hub_Map_Terrain_Brush('u')" title = "Bridge Overpass (Z=1) + Walkable Underpass (Z=0)">🟣 Bridge+Under</button>
-							<button type = "button" class = "hm_Brush_Btn" data-brush = "s" onclick = "set_Hub_Map_Terrain_Brush('s')" title = "Two-Way Stairs / Ramp (links Z=0 ↔ Z=1)">🟡 Stairs</button>
-							<button type = "button" class = "hm_Brush_Btn" data-brush = "w" onclick = "set_Hub_Map_Terrain_Brush('w')" title = "Swimmable Water (Z=0, 2.6× slow)">💧 Water</button>
-							<button type = "button" class = "inline_Small_Button" onclick = "copy_Active_Hub_NavGrid_JSON()" title = "Copy the edited navGrid JSON to clipboard">Copy Grid JSON</button>
-							<button type = "button" class = "inline_Small_Button" onclick = "reset_Active_Hub_NavGrid()" title = "Restore this hub's default navGrid">Reset Grid</button>
+						<div id = "hm_Pin_Filters_Bar" class = "hm_Pin_Filters_Bar" style = "display: none;">
+							<div class = "hm_Pin_Filter_Group">
+								<span class = "hm_Pin_Filter_Label">Quests &amp; Route:</span>
+								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Show_Route_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Route Lines</label>
+								<label class = "inline_Check_Label" title = "Automatically use your enabled hub Teleports mid-sweep whenever teleporting to Spawn saves ≥ 1.5s over walking"><input type = "checkbox" id = "hm_Mid_Hub_TP_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Mid-Hub Teleports</label>
+								<label class = "inline_Check_Label" title = "When a quest is completed (live DDO Audit or on the map), automatically advance the sweep start point to its recommended exit"><input type = "checkbox" id = "hm_Auto_Advance_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Auto-Advance on ✓</label>
+								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Done_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Completed Quests</label>
+								<label class = "inline_Check_Label" title = "Show quests marked 'Skip This Life' (right-click any quest pin to toggle)"><input type = "checkbox" id = "hm_Pin_Show_Skip_Life_Cb" onchange = "on_Hub_Map_Pin_Filter_Changed()"> Skipped (This Life)</label>
+								<label class = "inline_Check_Label" title = "Show lower-value quests marked Better to Skip (red ✕)"><input type = "checkbox" id = "hm_Pin_Show_Low_Skip_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Low-W/T Skip (✕)</label>
+								<label class = "inline_Check_Label" title = "Show only quests currently passing your active table filters"><input type = "checkbox" id = "hm_Visible_Only_Cb" onchange = "on_Hub_Map_Pin_Filter_Changed()"> Table Filters Only</label>
+							</div>
+							<div class = "hm_Pin_Filter_Group">
+								<span class = "hm_Pin_Filter_Label">Pin Groups:</span>
+								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Gates_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Hub &amp; Wilderness Gates</label>
+								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Transits_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Airship &amp; Teleporters</label>
+								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Taverns_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Taverns</label>
+								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Bank_Auction_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Bank / Auction / Mail</label>
+								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Shops_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Shops &amp; Hirelings</label>
+								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Collectors_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Collectors &amp; Traders</label>
+								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Crafting_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Crafting &amp; Shrines</label>
+								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Patrons_NPCs_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Patrons &amp; NPCs</label>
+								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Trainers_Cb" checked onchange = "on_Hub_Map_Pin_Trainers_Quick_Changed()"> Class Trainers</label>
+								<button type = "button" class = "inline_Small_Button" onclick = "apply_Hub_Map_Pin_Filter_Preset('all')" title = "Show all pin groups">All Pins</button>
+								<button type = "button" class = "inline_Small_Button" onclick = "apply_Hub_Map_Pin_Filter_Preset('clean')" title = "Hide non-essential service pins (keep Quests, Gates, Airship &amp; Teleporters)">Quests + Gates Only</button>
+							</div>
 						</div>
 						<div id = "hm_Trainer_Plan_Bar" class = "hm_Trainer_Plan_Bar" style = "display: none;">
 							<div class = "hm_Trainer_Plan_Top">
@@ -1407,6 +1400,7 @@
 						<div id = "hm_Hub_Pass_Bar" class = "hm_Hub_Pass_Bar" style = "display: none;"></div>
 					</div>
 					<div id = "hm_Summary_Bar" class = "history_Summary_Bar" style = "margin-bottom: 6px;"></div>
+					<div id = "hm_World_Network_Strip" class = "hm_World_Network_Strip" style = "display: none;"></div>
 					<div id = "hm_World_Viewport" class = "hm_World_Viewport">
 						<div id = "hm_World_Zoom_Stage" class = "hm_Zoom_Stage">
 							<svg id = "hm_World_SVG" class = "hm_World_SVG" xmlns = "http://www.w3.org/2000/svg"></svg>
@@ -1420,7 +1414,6 @@
 					</div>
 					<div id = "hm_Map_Viewport" class = "hm_Map_Viewport" style = "display: none;">
 						<div id = "hm_Zoom_Stage" class = "hm_Zoom_Stage">
-							<img id = "hm_Base_Image" class = "hm_Base_Image" alt = "DDO Hub Map" draggable = "false" style = "display: none;">
 							<svg id = "hm_Overlay_SVG" class = "hm_Overlay_SVG" xmlns = "http://www.w3.org/2000/svg"></svg>
 						</div>
 						<button type = "button" class = "inline_Small_Button hm_Floating_Back_Btn" onclick = "set_Hub_Map_View_Layer('world')" title = "Zoom back out to the full DDO World Atlas">← World Atlas</button>
