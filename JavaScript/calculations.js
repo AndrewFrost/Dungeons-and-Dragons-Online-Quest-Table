@@ -39,8 +39,31 @@ function get_Highest_Non_Reaper_Difficulty(row)
 	return "Elite";
 }
 
-// Non-reaper-crunchable Named_Equipment (13 Quivers + 90 Rune Arms)
-const NON_REAPER_FRAGMENT_ITEMS = new Set(["Item:Animus","Item:Archaic_Device","Item:Arcing_Sky_(level_13)","Item:Arcing_Sky_(level_25)","Item:Arm_of_the_Archons","Item:Blight_Inferno","Item:Breaking_the_Bank","Item:Candlelight","Item:Chill_of_Winter_(level_13)","Item:Chill_of_Winter_(level_25)","Item:Chimera%27s_Breath","Item:Coronach","Item:Corruption_of_Nature_(level_15)","Item:Corruption_of_Nature_(level_16)","Item:Corruption_of_Nature_(level_17)","Item:Corruption_of_Nature_(level_22)","Item:Corruption_of_Nature_(level_23)","Item:Corruption_of_Nature_(level_24)","Item:Driftwood","Item:Dynamistic_Quiver","Item:Echoes_of_Night","Item:Envenomed_Craft","Item:Epic_Arm_of_the_Archons","Item:Epic_Candlelight","Item:Epic_Coronach","Item:Epic_Dynamistic_Quiver","Item:Epic_Purifying_Quiver","Item:Epic_Quiver_of_Alacrity","Item:Epic_Resplendence","Item:Epic_Whirling_Words","Item:Flame_Warden","Item:Flicker","Item:Forge%27s_Flame","Item:Frozen_Contraption","Item:Hand_of_the_Tombs","Item:Khyber%27s_Fury","Item:Knives_Eternal","Item:Legendary_Blight_Inferno","Item:Legendary_Breaking_the_Bank","Item:Legendary_Echoes_of_Night","Item:Legendary_Envenomed_Craft","Item:Legendary_Forge%27s_Flame","Item:Legendary_Frozen_Contraption","Item:Legendary_Lucid_Dreams","Item:Legendary_Ol%27_Ironsides","Item:Legendary_Prototype_I:_Siren_Test","Item:Legendary_Prototype_II:_Cooling_Mechanism","Item:Legendary_Prototype_III:_Propulsion_Module","Item:Legendary_Prototype_IV:_Discharge_System","Item:Legendary_Prototype_V:_Byproduct_Disposal","Item:Legendary_Prototype_VI:_Impact_Redistributor","Item:Legendary_Prototype_VII:_Flash_Transferal","Item:Legendary_Quarantine","Item:Legendary_Rune_Arm_of_Nature%27s_Wrath","Item:Legendary_Rune_Arm_of_the_Great_Decay","Item:Legendary_Suppressive_Fire","Item:Legendary_Toven%27s_Hammer","Item:Legendary_Unbridled_Power","Item:Lucid_Dreams","Item:Machination_of_Madness","Item:Ol%27_Ironsides","Item:Prototype_I:_Siren_Test","Item:Prototype_II:_Cooling_Mechanism","Item:Prototype_III:_Propulsion_Module","Item:Prototype_IV:_Discharge_System","Item:Prototype_V:_Byproduct_Disposal","Item:Prototype_VI:_Impact_Redistributor","Item:Prototype_VII:_Flash_Transferal","Item:Purifying_Quiver","Item:Quarantine","Item:Quiver_of_Alacrity","Item:Quiver_of_Poison_(level_12)","Item:Quiver_of_Poison_(level_13)","Item:Quiver_of_Poison_(level_14)","Item:Quiver_of_Poison_(level_23)","Item:Quiver_of_Poison_(level_24)","Item:Quiver_of_Poison_(level_25)","Item:Quivering_Quiver","Item:Recoyle","Item:Resplendence","Item:Rune_Arm_of_Nature%27s_Wrath","Item:Rune_Arm_of_the_Great_Decay","Item:Sir_Squilliam_III,_Esq.","Item:St._Mu%27Ray%27s_Fire","Item:Suppressive_Fire","Item:The_Arc_Welder_(close_range)","Item:The_Arc_Welder_(long_range)","Item:The_Demon_Engine","Item:The_Devourer%27s_Hunger","Item:The_Disciplinator","Item:The_Dumpster_Fire","Item:The_Legendary_Arc_Welder_(close_range)","Item:The_Legendary_Arc_Welder_(long_range)","Item:The_Legendary_Dumpster_Fire","Item:The_Turmoil_Within_(level_13)","Item:The_Turmoil_Within_(level_25)","Item:The_Unspeakable_Maw","Item:Thought_Spike","Item:Titan%27s_Fist","Item:Toven%27s_Prototype","Item:Toven\u0027s_Hammer","Item:Unbridled_Power","Item:Whirling_Words"]);
+// Fallback non-reaper-crunchable Quivers (used only when an item is not in DAT_ITEM_META;
+// Named Runearms ARE crunchable at 0.75 frags/hit per client_gamelogic.dat 0x70038220, while Quivers/Random-TT/ML<=2 are 0!)
+const FALLBACK_NON_REAPER_QUIVERS = new Set(["Item:Dynamistic_Quiver","Item:Epic_Dynamistic_Quiver","Item:Epic_Purifying_Quiver","Item:Epic_Quiver_of_Alacrity","Item:Purifying_Quiver","Item:Quiver_of_Alacrity","Item:Quiver_of_Poison_(level_12)","Item:Quiver_of_Poison_(level_13)","Item:Quiver_of_Poison_(level_14)","Item:Quiver_of_Poison_(level_23)","Item:Quiver_of_Poison_(level_24)","Item:Quiver_of_Poison_(level_25)","Item:Quivering_Quiver"]);
+
+const DAT_DIFF_TO_INDEX = { "Casual": 0, "Normal": 1, "Hard": 2, "Elite": 3, "Reaper": 4 };
+
+function get_Dat_Diff_Index(diff)
+{
+	return (DAT_DIFF_TO_INDEX[diff] !== undefined) ? DAT_DIFF_TO_INDEX[diff] : 3;
+}
+
+function get_Dat_Item_Meta(item_Or_Key)
+{
+	if(typeof DAT_ITEM_META === "undefined" || !item_Or_Key) { return null; }
+	const key = typeof item_Or_Key === "string"
+		? item_Or_Key
+		: (item_Or_Key.item_Link ? get_Item_Short_Key(item_Or_Key.item_Link) : "");
+	return key ? (DAT_ITEM_META[key] || null) : null;
+}
+
+function get_Dat_Chest_Record(row, chest_Name)
+{
+	if(typeof DAT_CHEST_RATES === "undefined" || !row || !chest_Name) { return null; }
+	return DAT_CHEST_RATES[get_Row_ID(row) + "|" + chest_Name] || null;
+}
 
 // Centralized level accessors (supports Level Override & Personal-vs-Group toggle)
 function get_Effective_Level()
@@ -521,18 +544,47 @@ function get_Total_Named_Item_Bonus(row)
 	return vip + elixir + djinn + manual + reaper_Bonus;
 }
 
-function is_Item_Reaper_Fragment_Eligible(item)
+// Exact Reaper mutation hit probability from 0x7002DF29 / 0x7002DF2B:
+// 1% base + Treasure_ReaperDiceRollBonus (+1% per Reaper skull => R1 = 2%, R4 = 5%, R10 = 11%)
+function get_Reaper_Bonus_Drop_Rate(row)
 {
-	if(!item || item.item_Type !== "Named_Equipment")
+	if(!is_Quest_Reaper_Eligible(row))
 	{
-		return false;
+		return 0;
 	}
-	const key = get_Item_Short_Key(item.item_Link);
-	if(NON_REAPER_FRAGMENT_ITEMS.has(key))
+	return Math.min(1, 0.01 + (0.01 * get_Preferred_Reaper_Level(row)));
+}
+
+// Exact expected Reaper Forge Fragments per Reaper bonus hit from client_gamelogic.dat (0x70038220 & 0x70038274):
+//   2.00 = working slot-specific Reaper slot (75% * 1 + 25% * 5)
+//   0.75 = generic-only slot (Weapons/Orbs/Trinkets/Named Runearms) or 105 modern Helms on broken 0x7002DF2B (75% * 1 + 25% * 0)
+//   0.00 = ML <= 2, Quivers, non-Named/Random TT, or no Reaper mutation
+function get_Item_Reaper_Fragment_Yield(item, row = null, chest_Name = "")
+{
+	if(!item) { return 0; }
+	const key = item.item_Link ? get_Item_Short_Key(item.item_Link) : "";
+	if(row && chest_Name && key)
 	{
-		return false;
+		const ch_Rec = get_Dat_Chest_Record(row, chest_Name);
+		if(ch_Rec && ch_Rec.items && ch_Rec.items[key] && ch_Rec.items[key].rf !== undefined)
+		{
+			return Number(ch_Rec.items[key].rf);
+		}
 	}
-	return true;
+	const meta = key ? get_Dat_Item_Meta(key) : null;
+	if(meta && meta.rf !== undefined)
+	{
+		return Number(meta.rf);
+	}
+	if(item.item_Type !== "Named_Equipment") { return 0; }
+	if(Number(item.item_Minimum_Level || 0) <= 2) { return 0; }
+	if(key && FALLBACK_NON_REAPER_QUIVERS.has(key)) { return 0; }
+	return 1.4;
+}
+
+function is_Item_Reaper_Fragment_Eligible(item, row = null, chest_Name = "")
+{
+	return get_Item_Reaper_Fragment_Yield(item, row, chest_Name) > 0;
 }
 
 function get_Item_Effective_Custom_Value(item)
@@ -3233,31 +3285,196 @@ function get_End_Reward_Stats(end_Items, end_Rate, end_Choices)
 
 function get_Item_Sentient_Experience(item)
 {
+	if(!item)
+	{
+		return 0;
+	}
+	const meta = get_Dat_Item_Meta(item);
+	if(meta && meta.sxp !== undefined)
+	{
+		return Number(meta.sxp);
+	}
 	if(item.item_Type !== "Named_Equipment")
 	{
 		return 0;
 	}
-	if(item.item_Minimum_Level <= 20)
+	const ml = Number(item.item_Minimum_Level || (meta && meta.ml) || 0);
+	if(ml <= 0)
 	{
-		return item.item_Minimum_Level;
+		return 0;
 	}
-	else if(item.item_Minimum_Level <= 27)
+	if(ml <= 20)
 	{
-		return item.item_Minimum_Level * 5;
+		return ml;
 	}
-	return item.item_Minimum_Level * 10;
+	else if(ml <= 27)
+	{
+		return ml * 5;
+	}
+	return ml * 10;
 }
 
 const SENTIENT_CHANNEL_DEFS = [
-	{ suffix: "_Named_Item_Chance", table: "Named_Item_Drop", uses_Bonus: true },
-	{ suffix: "_Rare_Item_Upgrade_Chance", table: "Rare_Item_Drop", uses_Bonus: false },
-	{ suffix: "_Extra_Item_Chance", table: "Extra_Item_Drop", uses_Bonus: false },
-	{ suffix: "_Extra_Item_2_Chance", table: "Extra_Item_Drop_2", uses_Bonus: false },
-	{ suffix: "_Ingredient_Chance", table: "Ingredient_Drop", uses_Bonus: false },
-	{ suffix: "_Ingredient_2_Chance", table: "Ingredient_Drop_2", uses_Bonus: false },
-	{ suffix: "_Filigree_Chance", table: "Filigree_Drop", uses_Bonus: false },
-	{ suffix: "_Creature_Companion_Chance", table: "Creature_Companion_Drop", uses_Bonus: false }
+	{ suffix: "_Named_Item_Chance", label: "Named Item", table: "Named_Item_Drop", uses_Bonus: true },
+	{ suffix: "_Rare_Item_Upgrade_Chance", label: "Rare Upgrade", table: "Rare_Item_Drop", uses_Bonus: false },
+	{ suffix: "_Extra_Item_Chance", label: "Extra Item", table: "Extra_Item_Drop", uses_Bonus: false },
+	{ suffix: "_Extra_Item_2_Chance", label: "Extra Item 2", table: "Extra_Item_Drop_2", uses_Bonus: false },
+	{ suffix: "_Extra_Item_3_Chance", label: "Extra Item 3", table: "Extra_Item_Drop_3", uses_Bonus: false },
+	{ suffix: "_Ingredient_Chance", label: "Ingredient", table: "Ingredient_Drop", uses_Bonus: false },
+	{ suffix: "_Ingredient_2_Chance", label: "Ingredient 2", table: "Ingredient_Drop_2", uses_Bonus: false },
+	{ suffix: "_Filigree_Chance", label: "Filigree", table: "Filigree_Drop", uses_Bonus: false },
+	{ suffix: "_Creature_Companion_Chance", label: "Companion", table: "Creature_Companion_Drop", uses_Bonus: false }
 ];
+
+// Single authoritative chest-channel rate evaluator shared by calculations.js, render.js, and planners.js!
+// Applies exact .dat 5-difficulty rates, PostAdder (+1 / 0 / -1), Rare sub-table splits, unrepresented-item coverage (rep),
+// and legacy [Non-Mythic | Mythic] split ratios (mySplit).
+function evaluate_Chest_Channel(row, chest_Name, ch_Def, diff, bonus, chest_Props = null)
+{
+	const cp = chest_Props || (row && row.chest_Properties) || {};
+	const ch_Rec = get_Dat_Chest_Record(row, chest_Name);
+	const dat_Ch = (ch_Rec && ch_Rec.ch) ? (ch_Rec.ch[ch_Def.table] || null) : null;
+	const d_Idx = get_Dat_Diff_Index(diff);
+
+	let raw_Base = 0;
+	let pa = 0;
+	let eff_Gate = 0;
+	let rare_Frac = 0;
+	let rep = 1.0;
+	let can_Reaper = false;
+	let my_Split = 0;
+	let from_Dat = false;
+
+	if(dat_Ch && Array.isArray(dat_Ch.r))
+	{
+		from_Dat = true;
+		raw_Base = Number(dat_Ch.r[d_Idx] || 0);
+		pa = Number(dat_Ch.pa || 0);
+		const cap = raw_Base > 1.001 ? Math.ceil(raw_Base) : 1;
+		if(raw_Base <= 0)
+		{
+			eff_Gate = 0;
+		}
+		else if(pa > 0)
+		{
+			eff_Gate = Math.min(cap, Math.max(0, raw_Base + bonus));
+		}
+		else if(pa < 0)
+		{
+			eff_Gate = Math.max(0, Math.min(cap, raw_Base - bonus));
+		}
+		else
+		{
+			eff_Gate = raw_Base;
+		}
+		rare_Frac = dat_Ch.rare !== undefined ? Number(dat_Ch.rare) : 0;
+		rep = dat_Ch.rep !== undefined ? Number(dat_Ch.rep) : 1.0;
+		can_Reaper = dat_Ch.reap === 1;
+		my_Split = (Array.isArray(dat_Ch.mySplit) && dat_Ch.mySplit[d_Idx] !== undefined) ? Number(dat_Ch.mySplit[d_Idx]) : 0;
+	}
+	else
+	{
+		const base_Rate = Number(cp[chest_Name + ch_Def.suffix] || 0);
+		if(base_Rate <= 0)
+		{
+			return { active: false, from_Dat: false, raw_Base: 0, eff_Gate: 0, pool_Chance: 0, pa: 0, rare_Frac: 0, rep: 1, can_Reaper: false, my_Split: 0 };
+		}
+		raw_Base = ch_Def.uses_Bonus ? scale_Named_Item_Rate_For_Difficulty(base_Rate, diff) : base_Rate;
+		pa = ch_Def.uses_Bonus ? 1 : 0;
+		eff_Gate = (raw_Base > 0 && pa > 0) ? Math.min(1, raw_Base + bonus) : Math.min(1, raw_Base);
+		rare_Frac = Math.min(1, Number(cp[chest_Name + "_Rare_Item_Upgrade_Chance"] || 0));
+		can_Reaper = (ch_Def.table === "Named_Item_Drop" || ch_Def.table === "Rare_Item_Drop");
+	}
+
+	let pool_Chance = eff_Gate;
+	if(ch_Def.table === "Named_Item_Drop")
+	{
+		pool_Chance = eff_Gate * (1 - rare_Frac) * rep;
+	}
+	else if(ch_Def.table === "Rare_Item_Drop")
+	{
+		if(from_Dat)
+		{
+			pool_Chance = eff_Gate * rare_Frac * rep;
+		}
+		else
+		{
+			const named_Base = scale_Named_Item_Rate_For_Difficulty(Number(cp[chest_Name + "_Named_Item_Chance"] || 0), diff);
+			const named_Eff = named_Base > 0 ? Math.min(1, named_Base + bonus) : 0;
+			pool_Chance = named_Eff * rare_Frac;
+		}
+	}
+	else
+	{
+		pool_Chance = eff_Gate * rep;
+	}
+
+	return {
+		active: (from_Dat ? (raw_Base > 0 || eff_Gate > 0) : (eff_Gate > 0)),
+		from_Dat: from_Dat,
+		raw_Base: raw_Base,
+		eff_Gate: eff_Gate,
+		pool_Chance: Math.max(0, pool_Chance),
+		pa: pa,
+		rare_Frac: rare_Frac,
+		rep: rep,
+		can_Reaper: can_Reaper,
+		my_Split: my_Split
+	};
+}
+
+// Evaluates expansion-wide unlisted bonus rolls (Minor Artifacts, Modern/Sharn Filigrees + 5% 1k SXP Gem,
+// Fallen Age / Duergarcraft / Shining Reliquary weapon pools) from DAT_CHEST_RATES[key].bonus.
+function evaluate_Chest_Bonus_Rolls(row, chest_Name, diff, bonus)
+{
+	const ch_Rec = get_Dat_Chest_Record(row, chest_Name);
+	if(!ch_Rec || !Array.isArray(ch_Rec.bonus) || ch_Rec.bonus.length === 0)
+	{
+		return [];
+	}
+	const d_Idx = get_Dat_Diff_Index(diff);
+	const out = [];
+	for(let i = 0; i < ch_Rec.bonus.length; i++)
+	{
+		const b = ch_Rec.bonus[i];
+		const raw_Base = (Array.isArray(b.r) && b.r[d_Idx] !== undefined) ? Number(b.r[d_Idx]) : 0;
+		if(raw_Base <= 0) { continue; }
+		const pa = Number(b.pa || 0);
+		const eff_Rate = pa > 0
+			? Math.min(1, Math.max(0, raw_Base + bonus))
+			: (pa < 0 ? Math.max(0, Math.min(1, raw_Base - bonus)) : raw_Base);
+		out.push({
+			label: b.label || "Bonus Roll",
+			kind: b.kind || "bonus",
+			raw_Base: raw_Base,
+			eff_Rate: eff_Rate,
+			pa: pa,
+			sxp: Number(b.sxp || 0),
+			rf: Number(b.rf || 0),
+			can_Reaper: b.reap === 1,
+			sharn: b.sharn === 1
+		});
+	}
+	return out;
+}
+
+// Exact conditional share of each item within a bucket (handles per-chest .dat weights AND legacy Mythic-omitted items like Jack Jibbers!)
+function get_Item_Share_In_Bucket(bucket, item_Index, my_Split)
+{
+	if(!bucket || bucket.total_Weight <= 0) { return 0; }
+	const w = bucket.weights[item_Index];
+	if(w <= 0) { return 0; }
+	if(my_Split > 0 && bucket.has_MyEats && bucket.non_Omitted_Weight > 0)
+	{
+		const is_Omitted = bucket.my_Eats[item_Index];
+		if(is_Omitted)
+		{
+			return (1 - my_Split) * (w / bucket.total_Weight);
+		}
+		return ((1 - my_Split) * (w / bucket.total_Weight)) + (my_Split * (w / bucket.non_Omitted_Weight));
+	}
+	return w / bucket.total_Weight;
+}
 
 function get_Row_Chest_Buckets(row)
 {
@@ -3273,9 +3490,8 @@ function get_Row_Chest_Buckets(row)
 		const it = items[i];
 		const drops = it.drops_From;
 		const tables = it.drop_Table;
-		const w = Number(it.drop_Table_Weight || 1);
+		const key = it.item_Link ? get_Item_Short_Key(it.item_Link) : "";
 		const sxp = get_Item_Sentient_Experience(it);
-		const frag_Elig = is_Item_Reaper_Fragment_Eligible(it);
 		for(let j = 0; j < drops.length; j++)
 		{
 			const df = drops[j];
@@ -3293,22 +3509,37 @@ function get_Row_Chest_Buckets(row)
 					const parsed = Number(df.split("Optional")[1]);
 					if(Number.isFinite(parsed) && parsed >= 0) { opt_Idx = parsed; }
 				}
-				entry = { name: df, opt_Idx: opt_Idx, by_Table: new Map() };
+				entry = { name: df, opt_Idx: opt_Idx, by_Table: new Map(), dat_Rec: get_Dat_Chest_Record(row, df) };
 				chest_Map.set(df, entry);
 			}
+			const ch_Ov = (entry.dat_Rec && entry.dat_Rec.items && key) ? (entry.dat_Rec.items[key] || null) : null;
+			const w = (ch_Ov && ch_Ov.w !== undefined) ? Number(ch_Ov.w) : Number(it.drop_Table_Weight || 1);
+			const my_Eats = Boolean(ch_Ov && ch_Ov.myEats === 1);
+			const rf = get_Item_Reaper_Fragment_Yield(it, row, df);
 			for(let t = 0; t < tables.length; t++)
 			{
 				const tbl = tables[t];
 				let bucket = entry.by_Table.get(tbl);
 				if(!bucket)
 				{
-					bucket = { items: [], total_Weight: 0, weighted_SXP: 0, weighted_Reaper_Frac: 0 };
+					bucket = {
+						items: [], keys: [], weights: [], sxps: [], rfs: [], my_Eats: [],
+						total_Weight: 0, non_Omitted_Weight: 0, has_MyEats: false,
+						weighted_SXP: 0, weighted_RF: 0
+					};
 					entry.by_Table.set(tbl, bucket);
 				}
 				bucket.items.push(it);
+				bucket.keys.push(key);
+				bucket.weights.push(w);
+				bucket.sxps.push(sxp);
+				bucket.rfs.push(rf);
+				bucket.my_Eats.push(my_Eats);
 				bucket.total_Weight += w;
+				if(my_Eats) { bucket.has_MyEats = true; }
+				else { bucket.non_Omitted_Weight += w; }
 				bucket.weighted_SXP += sxp * w;
-				if(frag_Elig) { bucket.weighted_Reaper_Frac += w; }
+				bucket.weighted_RF += rf * w;
 			}
 		}
 	}
@@ -3330,9 +3561,10 @@ function set_Sentient_Experience(adventure_Index, skip_DOM_Update = false)
 	const diff = get_Effective_Difficulty(row);
 	const bonus = get_Total_Named_Item_Bonus(row);
 	const reaper_Eligible = is_Quest_Reaper_Eligible(row);
-	const FRAGMENTS_PER_REAPER_DROP = 0.07; // (0.045 * 1) + (0.005 * 5)
+	const reaper_Hit_Rate = reaper_Eligible ? get_Reaper_Bonus_Drop_Rate(row) : 0;
 
-	let expected_Reaper_Eligible_Drops = 0;
+	let expected_Reaper_Fragments = 0;
+	const rf_Lines = [];
 	const suppress_Ransacked_Chests = Boolean(zero_Loot_When_Ransacked_Checkbox_Element && zero_Loot_When_Ransacked_Checkbox_Element.checked && get_Quest_Ransack_Info(row).is_Ransacked);
 
 	if(!suppress_Ransacked_Chests && buckets.chests.length > 0)
@@ -3346,42 +3578,102 @@ function set_Sentient_Experience(adventure_Index, skip_DOM_Update = false)
 				if(ch_Entry.opt_Idx >= opts.length || opts[ch_Entry.opt_Idx].included !== true) { continue; }
 			}
 			const chest_Name = ch_Entry.name;
-			const rare_Upgrade_Rate = Math.min(1, Number(chest_Props[chest_Name + "_Rare_Item_Upgrade_Chance"] || 0));
+			let chest_RF = 0;
+			let chest_Has_NonReap_Named = false;
+			let chest_Avg_Yield_Sum = 0;
+			let chest_Avg_Yield_Prob = 0;
 			for(let c = 0; c < SENTIENT_CHANNEL_DEFS.length; c++)
 			{
 				const ch = SENTIENT_CHANNEL_DEFS[c];
-				const base_Rate = Number(chest_Props[chest_Name + ch.suffix] || 0);
-				if(base_Rate <= 0) { continue; }
 				const b = ch_Entry.by_Table.get(ch.table);
 				if(!b || b.total_Weight <= 0) { continue; }
-				let weighted_Custom_Val = 0;
+				const ev = evaluate_Chest_Channel(row, chest_Name, ch, diff, bonus, chest_Props);
+				if(!ev.active || ev.pool_Chance <= 0) { continue; }
+
+				let ch_SXP = 0;
+				let ch_RF = 0;
+				let ch_Custom = 0;
 				const b_Items = b.items;
-				for(let k = 0; k < b_Items.length; k++)
+				if(ev.my_Split > 0 && b.has_MyEats && b.non_Omitted_Weight > 0)
 				{
-					const cv = get_Item_Effective_Custom_Value(b_Items[k]);
-					if(cv !== 0)
+					for(let k = 0; k < b_Items.length; k++)
 					{
-						weighted_Custom_Val += cv * Number(b_Items[k].drop_Table_Weight || 1);
+						const share = get_Item_Share_In_Bucket(b, k, ev.my_Split);
+						ch_SXP += b.sxps[k] * share;
+						if(reaper_Hit_Rate > 0 && ev.can_Reaper && b.rfs[k] > 0)
+						{
+							ch_RF += b.rfs[k] * share;
+						}
+						const cv = get_Item_Effective_Custom_Value(b_Items[k]);
+						if(cv !== 0) { ch_Custom += cv * share; }
 					}
 				}
-				let pool_Chance = ch.uses_Bonus ? Math.min(1, scale_Named_Item_Rate_For_Difficulty(base_Rate, diff) + bonus) : Math.min(1, base_Rate);
-				if(ch.table === "Named_Item_Drop")
+				else
 				{
-					pool_Chance = pool_Chance * (1 - rare_Upgrade_Rate);
+					ch_SXP = b.weighted_SXP / b.total_Weight;
+					if(reaper_Hit_Rate > 0 && ev.can_Reaper && b.weighted_RF > 0)
+					{
+						ch_RF = b.weighted_RF / b.total_Weight;
+					}
+					for(let k = 0; k < b_Items.length; k++)
+					{
+						const cv = get_Item_Effective_Custom_Value(b_Items[k]);
+						if(cv !== 0) { ch_Custom += cv * (b.weights[k] / b.total_Weight); }
+					}
 				}
-				else if(ch.table === "Rare_Item_Drop")
+
+				row.average_Sentient_Experience += ch_SXP * ev.pool_Chance;
+				if(reaper_Hit_Rate > 0)
 				{
-					const base_Named = Math.min(1, scale_Named_Item_Rate_For_Difficulty(Number(chest_Props[chest_Name + "_Named_Item_Chance"] || 0), diff) + bonus);
-					pool_Chance = base_Named * rare_Upgrade_Rate;
+					if(ev.can_Reaper && ch_RF > 0)
+					{
+						const add_RF = ch_RF * ev.pool_Chance * reaper_Hit_Rate;
+						expected_Reaper_Fragments += add_RF;
+						chest_RF += add_RF;
+						chest_Avg_Yield_Sum += ch_RF * ev.pool_Chance;
+						chest_Avg_Yield_Prob += ev.pool_Chance;
+					}
+					else if(ch.table === "Named_Item_Drop" && !ev.can_Reaper)
+					{
+						chest_Has_NonReap_Named = true;
+					}
 				}
-				row.average_Sentient_Experience += (b.weighted_SXP / b.total_Weight) * pool_Chance;
-				if(reaper_Eligible && b.weighted_Reaper_Frac > 0)
+				if(ch_Custom !== 0)
 				{
-					expected_Reaper_Eligible_Drops += (b.weighted_Reaper_Frac / b.total_Weight) * pool_Chance;
+					row._expected_Item_Custom_Weight += ch_Custom * ev.pool_Chance;
 				}
-				if(weighted_Custom_Val !== 0)
+			}
+
+			// Add unlisted expansion-wide bonus rolls (Minor Artifacts, Filigree 5% 1k SXP Gems, Fallen Age / Duergarcraft weapons)
+			const bonus_Rolls = evaluate_Chest_Bonus_Rolls(row, chest_Name, diff, bonus);
+			for(let bi = 0; bi < bonus_Rolls.length; bi++)
+			{
+				const br = bonus_Rolls[bi];
+				if(br.sxp > 0)
 				{
-					row._expected_Item_Custom_Weight += (weighted_Custom_Val / b.total_Weight) * pool_Chance;
+					row.average_Sentient_Experience += br.sxp * br.eff_Rate;
+				}
+				if(reaper_Hit_Rate > 0 && br.can_Reaper && br.rf > 0)
+				{
+					const add_BRF = br.rf * br.eff_Rate * reaper_Hit_Rate;
+					expected_Reaper_Fragments += add_BRF;
+					chest_RF += add_BRF;
+					chest_Avg_Yield_Sum += br.rf * br.eff_Rate;
+					chest_Avg_Yield_Prob += br.eff_Rate;
+				}
+			}
+
+			if(reaper_Hit_Rate > 0)
+			{
+				const nice_Ch = chest_Name.replace(/_/g, " ");
+				if(chest_RF > 0)
+				{
+					const avg_Y = chest_Avg_Yield_Prob > 0 ? (chest_Avg_Yield_Sum / chest_Avg_Yield_Prob).toFixed(2) : "0";
+					rf_Lines.push("• " + nice_Ch + ": " + chest_RF.toFixed(4) + " frags (avg " + avg_Y + " frags/Reaper hit)");
+				}
+				else if(chest_Has_NonReap_Named)
+				{
+					rf_Lines.push("• " + nice_Ch + ": 0 frags (no Reaper mutation in game data)");
 				}
 			}
 		}
@@ -3405,7 +3697,28 @@ function set_Sentient_Experience(adventure_Index, skip_DOM_Update = false)
 	}
 
 	row.average_Sentient_Experience = Number((row.average_Sentient_Experience).toFixed(3));
-	row.average_Reaper_Fragments = reaper_Eligible ? Number((expected_Reaper_Eligible_Drops * FRAGMENTS_PER_REAPER_DROP).toFixed(4)) : 0;
+	row.average_Reaper_Fragments = reaper_Eligible ? Number((expected_Reaper_Fragments).toFixed(4)) : 0;
+	if(!reaper_Eligible)
+	{
+		row._reaper_Frags_Tooltip = "Reaper Fragments: 0 (not running Reaper difficulty / not Reaper-eligible)";
+	}
+	else if(suppress_Ransacked_Chests)
+	{
+		row._reaper_Frags_Tooltip = "Reaper Fragments: 0 (chest ransacked — 7+ runs in last 7 days)";
+	}
+	else
+	{
+		const sk = get_Preferred_Reaper_Level(row);
+		const hit_Pct = Math.round(reaper_Hit_Rate * 100);
+		const tip_Parts = [
+			"Expected Reaper Forge Fragments: " + row.average_Reaper_Fragments,
+			"Reaper Hit Chance (R" + sk + "): " + hit_Pct + "% (1% base + " + sk + "% skulls)",
+			"Crunch Yield: 2.0/hit (working slot) · 0.75/hit (Weapons/Orbs/Trinkets/Named Runearms & 105 broken Helms) · 0 (ML ≤ 2, Quivers, Random TT, or pre-Reaper chests)"
+		];
+		if(rf_Lines.length > 0) { tip_Parts.push(...rf_Lines); }
+		else if(row.average_Reaper_Fragments === 0) { tip_Parts.push("• No Reaper-crunchable chest drops (ML ≤ 2, End-Reward only, or pre-Reaper chest)"); }
+		row._reaper_Frags_Tooltip = tip_Parts.join("\n");
+	}
 
 	if(skip_DOM_Update !== true && table_Body_Loaded === true && table_Row_Elements[adventure_Index])
 	{
@@ -3414,9 +3727,14 @@ function set_Sentient_Experience(adventure_Index, skip_DOM_Update = false)
 		{
 			tr.children[column_Name_To_Array_Index.average_Sentient_Experience].textContent = row.average_Sentient_Experience;
 		}
-		if(row.average_Reaper_Fragments !== prev_Frags)
+		const rf_Td = tr.children[column_Name_To_Array_Index.average_Reaper_Fragments];
+		if(rf_Td)
 		{
-			tr.children[column_Name_To_Array_Index.average_Reaper_Fragments].textContent = row.average_Reaper_Fragments;
+			if(row.average_Reaper_Fragments !== prev_Frags)
+			{
+				rf_Td.textContent = row.average_Reaper_Fragments;
+			}
+			rf_Td.title = row._reaper_Frags_Tooltip || "";
 		}
 		const cp_Col = column_Name_To_Array_Index.chest_Properties;
 		if(column_Properties[cp_Col] && column_Properties[cp_Col].visible === false)

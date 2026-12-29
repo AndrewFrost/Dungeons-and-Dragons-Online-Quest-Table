@@ -1098,97 +1098,63 @@ function compute_Item_Pull_Probability_In_Row(row, item_Key)
 {
 	if(!row || !Array.isArray(row.available_Items)) { return { prob: 0, sources: [] }; }
 	const chest_Props = row.chest_Properties || {};
-	const items = row.available_Items;
+	const buckets = get_Row_Chest_Buckets(row);
 	const diff = get_Effective_Difficulty(row);
 	const bonus = get_Total_Named_Item_Bonus(row);
 
-	const channel_Defs = [
-		{ suffix: "_Named_Item_Chance", table: "Named_Item_Drop", uses_Bonus: true },
-		{ suffix: "_Rare_Item_Upgrade_Chance", table: "Rare_Item_Drop", uses_Bonus: false },
-		{ suffix: "_Extra_Item_Chance", table: "Extra_Item_Drop", uses_Bonus: false },
-		{ suffix: "_Extra_Item_2_Chance", table: "Extra_Item_Drop_2", uses_Bonus: false },
-		{ suffix: "_Ingredient_Chance", table: "Ingredient_Drop", uses_Bonus: false },
-		{ suffix: "_Ingredient_2_Chance", table: "Ingredient_Drop_2", uses_Bonus: false },
-		{ suffix: "_Filigree_Chance", table: "Filigree_Drop", uses_Bonus: false },
-		{ suffix: "_Creature_Companion_Chance", table: "Creature_Companion_Drop", uses_Bonus: false }
-	];
-
+	const fmt_Pct = (p) => (p * 100) < 5 ? ((p * 100).toFixed(2) + "%") : ((p * 100).toFixed(1) + "%");
 	let miss_Prob = 1.0;
 	const sources = [];
 
 	// Check End Reward Selection
 	const end_Chance = Number(chest_Props.end_Reward_Item_Chance || 0);
-	if(end_Chance > 0)
+	const end_Items = buckets.end_Items || [];
+	if(end_Chance > 0 && end_Items.length > 0)
 	{
-		let end_Total_W = 0;
-		let end_Target_W = 0;
-		for(let i = 0; i < items.length; i++)
+		const match_End = end_Items.find(it => get_Item_Key(it) === item_Key);
+		if(match_End)
 		{
-			if(Array.isArray(items[i].drops_From) && items[i].drops_From.includes("End_Reward_Selection"))
+			const end_Stats = get_End_Reward_Stats(end_Items, end_Chance, chest_Props.end_Reward_Choices);
+			const p_End = Math.max(0, Math.min(1, end_Stats.get_Item_Chance(match_End)));
+			if(p_End > 0)
 			{
-				const w = Number(items[i].drop_Table_Weight || 1);
-				end_Total_W += w;
-				if(get_Item_Key(items[i]) === item_Key) { end_Target_W += w; }
-			}
-		}
-		if(end_Target_W > 0 && end_Total_W > 0)
-		{
-			const choices = Number(chest_Props.end_Reward_Choices || 0);
-			const p_End = choices > 0 ? Math.min(1, end_Chance * Math.min(1, choices * (end_Target_W / end_Total_W))) : Math.min(1, end_Chance * (end_Target_W / end_Total_W));
-			miss_Prob *= (1 - p_End);
-			sources.push("End Reward (" + (p_End * 100).toFixed(1) + "%)");
-		}
-	}
-
-	// Collect chests where target item drops
-	const target_Chests = new Set();
-	for(let i = 0; i < items.length; i++)
-	{
-		if(get_Item_Key(items[i]) === item_Key && Array.isArray(items[i].drops_From))
-		{
-			for(let j = 0; j < items[i].drops_From.length; j++)
-			{
-				if(items[i].drops_From[j] !== "End_Reward_Selection")
-				{
-					target_Chests.add(items[i].drops_From[j]);
-				}
+				miss_Prob *= (1 - p_End);
+				sources.push("End Reward (" + fmt_Pct(p_End) + ")");
 			}
 		}
 	}
 
-	for(const chest_Name of target_Chests)
+	// Evaluate every chest using the exact same .dat channel + Mythic-split math as the main table!
+	for(let ci = 0; ci < buckets.chests.length; ci++)
 	{
-		const rare_Upgrade_Rate = Math.min(1, Number(chest_Props[chest_Name + "_Rare_Item_Upgrade_Chance"] || 0));
-		for(let c = 0; c < channel_Defs.length; c++)
+		const ch_Entry = buckets.chests[ci];
+		const chest_Name = ch_Entry.name;
+		for(let c = 0; c < SENTIENT_CHANNEL_DEFS.length; c++)
 		{
-			const ch = channel_Defs[c];
-			const base_Rate = Number(chest_Props[chest_Name + ch.suffix] || 0);
-			if(base_Rate <= 0) { continue; }
-			let total_W = 0;
-			let target_W = 0;
-			for(let k = 0; k < items.length; k++)
+			const ch = SENTIENT_CHANNEL_DEFS[c];
+			const b = ch_Entry.by_Table.get(ch.table);
+			if(!b || b.total_Weight <= 0) { continue; }
+			const ev = evaluate_Chest_Channel(row, chest_Name, ch, diff, bonus, chest_Props);
+			if(!ev.active || ev.pool_Chance <= 0) { continue; }
+
+			let item_Share = 0;
+			for(let k = 0; k < b.items.length; k++)
 			{
-				const it = items[k];
-				if(Array.isArray(it.drops_From) && it.drops_From.includes(chest_Name) && Array.isArray(it.drop_Table) && it.drop_Table.includes(ch.table))
+				if(b.keys[k] === item_Key)
 				{
-					const w = Number(it.drop_Table_Weight || 1);
-					total_W += w;
-					if(get_Item_Key(it) === item_Key) { target_W += w; }
+					item_Share += get_Item_Share_In_Bucket(b, k, ev.my_Split);
 				}
 			}
-			if(target_W <= 0 || total_W <= 0) { continue; }
-			let pool_Chance = ch.uses_Bonus ? Math.min(1, scale_Named_Item_Rate_For_Difficulty(base_Rate, diff) + bonus) : Math.min(1, base_Rate);
-			if(ch.table === "Named_Item_Drop") { pool_Chance *= (1 - rare_Upgrade_Rate); }
-			else if(ch.table === "Rare_Item_Drop")
-			{
-				const base_Named = Math.min(1, scale_Named_Item_Rate_For_Difficulty(Number(chest_Props[chest_Name + "_Named_Item_Chance"] || 0), diff) + bonus);
-				pool_Chance = base_Named * rare_Upgrade_Rate;
-			}
-			const p = Math.min(1, pool_Chance * (target_W / total_W));
+			if(item_Share <= 0) { continue; }
+
+			// Handle multi-drop Raid rolls (pool_Chance > 1): expected drops = pool_Chance * item_Share
+			const p = ev.pool_Chance > 1.001
+				? Math.min(1, 1 - Math.pow(Math.max(0, 1 - (ev.pool_Chance / Math.ceil(ev.pool_Chance)) * item_Share), Math.ceil(ev.pool_Chance)))
+				: Math.min(1, ev.pool_Chance * item_Share);
 			if(p > 0)
 			{
 				miss_Prob *= (1 - p);
-				sources.push(chest_Name.replace(/_/g, " ") + " (" + (p * 100).toFixed(1) + "%)");
+				sources.push(chest_Name.replace(/_/g, " ") + " (" + fmt_Pct(p) + ")");
 			}
 		}
 	}
@@ -1202,10 +1168,17 @@ function get_Wishlist_Row_ID_Set()
 	{
 		const reg = ITEMS_BY_ID.get(wishlisted_Item_Keys[i]);
 		if(!reg || reg.obtained) { continue; }
-		for(let j = 0; j < reg.row_Indices.length; j++)
+		if(Array.isArray(reg.row_IDs))
 		{
-			const r = table_Body_Array[reg.row_Indices[j]];
-			if(r) { set.add(get_Row_ID(r)); }
+			for(let j = 0; j < reg.row_IDs.length; j++) { set.add(reg.row_IDs[j]); }
+		}
+		else if(Array.isArray(reg.row_Indices))
+		{
+			for(let j = 0; j < reg.row_Indices.length; j++)
+			{
+				const r = table_Body_Array[reg.row_Indices[j]];
+				if(r) { set.add(get_Row_ID(r)); }
+			}
 		}
 	}
 	return set;
@@ -1280,10 +1253,25 @@ function render_Wishlist_And_Ransack_Tab()
 
 			// Rank quests dropping this item by highest pull chance
 			const drops = [];
-			for(let r = 0; r < reg.row_Indices.length; r++)
+			const row_List = [];
+			if(Array.isArray(reg.row_IDs))
 			{
-				const row = table_Body_Array[reg.row_Indices[r]];
-				if(!row) { continue; }
+				for(let r = 0; r < reg.row_IDs.length; r++)
+				{
+					const idx_R = typeof get_Current_Row_Index_By_ID === "function" ? get_Current_Row_Index_By_ID(reg.row_IDs[r]) : -1;
+					if(idx_R >= 0 && table_Body_Array[idx_R]) { row_List.push(table_Body_Array[idx_R]); }
+				}
+			}
+			else if(Array.isArray(reg.row_Indices))
+			{
+				for(let r = 0; r < reg.row_Indices.length; r++)
+				{
+					if(table_Body_Array[reg.row_Indices[r]]) { row_List.push(table_Body_Array[reg.row_Indices[r]]); }
+				}
+			}
+			for(let r = 0; r < row_List.length; r++)
+			{
+				const row = row_List[r];
 				const calc = compute_Item_Pull_Probability_In_Row(row, key);
 				const rk = get_Quest_Ransack_Info(row);
 				drops.push({ row: row, prob: calc.prob, sources: calc.sources, rk: rk });
@@ -1299,14 +1287,16 @@ function render_Wishlist_And_Ransack_Tab()
 			const quest_List_HTML = drops.slice(0, 3).map(d =>
 			{
 				const rk_Tag = d.rk.count > 0 ? (" <span class = \"ransack_Badge" + (d.rk.is_Ransacked ? " is_Ransacked" : (d.rk.is_Warning ? " is_Warning" : "")) + "\">" + d.rk.count + "/7</span>") : "";
-				return "<div><strong>" + escape_HTML_Attribute(d.row.adventure_Name) + "</strong> (" + d.row.adventure_Tier + " L" + d.row.level + ") — " + (d.prob * 100).toFixed(1) + "%" + rk_Tag + "</div>";
+				const pct_Str = (d.prob * 100) < 5 ? (d.prob * 100).toFixed(2) : (d.prob * 100).toFixed(1);
+				return "<div><strong>" + escape_HTML_Attribute(d.row.adventure_Name) + "</strong> (" + d.row.adventure_Tier + " L" + d.row.level + ") — " + pct_Str + "%" + rk_Tag + "</div>";
 			}).join("");
 
+			const best_Pct_Str = p > 0 ? ((p * 100) < 5 ? (p * 100).toFixed(2) : (p * 100).toFixed(1)) : "";
 			rows.push(
 				"<tr class = \"" + (reg.obtained ? "is_Step_Done" : "") + "\">"
 				+ "<td><strong>" + (reg.link ? ("<a href = \"" + escape_HTML_Attribute(reg.link) + "\" target = \"_blank\" rel = \"noopener\">" + escape_HTML_Attribute(reg.name) + "</a>") : escape_HTML_Attribute(reg.name)) + "</strong> (ML " + reg.ml + ")" + (reg.obtained ? " <span class = \"pl_Pill is_Claimed\">Obtained ✓</span>" : "") + "</td>"
 				+ "<td>" + (quest_List_HTML || "-") + "</td>"
-				+ "<td>" + (p > 0 ? ("<strong>" + (p * 100).toFixed(1) + "%</strong>") : "—") + "</td>"
+				+ "<td>" + (p > 0 ? ("<strong>" + best_Pct_Str + "%</strong>") : "—") + "</td>"
 				+ "<td>" + (Number.isFinite(exp_Runs) ? ("<strong>" + exp_Runs.toFixed(1) + "</strong> runs<div class = \"pl_Sub_Hint\">50%: " + runs_50 + " · 90%: " + runs_90 + "</div>") : "—") + "</td>"
 				+ "<td>" + ransack_Fit + "</td>"
 				+ "<td><button type = \"button\" class = \"inline_Small_Button danger_Action_Btn\" onclick = \"toggle_Item_Wishlist('" + safe_Key + "')\">✕</button></td>"
@@ -1595,7 +1585,7 @@ function close_Planners_Modal()
 
 function switch_Planners_Tab(tab_Name)
 {
-	const tabs = ["sagas", "xp_curve", "brackets", "proximity", "hub_map", "travel_map", "wishlist", "past_lives", "pace"];
+	const tabs = ["sagas", "xp_curve", "brackets", "proximity", "hub_map", "travel_map", "wishlist", "gear_planner", "past_lives", "pace"];
 	for(let i = 0; i < tabs.length; i++)
 	{
 		const t = tabs[i];
@@ -1618,6 +1608,10 @@ function switch_Planners_Tab(tab_Name)
 	{
 		populate_Wishlist_Search_Dropdown((document.getElementById("pl_Wishlist_Search") || {}).value || "");
 		render_Wishlist_And_Ransack_Tab();
+	}
+	else if(tab_Name === "gear_planner")
+	{
+		if(typeof render_Gear_Planner_Tab === "function") { render_Gear_Planner_Tab(); }
 	}
 	else if(tab_Name === "past_lives") { render_Past_Lives_Tab(); }
 	else if(tab_Name === "pace") { render_Session_Pace_Tab(); }

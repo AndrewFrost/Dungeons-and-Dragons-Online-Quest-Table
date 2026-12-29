@@ -1316,105 +1316,107 @@ function render_Hub_Vector_3D_Cartography_SVG(hub_Name, dark_Theme = true, is_Bl
 		}
 	}
 
-	// 3. Crisp Architectural Edge Strokes (Building outlines, Shorelines, Bridge rails & 3D Elevation Cliff Contours!)
-	const wall_Segs = [];
-	const shore_Segs = [];
-	const bridge_Segs = [];
-	const cliff_Dark_Segs = [];
-	const cliff_Light_Segs = [];
-	const CLIFF_DZ_M = 2.2;
-
-	for(let y = 0; y < rows; y++)
+	// 3. Crisp Architectural Edge Strokes (Standalone Vector mode only — never draw blocky cell-grid squares over 3D Ortho artwork!)
+	if(!is_Blend_Overlay)
 	{
-		const off = y * cols;
-		const py = y * cs;
-		const py1 = py + cs;
-		for(let x = 0; x < cols; x++)
-		{
-			const i = off + x;
-			const c = cells[i];
-			const px = x * cs;
-			const px1 = px + cs;
+		const wall_Segs = [];
+		const shore_Segs = [];
+		const bridge_Segs = [];
+		const cliff_Dark_Segs = [];
+		const cliff_Light_Segs = [];
+		const CLIFF_DZ_M = 2.2;
 
-			// Right neighbor edge (x -> x + 1)
-			if(x + 1 < cols)
+		for(let y = 0; y < rows; y++)
+		{
+			const off = y * cols;
+			const py = y * cs;
+			const py1 = py + cs;
+			for(let x = 0; x < cols; x++)
 			{
-				const j = i + 1;
-				const c2 = cells[j];
-				if((c === 0) !== (c2 === 0))
+				const i = off + x;
+				const c = cells[i];
+				const px = x * cs;
+				const px1 = px + cs;
+
+				// Right neighbor edge (x -> x + 1)
+				if(x + 1 < cols)
 				{
-					wall_Segs.push("M " + px1 + "," + py + " L " + px1 + "," + py1);
-				}
-				else if((c === 3) !== (c2 === 3) && c !== 0 && c2 !== 0)
-				{
-					shore_Segs.push("M " + px1 + "," + py + " L " + px1 + "," + py1);
-				}
-				else if((c === 5) !== (c2 === 5) && c !== 0 && c2 !== 0)
-				{
-					bridge_Segs.push("M " + px1 + "," + py + " L " + px1 + "," + py1);
-				}
-				else if(has_3D && c !== 0 && c2 !== 0 && c !== 3 && c2 !== 3 && z0[i] > -500 && z0[j] > -500)
-				{
-					const dz = z0[j] - z0[i];
-					if(Math.abs(dz) >= CLIFF_DZ_M)
+					const j = i + 1;
+					const c2 = cells[j];
+					if((c === 0) !== (c2 === 0))
 					{
-						cliff_Dark_Segs.push("M " + px1 + "," + py + " L " + px1 + "," + py1);
-						const ox = dz > 0 ? (px1 + 1.1) : (px1 - 1.1);
-						cliff_Light_Segs.push("M " + ox.toFixed(1) + "," + py + " L " + ox.toFixed(1) + "," + py1);
+						wall_Segs.push("M " + px1 + "," + py + " L " + px1 + "," + py1);
+					}
+					else if((c === 3) !== (c2 === 3) && c !== 0 && c2 !== 0)
+					{
+						shore_Segs.push("M " + px1 + "," + py + " L " + px1 + "," + py1);
+					}
+					else if((c === 5) !== (c2 === 5) && c !== 0 && c2 !== 0)
+					{
+						bridge_Segs.push("M " + px1 + "," + py + " L " + px1 + "," + py1);
+					}
+					else if(has_3D && c !== 0 && c2 !== 0 && c !== 3 && c2 !== 3 && z0[i] > -500 && z0[j] > -500)
+					{
+						const dz = z0[j] - z0[i];
+						if(Math.abs(dz) >= CLIFF_DZ_M)
+						{
+							cliff_Dark_Segs.push("M " + px1 + "," + py + " L " + px1 + "," + py1);
+							const ox = dz > 0 ? (px1 + 1.1) : (px1 - 1.1);
+							cliff_Light_Segs.push("M " + ox.toFixed(1) + "," + py + " L " + ox.toFixed(1) + "," + py1);
+						}
 					}
 				}
-			}
-			// Bottom neighbor edge (y -> y + 1)
-			if(y + 1 < rows)
-			{
-				const j = i + cols;
-				const c2 = cells[j];
-				if((c === 0) !== (c2 === 0))
+				// Bottom neighbor edge (y -> y + 1)
+				if(y + 1 < rows)
 				{
-					wall_Segs.push("M " + px + "," + py1 + " L " + px1 + "," + py1);
-				}
-				else if((c === 3) !== (c2 === 3) && c !== 0 && c2 !== 0)
-				{
-					shore_Segs.push("M " + px + "," + py1 + " L " + px1 + "," + py1);
-				}
-				else if((c === 5) !== (c2 === 5) && c !== 0 && c2 !== 0)
-				{
-					bridge_Segs.push("M " + px + "," + py1 + " L " + px1 + "," + py1);
-				}
-				else if(has_3D && c !== 0 && c2 !== 0 && c !== 3 && c2 !== 3 && z0[i] > -500 && z0[j] > -500)
-				{
-					const dz = z0[j] - z0[i];
-					if(Math.abs(dz) >= CLIFF_DZ_M)
+					const j = i + cols;
+					const c2 = cells[j];
+					if((c === 0) !== (c2 === 0))
 					{
-						cliff_Dark_Segs.push("M " + px + "," + py1 + " L " + px1 + "," + py1);
-						const oy = dz > 0 ? (py1 + 1.1) : (py1 - 1.1);
-						cliff_Light_Segs.push("M " + px + "," + oy.toFixed(1) + " L " + px1 + "," + oy.toFixed(1));
+						wall_Segs.push("M " + px + "," + py1 + " L " + px1 + "," + py1);
+					}
+					else if((c === 3) !== (c2 === 3) && c !== 0 && c2 !== 0)
+					{
+						shore_Segs.push("M " + px + "," + py1 + " L " + px1 + "," + py1);
+					}
+					else if((c === 5) !== (c2 === 5) && c !== 0 && c2 !== 0)
+					{
+						bridge_Segs.push("M " + px + "," + py1 + " L " + px1 + "," + py1);
+					}
+					else if(has_3D && c !== 0 && c2 !== 0 && c !== 3 && c2 !== 3 && z0[i] > -500 && z0[j] > -500)
+					{
+						const dz = z0[j] - z0[i];
+						if(Math.abs(dz) >= CLIFF_DZ_M)
+						{
+							cliff_Dark_Segs.push("M " + px + "," + py1 + " L " + px1 + "," + py1);
+							const oy = dz > 0 ? (py1 + 1.1) : (py1 - 1.1);
+							cliff_Light_Segs.push("M " + px + "," + oy.toFixed(1) + " L " + px1 + "," + oy.toFixed(1));
+						}
 					}
 				}
 			}
 		}
-	}
 
-	const edge_Op = is_Blend_Overlay ? "0.62" : "1.0";
-	if(cliff_Light_Segs.length > 0)
-	{
-		parts.push("<path d = \"" + cliff_Light_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.cliff_Light + "\" stroke-width = \"1.1\" opacity = \"" + edge_Op + "\"/>");
-	}
-	if(cliff_Dark_Segs.length > 0)
-	{
-		parts.push("<path d = \"" + cliff_Dark_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.cliff_Dark + "\" stroke-width = \"1.35\" opacity = \"" + edge_Op + "\"/>");
-	}
-	if(shore_Segs.length > 0)
-	{
-		parts.push("<path d = \"" + shore_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.shore_Stroke + "\" stroke-width = \"1.7\" stroke-linecap = \"round\" opacity = \"" + edge_Op + "\"/>");
-	}
-	if(bridge_Segs.length > 0)
-	{
-		parts.push("<path d = \"" + bridge_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.bridge_Rail + "\" stroke-width = \"1.6\" stroke-linecap = \"round\" opacity = \"" + edge_Op + "\"/>");
-	}
-	if(wall_Segs.length > 0)
-	{
-		parts.push("<path d = \"" + wall_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.wall_Edge + "\" stroke-width = \"" + (is_Blend_Overlay ? "1.3" : "1.9") + "\" stroke-linecap = \"square\" opacity = \"" + edge_Op + "\"/>");
+		if(cliff_Light_Segs.length > 0)
+		{
+			parts.push("<path d = \"" + cliff_Light_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.cliff_Light + "\" stroke-width = \"1.1\"/>");
+		}
+		if(cliff_Dark_Segs.length > 0)
+		{
+			parts.push("<path d = \"" + cliff_Dark_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.cliff_Dark + "\" stroke-width = \"1.35\"/>");
+		}
+		if(shore_Segs.length > 0)
+		{
+			parts.push("<path d = \"" + shore_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.shore_Stroke + "\" stroke-width = \"1.7\" stroke-linecap = \"round\"/>");
+		}
+		if(bridge_Segs.length > 0)
+		{
+			parts.push("<path d = \"" + bridge_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.bridge_Rail + "\" stroke-width = \"1.6\" stroke-linecap = \"round\"/>");
+		}
+		if(wall_Segs.length > 0)
+		{
+			parts.push("<path d = \"" + wall_Segs.join(" ") + "\" fill = \"none\" stroke = \"" + pal.wall_Edge + "\" stroke-width = \"1.9\" stroke-linecap = \"square\"/>");
+		}
 	}
 
 	// 4. Clean Architectural Map Border, Compass Rose (top-right, clear of Zoom buttons) & True-Metric 50m Scale Bar (bottom-left)
@@ -1423,18 +1425,21 @@ function render_Hub_Vector_3D_Cartography_SVG(hub_Name, dark_Theme = true, is_Bl
 		parts.push("<rect x = \"3\" y = \"3\" width = \"" + (W - 6) + "\" height = \"" + (H - 6) + "\" rx = \"4\" fill = \"none\" stroke = \"" + pal.frame_Stroke + "\" stroke-width = \"1.5\"/>");
 	}
 	const cal_Scale = hub.calibration || { ax: 0.55 };
-	const px_50m = Math.max(36, Math.min(150, 50 / Math.max(0.15, Math.abs(Number(cal_Scale.ax || 0.55)))));
+	const m_Per_Px = Math.max(0.15, Math.abs(Number(cal_Scale.ax || 0.55)));
+	const bar_Meters = m_Per_Px >= 2.2 ? 250 : (m_Per_Px >= 1.1 ? 100 : 50);
+	const px_Bar = Math.max(34, Math.min(140, bar_Meters / m_Per_Px));
 	const sb_X = 14;
 	const sb_Y = H - 30;
-	const sb_W = px_50m + 24;
+	const sb_W = Math.max(66, px_Bar + 24);
+	const bar_X0 = sb_X + (sb_W - px_Bar) * 0.5;
 	parts.push("<g class = \"hm_Carto_HUD\" opacity = \"0.92\">"
-		// True-metric 50m Scale Bar (bottom-left)
+		// True-metric Scale Bar (bottom-left)
 		+ "<rect x = \"" + sb_X + "\" y = \"" + sb_Y + "\" width = \"" + sb_W.toFixed(1) + "\" height = \"20\" rx = \"4\" fill = \"" + pal.hud_BG + "\" stroke = \"" + pal.hud_Border + "\" stroke-width = \"1\"/>"
-		+ "<line x1 = \"" + (sb_X + 12) + "\" y1 = \"" + (sb_Y + 13.5) + "\" x2 = \"" + (sb_X + 12 + px_50m).toFixed(1) + "\" y2 = \"" + (sb_Y + 13.5) + "\" stroke = \"" + pal.hud_Accent + "\" stroke-width = \"2\"/>"
-		+ "<line x1 = \"" + (sb_X + 12) + "\" y1 = \"" + (sb_Y + 9.5) + "\" x2 = \"" + (sb_X + 12) + "\" y2 = \"" + (sb_Y + 16) + "\" stroke = \"" + pal.hud_Accent + "\" stroke-width = \"1.4\"/>"
-		+ "<line x1 = \"" + (sb_X + 12 + px_50m * 0.5).toFixed(1) + "\" y1 = \"" + (sb_Y + 11) + "\" x2 = \"" + (sb_X + 12 + px_50m * 0.5).toFixed(1) + "\" y2 = \"" + (sb_Y + 15.5) + "\" stroke = \"" + pal.hud_Text + "\" stroke-width = \"1\"/>"
-		+ "<line x1 = \"" + (sb_X + 12 + px_50m).toFixed(1) + "\" y1 = \"" + (sb_Y + 9.5) + "\" x2 = \"" + (sb_X + 12 + px_50m).toFixed(1) + "\" y2 = \"" + (sb_Y + 16) + "\" stroke = \"" + pal.hud_Accent + "\" stroke-width = \"1.4\"/>"
-		+ "<text x = \"" + (sb_X + 12 + px_50m * 0.5).toFixed(1) + "\" y = \"" + (sb_Y + 9.5) + "\" text-anchor = \"middle\" font-size = \"8.5\" font-weight = \"700\" fill = \"" + pal.hud_Text + "\">50m · 3D .dat Vector</text>"
+		+ "<line x1 = \"" + bar_X0.toFixed(1) + "\" y1 = \"" + (sb_Y + 13.5) + "\" x2 = \"" + (bar_X0 + px_Bar).toFixed(1) + "\" y2 = \"" + (sb_Y + 13.5) + "\" stroke = \"" + pal.hud_Accent + "\" stroke-width = \"2\"/>"
+		+ "<line x1 = \"" + bar_X0.toFixed(1) + "\" y1 = \"" + (sb_Y + 9.5) + "\" x2 = \"" + bar_X0.toFixed(1) + "\" y2 = \"" + (sb_Y + 16) + "\" stroke = \"" + pal.hud_Accent + "\" stroke-width = \"1.4\"/>"
+		+ "<line x1 = \"" + (bar_X0 + px_Bar * 0.5).toFixed(1) + "\" y1 = \"" + (sb_Y + 11) + "\" x2 = \"" + (bar_X0 + px_Bar * 0.5).toFixed(1) + "\" y2 = \"" + (sb_Y + 15.5) + "\" stroke = \"" + pal.hud_Text + "\" stroke-width = \"1\"/>"
+		+ "<line x1 = \"" + (bar_X0 + px_Bar).toFixed(1) + "\" y1 = \"" + (sb_Y + 9.5) + "\" x2 = \"" + (bar_X0 + px_Bar).toFixed(1) + "\" y2 = \"" + (sb_Y + 16) + "\" stroke = \"" + pal.hud_Accent + "\" stroke-width = \"1.4\"/>"
+		+ "<text x = \"" + (sb_X + sb_W * 0.5).toFixed(1) + "\" y = \"" + (sb_Y + 9.5) + "\" text-anchor = \"middle\" font-size = \"8.5\" font-weight = \"700\" fill = \"" + pal.hud_Text + "\">" + bar_Meters + "m</text>"
 		// Minimalist Compass Rose (bottom-right)
 		+ "<g transform = \"translate(" + (W - 28).toFixed(1) + "," + (H - 28).toFixed(1) + ")\">"
 		+ "<circle cx = \"0\" cy = \"0\" r = \"15\" fill = \"" + pal.hud_BG + "\" stroke = \"" + pal.hud_Border + "\" stroke-width = \"1\"/>"
@@ -2254,6 +2259,7 @@ const DDO_WORLD_ATLAS_NODES = [
 	{ id: "Searing Heights",         label: "Searing Heights",          short: "Searing Hts",  x: 220, y: 388, region: "xendrik",    icon: "volcano", major: false },
 	{ id: "Gianthold",               label: "Gianthold",                short: "Gianthold",    x: 94,  y: 334, region: "xendrik",    icon: "crag",    major: true  },
 	{ id: "Sands of Menechtarun",    label: "Sands of Menechtarun",     short: "Sands",        x: 94,  y: 400, region: "xendrik",    icon: "pyramid", major: true  },
+	{ id: "Zawabi's Refuge",         label: "Zawabi's Refuge",          short: "Zawabi's",     x: 162, y: 402, region: "xendrik",    icon: "tent",    major: false },
 	{ id: "Reaver's Refuge",         label: "Reaver's Refuge",          short: "Reaver's",     x: 204, y: 454, region: "xendrik",    icon: "crag",    major: true  },
 	{ id: "Restless Isles",          label: "Restless Isles",           short: "Restless",     x: 88,  y: 458, region: "xendrik",    icon: "ship",    major: false },
 
@@ -2267,6 +2273,7 @@ const DDO_WORLD_ATLAS_NODES = [
 	{ id: "Ataraxia's Haven",        label: "Ataraxia's Haven",         short: "Ataraxia",     x: 408, y: 682, region: "sea",        icon: "ship",    major: false },
 	{ id: "Isle of Dread",           label: "Isle of Dread",            short: "Isle Dread",   x: 528, y: 672, region: "sea",        icon: "volcano", major: true  },
 	{ id: "Korthos",                 label: "Korthos Village",          short: "Korthos",      x: 528, y: 566, region: "sea",        icon: "beacon",  major: true  },
+	{ id: "Korthos Island",          label: "Korthos Island",           short: "Korthos Isl.", x: 598, y: 612, region: "sea",        icon: "tree",    major: false },
 
 	// Undead, Houses Outer & The Mists (NE)
 	{ id: "The Necropolis",          label: "The Necropolis",           short: "Necropolis",   x: 902, y: 74,  region: "mists",      icon: "crypt",   major: true  },
@@ -2327,6 +2334,8 @@ const DDO_WORLD_ATLAS_PHYSICAL_EDGES = [
 	{ a: "Harbor", b: "Gatekeeper's Grove",       kind: "road" },
 	{ a: "Harbor", b: "Hut from Beyond",          kind: "road" },
 	{ a: "Harbor", b: "Korthos",                  kind: "sea"  },
+	{ a: "Korthos", b: "Korthos Island",          kind: "gate" },
+	{ a: "Zawabi's Refuge", b: "Sands of Menechtarun", kind: "gate" },
 	// Contiguous ward exits
 	{ a: "House Phiarlan", b: "Tangleroot Gorge", kind: "road" },
 	{ a: "House Phiarlan", b: "The Necropolis",   kind: "road" },
@@ -2597,6 +2606,142 @@ for(let ni = 0; ni < DDO_WORLD_ATLAS_NETWORKS.length; ni++)
 			note: mem.note || ""
 		});
 	}
+}
+
+// Shared-Door Multi-Quest Chain Bindings: maps sub-quests that share a single outdoor dungeon door or sub-zone gate
+// onto their exact mapped door pin so Full-Cycle / Guide routes bind cleanly without dropping multi-quest chains!
+const DDO_SHARED_DOOR_CHAIN_BINDINGS = {
+	"Tangleroot Gorge": [
+		{
+			door_Name: "Assault on Splinterskull",
+			chain_Label: "Splinterskull Fortress Chain (10 Quests)",
+			quests: [
+				"First Strike",
+				"The Hobgoblins' Captives",
+				"Yarkuch's War-plans",
+				"Whisperdoom's Spawn",
+				"The Deadly Package",
+				"Doom of the Witch-doctor: The Way to Zulkash",
+				"Doom of the Witch-doctor: Zulkash, Herald of Woe",
+				"The Last Move: The Way to Yarkuch",
+				"The Last Move: Yarkuch's Last Stand",
+				"The Assault on Splinterskull",
+				"Assault on Splinterskull"
+			]
+		}
+	],
+	"Sorrowdusk Isle": [
+		{
+			door_Name: "The Grey Moon's Den: Extermination",
+			chain_Label: "Grey Moon's Den / Iron Mines Chain (5 Quests)",
+			quests: [
+				"The Iron Mines: Freeing Achka",
+				"The Iron Mines: Justice for Grust",
+				"The Grey Moon's Den: The Trollish Scourge",
+				"The Grey Moon's Den: Extermination",
+				"Grey Moon Waning"
+			]
+		},
+		{
+			door_Name: "The Cult of the Six",
+			chain_Label: "Cult of the Six / Sorrowdusk Temple Chain (6 Quests)",
+			quests: [
+				"The Temple Outpost: Captives of the Cult",
+				"The Temple Outpost: The Libram of the Six",
+				"The Fane of the Six: Cleansing the Temple",
+				"The Fane of the Six: Fall of the Prelate",
+				"The Sanctum: Quench the Flames",
+				"The Sanctum: Church of the Fury",
+				"The Cult of the Six"
+			]
+		}
+	],
+	"Harbor": [
+		{
+			door_Name: "The Kobolds' Den: Clan Gnashtooth",
+			chain_Label: "The Waterworks Chain (4 Quests)",
+			quests: [
+				"The Kobolds' Den: Clan Gnashtooth",
+				"The Kobolds' Den: Rescuing Arlos",
+				"Venn's Trail: Clan Tunnelworm",
+				"Venn's Trail: Venn's Fate"
+			]
+		}
+	],
+	"Marketplace": [
+		{
+			door_Name: "The Friar's Niece",
+			chain_Label: "The Catacombs Chain (7 Quests)",
+			quests: [
+				"The Friar's Niece",
+				"Return to the Sanctuary",
+				"The Old Archives",
+				"The Crypt of Gerard Dryden",
+				"Setting the Wards: The Lower Cathedral",
+				"Setting the Wards: The Patriarchs' Crypt",
+				"Endgame: Marguerite",
+				"Endgame: The Archbishop's Fate"
+			]
+		},
+		{
+			door_Name: "The Sacred Helm",
+			chain_Label: "The Seal of Shan-To-Kor (3 Quests)",
+			quests: [
+				"The Sacred Helm",
+				"The Cloven-jaw Scourge: The Caverns of Shaagh",
+				"The Halls of Shan-To-Kor"
+			]
+		}
+	],
+	"House Jorasco": [
+		{
+			door_Name: "The Mystery of Delera's Tomb",
+			chain_Label: "Delera's Tomb Chain (5 Quests)",
+			quests: [
+				"The Mystery of Delera's Tomb",
+				"The Missing Party",
+				"Free Delera",
+				"Return to Delera's Tomb",
+				"Thrall of the Necromancer"
+			]
+		}
+	],
+	"House Deneith": [
+		{
+			door_Name: "The Depths of Darkness",
+			chain_Label: "The Depths Chain (4 Quests)",
+			quests: [
+				"The Depths of Darkness",
+				"The Depths of Despair",
+				"The Depths of Discord",
+				"The Depths of Doom"
+			]
+		}
+	]
+};
+
+function find_Shared_Door_Binding_For_Quest(hub_Name, quest_Name)
+{
+	if(!hub_Name || !quest_Name || !DDO_SHARED_DOOR_CHAIN_BINDINGS[hub_Name]) { return null; }
+	const q_LC = String(quest_Name).trim().toLowerCase();
+	const list = DDO_SHARED_DOOR_CHAIN_BINDINGS[hub_Name];
+	for(let i = 0; i < list.length; i++)
+	{
+		const b = list[i];
+		if(b.quests.some(qn => qn.toLowerCase() === q_LC))
+		{
+			return b;
+		}
+	}
+	return null;
+}
+
+function get_Shared_Door_Chain_For_Pin(hub_Name, pin_Name)
+{
+	if(!hub_Name || !pin_Name || !DDO_SHARED_DOOR_CHAIN_BINDINGS[hub_Name]) { return null; }
+	const p_LC = String(pin_Name).trim().toLowerCase();
+	const list = DDO_SHARED_DOOR_CHAIN_BINDINGS[hub_Name];
+	return list.find(b => b.door_Name.toLowerCase() === p_LC) || null;
 }
 
 // Hubs with automated Multi-Z terrain NavGrids already analyzed

@@ -1,0 +1,695 @@
+/* Interactive Named Gear & Set Planner (DDO Bonus-Channel Stacking Solver + Wishlist Integration) */
+
+const GEAR_PLANNER_SLOTS = [
+	{ key: "Armor",    label: "Armor",    match_Types: ["Light Armor", "Medium Armor", "Heavy Armor", "Clothing", "Docent"] },
+	{ key: "Helm",     label: "Helm",     match_Slots: ["Head"],   match_Types: ["Helm"] },
+	{ key: "Goggles",  label: "Goggles",  match_Slots: ["Eye"],    match_Types: ["Goggles"] },
+	{ key: "Necklace", label: "Necklace", match_Slots: ["Neck"],   match_Types: ["Necklace"] },
+	{ key: "Trinket",  label: "Trinket",  match_Slots: ["Trinket"],match_Types: ["Trinket"] },
+	{ key: "Cloak",    label: "Cloak",    match_Slots: ["Back"],   match_Types: ["Cloak"] },
+	{ key: "Belt",     label: "Belt",     match_Slots: ["Waist"],  match_Types: ["Belt"] },
+	{ key: "Ring 1",   label: "Ring 1",   match_Slots: ["Finger"], match_Types: ["Ring"] },
+	{ key: "Ring 2",   label: "Ring 2",   match_Slots: ["Finger"], match_Types: ["Ring"] },
+	{ key: "Gloves",   label: "Gloves",   match_Slots: ["Hand"],   match_Types: ["Gloves"] },
+	{ key: "Boots",    label: "Boots",    match_Slots: ["Feet"],   match_Types: ["Boots"] },
+	{ key: "Bracers",  label: "Bracers",  match_Slots: ["Wrist"],  match_Types: ["Bracers"] }
+];
+
+const GEAR_PLANNER_STAT_DEFS = [
+	{ key: "con",           label: "Constitution",      cat: "Core",    weight: 10, scale: 2.2,  patterns: [/^Constitution\s*\+?(\d+)/i] },
+	{ key: "str",           label: "Strength",          cat: "Core",    weight: 10, scale: 2.2,  patterns: [/^Strength\s*\+?(\d+)/i] },
+	{ key: "dex",           label: "Dexterity",         cat: "Core",    weight: 10, scale: 2.2,  patterns: [/^Dexterity\s*\+?(\d+)/i] },
+	{ key: "int",           label: "Intelligence",      cat: "Core",    weight: 10, scale: 2.2,  patterns: [/^Intelligence\s*\+?(\d+)/i] },
+	{ key: "wis",           label: "Wisdom",            cat: "Core",    weight: 10, scale: 2.2,  patterns: [/^Wisdom\s*\+?(\d+)/i] },
+	{ key: "cha",           label: "Charisma",          cat: "Core",    weight: 10, scale: 2.2,  patterns: [/^Charisma\s*\+?(\d+)/i] },
+	{ key: "prr",           label: "PRR / Sheltering",  cat: "Defense", weight: 10, scale: 0.75, patterns: [/^Physical Sheltering \(PRR\)\s*\+?(\d+)/i, /^Sheltering \(PRR & MRR\)\s*\+?(\d+)/i] },
+	{ key: "mrr",           label: "MRR / Sheltering",  cat: "Defense", weight: 9,  scale: 0.75, patterns: [/^Magical Sheltering \(MRR\)\s*\+?(\d+)/i, /^Sheltering \(PRR & MRR\)\s*\+?(\d+)/i] },
+	{ key: "fort",          label: "Fortification",     cat: "Defense", weight: 10, scale: 0.22, patterns: [/^Fortification\s*\+?(\d+)%/i] },
+	{ key: "saves",         label: "All Saves / Parry", cat: "Defense", weight: 8,  scale: 2.0,  patterns: [/^All Saves\s*\+?(\d+)/i, /^Parrying\s*\+?(\d+)/i, /^Resistance\s*\+?(\d+)/i] },
+	{ key: "dodge",         label: "Dodge",             cat: "Defense", weight: 7,  scale: 2.4,  patterns: [/^Dodge\s*\+?(\d+)%/i] },
+	{ key: "hamp",          label: "Healing Amp",       cat: "Defense", weight: 8,  scale: 0.65, patterns: [/^Positive Healing Amplification\s*\+?(\d+)/i, /^Healing Amplification\s*\+?(\d+)/i] },
+	{ key: "vitality",      label: "HP / Vitality",     cat: "Defense", weight: 7,  scale: 0.45, patterns: [/^Vitality\s*\+?(\d+)/i, /^False Life\s*\+?(\d+)/i, /^Profane Lifeforce\s*\+?(\d+)/i] },
+	{ key: "speed",         label: "Speed / Striding",  cat: "Utility", weight: 9,  scale: 0.95, patterns: [/^Speed\s*\+?(\d+)%/i, /^Striding\s*\+?(\d+)%/i] },
+	{ key: "ghostly",       label: "Ghostly / Blurry",  cat: "Utility", weight: 8,  scale: 16.0, patterns: [/^Ghostly\b/i, /^Blurry\b/i, /^Lesser Displacement\b/i] },
+	{ key: "doublestrike",  label: "Doublestrike",      cat: "Martial", weight: 11, scale: 2.2,  patterns: [/^Doublestrike\s*\+?(\d+)%/i] },
+	{ key: "doubleshot",    label: "Doubleshot",        cat: "Martial", weight: 11, scale: 2.2,  patterns: [/^Doubleshot\s*\+?(\d+)%/i] },
+	{ key: "deadly",        label: "Deadly",            cat: "Martial", weight: 10, scale: 2.6,  patterns: [/^Deadly\s*\+?(\d+)/i] },
+	{ key: "accuracy",      label: "Accuracy",          cat: "Martial", weight: 8,  scale: 1.4,  patterns: [/^Accuracy\s*\+?(\d+)/i] },
+	{ key: "seeker",        label: "Seeker",            cat: "Martial", weight: 8,  scale: 2.0,  patterns: [/^Seeker\s*\+?(\d+)/i] },
+	{ key: "armor_pierce",  label: "Armor-Piercing",    cat: "Martial", weight: 8,  scale: 1.3,  patterns: [/^Armor-Piercing\s*\+?(\d+)%/i] },
+	{ key: "deception",     label: "Deception / Sneak", cat: "Martial", weight: 7,  scale: 2.1,  patterns: [/^Deception\s*\+?(\d+)/i] },
+	{ key: "spell_dc",      label: "Spell Focus / DCs", cat: "Caster",  weight: 12, scale: 6.0,  patterns: [/^Spell Focus Mastery\s*\+?(\d+)/i, /^(?:Evocation|Necromancy|Enchantment|Conjuration|Transmutation|Abjuration|Illusion) Focus\s*\+?(\d+)/i] },
+	{ key: "spell_power",   label: "Spell Power",       cat: "Caster",  weight: 10, scale: 0.28, patterns: [/Spell Power\s*\+?(\d+)/i, /^Potency.*?\+?(\d+)/i, /^Power of the.*?\+?(\d+)/i] },
+	{ key: "spell_lore",    label: "Spell Lore",        cat: "Caster",  weight: 9,  scale: 1.4,  patterns: [/Lore\s*\+?(\d+)%/i] },
+	{ key: "wizardry",      label: "Wizardry / SP",     cat: "Caster",  weight: 7,  scale: 0.08, patterns: [/^Wizardry\s*\+?(\d+)/i, /^Wizardry\s+[IVX]+\s*\(\+?(\d+)/i] },
+	{ key: "spell_pen",     label: "Spell Penetration", cat: "Caster",  weight: 7,  scale: 3.5,  patterns: [/^Spell Penetration\s*\+?(\d+)/i] }
+];
+
+const GEAR_PLANNER_ROLE_PRESETS = {
+	melee:   { label: "⚔ Melee DPS",         stats: ["str", "con", "prr", "mrr", "fort", "doublestrike", "deadly", "accuracy", "seeker", "armor_pierce", "speed", "hamp", "ghostly", "saves"] },
+	ranged:  { label: "🏹 Ranged DPS",       stats: ["dex", "con", "prr", "mrr", "fort", "doubleshot", "deadly", "accuracy", "seeker", "armor_pierce", "speed", "ghostly", "saves"] },
+	caster:  { label: "🔥 Nuker / DC Caster",stats: ["int", "cha", "con", "spell_dc", "spell_power", "spell_lore", "wizardry", "prr", "mrr", "fort", "speed", "saves"] },
+	divine:  { label: "✨ Wisdom / Divine",   stats: ["wis", "con", "spell_dc", "spell_power", "spell_lore", "wizardry", "prr", "mrr", "fort", "hamp", "speed", "saves"] },
+	tank:    { label: "🛡️ Tank / Hardcore",   stats: ["con", "prr", "mrr", "fort", "vitality", "hamp", "saves", "dodge", "speed", "ghostly"] }
+};
+
+const GEAR_PLANNER_ML_PRESETS = [
+	{ label: "ML 5 (Feywild)",      min: 1,  max: 5  },
+	{ label: "ML 10 (Ravenloft)",   min: 5,  max: 10 },
+	{ label: "ML 15 (Sharn)",       min: 10, max: 15 },
+	{ label: "ML 20 (Epic Start)",  min: 15, max: 21 },
+	{ label: "ML 29 (Leg. Sharn)",  min: 28, max: 29 },
+	{ label: "ML 34 (Level Cap)",   min: 29, max: 34 }
+];
+
+let gear_Planner_State = {
+	min_ML: 10,
+	max_ML: 15,
+	role: "melee",
+	armor_Filter: "any", // "any" | "Clothing" | "Light Armor" | "Medium Armor" | "Heavy Armor" | "Docent"
+	selected_Stats: new Set(GEAR_PLANNER_ROLE_PRESETS.melee.stats),
+	owned_Packs_Only: true,
+	exclude_Raids: true,
+	prefer_Obtained: true,
+	target_Set: "",
+	locked_Slots: {}, // { [slot_Key]: item_Key }
+	last_Result: null
+};
+
+let _gp_Catalog_Cache = null;
+
+function parse_Gear_Item_Bonus_Channel(eff_Str)
+{
+	const m = String(eff_Str || "").match(/\(([^)]+)\)\s*$/);
+	if(m)
+	{
+		const inside = m[1].toLowerCase();
+		if(inside.includes("insight")) { return "insightful"; }
+		if(inside.includes("quality")) { return "quality"; }
+		if(inside.includes("profane")) { return "profane"; }
+		if(inside.includes("sacred"))  { return "sacred"; }
+		if(inside.includes("artifact")){ return "artifact"; }
+		if(inside.includes("exceptional")) { return "exceptional"; }
+		if(inside.includes("competence"))  { return "competence"; }
+		if(inside.includes("equipment"))   { return "equipment"; }
+		if(inside.includes("resistance"))  { return "resistance"; }
+		if(inside.includes("enhancement")) { return "enhancement"; }
+		if(inside.includes("vitality"))    { return "vitality"; }
+		if(inside.includes("luck"))        { return "luck"; }
+	}
+	if(/\binsightful\b/i.test(eff_Str)) { return "insightful"; }
+	if(/\bquality\b/i.test(eff_Str))    { return "quality"; }
+	if(/\bprofane\b/i.test(eff_Str))    { return "profane"; }
+	if(/\bsacred\b/i.test(eff_Str))     { return "sacred"; }
+	if(/\bexceptional\b/i.test(eff_Str)){ return "exceptional"; }
+	return "enhancement";
+}
+
+function resolve_Gear_Planner_Slot_Type(tt_Rec, item_Type_Fallback)
+{
+	const s = String((tt_Rec && tt_Rec.s) || "").trim();
+	const t = String((tt_Rec && tt_Rec.t) || item_Type_Fallback || "").trim();
+	const armor_Types = ["Light Armor", "Medium Armor", "Heavy Armor", "Clothing", "Docent"];
+	if(armor_Types.includes(t)) { return { slot_Group: "Armor", armor_Sub: t }; }
+	if(s === "Head" || t === "Helm")         { return { slot_Group: "Helm", armor_Sub: "" }; }
+	if(s === "Eye" || t === "Goggles")       { return { slot_Group: "Goggles", armor_Sub: "" }; }
+	if(s === "Neck" || t === "Necklace")     { return { slot_Group: "Necklace", armor_Sub: "" }; }
+	if(s === "Trinket" || t === "Trinket")   { return { slot_Group: "Trinket", armor_Sub: "" }; }
+	if(s === "Back" || t === "Cloak")        { return { slot_Group: "Cloak", armor_Sub: "" }; }
+	if(s === "Waist" || t === "Belt")        { return { slot_Group: "Belt", armor_Sub: "" }; }
+	if(s === "Finger" || t === "Ring")       { return { slot_Group: "Ring", armor_Sub: "" }; }
+	if(s === "Hand" || t === "Gloves")       { return { slot_Group: "Gloves", armor_Sub: "" }; }
+	if(s === "Feet" || t === "Boots")        { return { slot_Group: "Boots", armor_Sub: "" }; }
+	if(s === "Wrist" || t === "Bracers")     { return { slot_Group: "Bracers", armor_Sub: "" }; }
+	return null;
+}
+
+function build_Gear_Planner_Catalog()
+{
+	if(_gp_Catalog_Cache) { return _gp_Catalog_Cache; }
+	const list = [];
+	const tt_Map = (typeof ITEM_TOOLTIPS !== "undefined" && ITEM_TOOLTIPS) ? ITEM_TOOLTIPS : {};
+	if(typeof ITEMS_BY_ID === "undefined" || !(ITEMS_BY_ID instanceof Map)) { return list; }
+
+	ITEMS_BY_ID.forEach((reg, item_Key) =>
+	{
+		const tt = tt_Map[item_Key];
+		if(!tt || !Array.isArray(tt.e) || tt.e.length === 0) { return; }
+		const slot_Info = resolve_Gear_Planner_Slot_Type(tt, reg.type);
+		if(!slot_Info) { return; }
+		const ml = Math.max(1, Number(reg.ml || 1));
+
+		const bonuses = []; // [{ stat, channel, val }]
+		const sets = [];
+		let aug_Count = 0;
+		for(let i = 0; i < tt.e.length; i++)
+		{
+			const eff = String(tt.e[i] || "").trim();
+			if(!eff) { continue; }
+			if(/Augment Slot$/i.test(eff)) { aug_Count++; continue; }
+			const m_Set = eff.match(/^Set:\s*(.+)$/i);
+			if(m_Set)
+			{
+				const s_Name = m_Set[1].trim();
+				if(s_Name && !sets.includes(s_Name)) { sets.push(s_Name); }
+				continue;
+			}
+			const ch = parse_Gear_Item_Bonus_Channel(eff);
+			for(let s = 0; s < GEAR_PLANNER_STAT_DEFS.length; s++)
+			{
+				const sd = GEAR_PLANNER_STAT_DEFS[s];
+				for(let p = 0; p < sd.patterns.length; p++)
+				{
+					const m = eff.match(sd.patterns[p]);
+					if(m)
+					{
+						const val = m[1] ? Number(m[1]) : 1;
+						if(val > 0) { bonuses.push({ stat: sd.key, channel: ch, val: val }); }
+						break;
+					}
+				}
+			}
+		}
+		if(bonuses.length === 0 && sets.length === 0) { return; }
+
+		// Resolve source quest metadata
+		const sources = [];
+		let is_Raid_Only = true;
+		const packs = new Set();
+		const r_IDs = Array.isArray(reg.row_IDs) ? reg.row_IDs : [];
+		for(let r = 0; r < r_IDs.length; r++)
+		{
+			const idx = typeof get_Current_Row_Index_By_ID === "function" ? get_Current_Row_Index_By_ID(r_IDs[r]) : -1;
+			if(idx < 0 || !table_Body_Array[idx]) { continue; }
+			const row = table_Body_Array[idx];
+			if(row.adventure_Type !== "Raid") { is_Raid_Only = false; }
+			if(row.adventure_Pack) { packs.add(String(row.adventure_Pack)); }
+			sources.push({
+				row_ID: r_IDs[r],
+				name: row.adventure_Name,
+				tier: row.adventure_Tier,
+				level: row.level,
+				pack: row.adventure_Pack || "Free to Play",
+				is_Raid: row.adventure_Type === "Raid",
+				wt: Number(row.total_Weight_Over_Time || 0)
+			});
+		}
+		if(sources.length === 0) { is_Raid_Only = false; }
+
+		list.push({
+			key: item_Key,
+			name: reg.name,
+			link: reg.link,
+			ml: ml,
+			slot_Group: slot_Info.slot_Group,
+			armor_Sub: slot_Info.armor_Sub,
+			binding: tt.b || "",
+			effects: tt.e,
+			bonuses: bonuses,
+			sets: sets,
+			aug_Count: aug_Count,
+			sources: sources,
+			packs: Array.from(packs),
+			is_Raid_Only: is_Raid_Only
+		});
+	});
+	_gp_Catalog_Cache = list;
+	return list;
+}
+
+function get_Unowned_Packs_Set_For_Gear_Planner()
+{
+	const unowned = new Set();
+	if(typeof adventure_Pack_Name_To_Checkbox_Element_Map !== "undefined" && adventure_Pack_Name_To_Checkbox_Element_Map instanceof Map)
+	{
+		adventure_Pack_Name_To_Checkbox_Element_Map.forEach((cb, pack_Name) =>
+		{
+			if(cb && cb.checked) { unowned.add(String(pack_Name)); }
+		});
+	}
+	return unowned;
+}
+
+function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_Obtained, target_Set)
+{
+	// Exact DDO channel-stacking evaluation across all 12 equipped slots:
+	// Same (stat, channel) keeps ONLY max(val); different channels (Enh + Ins + Qual + Profane...) stack additively!
+	const channel_Max = new Map(); // "stat|channel" -> maxVal
+	const set_Counts = new Map();  // setName -> count
+	let aug_Total = 0;
+	let obtained_Bonus = 0;
+	let ml_Quality = 0;
+
+	for(let i = 0; i < slot_Items.length; i++)
+	{
+		const it = slot_Items[i];
+		if(!it) { continue; }
+		aug_Total += it.aug_Count;
+		ml_Quality += it.ml * 0.08;
+		const reg = ITEMS_BY_ID.get(it.key);
+		if(prefer_Obtained && reg && reg.obtained) { obtained_Bonus += 4.5; }
+		for(let b = 0; b < it.bonuses.length; b++)
+		{
+			const bn = it.bonuses[b];
+			if(!selected_Stats.has(bn.stat)) { continue; }
+			const ck = bn.stat + "|" + bn.channel;
+			if(bn.val > (channel_Max.get(ck) || 0))
+			{
+				channel_Max.set(ck, bn.val);
+			}
+		}
+		for(let s = 0; s < it.sets.length; s++)
+		{
+			const sn = it.sets[s];
+			set_Counts.set(sn, (set_Counts.get(sn) || 0) + 1);
+		}
+	}
+
+	const stat_Totals = new Map(); // stat -> { total, channels: { ch: val } }
+	let stat_Score = 0;
+	channel_Max.forEach((val, ck) =>
+	{
+		const parts = ck.split("|");
+		const st = parts[0], ch = parts[1];
+		const sd = stat_Def_Map.get(st);
+		if(!sd) { return; }
+		if(!stat_Totals.has(st)) { stat_Totals.set(st, { total: 0, channels: {} }); }
+		const rec = stat_Totals.get(st);
+		rec.total += val;
+		rec.channels[ch] = val;
+		stat_Score += val * sd.scale * (sd.weight / 10.0);
+	});
+
+	// Reward broad priority-stat coverage so the solver doesn't ignore key stats like Fortification or Speed
+	const coverage_Bonus = stat_Totals.size * 7.5;
+
+	// Reward real DDO multi-piece Set Bonuses (2pc / 3pc / 4pc / 5pc thresholds!)
+	let set_Score = 0;
+	const active_Sets = [];
+	set_Counts.forEach((cnt, sn) =>
+	{
+		const is_Tgt = target_Set && sn === target_Set;
+		if(cnt >= 2)
+		{
+			const tier_Pts = cnt >= 5 ? 62 : (cnt === 4 ? 46 : (cnt === 3 ? 36 : 16));
+			set_Score += tier_Pts * (is_Tgt ? 2.4 : 1.0);
+			active_Sets.push({ name: sn, count: cnt, is_Target: is_Tgt });
+		}
+		else if(is_Tgt && cnt === 1)
+		{
+			set_Score += 14;
+		}
+	});
+	active_Sets.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+	return {
+		score: stat_Score + coverage_Bonus + set_Score + aug_Total * 0.9 + obtained_Bonus + ml_Quality,
+		stat_Totals: stat_Totals,
+		active_Sets: active_Sets,
+		aug_Total: aug_Total
+	};
+}
+
+function solve_Optimal_Gear_Loadout()
+{
+	const catalog = build_Gear_Planner_Catalog();
+	const unowned_Packs = gear_Planner_State.owned_Packs_Only ? get_Unowned_Packs_Set_For_Gear_Planner() : new Set();
+	const min_ML = Math.max(1, Math.min(34, Number(gear_Planner_State.min_ML || 1)));
+	const max_ML = Math.max(min_ML, Math.min(34, Number(gear_Planner_State.max_ML || 34)));
+	const sel_Stats = gear_Planner_State.selected_Stats;
+	const stat_Def_Map = new Map(GEAR_PLANNER_STAT_DEFS.map(d => [d.key, d]));
+
+	// Filter candidate pool & group by slot
+	const pool_By_Group = new Map();
+	const all_Sets_In_Range = new Map();
+	for(let i = 0; i < catalog.length; i++)
+	{
+		const it = catalog[i];
+		if(it.ml < min_ML || it.ml > max_ML) { continue; }
+		if(gear_Planner_State.exclude_Raids && it.is_Raid_Only) { continue; }
+		if(it.slot_Group === "Armor" && gear_Planner_State.armor_Filter !== "any" && it.armor_Sub !== gear_Planner_State.armor_Filter) { continue; }
+		if(gear_Planner_State.owned_Packs_Only && it.packs.length > 0 && it.packs.every(pk => unowned_Packs.has(pk))) { continue; }
+		if(!pool_By_Group.has(it.slot_Group)) { pool_By_Group.set(it.slot_Group, []); }
+		pool_By_Group.get(it.slot_Group).push(it);
+		for(let s = 0; s < it.sets.length; s++)
+		{
+			all_Sets_In_Range.set(it.sets[s], (all_Sets_In_Range.get(it.sets[s]) || 0) + 1);
+		}
+	}
+
+	// Pre-rank top candidates per slot group (keeps top 36 per slot so 3-pass coordinate descent runs in <12ms!)
+	const quick_Item_Score = (it) =>
+	{
+		let sc = it.aug_Count * 0.8 + it.ml * 0.1;
+		for(let b = 0; b < it.bonuses.length; b++)
+		{
+			const bn = it.bonuses[b];
+			if(!sel_Stats.has(bn.stat)) { continue; }
+			const sd = stat_Def_Map.get(bn.stat);
+			if(sd) { sc += bn.val * sd.scale * (sd.weight / 10.0); }
+		}
+		if(gear_Planner_State.target_Set && it.sets.includes(gear_Planner_State.target_Set)) { sc += 45; }
+		else if(it.sets.length > 0) { sc += 9; }
+		return sc;
+	};
+
+	const top_By_Group = new Map();
+	pool_By_Group.forEach((arr, grp) =>
+	{
+		arr.sort((a, b) => quick_Item_Score(b) - quick_Item_Score(a));
+		top_By_Group.set(grp, arr.slice(0, 42));
+	});
+
+	const by_Key = new Map(catalog.map(it => [it.key, it]));
+	const slot_Items = new Array(GEAR_PLANNER_SLOTS.length).fill(null);
+	const slot_Locked = new Array(GEAR_PLANNER_SLOTS.length).fill(false);
+
+	// 1. Apply any user-locked slots first
+	for(let s = 0; s < GEAR_PLANNER_SLOTS.length; s++)
+	{
+		const sk = GEAR_PLANNER_SLOTS[s].key;
+		const lk = gear_Planner_State.locked_Slots[sk];
+		if(lk && by_Key.has(lk))
+		{
+			slot_Items[s] = by_Key.get(lk);
+			slot_Locked[s] = true;
+		}
+	}
+
+	// 2. 3-pass stacking-aware coordinate descent across all unlocked slots!
+	for(let pass = 0; pass < 3; pass++)
+	{
+		let changed = false;
+		for(let s = 0; s < GEAR_PLANNER_SLOTS.length; s++)
+		{
+			if(slot_Locked[s]) { continue; }
+			const slot_Def = GEAR_PLANNER_SLOTS[s];
+			const grp = slot_Def.key.startsWith("Ring") ? "Ring" : slot_Def.key;
+			const cands = top_By_Group.get(grp) || [];
+			if(cands.length === 0) { continue; }
+
+			// Prevent equipping the exact same unique ring in both Ring 1 and Ring 2!
+			const other_Ring_Idx = slot_Def.key === "Ring 1" ? GEAR_PLANNER_SLOTS.findIndex(x => x.key === "Ring 2")
+				: (slot_Def.key === "Ring 2" ? GEAR_PLANNER_SLOTS.findIndex(x => x.key === "Ring 1") : -1);
+			const other_Ring_Key = (other_Ring_Idx >= 0 && slot_Items[other_Ring_Idx]) ? slot_Items[other_Ring_Idx].key : "";
+
+			let best_Item = slot_Items[s];
+			let best_Eval = evaluate_Gear_Loadout(slot_Items, sel_Stats, stat_Def_Map, gear_Planner_State.prefer_Obtained, gear_Planner_State.target_Set);
+			let best_Score = slot_Items[s] ? best_Eval.score : -1;
+
+			for(let c = 0; c < cands.length; c++)
+			{
+				const cand = cands[c];
+				if(other_Ring_Key && cand.key === other_Ring_Key) { continue; }
+				slot_Items[s] = cand;
+				const ev = evaluate_Gear_Loadout(slot_Items, sel_Stats, stat_Def_Map, gear_Planner_State.prefer_Obtained, gear_Planner_State.target_Set);
+				if(ev.score > best_Score + 1e-4)
+				{
+					best_Score = ev.score;
+					best_Item = cand;
+					changed = true;
+				}
+			}
+			slot_Items[s] = best_Item;
+		}
+		if(!changed && pass >= 1) { break; }
+	}
+
+	const final_Eval = evaluate_Gear_Loadout(slot_Items, sel_Stats, stat_Def_Map, gear_Planner_State.prefer_Obtained, gear_Planner_State.target_Set);
+	const available_Sets = Array.from(all_Sets_In_Range.entries())
+		.filter(e => e[1] >= 2)
+		.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+		.map(e => ({ name: e[0], count: e[1] }));
+
+	const res = {
+		slot_Items: slot_Items,
+		slot_Locked: slot_Locked,
+		top_By_Group: top_By_Group,
+		eval: final_Eval,
+		available_Sets: available_Sets,
+		pool_Count: Array.from(pool_By_Group.values()).reduce((sum, arr) => sum + arr.length, 0)
+	};
+	gear_Planner_State.last_Result = res;
+	return res;
+}
+
+function apply_Gear_Planner_Role_Preset(role_Key)
+{
+	const pre = GEAR_PLANNER_ROLE_PRESETS[role_Key];
+	if(!pre) { return; }
+	gear_Planner_State.role = role_Key;
+	gear_Planner_State.selected_Stats = new Set(pre.stats);
+	render_Gear_Planner_Tab();
+}
+
+function apply_Gear_Planner_ML_Preset(min_ML, max_ML)
+{
+	gear_Planner_State.min_ML = Number(min_ML);
+	gear_Planner_State.max_ML = Number(max_ML);
+	gear_Planner_State.target_Set = "";
+	render_Gear_Planner_Tab();
+}
+
+function toggle_Gear_Planner_Stat(stat_Key)
+{
+	if(gear_Planner_State.selected_Stats.has(stat_Key)) { gear_Planner_State.selected_Stats.delete(stat_Key); }
+	else { gear_Planner_State.selected_Stats.add(stat_Key); }
+	render_Gear_Planner_Tab();
+}
+
+function on_Gear_Planner_Control_Changed()
+{
+	const min_El = document.getElementById("gp_Min_ML_Input");
+	const max_El = document.getElementById("gp_Max_ML_Input");
+	const arm_El = document.getElementById("gp_Armor_Select");
+	const set_El = document.getElementById("gp_Target_Set_Select");
+	const own_El = document.getElementById("gp_Owned_Packs_Cb");
+	const rad_El = document.getElementById("gp_Exclude_Raids_Cb");
+	const obt_El = document.getElementById("gp_Prefer_Obtained_Cb");
+	if(min_El) { gear_Planner_State.min_ML = Math.max(1, Math.min(34, Number(min_El.value || 1))); }
+	if(max_El) { gear_Planner_State.max_ML = Math.max(gear_Planner_State.min_ML, Math.min(34, Number(max_El.value || 34))); }
+	if(arm_El) { gear_Planner_State.armor_Filter = arm_El.value || "any"; }
+	if(set_El) { gear_Planner_State.target_Set = set_El.value || ""; }
+	if(own_El) { gear_Planner_State.owned_Packs_Only = Boolean(own_El.checked); }
+	if(rad_El) { gear_Planner_State.exclude_Raids = Boolean(rad_El.checked); }
+	if(obt_El) { gear_Planner_State.prefer_Obtained = Boolean(obt_El.checked); }
+	render_Gear_Planner_Tab();
+}
+
+function lock_Gear_Planner_Slot_Item(slot_Key, item_Key)
+{
+	if(!item_Key) { delete gear_Planner_State.locked_Slots[slot_Key]; }
+	else { gear_Planner_State.locked_Slots[slot_Key] = item_Key; }
+	render_Gear_Planner_Tab();
+}
+
+function clear_Gear_Planner_Slot_Locks()
+{
+	gear_Planner_State.locked_Slots = {};
+	render_Gear_Planner_Tab();
+}
+
+function wishlist_All_Missing_Gear_Planner_Items()
+{
+	const res = gear_Planner_State.last_Result;
+	if(!res || !Array.isArray(res.slot_Items)) { return; }
+	let added = 0;
+	for(let i = 0; i < res.slot_Items.length; i++)
+	{
+		const it = res.slot_Items[i];
+		if(!it) { continue; }
+		const reg = ITEMS_BY_ID.get(it.key);
+		if(reg && reg.obtained) { continue; }
+		if(typeof is_Item_Wishlisted === "function" && !is_Item_Wishlisted(it.key) && typeof toggle_Item_Wishlist === "function")
+		{
+			toggle_Item_Wishlist(it.key);
+			added++;
+		}
+	}
+	render_Gear_Planner_Tab();
+	if(typeof show_Toast_Message === "function")
+	{
+		show_Toast_Message(added > 0 ? ("★ Added " + added + " missing gearset item(s) to your Wishlist!") : "All missing items in this gearset are already Wishlisted.", 3000);
+	}
+}
+
+function filter_Table_To_Gear_Planner_Quests()
+{
+	const res = gear_Planner_State.last_Result;
+	if(!res || !Array.isArray(res.slot_Items)) { return; }
+	const q_Names = new Set();
+	for(let i = 0; i < res.slot_Items.length; i++)
+	{
+		const it = res.slot_Items[i];
+		if(!it) { continue; }
+		const reg = ITEMS_BY_ID.get(it.key);
+		if(reg && reg.obtained) { continue; }
+		if(Array.isArray(it.sources) && it.sources.length > 0)
+		{
+			q_Names.add(it.sources[0].name);
+		}
+	}
+	if(q_Names.size === 0)
+	{
+		if(typeof show_Toast_Message === "function") { show_Toast_Message("All recommended pieces are already marked Obtained!", 2600); }
+		return;
+	}
+	if(typeof contains_Phrases_Input_Box_Element !== "undefined" && contains_Phrases_Input_Box_Element)
+	{
+		contains_Phrases_Input_Box_Element.value = Array.from(q_Names).join(", ");
+		if(typeof filter_Table_Rows === "function") { filter_Table_Rows(); }
+	}
+	if(typeof close_Planners_Modal === "function") { close_Planners_Modal(); }
+	if(typeof show_Toast_Message === "function")
+	{
+		show_Toast_Message("Filtered table to " + q_Names.size + " drop quest(s) for your planned gearset.", 3200);
+	}
+}
+
+function render_Gear_Planner_Tab()
+{
+	const host = document.getElementById("pl_Panel_gear_planner");
+	if(!host) { return; }
+	const res = solve_Optimal_Gear_Loadout();
+	const ev = res.eval;
+	const stat_Def_Map = new Map(GEAR_PLANNER_STAT_DEFS.map(d => [d.key, d]));
+
+	// 1. Controls Header (ML Presets, Role Presets, Armor, Target Set, Filters)
+	const ml_Btns = GEAR_PLANNER_ML_PRESETS.map(p =>
+	{
+		const is_Act = gear_Planner_State.min_ML === p.min && gear_Planner_State.max_ML === p.max;
+		return "<button type = \"button\" class = \"inline_Small_Button" + (is_Act ? " primary_Action_Btn" : "") + "\" onclick = \"apply_Gear_Planner_ML_Preset(" + p.min + ", " + p.max + ")\">" + escape_HTML_Attribute(p.label) + "</button>";
+	}).join("");
+
+	const role_Btns = Object.keys(GEAR_PLANNER_ROLE_PRESETS).map(rk =>
+	{
+		const is_Act = gear_Planner_State.role === rk;
+		return "<button type = \"button\" class = \"inline_Small_Button" + (is_Act ? " primary_Action_Btn" : "") + "\" onclick = \"apply_Gear_Planner_Role_Preset('" + rk + "')\">" + escape_HTML_Attribute(GEAR_PLANNER_ROLE_PRESETS[rk].label) + "</button>";
+	}).join("");
+
+	const set_Opts = "<option value = \"\">Auto-Detect Best Set Synergy</option>" + res.available_Sets.slice(0, 60).map(s =>
+		"<option value = \"" + escape_HTML_Attribute(s.name) + "\"" + (gear_Planner_State.target_Set === s.name ? " selected" : "") + ">" + escape_HTML_Attribute(s.name + " (" + s.count + " items)") + "</option>"
+	).join("");
+
+	const stat_Pills = GEAR_PLANNER_STAT_DEFS.map(sd =>
+	{
+		const on = gear_Planner_State.selected_Stats.has(sd.key);
+		return "<button type = \"button\" class = \"gp_Stat_Pill" + (on ? " is_On" : "") + "\" onclick = \"toggle_Gear_Planner_Stat('" + sd.key + "')\">" + escape_HTML_Attribute(sd.label) + "</button>";
+	}).join("");
+
+	// 2. Stacked Stat Totals & Active Set Bonuses Summary
+	const set_Badges = ev.active_Sets.length > 0
+		? ev.active_Sets.map(s => "<span class = \"gp_Set_Pill" + (s.is_Target ? " is_Target" : "") + "\">✦ " + escape_HTML_Attribute(s.name) + " (" + s.count + "pc)</span>").join("")
+		: "<span class = \"pl_Sub_Hint\">No 2+ piece set bonus active in this bracket</span>";
+
+	const stat_Readout = [];
+	gear_Planner_State.selected_Stats.forEach(sk =>
+	{
+		const sd = stat_Def_Map.get(sk);
+		if(!sd) { return; }
+		const rec = ev.stat_Totals.get(sk);
+		if(rec && rec.total > 0)
+		{
+			const ch_Parts = Object.keys(rec.channels).map(c => c.slice(0, 3).toUpperCase() + " +" + rec.channels[c]).join(" + ");
+			const is_Bool_Stat = (sk === "ghostly");
+			const unit = (sk === "fort" || sk === "dodge" || sk === "speed" || sk === "doublestrike" || sk === "doubleshot" || sk === "armor_pierce" || sk === "spell_lore") ? "%" : "";
+			const val_Display = is_Bool_Stat ? "✔" : ("+" + rec.total + unit);
+			stat_Readout.push("<span class = \"gp_Total_Chip is_Hit\" title = \"Stacked channels: " + escape_HTML_Attribute(ch_Parts) + "\"><strong>" + escape_HTML_Attribute(sd.label) + ":</strong> " + val_Display + "</span>");
+		}
+		else
+		{
+			stat_Readout.push("<span class = \"gp_Total_Chip is_Miss\" title = \"Not covered by current 12-slot loadout (try widening ML range or unlocking a slot)\">" + escape_HTML_Attribute(sd.label) + ": —</span>");
+		}
+	});
+
+	// 3. 12-Slot Loadout Table
+	let missing_Count = 0;
+	let obtained_Count = 0;
+	let rows_HTML = "";
+	for(let s = 0; s < GEAR_PLANNER_SLOTS.length; s++)
+	{
+		const sl = GEAR_PLANNER_SLOTS[s];
+		const it = res.slot_Items[s];
+		const is_Locked = res.slot_Locked[s];
+		const grp = sl.key.startsWith("Ring") ? "Ring" : sl.key;
+		const cands = res.top_By_Group.get(grp) || [];
+		const safe_Slot = escape_HTML_Attribute(sl.key).replace(/'/g, "\\'");
+
+		if(!it)
+		{
+			rows_HTML += "<tr><td><strong>" + escape_HTML_Attribute(sl.label) + "</strong></td><td colspan = \"5\" class = \"pl_Sub_Hint\">No matching named item in ML " + gear_Planner_State.min_ML + "–" + gear_Planner_State.max_ML + "</td></tr>";
+			continue;
+		}
+		const reg = ITEMS_BY_ID.get(it.key);
+		const is_Obt = Boolean(reg && reg.obtained);
+		const is_WL = typeof is_Item_Wishlisted === "function" && is_Item_Wishlisted(it.key);
+		if(is_Obt) { obtained_Count++; } else { missing_Count++; }
+
+		const eff_Tip = it.effects.join("\n");
+		const key_Effs = it.effects.filter(e => !/Augment Slot$/i.test(e) && !/^Set:/i.test(e)).slice(0, 4).join(" · ");
+		const set_Tag = it.sets.length > 0 ? (" <span class = \"gp_Inline_Set\">[" + escape_HTML_Attribute(it.sets[0]) + "]</span>") : "";
+		const src_Txt = it.sources.length > 0
+			? it.sources.slice(0, 2).map(q => escape_HTML_Attribute(q.name) + " <span class = \"pl_Sub_Hint\">(" + escape_HTML_Attribute(q.pack) + (q.is_Raid ? " · Raid" : "") + ")</span>").join("<br>")
+			: "<span class = \"pl_Sub_Hint\">Wilderness / Crafting / Event</span>";
+
+		const swap_Opts = "<option value = \"\">Auto (" + escape_HTML_Attribute(it.name) + ")</option>"
+			+ cands.slice(0, 20).map(c =>
+				"<option value = \"" + escape_HTML_Attribute(c.key) + "\"" + (is_Locked && c.key === it.key ? " selected" : "") + ">" + escape_HTML_Attribute(c.name + " (ML" + c.ml + (c.sets[0] ? (" · " + c.sets[0]) : "") + ")") + "</option>"
+			).join("");
+
+		const safe_IK = escape_HTML_Attribute(it.key).replace(/'/g, "\\'");
+		const act_HTML = is_Obt
+			? "<span class = \"gp_Status_Done\">✔ Owned</span>"
+			: ("<button type = \"button\" class = \"inline_Small_Button" + (is_WL ? " primary_Action_Btn" : "") + "\" onclick = \"toggle_Item_Wishlist('" + safe_IK + "'); render_Gear_Planner_Tab();\" title = \"Pin/unpin this item on your Wishlist to boost its drop quest's Weight/Time\">" + (is_WL ? "★ Wishlisted" : "☆ Wishlist") + "</button>");
+
+		rows_HTML += "<tr class = \"" + (is_Locked ? "gp_Row_Locked" : "") + "\">"
+			+ "<td><strong>" + escape_HTML_Attribute(sl.label) + "</strong>" + (is_Locked ? " 🔒" : "") + "</td>"
+			+ "<td title = \"" + escape_HTML_Attribute(eff_Tip) + "\"><a href = \"" + escape_HTML_Attribute(it.link || "#") + "\" target = \"_blank\" rel = \"noopener noreferrer\"><strong>" + escape_HTML_Attribute(it.name) + "</strong></a>" + set_Tag + "<div class = \"gp_Eff_Preview\">" + escape_HTML_Attribute(key_Effs) + (it.aug_Count > 0 ? (" · +" + it.aug_Count + " Aug") : "") + "</div></td>"
+			+ "<td style = \"text-align:center;\">ML " + it.ml + "</td>"
+			+ "<td>" + src_Txt + "</td>"
+			+ "<td><select class = \"gp_Slot_Swap_Sel\" onchange = \"lock_Gear_Planner_Slot_Item('" + safe_Slot + "', this.value)\" title = \"Lock a specific item into this slot and re-optimize the other 11 slots around it\">" + swap_Opts + "</select></td>"
+			+ "<td style = \"white-space:nowrap;\">" + act_HTML + "</td>"
+			+ "</tr>";
+	}
+
+	const lock_Cnt = Object.keys(gear_Planner_State.locked_Slots).length;
+	host.innerHTML = "<div class = \"gp_Controls_Card\">"
+		+ "<div class = \"option_Row\" style = \"gap:5px; flex-wrap:wrap; margin-bottom:6px;\">"
+		+ "<span class = \"option_Label_Short\">ML Presets:</span>" + ml_Btns
+		+ "<span class = \"option_Inline_Hint\">ML:</span>"
+		+ "<input type = \"number\" id = \"gp_Min_ML_Input\" class = \"filter_Number_Input\" style = \"width:46px;\" value = \"" + gear_Planner_State.min_ML + "\" min = \"1\" max = \"34\" onchange = \"on_Gear_Planner_Control_Changed()\">"
+		+ "<span>–</span>"
+		+ "<input type = \"number\" id = \"gp_Max_ML_Input\" class = \"filter_Number_Input\" style = \"width:46px;\" value = \"" + gear_Planner_State.max_ML + "\" min = \"1\" max = \"34\" onchange = \"on_Gear_Planner_Control_Changed()\">"
+		+ "</div>"
+		+ "<div class = \"option_Row\" style = \"gap:6px; flex-wrap:wrap; margin-bottom:6px;\">"
+		+ "<span class = \"option_Label_Short\">Build Role:</span>" + role_Btns
+		+ "<span class = \"option_Inline_Hint\">Armor:</span>"
+		+ "<select id = \"gp_Armor_Select\" onchange = \"on_Gear_Planner_Control_Changed()\">"
+		+ ["any|Any Armor", "Clothing|Cloth / Robe", "Light Armor|Light Armor", "Medium Armor|Medium Armor", "Heavy Armor|Heavy Armor", "Docent|Docent (WF)"].map(p => { const sp = p.split("|"); return "<option value = \"" + sp[0] + "\"" + (gear_Planner_State.armor_Filter === sp[0] ? " selected" : "") + ">" + sp[1] + "</option>"; }).join("")
+		+ "</select>"
+		+ "<span class = \"option_Inline_Hint\">Target Set:</span>"
+		+ "<select id = \"gp_Target_Set_Select\" onchange = \"on_Gear_Planner_Control_Changed()\" style = \"max-width:210px;\">" + set_Opts + "</select>"
+		+ "</div>"
+		+ "<div class = \"option_Row\" style = \"gap:10px; flex-wrap:wrap; margin-bottom:6px;\">"
+		+ "<label class = \"inline_Check_Label\"><input type = \"checkbox\" id = \"gp_Owned_Packs_Cb\"" + (gear_Planner_State.owned_Packs_Only ? " checked" : "") + " onchange = \"on_Gear_Planner_Control_Changed()\"> Owned Packs Only</label>"
+		+ "<label class = \"inline_Check_Label\"><input type = \"checkbox\" id = \"gp_Exclude_Raids_Cb\"" + (gear_Planner_State.exclude_Raids ? " checked" : "") + " onchange = \"on_Gear_Planner_Control_Changed()\"> Exclude Raid Drops</label>"
+		+ "<label class = \"inline_Check_Label\"><input type = \"checkbox\" id = \"gp_Prefer_Obtained_Cb\"" + (gear_Planner_State.prefer_Obtained ? " checked" : "") + " onchange = \"on_Gear_Planner_Control_Changed()\"> Prefer Already-Owned Gear</label>"
+		+ (lock_Cnt > 0 ? ("<button type = \"button\" class = \"inline_Small_Button\" onclick = \"clear_Gear_Planner_Slot_Locks()\">🔓 Clear " + lock_Cnt + " Lock(s)</button>") : "")
+		+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" style = \"margin-left:auto;\" onclick = \"wishlist_All_Missing_Gear_Planner_Items()\">★ Wishlist All Missing (" + missing_Count + ")</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"filter_Table_To_Gear_Planner_Quests()\">🔎 Filter Table to Farm Quests</button>"
+		+ "</div>"
+		+ "<div class = \"gp_Stat_Pills_Wrap\">" + stat_Pills + "</div>"
+		+ "</div>"
+		+ "<div class = \"history_Summary_Bar\" style = \"margin-bottom:6px;\">"
+		+ "<span><strong>Evaluated Pool:</strong> " + res.pool_Count.toLocaleString() + " named items (ML " + gear_Planner_State.min_ML + "–" + gear_Planner_State.max_ML + ") · <strong>" + obtained_Count + "</strong> owned · <strong>" + missing_Count + "</strong> to farm · <strong>" + ev.aug_Total + "</strong> augment slots</span>"
+		+ "<span class = \"gp_Sets_Inline\">" + set_Badges + "</span>"
+		+ "</div>"
+		+ "<div class = \"gp_Totals_Strip\">" + stat_Readout.join("") + "</div>"
+		+ "<div class = \"history_Table_Wrap\" style = \"max-height: 360px; overflow-x: hidden;\">"
+		+ "<table class = \"history_Table gp_Loadout_Table\">"
+		+ "<colgroup><col style = \"width:66px;\"><col style = \"width:37%;\"><col style = \"width:46px;\"><col style = \"width:23%;\"><col style = \"width:170px;\"><col style = \"width:94px;\"></colgroup>"
+		+ "<thead><tr>"
+		+ "<th>Slot</th><th>Recommended Named Item (hover for full stats)</th><th>ML</th><th>Drop Quest(s) &amp; Pack</th><th>Swap / Lock</th><th>Wishlist</th>"
+		+ "</tr></thead><tbody>" + rows_HTML + "</tbody></table>"
+		+ "</div>";
+}

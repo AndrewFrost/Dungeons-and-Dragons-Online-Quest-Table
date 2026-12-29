@@ -1206,7 +1206,8 @@ function build_Current_User_State_Payload()
 			active_Time_Log: typeof get_Active_Time_Log_For_Save === "function" ? get_Active_Time_Log_For_Save() : null,
 			trainer_Plan: typeof get_Hub_Map_Trainer_Plan_For_Save === "function" ? get_Hub_Map_Trainer_Plan_For_Save() : null,
 			pin_Filters: typeof get_Hub_Map_Pin_Filters_For_Save === "function" ? get_Hub_Map_Pin_Filters_For_Save() : null,
-			player_Defenses: typeof get_Player_Defenses_State_For_Save === "function" ? get_Player_Defenses_State_For_Save() : null
+			player_Defenses: typeof get_Player_Defenses_State_For_Save === "function" ? get_Player_Defenses_State_For_Save() : null,
+			quest_Interior_Optionals: typeof get_Quest_Interior_Optional_Overrides_For_Save === "function" ? get_Quest_Interior_Optional_Overrides_For_Save() : null
 		} : null,
 		autocomplete: {
 			character_Name: character_Name_Input_Box_Element.value,
@@ -1707,6 +1708,10 @@ function apply_User_State_To_App(state)
 		if(user_State.planners.pin_Filters && typeof restore_Hub_Map_Pin_Filters_From_Save === "function")
 		{
 			restore_Hub_Map_Pin_Filters_From_Save(user_State.planners.pin_Filters);
+		}
+		if(user_State.planners.quest_Interior_Optionals && typeof restore_Quest_Interior_Optional_Overrides_From_Save === "function")
+		{
+			restore_Quest_Interior_Optional_Overrides_From_Save(user_State.planners.quest_Interior_Optionals);
 		}
 	}
 

@@ -831,20 +831,21 @@ public class HavokAll13Framer {
                 for (int gy = 0; gy < rows; gy++) for (int gx = 0; gx < cols; gx++)
                     if (verifiedCore[gy, gx]) { finalMask[gy, gx] = true; qM.Enqueue(gy * cols + gx); }
 
-                double maxLandShellCells = ((hasBlackVoidExt || hub.Name == "House Cannith") ? 36.0 : (hub.Name == "The Twelve" ? 12.0 : 22.0)) / hub.CellM;
+                double maxLandShellCells = ((hasBlackVoidExt || hub.Name == "House Cannith") ? 13.0 : (hub.Name == "The Twelve" ? 7.0 : 6.5)) / hub.CellM;
                 while (qM.Count > 0) {
                     int cur = qM.Dequeue(); int cy = cur / cols, cx = cur % cols;
                     for (int k = 0; k < 8; k++) {
                         int nx = cx + d8[k, 0], ny = cy + d8[k, 1];
                         if (nx < 0 || nx >= cols || ny < 0 || ny >= rows || finalMask[ny, nx]) continue;
-                        bool isBlueBay = (smBlue[ny, nx] >= 10.0) && (hub.Name != "House Kundarak" || distToCore[ny, nx] <= 38.0 / hub.CellM);
+                        double bayMaxM = (hub.Name == "Harbor") ? 46.0 : ((hub.Name == "House Kundarak") ? 26.0 : 32.0);
+                        bool isBlueBay = (smBlue[ny, nx] >= 10.0) && (distToCore[ny, nx] <= bayMaxM / hub.CellM);
                         bool canJoin = false;
                         if (isBlueBay) canJoin = true;
-                        else if (hub.Name == "The Twelve" && play3D[ny, nx] && distToCore[ny, nx] <= 11.0 / hub.CellM && (hasDeck[ny, nx] || hasStair[ny, nx] || archSolid[ny, nx] || mapBright[ny, nx]))
+                        else if (hub.Name == "The Twelve" && play3D[ny, nx] && distToCore[ny, nx] <= 7.0 / hub.CellM && (hasDeck[ny, nx] || hasStair[ny, nx] || archSolid[ny, nx] || mapBright[ny, nx]))
                             canJoin = true;
-                        else if (mapBright[ny, nx] && distToCore[ny, nx] <= maxLandShellCells && (hasBlackVoidExt || hub.Name == "House Cannith" || archSolid[ny, nx] || hasDeck[ny, nx] || smLuma[ny, nx] >= brightThresh + 4.0))
+                        else if (mapBright[ny, nx] && distToCore[ny, nx] <= maxLandShellCells && (hasBlackVoidExt || hub.Name == "House Cannith" || archSolid[ny, nx] || hasDeck[ny, nx] || smLuma[ny, nx] >= brightThresh + 6.0))
                             canJoin = true;
-                        else if ((archSolid[ny, nx] || hasDeck[ny, nx]) && distToCore[ny, nx] <= ((hub.Name == "House Cannith" ? 18.0 : 6.5) / hub.CellM))
+                        else if ((archSolid[ny, nx] || hasDeck[ny, nx]) && distToCore[ny, nx] <= ((hub.Name == "House Cannith" ? 11.0 : 3.4) / hub.CellM))
                             canJoin = true;
                         if (canJoin) { finalMask[ny, nx] = true; qM.Enqueue(ny * cols + nx); }
                     }
@@ -895,12 +896,12 @@ public class HavokAll13Framer {
                     srcO.UnlockBits(bdO);
                 }
 
-                // Composite High-Res Framed V3
+                // Composite High-Res Framed V4 (Tighter Wall-Hugging Shadow Boundaries!)
                 var distOut = ChamferDist(finalMask, rows, cols);
                 var smDist = BoxBlur(distOut, rows, cols, 1);
                 byte[] newFramedRgb = new byte[W * H * 4];
-                double transitionM = (hub.Name == "The Twelve") ? 4.4 : 3.2;
-                double shadowStrength = (hub.Name == "The Twelve") ? 0.48 : 0.30;
+                double transitionM = (hub.Name == "The Twelve") ? 3.0 : 2.1;
+                double shadowStrength = (hub.Name == "The Twelve") ? 0.50 : 0.42;
                 for (int py = 0; py < H; py++) {
                     double gyf = ((py + 0.5) * vScale) / vPerCell - 0.5;
                     int gy0 = Math.Max(0, Math.Min(rows - 1, (int)Math.Floor(gyf)));
@@ -916,7 +917,7 @@ public class HavokAll13Framer {
                         double dM = dCells * hub.CellM;
                         int o = (py * W + px) * 4;
                         double ob = orthoRgb[o], og = orthoRgb[o+1], orr = orthoRgb[o+2];
-                        if (dM <= 0.35) {
+                        if (dM <= 0.25) {
                             newFramedRgb[o] = (byte)ob; newFramedRgb[o+1] = (byte)og; newFramedRgb[o+2] = (byte)orr; newFramedRgb[o+3] = 255;
                             continue;
                         }
@@ -926,23 +927,23 @@ public class HavokAll13Framer {
                         double extR, extG, extB;
                         if (hasBlackVoidExt && (er + eg + eb) < 18.0) {
                             double lumO = 0.299*orr + 0.587*og + 0.114*ob;
-                            extR = (orr * 0.62 + lumO * 0.38) * 0.36;
-                            extG = (og  * 0.62 + lumO * 0.38) * 0.35;
-                            extB = (ob  * 0.62 + lumO * 0.38) * 0.33;
+                            extR = (orr * 0.62 + lumO * 0.38) * 0.32;
+                            extG = (og  * 0.62 + lumO * 0.38) * 0.31;
+                            extB = (ob  * 0.62 + lumO * 0.38) * 0.29;
                         } else if (hub.Name == "Eveningstar") {
                             // Eveningstar's raw .dat exterior is full-brightness daylight grass, so darken it to match the shadowed exterior style of all other hubs!
-                            extR = er * 0.46; extG = eg * 0.48; extB = eb * 0.44;
+                            extR = er * 0.42; extG = eg * 0.44; extB = eb * 0.40;
                         } else if (hub.Name == "The Twelve") {
                             // The Twelve's raw .dat outer mountain slopes are bright olive parchment (L~43-53), so normalize exterior tone to match Stormreach wards (L~20-26)
-                            extR = er * 0.56; extG = eg * 0.56; extB = eb * 0.54;
+                            extR = er * 0.52; extG = eg * 0.52; extB = eb * 0.50;
                         } else {
-                            extR = Math.Min(255, er * 1.10);
-                            extG = Math.Min(255, eg * 1.10);
-                            extB = Math.Min(255, eb * 1.10);
+                            extR = Math.Min(255, er * 0.94);
+                            extG = Math.Min(255, eg * 0.94);
+                            extB = Math.Min(255, eb * 0.94);
                         }
-                        double t = Math.Max(0.0, Math.Min(1.0, (dM - 0.35) / transitionM));
+                        double t = Math.Max(0.0, Math.Min(1.0, (dM - 0.25) / transitionM));
                         double smoothT = t * t * (3.0 - 2.0 * t);
-                        double shBell = Math.Sin(Math.Min(1.0, (dM - 0.35) / (transitionM * 1.45)) * Math.PI);
+                        double shBell = Math.Sin(Math.Min(1.0, (dM - 0.25) / (transitionM * 1.45)) * Math.PI);
                         double shadowMult = (dM < transitionM * 1.45) ? (1.0 - shadowStrength * shBell) : 1.0;
                         double fr = (orr * (1.0 - smoothT) + extR * smoothT) * shadowMult;
                         double fg = (og  * (1.0 - smoothT) + extG * smoothT) * shadowMult;

@@ -14,6 +14,130 @@ const DDO_QUEST_INTERACT_DEFAULTS = {
 let active_Quest_Interior_Key = "Information is Key";
 let active_Quest_Interior_Return_Hub = "";
 let quest_Interior_Last_Solution = null;
+let quest_Interior_Optional_Overrides = {}; // { [quest_Key]: { [opt_Id]: "auto" | "include" | "skip" | "done" } }
+let quest_Interior_Pit_Schematic_Active = true; // Default to Pit's specialized 5-tier Vertical Schematic when opening The Pit
+
+function get_Quest_Interior_Optional_Overrides(quest_Key)
+{
+	if(!quest_Interior_Optional_Overrides[quest_Key])
+	{
+		quest_Interior_Optional_Overrides[quest_Key] = {};
+	}
+	return quest_Interior_Optional_Overrides[quest_Key];
+}
+
+function get_Quest_Interior_Optional_Overrides_For_Save()
+{
+	const clean = {};
+	const keys = Object.keys(quest_Interior_Optional_Overrides || {});
+	for(let i = 0; i < keys.length; i++)
+	{
+		const k = keys[i];
+		const m = quest_Interior_Optional_Overrides[k];
+		if(m && typeof m === "object" && Object.keys(m).length > 0)
+		{
+			clean[k] = Object.assign({}, m);
+		}
+	}
+	return clean;
+}
+
+function restore_Quest_Interior_Optional_Overrides_From_Save(saved)
+{
+	quest_Interior_Optional_Overrides = {};
+	if(!saved || typeof saved !== "object") { return; }
+	const keys = Object.keys(saved);
+	for(let i = 0; i < keys.length; i++)
+	{
+		const k = keys[i];
+		if(saved[k] && typeof saved[k] === "object")
+		{
+			quest_Interior_Optional_Overrides[k] = Object.assign({}, saved[k]);
+		}
+	}
+}
+
+function get_Resolved_Quest_Interior_Optionals(quest, val_Info)
+{
+	if(!quest) { return []; }
+	const list = Array.isArray(quest.quest_Optionals) && quest.quest_Optionals.length > 0
+		? quest.quest_Optionals
+		: [];
+	if(list.length > 0) { return list; }
+	// Live fallback directly from JSON_Table row if baked list was empty (e.g. apostrophe variant)
+	const row = val_Info && val_Info.row ? val_Info.row : null;
+	if(!row || !Array.isArray(row.optional_Objectives) || row.optional_Objectives.length === 0) { return []; }
+	const nodes = quest.nodes || [];
+	const base_XP = Math.max(1, Number(row.base_Experience || 1000));
+	return row.optional_Objectives.map((o, idx) =>
+	{
+		const title = String(o.title || "").trim();
+		const xp = Number(o.experience || 0);
+		const xp_Pct = Math.round((xp / base_XP) * 100);
+		let linked_Id = "";
+		for(let i = 0; i < nodes.length; i++)
+		{
+			if(nodes[i].type === "optional" && nodes[i].opt_Match && title.toLowerCase().includes(String(nodes[i].opt_Match).toLowerCase()))
+			{
+				linked_Id = nodes[i].id;
+				break;
+			}
+		}
+		const m_Num = title.match(/\b(?:slay|kill|defeat|destroy|exterminate|smash|break|clear|rescue|free|collect|find)\s+(\d+)\b/i)
+			|| title.match(/\b(\d+)\s+(?:kobold|goblin|orc|trog|spider|ooze|mephit|elemental|skeleton|zombie|sahuagin|undead|guard|bandit|pirate|cultist|rat|dog|wolf|scorpion|crate|barrel|valve|shrine)/i);
+		const k_Cnt = m_Num ? Number(m_Num[1]) : 0;
+		const is_Multi = k_Cnt >= 2 || /\bnest of spiders|all\s+(?:the\s+)?(?:spiders|kobolds|elementals|mephits|undead|enemies)/i.test(title);
+		const common = linked_Id ? (xp_Pct >= 15) : (is_Multi ? (k_Cnt <= 15 || xp_Pct >= 20) : (xp_Pct >= 15));
+		return {
+			id: "qopt_" + idx,
+			title: title,
+			xp: xp,
+			xp_Pct: xp_Pct,
+			multi_Kill: is_Multi,
+			node_Id: linked_Id,
+			common_Along_Path: common,
+			est_Sec: is_Multi ? Math.min(55, Math.max(8, Math.round(k_Cnt * 1.1))) : 14,
+			note: linked_Id
+				? "Spatial optional pin on map (auto-routed by ΔW/ΔT unless overridden)."
+				: (is_Multi
+					? (common ? "Multi-kill optional — commonly cleared along the main path (no separate detour pin)." : "Multi-kill optional — typically skipped unless full-clearing.")
+					: (common ? "High-value optional — commonly completed." : "Situational optional — toggle to force include or mark done."))
+		};
+	});
+}
+
+function cycle_Quest_Interior_Optional_State(quest_Key, opt_Id, explicit_State)
+{
+	const ov = get_Quest_Interior_Optional_Overrides(quest_Key);
+	const order = ["auto", "include", "skip", "done"];
+	const cur = ov[opt_Id] || "auto";
+	const next = explicit_State || order[(order.indexOf(cur) + 1) % order.length];
+	if(next === "auto") { delete ov[opt_Id]; }
+	else { ov[opt_Id] = next; }
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	render_Hub_Map_Tab();
+}
+
+function reset_Quest_Interior_Optional_Overrides(quest_Key)
+{
+	delete quest_Interior_Optional_Overrides[quest_Key];
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	render_Hub_Map_Tab();
+}
+
+function toggle_Pit_Vertical_Schematic(force_State)
+{
+	quest_Interior_Pit_Schematic_Active = (typeof force_State === "boolean") ? force_State : !quest_Interior_Pit_Schematic_Active;
+	render_Hub_Map_Tab();
+}
+
+function jump_Pit_Schematic_To_Floor(floor_Id)
+{
+	quest_Interior_Pit_Schematic_Active = false;
+	const f_Sel = document.getElementById("qm_Floor_Select");
+	if(f_Sel && floor_Id) { f_Sel.value = floor_Id; }
+	render_Hub_Map_Tab();
+}
 
 function get_Available_Quest_Interior_Keys()
 {
@@ -650,6 +774,17 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 		};
 	}
 
+	// Collect per-optional user overrides (Auto | Force Include | Force Skip | Completed)
+	const q_Opts_List = get_Resolved_Quest_Interior_Optionals(quest, val_Info);
+	const opt_Ov_Map = get_Quest_Interior_Optional_Overrides(quest_Key);
+	const node_Opt_Override = new Map(); // spatial node_Id -> "include" | "skip" | "done"
+	for(let i = 0; i < q_Opts_List.length; i++)
+	{
+		const qo = q_Opts_List[i];
+		const st = opt_Ov_Map[qo.id] || "auto";
+		if(qo.node_Id && st !== "auto") { node_Opt_Override.set(qo.node_Id, st); }
+	}
+
 	// Collect ordered Main Objectives
 	const main_Objectives = nodes
 		.filter(n => n.type === "objective")
@@ -663,7 +798,6 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 	// Helper: greedily insert any worthy nearby optional/chest/collectable/trap detours reachable right now
 	function scoop_Worthy_Detours(max_Detour_Dist_M)
 	{
-		if(opts.route_Mode === "speedrun") { return; }
 		for(let round = 0; round < 20; round++)
 		{
 			let best_Cand = null;
@@ -674,17 +808,21 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 				const n = nodes[i];
 				if(visited_Node_Ids.has(n.id)) { continue; }
 				if(n.type !== "optional" && n.type !== "chest" && n.type !== "collectable") { continue; }
+				const forced_St = node_Opt_Override.get(n.id) || "auto";
+				if(forced_St === "skip" || forced_St === "done") { continue; }
+				if(opts.route_Mode === "speedrun" && forced_St !== "include") { continue; }
 				if(n.type === "collectable" && !opts.include_Collectables) { continue; }
 				if(n.type === "chest" && Array.isArray(n.requires) && n.requires.some(r => !satisfied.has(r))) { continue; }
 				const ev = evaluate_Detour_Bundle(n);
 				if(!ev.feasible) { continue; }
 				const p_Check = compute_Quest_3D_Path(quest, cell_Map, cur_Cell, n.cell, satisfied, opts, phys);
 				if(!p_Check.reachable) { continue; }
-				if(max_Detour_Dist_M > 0 && p_Check.dist_M > max_Detour_Dist_M) { continue; }
-				if(ev.delta_WT >= wt_Threshold || opts.route_Mode === "full")
+				if(max_Detour_Dist_M > 0 && p_Check.dist_M > max_Detour_Dist_M && forced_St !== "include") { continue; }
+				if(forced_St === "include" || ev.delta_WT >= wt_Threshold || opts.route_Mode === "full")
 				{
-					// Favor highest W/T with slight locality bonus so we sweep rooms cleanly without zig-zagging
-					const score = ev.delta_WT / (1.0 + p_Check.dist_M / 120.0);
+					// Favor manually forced optionals, then highest W/T with slight locality bonus
+					const boost = forced_St === "include" ? 500 : 0;
+					const score = boost + ev.delta_WT / (1.0 + p_Check.dist_M / 120.0);
 					if(score > best_Score)
 					{
 						best_Score = score;
@@ -694,12 +832,15 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 				}
 			}
 			if(!best_Cand) { break; }
+			const cand_Ov = node_Opt_Override.get(best_Cand.id) || "auto";
 			for(let b = 0; b < best_Eval.bundle.length; b++)
 			{
 				const bn = best_Eval.bundle[b];
 				if(visited_Node_Ids.has(bn.id)) { continue; }
 				const rw = val_Info.node_Weights.get(bn.id);
-				const tag = opts.route_Mode === "full" ? "Full Clear" : ("High ΔW/T (" + best_Eval.delta_WT.toFixed(2) + " ≥ " + wt_Threshold.toFixed(2) + ")");
+				const tag = cand_Ov === "include"
+					? "Manual Override (Included)"
+					: (opts.route_Mode === "full" ? "Full Clear" : ("High ΔW/T (" + best_Eval.delta_WT.toFixed(2) + " ≥ " + wt_Threshold.toFixed(2) + ")"));
 				resolve_And_Visit(bn, tag + " · " + (rw ? rw.breakdown : ""), rw ? rw.weight : 0, 0);
 			}
 		}
@@ -751,7 +892,16 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 		if(node_Decisions.has(n.id)) { continue; }
 		const rw = val_Info.node_Weights.get(n.id) || { weight: 0, breakdown: "" };
 		let skip_Reason = "";
-		if(n.type === "key" && opts.has_Open_Lock)
+		const forced_Opt_St = node_Opt_Override.get(n.id) || "auto";
+		if(forced_Opt_St === "done")
+		{
+			skip_Reason = "Marked Completed (✔) in In-Quest Optional Menu";
+		}
+		else if(forced_Opt_St === "skip")
+		{
+			skip_Reason = "Manually Skipped (✕) in In-Quest Optional Menu";
+		}
+		else if(n.type === "key" && opts.has_Open_Lock)
 		{
 			skip_Reason = "Bypassed! Locked door picked with Open Lock (~3.0s) instead of key detour";
 		}
@@ -797,6 +947,46 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 		});
 	}
 
+	// Credit active Non-Spatial / Multi-Kill Optionals (along-path judgment or manual Include override!)
+	const resolved_Opt_States = [];
+	const wt_Per_XP_Live = (val_Info.row && Number(val_Info.row.total_Experience || 0) > 0 && typeof compute_Experience_Weight_For_Row === "function")
+		? (Math.max(0.01, Number(compute_Experience_Weight_For_Row(val_Info.row) || 0)) / Number(val_Info.row.total_Experience))
+		: (val_Info.row_Base_Wt / Math.max(1, Number((val_Info.row && val_Info.row.base_Experience) || 1000)));
+	for(let i = 0; i < q_Opts_List.length; i++)
+	{
+		const qo = q_Opts_List[i];
+		const ov_St = opt_Ov_Map[qo.id] || "auto";
+		let is_Active = false;
+		let is_Done = ov_St === "done";
+		if(qo.node_Id)
+		{
+			const nd = node_Decisions.get(qo.node_Id);
+			is_Active = Boolean(nd && nd.routed);
+		}
+		else
+		{
+			if(ov_St === "include") { is_Active = true; }
+			else if(ov_St === "skip" || ov_St === "done") { is_Active = false; }
+			else if(opts.route_Mode === "full") { is_Active = true; }
+			else if(opts.route_Mode === "speedrun") { is_Active = false; }
+			else { is_Active = Boolean(qo.common_Along_Path); }
+
+			if(is_Active)
+			{
+				const mult = val_Info.row ? Math.max(1.0, (Number(val_Info.row.total_Experience || 0) / Math.max(1, Number(val_Info.row.base_Experience || 1))) * 0.72) : 1.5;
+				const opt_Wt = Number(qo.xp || 0) * mult * wt_Per_XP_Live;
+				total_Opt_Wt += opt_Wt;
+				total_Combat_Sec += Number(qo.est_Sec || 12);
+			}
+		}
+		resolved_Opt_States.push({
+			opt: qo,
+			override: ov_St,
+			active: is_Active,
+			done: is_Done
+		});
+	}
+
 	const total_Sec = total_Travel_Sec + total_Interact_Sec + total_Combat_Sec;
 	const total_Min = Math.max(0.1, total_Sec / 60.0);
 	const total_Wt = val_Info.row_Base_Wt + total_Opt_Wt;
@@ -810,6 +1000,7 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 		cell_Map: cell_Map,
 		steps: steps,
 		node_Decisions: node_Decisions,
+		resolved_Optionals: resolved_Opt_States,
 		summary: {
 			total_Dist_M: Math.round(total_Dist_M),
 			travel_Sec: Math.round(total_Travel_Sec),
@@ -1005,6 +1196,110 @@ function show_Quest_Interior_Node_Tooltip(ev, node_Id)
 	if(typeof move_Hub_Map_Tooltip === "function") { move_Hub_Map_Tooltip(ev); }
 }
 
+function render_Quest_Interior_Optionals_Menu(quest, sol)
+{
+	const bar = document.getElementById("qm_Optionals_Bar");
+	if(!bar) { return; }
+	const list = (sol && Array.isArray(sol.resolved_Optionals)) ? sol.resolved_Optionals : [];
+	if(list.length === 0)
+	{
+		bar.style.display = "none";
+		bar.innerHTML = "";
+		return;
+	}
+	const qk = escape_HTML_Attribute(quest.quest_Name).replace(/'/g, "\\'");
+	const any_Ov = list.some(x => x.override !== "auto");
+	const chips = list.map(rec =>
+	{
+		const o = rec.opt;
+		const st = rec.override;
+		const cls = rec.done ? "is_Done" : (rec.active ? "is_Included" : "is_Skipped");
+		const badge_Txt = st === "done" ? "✔ Done"
+			: (st === "include" ? "✓ Forced On"
+			: (st === "skip" ? "✕ Forced Off"
+			: (rec.active ? (o.node_Id ? "Auto: Routed" : "Auto: Along Path") : (o.node_Id ? "Auto: Skip" : "Auto: Off-Path"))));
+		const kind_Icon = o.node_Id ? "📍" : (o.multi_Kill ? "⚔" : "☆");
+		const safe_Id = escape_HTML_Attribute(o.id).replace(/'/g, "\\'");
+		const xp_Txt = o.xp > 0 ? (" +" + o.xp.toLocaleString() + " XP" + (o.xp_Pct > 0 ? (" (" + o.xp_Pct + "%)") : "")) : "";
+		const tip = o.title + xp_Txt + "\n" + (o.note || "") + "\nClick to cycle: Auto → Force Include → Force Skip → Completed (✔)";
+		return "<button type = \"button\" class = \"qm_Opt_Chip " + cls + "\" onclick = \"cycle_Quest_Interior_Optional_State('" + qk + "', '" + safe_Id + "')\" title = \"" + escape_HTML_Attribute(tip) + "\">"
+			+ "<span class = \"qm_Opt_Icon\">" + kind_Icon + "</span>"
+			+ "<span class = \"qm_Opt_Title\">" + escape_HTML_Attribute(o.title) + "</span>"
+			+ (o.xp_Pct > 0 ? ("<span class = \"qm_Opt_XP\">+" + o.xp_Pct + "%</span>") : "")
+			+ "<span class = \"qm_Opt_State\">" + badge_Txt + "</span>"
+			+ "</button>";
+	});
+	bar.style.display = "flex";
+	bar.innerHTML = "<span class = \"qm_Opt_Header\"><strong>☆ In-Quest Optionals</strong> <span class = \"pl_Sub_Hint\">(click to override Auto / mark ✔ Done; multi-kill optionals stay off-map):</span></span>"
+		+ "<div class = \"qm_Opt_Chips_Wrap\">" + chips.join("")
+		+ (any_Ov ? ("<button type = \"button\" class = \"inline_Small_Button\" onclick = \"reset_Quest_Interior_Optional_Overrides('" + qk + "')\" title = \"Reset all optional overrides back to Auto weighting\">Reset Auto</button>") : "")
+		+ "</div>";
+}
+
+function render_Pit_Vertical_Schematic_SVG(quest, sol)
+{
+	const W = 900, H = 668;
+	const jui_Dec = sol && sol.node_Decisions ? sol.node_Decisions.get("opt_juiblex") : null;
+	const jui_Routed = Boolean(jui_Dec && jui_Dec.routed);
+
+	const tiers = [
+		{ id:"L1_top",     y:48,  h:96,  col:"#38bdf8", bg:"rgba(14,165,233,0.14)", title:"LAYER 1 · ENTRY & SECURITY CENTER", z:"Z: −155m to −198m",
+		  left:"Entry Hall → Upper Main Shaft Drop",
+		  right:"Security Control Room: Color-Coded Rune Switches\n• Blue = Furnace 1 · Yellow = Furnace 2 · Red = Furnace 3 · Green = Breaker\n• Central Rest Shrine", step:"#1" },
+		{ id:"L2_furn1",   y:158, h:96,  col:"#fbbf24", bg:"rgba(245,158,11,0.14)", title:"LAYER 2 · FURNACE ROOM 1 (NORTH)", z:"Z: −200m to −228m",
+		  left:"North Branch from Security Center (Blue Rune)",
+		  right:"Valve Sequence 1 → 2 → 3 → Steam Vent Jump\n• Watch Troglodytes & Oozes (bring Muckbane / Bludgeon)", step:"#2" },
+		{ id:"L3_furn2",   y:268, h:96,  col:"#fb923c", bg:"rgba(249,115,22,0.14)", title:"LAYER 3 · FURNACE ROOM 2 (EAST)", z:"Z: −230m to −258m",
+		  left:"East Branch from Security Center (Yellow Rune)",
+		  right:"Pipe Ledges & Dual Valve Walkways\n• Return up shaft or drop to Furnace 3 via Security Center", step:"#3" },
+		{ id:"L4_breaker", y:378, h:124, col:"#34d399", bg:"rgba(16,185,129,0.14)", title:"LAYER 4 · FURNACE 3 (SOUTH) & MAIN BREAKER", z:"Z: −260m to −290m",
+		  left:"Furnace 3 (Red Rune): Timed Steam-Jet Ascent\nMain Breaker (Green Rune): 4-Switch Circuit",
+		  right:"Optimal Order: Flip Breaker Valves → Restore Power → End Chest!\n• Tip: Open Puzzle Solver for quick Furnace 3 & Breaker step checklist", step:"#4–5" },
+		{ id:"L5_abyss",   y:518, h:112, col:"#c084fc", bg:"rgba(168,85,247,0.16)", title:"LAYER 5 · MAIN SHAFT ABYSS (AVATAR OF JUIBLEX)", z:"Z: −295m to −345m",
+		  left:"Feather-Fall Drop straight down Central Shaft",
+		  right:(jui_Routed ? "✓ ROUTED: Slay Avatar of Juiblex (+35% Opt XP) + Bonus Chest!" : "✕ SKIPPED (toggle in Optionals above to include Avatar of Juiblex +35% XP & Chest)"), step:(jui_Routed ? "OPT ✓" : "OPT") }
+	];
+
+	const parts = [];
+	parts.push("<rect x = \"0\" y = \"0\" width = \"" + W + "\" height = \"" + H + "\" fill = \"#0b1120\"/>");
+	parts.push("<text x = \"480\" y = \"28\" text-anchor = \"middle\" font-size = \"11\" font-weight = \"800\" fill = \"#94a3b8\" letter-spacing = \"0.5\">190m VERTICAL DEPTH · CLICK ANY TIER TO INSPECT 3D FLOOR</text>");
+
+	// Central vertical Main Shaft spine (connecting all 5 vertical tiers!)
+	parts.push("<rect x = \"388\" y = \"48\" width = \"64\" height = \"582\" rx = \"8\" fill = \"rgba(30,41,59,0.92)\" stroke = \"#475569\" stroke-width = \"2\" stroke-dasharray = \"6 4\"/>");
+	parts.push("<text x = \"420\" y = \"648\" text-anchor = \"middle\" font-size = \"10\" font-weight = \"800\" fill = \"#64748b\" letter-spacing = \"0.6\">▲ CENTRAL MAIN SHAFT (190m DROP / LADDERS) ▲</text>");
+
+	// Downward drop arrow along shaft
+	parts.push("<line x1 = \"420\" y1 = \"78\" x2 = \"420\" y2 = \"588\" stroke = \"#38bdf8\" stroke-width = \"2.5\" stroke-dasharray = \"5 5\" opacity = \"0.65\"/>");
+
+	for(let i = 0; i < tiers.length; i++)
+	{
+		const t = tiers[i];
+		const cy = t.y + t.h * 0.5;
+		const r_Lines = t.right.split("\n");
+		const l_Lines = t.left.split("\n");
+		const is_Dim = (t.id === "L5_abyss" && !jui_Routed);
+		parts.push("<g class = \"pit_Schem_Tier\" style = \"cursor:pointer;\" opacity = \"" + (is_Dim ? "0.62" : "1") + "\" onclick = \"jump_Pit_Schematic_To_Floor('" + t.id + "')\">"
+			+ "<rect x = \"22\" y = \"" + t.y + "\" width = \"354\" height = \"" + t.h + "\" rx = \"8\" fill = \"" + t.bg + "\" stroke = \"" + t.col + "\" stroke-width = \"1.8\"/>"
+			+ "<rect x = \"464\" y = \"" + t.y + "\" width = \"414\" height = \"" + t.h + "\" rx = \"8\" fill = \"" + t.bg + "\" stroke = \"" + t.col + "\" stroke-width = \"1.8\"/>"
+			+ "<line x1 = \"376\" y1 = \"" + cy + "\" x2 = \"464\" y2 = \"" + cy + "\" stroke = \"" + t.col + "\" stroke-width = \"2.2\"/>"
+			+ "<circle cx = \"420\" cy = \"" + cy + "\" r = \"15\" fill = \"#0f172a\" stroke = \"" + t.col + "\" stroke-width = \"2.2\"/>"
+			+ "<text x = \"420\" y = \"" + (cy + 4) + "\" text-anchor = \"middle\" font-size = \"9.5\" font-weight = \"800\" fill = \"" + t.col + "\">" + escape_HTML_Attribute(t.step) + "</text>"
+			+ "<text x = \"34\" y = \"" + (t.y + 20) + "\" font-size = \"11.5\" font-weight = \"800\" fill = \"" + t.col + "\">" + escape_HTML_Attribute(t.title) + "</text>"
+			+ "<text x = \"34\" y = \"" + (t.y + 36) + "\" font-size = \"10\" font-weight = \"700\" fill = \"#cbd5e1\">" + escape_HTML_Attribute(t.z) + "</text>");
+		for(let k = 0; k < l_Lines.length; k++)
+		{
+			parts.push("<text x = \"34\" y = \"" + (t.y + 54 + k * 15) + "\" font-size = \"10.5\" fill = \"#e2e8f0\">" + escape_HTML_Attribute(l_Lines[k]) + "</text>");
+		}
+		for(let k = 0; k < r_Lines.length; k++)
+		{
+			parts.push("<text x = \"478\" y = \"" + (t.y + 24 + k * 17) + "\" font-size = \"10.8\" font-weight = \"" + (k === 0 ? "700" : "500") + "\" fill = \"" + (k === 0 ? "#f8fafc" : "#cbd5e1") + "\">" + escape_HTML_Attribute(r_Lines[k]) + "</text>");
+		}
+		parts.push("<text x = \"866\" y = \"" + (t.y + t.h - 10) + "\" text-anchor = \"end\" font-size = \"9.5\" font-weight = \"700\" fill = \"" + t.col + "\">Inspect 3D Floor →</text>");
+		parts.push("</g>");
+	}
+	return { width: W, height: H, html: parts.join("") };
+}
+
 function render_Quest_Interior_Map_View()
 {
 	if(typeof DDO_QUEST_INTERIOR_DATA === "undefined") { return; }
@@ -1017,10 +1312,27 @@ function render_Quest_Interior_Map_View()
 	const quest = DDO_QUEST_INTERIOR_DATA[active_Quest_Interior_Key];
 	populate_Quest_Interior_Controls(quest);
 
+	const pit_Btn = document.getElementById("qm_Pit_Schematic_Btn");
+	const is_Pit_Schem = quest.schematic_Mode === "pit_vertical";
+	if(pit_Btn)
+	{
+		pit_Btn.style.display = is_Pit_Schem ? "inline-block" : "none";
+		pit_Btn.classList.toggle("primary_Action_Btn", is_Pit_Schem && quest_Interior_Pit_Schematic_Active);
+		pit_Btn.textContent = (is_Pit_Schem && quest_Interior_Pit_Schematic_Active) ? "📐 Vertical Schematic (On)" : "📐 Pit Vertical Schematic";
+	}
+	const puz_Btn = document.getElementById("qm_Open_Puzzle_Solver_Btn");
+	if(puz_Btn)
+	{
+		const has_Puz = (typeof has_Puzzle_Guide_For_Quest === "function") && has_Puzzle_Guide_For_Quest(quest.quest_Name);
+		puz_Btn.style.display = has_Puz ? "inline-block" : "none";
+	}
+
 	const opts = get_Quest_Interior_Options_From_UI();
 	const sol = solve_Optimal_Quest_Interior_Route(active_Quest_Interior_Key, opts);
 	quest_Interior_Last_Solution = sol;
 	if(!sol) { return; }
+
+	render_Quest_Interior_Optionals_Menu(quest, sol);
 
 	const svg_El = document.getElementById("hm_Overlay_SVG");
 	const sum_El = document.getElementById("hm_Summary_Bar");
@@ -1036,6 +1348,28 @@ function render_Quest_Interior_Map_View()
 		back_Btn.title = "Return to the " + ret + " hub map";
 	}
 	if(!svg_El) { return; }
+
+	// Specialized Multi-Layer Vertical Schematic Mode for The Pit!
+	if(is_Pit_Schem && quest_Interior_Pit_Schematic_Active)
+	{
+		const sch = render_Pit_Vertical_Schematic_SVG(quest, sol);
+		svg_El.setAttribute("viewBox", "0 0 " + sch.width + " " + sch.height);
+		svg_El.style.aspectRatio = sch.width + " / " + sch.height;
+		svg_El.innerHTML = sch.html;
+		const sm = sol.summary;
+		if(sum_El)
+		{
+			sum_El.innerHTML = "<span><strong>📐 The Pit — 5-Tier Vertical Elevation Schematic</strong> <span class = \"pl_Sub_Hint\">(756 3D .dat cells · −155m to −345m · Click any tier to isolate its 3D floor)</span></span>"
+				+ "<span>Est. Time: <strong>" + sm.total_Min.toFixed(2) + "m</strong></span>"
+				+ "<span>Live Weight: <strong>" + sm.total_Wt.toFixed(2) + "</strong> · <strong>" + sm.est_WT.toFixed(2) + " W/T</strong></span>";
+		}
+		if(strip_El) { strip_El.style.display = "none"; }
+		if(leg_El)
+		{
+			leg_El.innerHTML = "<span><strong>The Pit Rune Order:</strong> Blue → Furnace 1 · Yellow → Furnace 2 · Red → Furnace 3 · Green → Main Breaker · Bottom Shaft → Optional Avatar of Juiblex</span>";
+		}
+		return;
+	}
 
 	svg_El.setAttribute("viewBox", "0 0 " + quest.width + " " + quest.height);
 	svg_El.style.aspectRatio = quest.width + " / " + quest.height;
@@ -1235,7 +1569,7 @@ function render_Quest_Interior_Map_View()
 			+ "<span><span class = \"qm_Leg_Dot\" style = \"background:#f59e0b;\"></span> Main Objective (★)</span>"
 			+ "<span><span class = \"qm_Leg_Dot\" style = \"background:#a855f7;\"></span> Optional (☆)</span>"
 			+ "<span><span class = \"qm_Leg_Dot\" style = \"background:#eab308;\"></span> Chest (C · 3s)</span>"
-			+ "<span><span class = \"qm_Leg_Dot\" style = \"background:#14b8a6;\"></span> Collectable (♦ · 2s)</span>"
+			+ "<span><span class = \"qm_Leg_Dot\" style = \"background:#14b8a6;\"></span> Collectable (♦ · 0.2s)</span>"
 			+ "<span><span class = \"qm_Leg_Dot\" style = \"background:#fbbf24;\"></span> Key (K · 0.2s)</span>"
 			+ "<span><span class = \"qm_Leg_Dot\" style = \"background:#38bdf8;\"></span> Lever/Valve (L · 3s)</span>"
 			+ "<span><span class = \"qm_Leg_Dot\" style = \"background:#10b981;\"></span> Crest/Socket (◈ · 0.2s)</span>"

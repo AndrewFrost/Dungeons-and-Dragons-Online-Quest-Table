@@ -76,7 +76,7 @@ foreach ($s in $loadedScripts) {
 }
 
 # 5. JS code audit (delimiters, duplicate decls, DOM IDs, inline/dynamic event handlers)
-$codeJs = $jsFiles | Where-Object { $_.Name -notin @('JSON_Table.js','item_Tooltips.js','quest_Meta.js','monster_Manual.js','difficulty_XP.js','hub_Maps_3D_Data.js','quest_Interior_Data.js','DDO_Audit_Location_ID_To_Adventure_Name_Map.js','DDO_Audit_Location_ID_To_Area_Name_Map.js','adventure_Name_To_DDO_Audit_Location_ID_Map.js') }
+$codeJs = $jsFiles | Where-Object { $_.Name -notin @('JSON_Table.js','dat_Loot_Data.js','item_Tooltips.js','quest_Meta.js','monster_Manual.js','difficulty_XP.js','hub_Maps_3D_Data.js','tier2_Hub_Wild_Data.js','quest_Interior_Data.js','DDO_Audit_Location_ID_To_Adventure_Name_Map.js','DDO_Audit_Location_ID_To_Area_Name_Map.js','adventure_Name_To_DDO_Audit_Location_ID_Map.js') }
 $declaredFuncs = New-Object 'System.Collections.Generic.HashSet[string]'
 $topDecls = @{}
 foreach ($jf in $codeJs) {
@@ -157,7 +157,7 @@ foreach ($r in $rows) {
     }
     foreach ($k in $cp.Keys) {
         if ($k -like 'end_Reward_*') { continue }
-        if ($k -match '^(.+?)_(?:Named_Item|Rare_Item_Upgrade|Extra_Item|Extra_Item_2|Ingredient|Ingredient_2|Filigree|Creature_Companion)_Chance$') {
+        if ($k -match '^(.+?)_(?:Named_Item|Rare_Item_Upgrade|Extra_Item|Extra_Item_2|Extra_Item_3|Ingredient|Ingredient_2|Filigree|Creature_Companion)_Chance$') {
             if (-not $usedChests.Contains($Matches[1]) -and [double]$cp[$k] -gt 0) {
                 [void]$issues.Add("[ORPHAN CHEST KEY] $rid -> $k")
             }

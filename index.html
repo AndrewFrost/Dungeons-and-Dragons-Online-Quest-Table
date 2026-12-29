@@ -48,6 +48,8 @@
 			<button type = "button" class = "inline_Small_Button" onclick = "open_New_Life_Modal()">Start New Life (TR/ETR)</button>
 			<button type = "button" class = "inline_Small_Button" onclick = "open_Quest_Guides_Modal('edit')">Quest Guides</button>
 			<button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('sagas')">Planners (Sagas / XP / Loot / Pace)</button>
+			<button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('gear_planner')" title = "Open the Interactive Named Gear &amp; Set Planner (Bonus-Channel Stacking Solver + 1-Click Wishlist)">⚔ Gear Planner</button>
+			<button type = "button" class = "inline_Small_Button" onclick = "open_Puzzle_Solver_Modal('')" title = "Open the Interactive DDO Puzzle Solver (Lights-Out / Shroud, Reaver's Fate Mastermind, Monastery of the Scorpion &amp; Static Optimal Solve Guides)">🧩 Puzzles</button>
 			<button type = "button" class = "inline_Small_Button" onclick = "open_Custom_Entry_Modal(-1)">+ Add Custom Entry</button>
 			<button type = "button" id = "top_Undo_Button" class = "inline_Small_Button" onclick = "perform_Undo()" title = "Undo last action (Ctrl+Z)">↶ Undo</button>
 			<button type = "button" class = "inline_Small_Button help_Legend_Btn" onclick = "open_Help_Legend_Modal()">? Help / Legend</button>
@@ -432,11 +434,11 @@
 				</div>
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">Named Item Drop Rate Bonuses</div>
-					<div class = "option_Row" title = "Additive VIP named-loot drop bonus (+1% or +2% depending on VIP loyalty tier)"><span class = "option_Label has_Tooltip">VIP Bonus (0–2%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "vip_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "2" step = "1"><span>%</span></div>
+					<div class = "option_Row" title = "Additive VIP Loyalty named-loot drop bonus (+1% per loyalty year: live Year 2 = +2%, Year 3 = +3%; game files define up to +5%)"><span class = "option_Label has_Tooltip">VIP Bonus (0–5%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "vip_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "5" step = "1"><span>%</span></div>
 					<div class = "option_Row" title = "Additive named-loot drop bonus from an active Elixir of Discovery (+5%, +10%, or +15%)"><span class = "option_Label has_Tooltip">Elixir of Discovery (0–15%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "elixir_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "15" step = "5"><span>%</span></div>
 					<div class = "option_Row" title = "Additive +10% named-loot drop bonus during the Anniversary Djinn Discovery Boost event"><span class = "option_Label has_Tooltip">Anniversary Djinn Discovery Boost (0–10%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "djinn_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "10" step = "10"><span>%</span></div>
-					<div class = "option_Row" title = "Automatically adds +1% named-item drop chance per assumed Reaper skull (R1 = +1%, R10 = +10%) on Reaper-eligible quests"><span class = "option_Label has_Tooltip">Auto +1% per Assumed Reaper Skull (Reaper-eligible): </span><input type = "checkbox" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "auto_Reaper_Drop_Bonus_Checkbox" checked></div>
-					<div class = "option_Row" title = "Any extra additive named-item drop rate bonus as a decimal (e.g. 0.05 = +5% from Treasure Hunter weekend or special buffs)"><span class = "option_Label has_Tooltip">Additional Named Item Chance Increase (decimal, e.g. 0.05): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "named_Item_Chance_Increase_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "1" step = ".01"></div>
+					<div class = "option_Row" title = "Automatically adds +1% named-item drop chance per assumed Reaper skull (R1 = +1%, R10 = +10%) on Reaper-eligible quests (only affects chests with Treasure_NamedDiceRollBonus; inverted Lordsmarch chests subtract it)"><span class = "option_Label has_Tooltip">Auto +1% per Assumed Reaper Skull (Reaper-eligible): </span><input type = "checkbox" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "auto_Reaper_Drop_Bonus_Checkbox" checked></div>
+					<div class = "option_Row" title = "Any extra additive named-item drop rate bonus as a decimal (e.g. 0.05 = +5% from special discovery events; Treasure Hunter &amp; Hidden Potential elixirs only affect random-gen loot, not named items)"><span class = "option_Label has_Tooltip">Additional Named Item Chance Increase (decimal, e.g. 0.05): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "named_Item_Chance_Increase_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "1" step = ".01"></div>
 					<div class = "option_Row" title = "Sets expected Sentient Exp and Reaper Fragments to 0 on quests you have logged 7+ times in the last 7 days in Completion History"><span class = "option_Label has_Tooltip">Zero out Sentient Exp &amp; Fragments when Chest Ransacked (7+ runs in 7d): </span><input type = "checkbox" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "zero_Loot_When_Ransacked_Checkbox"></div>
 				</div>
 				<div class = "option_Subgroup" id = "travel_Access_Subgroup">
@@ -924,7 +926,7 @@
 					<div class = "help_Card">
 						<h4>Loot Finder, Wishlist, Ransack &amp; Raid Lockouts</h4>
 						<ul>
-							<li><strong>Item Tooltip &amp; Filters:</strong> Hover any item for cleaned &amp; decoded stats, augment slots, set bonuses, and drop sources (including pack ingredients). Filter by <strong>ML Range</strong>, <strong>Item Slot</strong>, <strong>Set Bonus</strong>, or double-space search (<code>sharn  ring</code>).</li>
+							<li><strong>Item Tooltip, Game-Data Rates &amp; Reaper Fragments:</strong> Hover any item for decoded stats, Sentient XP, Mythic odds, Reaper Forge fragment yield (<code>2.0</code> slot-specific / <code>0.75</code> generic-only &amp; 105 broken Helms / <code>0</code> ML&le;2, Quivers, pre-Reaper), and exact game-data quirk warnings. Chest cards show exact per-difficulty rates, Flat/Inverted <code>PostAdder</code> behavior, Rare sub-tables, and expansion Minor Artifact / Filigree bonus rolls; hover any <strong>Reaper Fragments</strong> cell for its skull-scaled breakdown (<code>1% + 1%/skull</code>).</li>
 							<li><strong>Obtained, Weight &amp; Wishlist:</strong> Check off owned gear, click <code>+</code> to add custom weight or pin <strong>★ Wishlist</strong> for expected runs to pull.</li>
 							<li><strong>7-Day Ransack &amp; 66h Raid Lockouts:</strong> Tracked automatically from History (<span class = "ransack_Badge is_Warning">6/7</span> / <span class = "ransack_Badge is_Ransacked">7/7</span>) with live countdowns in <strong>Planners</strong>.</li>
 						</ul>
@@ -1065,6 +1067,7 @@
 					<button type = "button" id = "pl_Tab_Btn_hub_map" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('hub_map')">Hub Maps</button>
 					<button type = "button" id = "pl_Tab_Btn_travel_map" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('travel_map')">Travel Map</button>
 					<button type = "button" id = "pl_Tab_Btn_wishlist" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('wishlist')">Wishlist, Ransack &amp; Raid Timers</button>
+					<button type = "button" id = "pl_Tab_Btn_gear_planner" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('gear_planner')">⚔ Gear &amp; Set Planner</button>
 					<button type = "button" id = "pl_Tab_Btn_past_lives" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('past_lives')">Past Lives</button>
 					<button type = "button" id = "pl_Tab_Btn_pace" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('pace')">Session Pace &amp; TR ETA</button>
 				</div>
@@ -1371,6 +1374,7 @@
 							<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_World_Show_Outer_Cb" checked onchange = "render_Hub_Map_Tab()"> Outer Zones</label>
 							<label class = "inline_Check_Label" title = "Show compact Stormreach Teleporter, Guild Airship, Spell/Item Teleport, and colored NPC Transport badges on each hub (top-right U-turn with red X = 1-way arrival)"><input type = "checkbox" id = "hm_World_Show_TP_Cb" checked onchange = "render_Hub_Map_Tab()"> Network Icons</label>
 							<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_World_Vis_Only_Cb" onchange = "render_Hub_Map_Tab()"> Table Filters Only</label>
+							<button type = "button" id = "hm_World_Jump_Start_Btn" class = "inline_Small_Button primary_Action_Btn" onclick = "jump_To_Suggested_Route_Start_Hub()" title = "Jump straight into the suggested starting hub of your active Guide or Full-Cycle Optimal Route">🎯 Start Hub</button>
 						</span>
 					</div>
 					<div id = "hm_Hub_Controls" style = "display: none;">
@@ -1441,7 +1445,23 @@
 							</div>
 							<div id = "hm_Trainer_Class_Pills" class = "hm_Class_Pills_Wrap"></div>
 						</div>
+						<div id = "hm_Hub_Route_Nav_Bar" class = "hm_Hub_Route_Nav_Bar">
+							<button type = "button" id = "hm_Jump_Start_Hub_Btn" class = "inline_Small_Button primary_Action_Btn" onclick = "jump_To_Suggested_Route_Start_Hub()" title = "Jump to the suggested starting hub &amp; active pass of your planned route">🎯 Start Hub</button>
+							<button type = "button" id = "hm_Prev_Hub_Btn" class = "inline_Small_Button" onclick = "navigate_Route_Hub_Pass(-1)" title = "Jump to the previous hub pass in your planned route" disabled>◀ Prev Hub</button>
+							<button type = "button" id = "hm_Next_Hub_Btn" class = "inline_Small_Button" onclick = "navigate_Route_Hub_Pass(1)" title = "Jump to the next hub pass in your planned route" disabled>Next Hub ▶</button>
+							<span id = "hm_Hub_Route_Pos_Label" class = "hm_Hub_Route_Pos_Label"></span>
+							<span class = "hm_Route_Scope_Wrap">
+								<span class = "option_Inline_Hint" style = "margin-left: 0;">Show:</span>
+								<select id = "hm_Hub_Route_Scope_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 175px;" title = "Controls how many steps of this hub's planned pass are drawn on the street map">
+									<option value = "until_exit" selected>Until Hub Exit (Pass)</option>
+									<option value = "next_5">Next 5 Steps</option>
+									<option value = "next_10">Next 10 Steps</option>
+									<option value = "all_hub">All Passes in Hub</option>
+								</select>
+							</span>
+						</div>
 						<div id = "hm_Hub_Pass_Bar" class = "hm_Hub_Pass_Bar" style = "display: none;"></div>
+						<div id = "hm_Route_Resource_Bar" class = "hm_Route_Resource_Bar" style = "display: none;"></div>
 					</div>
 					<div id = "hm_Quest_Controls" style = "display: none;">
 						<div class = "option_Row" style = "gap: 7px; flex-wrap: wrap; margin-bottom: 5px; align-items: center;">
@@ -1456,15 +1476,18 @@
 							</select>
 							<span class = "option_Inline_Hint">Floor:</span>
 							<select id = "qm_Floor_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 190px;"></select>
+							<button type = "button" id = "qm_Pit_Schematic_Btn" class = "inline_Small_Button" style = "display: none;" onclick = "toggle_Pit_Vertical_Schematic()" title = "Switch between The Pit's specialized 5-tier color-coded Vertical Elevation Schematic and its 3D Z-sliced Floor Map">📐 Vertical Schematic</button>
+							<button type = "button" id = "qm_Open_Puzzle_Solver_Btn" class = "inline_Small_Button" style = "display: none;" onclick = "open_Puzzle_Solver_Modal(active_Quest_Interior_Key)" title = "Open the Interactive Puzzle Solver &amp; Optimal Solve Guide for this quest">🧩 Puzzle Solver</button>
 						</div>
 						<div class = "option_Row" style = "gap: 9px; flex-wrap: wrap; margin-bottom: 5px; align-items: center;">
 							<label class = "inline_Check_Label" title = "Use Open Lock (~3.0s) to bypass pickable locked doors instead of detouring for keys (key-only doors still route for their key!)"><input type = "checkbox" id = "qm_Open_Lock_Cb" checked onchange = "render_Hub_Map_Tab()"> 🔓 Open Lock</label>
 							<label class = "inline_Check_Label" title = "Allow Search (~3.0s) to find secret doors directly"><input type = "checkbox" id = "qm_Search_Cb" checked onchange = "render_Hub_Map_Tab()"> 🔎 Search</label>
 							<label class = "inline_Check_Label" title = "Meet stat-rune checks (e.g. Wisdom DC 16 Rune in The Swiped Signet)"><input type = "checkbox" id = "qm_Runes_Cb" checked onchange = "render_Hub_Map_Tab()"> 🧙 Stat Runes</label>
 							<label class = "inline_Check_Label" title = "Include ~3.0s per trap control panel encountered along the routed path"><input type = "checkbox" id = "qm_Traps_Cb" onchange = "render_Hub_Map_Tab()"> ⚙️ Disarm Traps</label>
-							<label class = "inline_Check_Label" title = "Include collectable nodes (~2.0s) when their live Collectable Weight / detour time beats threshold"><input type = "checkbox" id = "qm_Collectables_Cb" checked onchange = "render_Hub_Map_Tab()"> 📦 Collectables</label>
+							<label class = "inline_Check_Label" title = "Include collectable nodes (~0.2s pickup) when their live Collectable Weight / detour time beats threshold"><input type = "checkbox" id = "qm_Collectables_Cb" checked onchange = "render_Hub_Map_Tab()"> 📦 Collectables</label>
 							<label class = "inline_Check_Label" title = "Show dashed dependency wiring lines connecting Keys/Levers/Crests/Encounters to the doors &amp; chests they unlock"><input type = "checkbox" id = "qm_Links_Cb" checked onchange = "render_Hub_Map_Tab()"> 🔗 Unlock Wiring</label>
 						</div>
+						<div id = "qm_Optionals_Bar" class = "qm_Optionals_Bar" style = "display: none;"></div>
 					</div>
 					<div id = "hm_Summary_Bar" class = "history_Summary_Bar" style = "margin-bottom: 6px;"></div>
 					<div id = "hm_World_Network_Strip" class = "hm_World_Network_Strip" style = "display: none;"></div>
@@ -1685,6 +1708,7 @@
 						</table>
 					</div>
 				</div>
+				<div id = "pl_Panel_gear_planner" class = "qg_Tab_Panel" style = "display: none;"></div>
 				<div id = "pl_Panel_past_lives" class = "qg_Tab_Panel" style = "display: none;">
 					<div id = "pl_Past_Lives_Summary" class = "history_Summary_Bar"></div>
 					<div class = "option_Row" style = "gap: 6px; margin-bottom: 6px; flex-wrap: wrap;">
@@ -1712,14 +1736,37 @@
 				</div>
 			</div>
 		</div>
+		<div id = "puzzle_Solver_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this) close_Puzzle_Solver_Modal();">
+			<div class = "modal_Card modal_Card_Wide pz_Modal_Dialog">
+				<div class = "modal_Header">
+					<h3 id = "pz_Modal_Title">🧩 DDO Interactive Puzzle Solver &amp; Optimal Guides</h3>
+					<button type = "button" class = "inline_Small_Button" onclick = "close_Puzzle_Solver_Modal()">✕</button>
+				</div>
+				<div class = "modal_Body pz_Modal_Body">
+					<div class = "qg_Tab_Bar pz_Tab_Bar">
+						<button type = "button" id = "pz_Tab_lights" class = "inline_Small_Button primary_Action_Btn" onclick = "switch_Puzzle_Solver_Tab('lights')">💡 Lights-Out / Shroud</button>
+						<button type = "button" id = "pz_Tab_reaver" class = "inline_Small_Button" onclick = "switch_Puzzle_Solver_Tab('reaver')">🌈 Reaver's Fate Runes</button>
+						<button type = "button" id = "pz_Tab_monastery" class = "inline_Small_Button" onclick = "switch_Puzzle_Solver_Tab('monastery')">🦂 Monastery Tiles</button>
+						<button type = "button" id = "pz_Tab_guides" class = "inline_Small_Button" onclick = "switch_Puzzle_Solver_Tab('guides')">📜 Static Optimal Guides</button>
+					</div>
+					<div id = "pz_Context_Banner" class = "pz_Context_Banner" style = "display: none;"></div>
+					<div id = "pz_Panel_lights" class = "pz_Tab_Panel"></div>
+					<div id = "pz_Panel_reaver" class = "pz_Tab_Panel" style = "display: none;"></div>
+					<div id = "pz_Panel_monastery" class = "pz_Tab_Panel" style = "display: none;"></div>
+					<div id = "pz_Panel_guides" class = "pz_Tab_Panel" style = "display: none;"></div>
+				</div>
+			</div>
+		</div>
 		<div id = "hm_Context_Menu" class = "hm_Context_Menu" style = "display: none;"></div>
 		<script type = "text/javascript" src = "JavaScript/JSON_Table.js">//Creates a global variable table_Body_Array which is the starting point for the table if no local changes have been saved along with column_Properties and supporting variables
 		</script>
+		<script type = "text/javascript" src = "JavaScript/dat_Loot_Data.js"></script>
 		<script type = "text/javascript" src = "JavaScript/difficulty_XP.js"></script>
 		<script type = "text/javascript" src = "JavaScript/monster_Manual.js"></script>
 		<script type = "text/javascript" src = "JavaScript/game_Reference.js"></script>
 		<script type = "text/javascript" src = "JavaScript/hub_Maps.js"></script>
 		<script type = "text/javascript" src = "JavaScript/hub_Maps_3D_Data.js"></script>
+		<script type = "text/javascript" src = "JavaScript/tier2_Hub_Wild_Data.js"></script>
 		<script type = "text/javascript" src = "JavaScript/quest_Interior_Data.js"></script>
 		<script type = "text/javascript" src = "JavaScript/quest_Interior_Maps.js"></script>
 		<script type = "text/javascript" src = "JavaScript/quest_Meta.js"></script>
@@ -1738,6 +1785,8 @@
 	<script type = "text/javascript" src = "JavaScript/travel_Proximity.js"></script>
 	<script type = "text/javascript" src = "JavaScript/hub_Map_UI.js"></script>
 		<script type = "text/javascript" src = "JavaScript/full_Cycle_Router.js"></script>
+		<script type = "text/javascript" src = "JavaScript/gear_Planner.js"></script>
+		<script type = "text/javascript" src = "JavaScript/puzzle_Solver.js"></script>
 		<script type = "text/javascript" src = "JavaScript/main.js"></script>
 		<script type = "text/javascript" src = "JavaScript/item_Tooltips.js" defer></script>
 		<!--<script type = "text/javascript" src = "JavaScript/adventure_Name_To_DDO_Audit_Location_ID_Map.js">//Use when updating DDO Audit's Location Mapping. Creates a global variable adventure_Name_To_DDO_Audit_Location_ID_Map for converting adventure names to DDO Audit's Location IDs and logs some information to the console

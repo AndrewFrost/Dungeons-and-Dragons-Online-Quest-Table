@@ -1024,6 +1024,37 @@ table tbody tr td:last-child
 	white-space: nowrap;
 }
 
+.chest_Bonus_Line
+{
+	color: #0369a1;
+}
+
+.chest_Rate_Flat
+{
+	color: #64748b;
+	font-size: 0.88em;
+}
+
+.chest_Rate_Inv
+{
+	color: #b91c1c;
+	font-weight: 600;
+}
+
+.chest_Quirk_Badge
+{
+	display: inline-block;
+	font-size: 0.78em;
+	font-weight: 600;
+	color: #92400e;
+	background: #fef3c7;
+	border: 1px solid #f59e0b;
+	border-radius: 3px;
+	padding: 0 3px;
+	margin-left: 3px;
+	vertical-align: middle;
+}
+
 
 /*Item list styles*/
 .item_Single_Entry
@@ -1541,6 +1572,86 @@ tr.flash_Highlight_Row > td
 	font-weight: 600;
 	font-size: 0.9em;
 	margin-bottom: 4px;
+}
+
+#shared_Item_Tooltip .tt_MA_Badge
+{
+	display: inline-block;
+	font-size: 0.78em;
+	font-weight: 600;
+	color: #fef08a;
+	background: rgba(161, 98, 7, 0.55);
+	border: 1px solid #eab308;
+	border-radius: 3px;
+	padding: 0 4px;
+	margin-left: 4px;
+	vertical-align: middle;
+}
+
+#shared_Item_Tooltip .tt_Dat_Loot
+{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 3px 0 5px 0;
+}
+
+#shared_Item_Tooltip .tt_Dat_Pill
+{
+	display: inline-block;
+	font-size: 0.82em;
+	font-weight: 600;
+	padding: 1px 5px;
+	border-radius: 3px;
+	border: 1px solid #475569;
+	background: rgba(51, 65, 85, 0.7);
+	color: #e2e8f0;
+}
+
+#shared_Item_Tooltip .tt_Dat_Pill.is_Sxp
+{
+	border-color: #0284c7;
+	background: rgba(14, 116, 144, 0.45);
+	color: #bae6fd;
+}
+
+#shared_Item_Tooltip .tt_Dat_Pill.is_Mythic
+{
+	border-color: #9333ea;
+	background: rgba(126, 34, 206, 0.42);
+	color: #e9d5ff;
+}
+
+#shared_Item_Tooltip .tt_Dat_Pill.is_Reaper
+{
+	border-color: #dc2626;
+	background: rgba(153, 27, 27, 0.45);
+	color: #fecaca;
+}
+
+#shared_Item_Tooltip .tt_Dat_Pill.is_Warn
+{
+	border-color: #f59e0b;
+	background: rgba(146, 64, 14, 0.55);
+	color: #fde68a;
+}
+
+#shared_Item_Tooltip .tt_Dat_Pill.is_Muted
+{
+	color: #94a3b8;
+	background: rgba(30, 41, 59, 0.65);
+}
+
+#shared_Item_Tooltip .tt_Quirk_Warn
+{
+	margin: 3px 0 5px 0;
+	padding: 3px 6px;
+	border-left: 3px solid #f59e0b;
+	background: rgba(146, 64, 14, 0.35);
+	color: #fde68a;
+	font-size: 0.85em;
+	line-height: 1.3;
+	border-radius: 0 3px 3px 0;
 }
 
 #shared_Item_Tooltip .tt_Stat
@@ -2158,6 +2269,28 @@ body.dark_Mode .chest_Group_Title
 body.dark_Mode .chest_Group_SXP
 {
 	color: #93c5fd;
+}
+
+body.dark_Mode .chest_Bonus_Line
+{
+	color: #7dd3fc;
+}
+
+body.dark_Mode .chest_Rate_Flat
+{
+	color: #94a3b8;
+}
+
+body.dark_Mode .chest_Rate_Inv
+{
+	color: #fca5a5;
+}
+
+body.dark_Mode .chest_Quirk_Badge
+{
+	color: #fde68a;
+	background: rgba(146, 64, 14, 0.45);
+	border-color: #d97706;
 }
 
 body.dark_Mode .Augment
@@ -4124,8 +4257,9 @@ body.dark_Mode table thead th.last_Sorted_Header
 .qg_Tabs
 {
 	display: flex;
-	gap: 6px;
-	padding: 8px 10px 0 10px;
+	flex-wrap: wrap;
+	gap: 5px;
+	padding: 6px 10px 4px 10px;
 	border-bottom: 1px solid #cbd5e1;
 	border-radius: 8px 8px 0 0;
 	background-color: #f1f5f9;
@@ -6107,13 +6241,15 @@ body.dark_Mode .hm_Route_Step_Chip:hover { border-color: #38bdf8; background: #0
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 15px;
-	height: 15px;
-	border-radius: 50%;
+	min-width: 17px;
+	height: 16px;
+	padding: 0 4px;
+	border-radius: 9px;
 	background: #0ea5e9;
 	color: #ffffff;
 	font-weight: 800;
-	font-size: 0.85em;
+	font-size: 0.82em;
+	box-sizing: border-box;
 }
 .hm_Step_Dist { opacity: 0.72; font-size: 0.9em; }
 
@@ -6410,7 +6546,7 @@ body.dark_Mode .hm_Route_TP_Pill
 	height: auto;
 }
 .hm_SVG_Base_Image { pointer-events: none; }
-.hm_SVG_Base_Image.is_Blend { opacity: 0.78; filter: saturate(0.84) contrast(1.06); }
+.hm_SVG_Base_Image.is_Blend { opacity: 0.96; filter: saturate(0.96) contrast(1.03); }
 .hm_Quest_Pin, .hm_Portal_Pin, .hm_POI_Hotspot
 {
 	transform: scale(var(--hm-pin-scale, 1));
@@ -8243,3 +8379,464 @@ table thead th.is_Col_Drop_Right { box-shadow: inset -4px 0 0 #38bdf8; }
 	border-bottom: 9px solid #38bdf8;
 	filter: drop-shadow(0 0 3px rgba(2, 132, 199, 0.95));
 }
+
+/* ---------- Milestone 1: In-Quest Optional Menu & The Pit Vertical Schematic ---------- */
+.qm_Optionals_Bar
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 5px 6px;
+	padding: 5px 8px;
+	margin-bottom: 6px;
+	border-radius: 6px;
+	border: 1px solid #cbd5e1;
+	background: #f8fafc;
+	font-size: 0.82em;
+}
+body.dark_Mode .qm_Optionals_Bar
+{
+	background: #0f172a;
+	border-color: #334155;
+	color: #e2e8f0;
+}
+.qm_Opt_Chip
+{
+	min-width: 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px;
+	border-radius: 12px;
+	border: 1px solid #94a3b8;
+	background: #ffffff;
+	color: #0f172a;
+	font-size: 0.92em;
+	cursor: pointer;
+	transition: transform 0.1s ease, border-color 0.12s ease;
+}
+.qm_Opt_Chip:hover { border-color: #0284c7; transform: translateY(-1px); }
+.qm_Opt_Chip.is_Included { background: #ecfdf5; border-color: #10b981; color: #065f46; font-weight: 600; }
+.qm_Opt_Chip.is_Skipped  { background: #fef2f2; border-color: #f87171; color: #991b1b; opacity: 0.85; }
+.qm_Opt_Chip.is_Done     { background: #eff6ff; border-color: #60a5fa; color: #1e40af; text-decoration: line-through; opacity: 0.85; }
+.qm_Opt_XP { font-weight: 700; opacity: 0.85; font-size: 0.92em; }
+.qm_Opt_Tag { font-size: 0.84em; padding: 0 4px; border-radius: 6px; background: rgba(148, 163, 184, 0.22); }
+.qm_Opt_Reset_Btn { margin-left: auto; }
+body.dark_Mode .qm_Opt_Chip { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+body.dark_Mode .qm_Opt_Chip.is_Included { background: rgba(6, 95, 70, 0.45); border-color: #34d399; color: #a7f3d0; }
+body.dark_Mode .qm_Opt_Chip.is_Skipped  { background: rgba(153, 27, 27, 0.42); border-color: #f87171; color: #fecaca; }
+body.dark_Mode .qm_Opt_Chip.is_Done     { background: rgba(30, 64, 175, 0.42); border-color: #60a5fa; color: #bfdbfe; }
+.pit_Schem_Tier { cursor: pointer; transition: filter 0.12s ease; }
+.pit_Schem_Tier:hover { filter: brightness(1.14); }
+
+/* ---------- Milestone 3: Multi-Hub Route Navigation, Global Steps & Resource Strip ---------- */
+.hm_Hub_Route_Nav_Bar
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 8px;
+	margin-bottom: 5px;
+	border-radius: 6px;
+	border: 1px solid #cbd5e1;
+	background: linear-gradient(90deg, rgba(14, 165, 233, 0.08) 0%, rgba(248, 250, 252, 0.95) 60%);
+	font-size: 0.84em;
+}
+body.dark_Mode .hm_Hub_Route_Nav_Bar
+{
+	border-color: #334155;
+	background: linear-gradient(90deg, rgba(14, 165, 233, 0.16) 0%, rgba(15, 23, 42, 0.95) 60%);
+	color: #e2e8f0;
+}
+.hm_Hub_Route_Pos_Label { font-size: 0.95em; color: #0f172a; }
+body.dark_Mode .hm_Hub_Route_Pos_Label { color: #e2e8f0; }
+.hm_Route_Scope_Wrap { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
+.hm_Pin_Text.is_2Digit { font-size: 9.2px; }
+.hm_Pin_Text.is_3Digit { font-size: 8.1px; letter-spacing: -0.4px; }
+.hm_Pin_Text.is_Range  { font-size: 7.9px; letter-spacing: -0.35px; }
+
+.hm_Route_Resource_Bar
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 5px 6px;
+	padding: 4px 8px;
+	margin-bottom: 5px;
+	border-radius: 6px;
+	border: 1px dashed #94a3b8;
+	background: #f8fafc;
+	font-size: 0.8em;
+}
+body.dark_Mode .hm_Route_Resource_Bar
+{
+	background: #0f172a;
+	border-color: #334155;
+	color: #cbd5e1;
+}
+.hm_Res_Pill
+{
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 7px;
+	border-radius: 10px;
+	background: #e2e8f0;
+	color: #1e293b;
+	border: 1px solid #cbd5e1;
+}
+.hm_Res_Pill.is_Time { background: #e0f2fe; border-color: #7dd3fc; color: #0c4a6e; }
+.hm_Res_Pill.is_Buff { background: #dcfce7; border-color: #86efac; color: #166534; }
+.hm_Res_Pill.is_Svc  { background: #ede9fe; border-color: #c4b5fd; color: #4c1d95; }
+.hm_Res_Pill.is_Warn { background: #fef3c7; border-color: #fbbf24; color: #92400e; font-weight: 600; }
+.hm_Res_Muted { opacity: 0.72; font-size: 0.92em; }
+.hm_Res_Cfg_Btn { margin-left: auto; }
+body.dark_Mode .hm_Res_Pill { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+body.dark_Mode .hm_Res_Pill.is_Time { background: rgba(14, 116, 144, 0.35); border-color: #38bdf8; color: #bae6fd; }
+body.dark_Mode .hm_Res_Pill.is_Buff { background: rgba(20, 83, 45, 0.45); border-color: #4ade80; color: #bbf7d0; }
+body.dark_Mode .hm_Res_Pill.is_Svc  { background: rgba(76, 29, 149, 0.45); border-color: #a78bfa; color: #ddd6fe; }
+body.dark_Mode .hm_Res_Pill.is_Warn { background: rgba(146, 64, 14, 0.48); border-color: #f59e0b; color: #fde68a; }
+
+/* ---------- Milestone 4: Interactive Puzzle Solver & Static Optimal Guides ---------- */
+.q_Tag_Puzzle_Btn
+{
+	cursor: pointer;
+	font-family: inherit;
+	font-size: inherit;
+	line-height: inherit;
+	padding: 1px 6px;
+}
+.q_Tag_Puzzle_Btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.pz_Modal_Dialog { max-width: 860px; width: 94vw; }
+.pz_Modal_Body { display: flex; flex-direction: column; gap: 10px; max-height: 78vh; overflow-y: auto; }
+.pz_Tab_Bar { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid #cbd5e1; }
+body.dark_Mode .pz_Tab_Bar { border-bottom-color: #334155; }
+.pz_Context_Banner
+{
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 6px 10px;
+	border-radius: 6px;
+	background: #e0f2fe;
+	border: 1px solid #38bdf8;
+	color: #0c4a6e;
+	font-size: 0.88em;
+}
+body.dark_Mode .pz_Context_Banner { background: rgba(12, 74, 110, 0.45); border-color: #38bdf8; color: #bae6fd; }
+.pz_Controls_Row
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 8px;
+}
+.pz_Note_Text { font-size: 0.85em; opacity: 0.86; margin-bottom: 8px; }
+.pz_Sub_Hint { font-size: 0.84em; opacity: 0.8; }
+.pz_Split_Layout { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.pz_Solve_Side { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 8px; }
+.pz_Lights_Grid, .pz_Monastery_Grid
+{
+	display: grid;
+	gap: 6px;
+	padding: 10px;
+	border-radius: 10px;
+	background: #0f172a;
+	border: 2px solid #334155;
+	box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+.pz_Light_Tile
+{
+	position: relative;
+	aspect-ratio: 1 / 1;
+	min-width: 54px;
+	border-radius: 8px;
+	border: 2px solid #334155;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transition: transform 0.08s ease, box-shadow 0.12s ease;
+}
+.pz_Light_Tile:hover { transform: scale(1.04); }
+.pz_Light_Tile.is_Dark
+{
+	background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+	color: #64748b;
+	border-color: #334155;
+}
+.pz_Light_Tile.is_Lit
+{
+	background: radial-gradient(circle at 35% 30%, #e0f2fe 0%, #38bdf8 55%, #0284c7 100%);
+	color: #082f49;
+	border-color: #7dd3fc;
+	box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+}
+.pz_Light_Tile.is_Solution_Click
+{
+	border-color: #facc15;
+	box-shadow: 0 0 0 2px #facc15, 0 0 14px rgba(250, 204, 21, 0.72);
+}
+.pz_Tile_Coord { position: absolute; top: 3px; left: 5px; font-size: 9px; font-weight: 700; opacity: 0.65; }
+.pz_Click_Ring
+{
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: #facc15;
+	color: #0f172a;
+	font-weight: 900;
+	font-size: 14px;
+	border: 2px solid #0f172a;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+.pz_Status_Card
+{
+	padding: 10px 12px;
+	border-radius: 8px;
+	border: 1px solid #cbd5e1;
+	background: #f8fafc;
+	font-size: 0.9em;
+}
+.pz_Status_Card.is_Ok   { background: #f0f9ff; border-color: #38bdf8; color: #0c4a6e; }
+.pz_Status_Card.is_Done { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+.pz_Status_Card.is_Err  { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+body.dark_Mode .pz_Status_Card.is_Ok   { background: rgba(12, 74, 110, 0.45); border-color: #38bdf8; color: #e0f2fe; }
+body.dark_Mode .pz_Status_Card.is_Done { background: rgba(6, 95, 70, 0.48); border-color: #34d399; color: #d1fae5; }
+body.dark_Mode .pz_Status_Card.is_Err  { background: rgba(153, 27, 27, 0.45); border-color: #f87171; color: #fee2e2; }
+.pz_Step_List { font-size: 0.86em; }
+.pz_Step_Badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.pz_Step_Badge
+{
+	display: inline-block;
+	padding: 2px 7px;
+	border-radius: 6px;
+	background: #fef9c3;
+	border: 1px solid #eab308;
+	color: #713f12;
+	font-weight: 700;
+	font-family: ui-monospace, Consolas, monospace;
+}
+body.dark_Mode .pz_Step_Badge { background: rgba(161, 98, 7, 0.45); border-color: #facc15; color: #fef08a; }
+
+/* Mastermind (Reaver's Fate) */
+.pz_Color_Legend_Bar { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 0.82em; margin-bottom: 8px; }
+.pz_Color_Legend { display: inline-flex; align-items: center; gap: 4px; }
+.pz_Color_Dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.35); }
+.pz_Rec_Guess_Row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.pz_Rune_Strip { display: inline-flex; gap: 5px; align-items: center; }
+.pz_Rune_Chip
+{
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	font-weight: 900;
+	font-size: 13px;
+	border: 2px solid rgba(15, 23, 42, 0.65);
+	box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35);
+}
+.pz_Rune_Strip.is_Mini .pz_Rune_Chip { width: 22px; height: 22px; font-size: 10.5px; }
+.pz_Rune_Chip.is_Clickable { cursor: pointer; }
+.pz_Rune_Chip.is_Clickable:hover { transform: scale(1.08); }
+.pz_Mastermind_Input_Box
+{
+	padding: 10px;
+	margin-top: 8px;
+	border-radius: 8px;
+	border: 1px solid #cbd5e1;
+	background: #f8fafc;
+}
+body.dark_Mode .pz_Mastermind_Input_Box { background: #1e293b; border-color: #334155; }
+.pz_History_Box { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+.pz_Mastermind_Row
+{
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 4px 8px;
+	border-radius: 6px;
+	background: rgba(148, 163, 184, 0.12);
+}
+.pz_Turn_Num { font-weight: 800; min-width: 24px; }
+.pz_Peg_Res { font-size: 0.9em; }
+.pz_Sample_Pool { margin-top: 8px; font-size: 0.85em; }
+.pz_Sample_Grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; }
+
+/* Monastery Tile Solver */
+.pz_Palette_Btn
+{
+	padding: 3px 8px;
+	border-radius: 6px;
+	border: 2px solid transparent;
+	font-size: 0.82em;
+	font-weight: 700;
+	cursor: pointer;
+}
+.pz_Palette_Btn.is_Selected { border-color: #facc15; box-shadow: 0 0 8px rgba(250, 204, 21, 0.7); }
+.pz_Mon_Tile
+{
+	position: relative;
+	aspect-ratio: 1 / 1;
+	min-width: 52px;
+	border-radius: 8px;
+	border: 2px solid rgba(255, 255, 255, 0.16);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.pz_Mon_Tile.is_On_Path { border-color: #facc15; box-shadow: 0 0 10px rgba(250, 204, 21, 0.7); }
+.pz_Mon_Tile.is_Start { border-color: #4ade80; box-shadow: 0 0 12px rgba(74, 222, 128, 0.85); }
+.pz_Mon_Tile.is_Goal  { border-color: #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.85); }
+.pz_Mon_Glyph { font-size: 20px; }
+.pz_Mon_Badge
+{
+	position: absolute;
+	bottom: 2px;
+	right: 3px;
+	padding: 0 4px;
+	border-radius: 6px;
+	background: #facc15;
+	color: #0f172a;
+	font-size: 10px;
+	font-weight: 900;
+}
+.pz_Mon_Badge.is_S { background: #4ade80; font-size: 8.5px; }
+.pz_Mon_Badge.is_G { background: #38bdf8; font-size: 8.5px; }
+.pz_Guide_Tip_Box
+{
+	padding: 8px 12px;
+	border-radius: 8px;
+	background: rgba(148, 163, 184, 0.12);
+	font-size: 0.85em;
+}
+.pz_Guide_Tip_Box ol { margin: 5px 0 0 18px; padding: 0; }
+.pz_Guide_Tip_Box li { margin-bottom: 3px; }
+
+/* Static Optimal Guides */
+.pz_Guides_List { display: flex; flex-direction: column; gap: 8px; }
+.pz_Guide_Card
+{
+	padding: 10px 12px;
+	border-radius: 8px;
+	border: 1px solid #cbd5e1;
+	background: #f8fafc;
+}
+.pz_Guide_Card.is_Highlighted
+{
+	border-color: #0284c7;
+	box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.25);
+	background: #f0f9ff;
+}
+body.dark_Mode .pz_Guide_Card { background: #1e293b; border-color: #334155; }
+body.dark_Mode .pz_Guide_Card.is_Highlighted { background: rgba(12, 74, 110, 0.35); border-color: #38bdf8; }
+.pz_Guide_Head
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	margin-bottom: 6px;
+}
+.pz_Guide_Head_Right { display: flex; align-items: center; gap: 6px; }
+.pz_Guide_Meta { font-size: 0.84em; opacity: 0.78; margin-left: 6px; }
+.pz_Save_Tag
+{
+	font-size: 0.78em;
+	font-weight: 700;
+	padding: 2px 7px;
+	border-radius: 10px;
+	background: #dcfce7;
+	color: #166534;
+}
+body.dark_Mode .pz_Save_Tag { background: rgba(20, 83, 45, 0.55); color: #86efac; }
+.pz_Guide_Steps { margin: 0 0 0 18px; padding: 0; font-size: 0.86em; line-height: 1.45; }
+.pz_Guide_Steps li { margin-bottom: 3px; }
+
+/* ---------- Interactive Named Gear & Set Planner ---------- */
+.gp_Controls_Card
+{
+	padding: 8px 10px;
+	margin-bottom: 8px;
+	border-radius: 8px;
+	border: 1px solid #cbd5e1;
+	background: #f8fafc;
+}
+body.dark_Mode .gp_Controls_Card { background: #0f172a; border-color: #334155; }
+.gp_Stat_Pills_Wrap
+{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding-top: 6px;
+	border-top: 1px dashed rgba(148, 163, 184, 0.35);
+}
+.gp_Stat_Pill
+{
+	min-width: 0;
+	padding: 2px 7px;
+	border-radius: 10px;
+	border: 1px solid #94a3b8;
+	background: #ffffff;
+	color: #475569;
+	font-size: 0.78em;
+	font-weight: 600;
+	cursor: pointer;
+}
+.gp_Stat_Pill.is_On { background: #0284c7; border-color: #0369a1; color: #ffffff; }
+body.dark_Mode .gp_Stat_Pill { background: #1e293b; border-color: #475569; color: #94a3b8; }
+body.dark_Mode .gp_Stat_Pill.is_On { background: #0369a1; border-color: #38bdf8; color: #f0f9ff; }
+.gp_Sets_Inline { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.gp_Set_Pill
+{
+	display: inline-block;
+	padding: 1px 7px;
+	border-radius: 10px;
+	background: #ede9fe;
+	border: 1px solid #a78bfa;
+	color: #5b21b6;
+	font-size: 0.85em;
+	font-weight: 700;
+}
+.gp_Set_Pill.is_Target { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+body.dark_Mode .gp_Set_Pill { background: rgba(76, 29, 149, 0.55); border-color: #a78bfa; color: #ddd6fe; }
+body.dark_Mode .gp_Set_Pill.is_Target { background: rgba(146, 64, 14, 0.55); border-color: #fbbf24; color: #fde68a; }
+.gp_Totals_Strip
+{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 5px;
+	margin-bottom: 8px;
+}
+.gp_Total_Chip
+{
+	display: inline-block;
+	padding: 2px 7px;
+	border-radius: 6px;
+	font-size: 0.79em;
+	border: 1px solid #cbd5e1;
+	background: #f1f5f9;
+}
+.gp_Total_Chip.is_Hit  { background: #ecfdf5; border-color: #34d399; color: #065f46; }
+.gp_Total_Chip.is_Miss { background: #fef2f2; border-color: #fca5a5; color: #991b1b; opacity: 0.78; }
+body.dark_Mode .gp_Total_Chip.is_Hit  { background: rgba(6, 95, 70, 0.42); border-color: #34d399; color: #a7f3d0; }
+body.dark_Mode .gp_Total_Chip.is_Miss { background: rgba(127, 29, 29, 0.35); border-color: #f87171; color: #fecaca; }
+.gp_Eff_Preview { font-size: 0.78em; opacity: 0.8; margin-top: 2px; white-space: normal; line-height: 1.28; word-break: break-word; }
+.gp_Inline_Set { color: #7c3aed; font-weight: 700; font-size: 0.85em; }
+body.dark_Mode .gp_Inline_Set { color: #c4b5fd; }
+.gp_Loadout_Table { table-layout: fixed; width: 100%; }
+.gp_Loadout_Table th, .gp_Loadout_Table td { text-align: left; vertical-align: middle; white-space: normal; word-break: break-word; padding: 5px 6px; font-size: 0.87em; }
+.gp_Slot_Swap_Sel { width: 100%; max-width: 162px; font-size: 0.83em; }
+.gp_Status_Done { color: #16a34a; font-weight: 700; font-size: 0.86em; }
+body.dark_Mode .gp_Status_Done { color: #4ade80; }
+.gp_Row_Locked td { background: rgba(14, 165, 233, 0.08); }

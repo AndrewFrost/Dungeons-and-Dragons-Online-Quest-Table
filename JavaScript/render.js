@@ -311,9 +311,13 @@ function generate_Table_Headers()
 		new_Header.textContent = column_Properties[i].display_Name;
 		new_Header.dataset.text_content = new_Header.textContent;
 		new_Header.tabIndex = 0;
-		new_Header.title = (col_Name === "damage_Reduction_Information"
-			? "Affinities — Enemy Damage Reductions, Immunities, Absorptions & Vulnerabilities"
-			: column_Properties[i].display_Name) + " — click to sort · drag header to reorder columns";
+		const col_Header_Hints = {
+			damage_Reduction_Information: "Affinities — Enemy Damage Reductions, Immunities, Absorptions & Vulnerabilities",
+			chest_Properties: "Chest Properties — Exact game-data drop rates per difficulty, PostAdder behavior (Boosted / Flat / Inverted), Rare sub-tables, and expansion Minor Artifact / Filigree bonus rolls",
+			average_Sentient_Experience: "Sentient Experience — Expected Sentient XP per run from exact game-data chest drop rates, weights, SentientXPOverride rules, Minor Artifact rolls, and Modern Filigree 5% 1k SXP Gems",
+			average_Reaper_Fragments: "Reaper Fragments — Exact game-data Reaper Forge crunch expectation: (1% + 1%/skull) × per-item yield (2.0 working slot / 0.75 Weapons, Orbs, Trinkets, Named Runearms & 105 broken Helms / 0 ML≤2, Quivers, Random TT, pre-Reaper chests). Hover any cell for breakdown"
+		};
+		new_Header.title = (col_Header_Hints[col_Name] || column_Properties[i].display_Name) + " — click to sort · drag header to reorder columns";
 		new_Header.addEventListener("click", function()
 		{
 			if(typeof table_Body_Loaded !== "undefined" && table_Body_Loaded === true)
@@ -1081,7 +1085,15 @@ function build_Quest_Tags_Cell_HTML(row_Data)
 		const meta = (typeof QUEST_TAG_META_BY_NAME !== "undefined") ? QUEST_TAG_META_BY_NAME.get(t) : null;
 		const cls = meta ? ("q_Tag_Pill " + meta.cls) : "q_Tag_Pill";
 		const tip = meta ? meta.tip : ("Custom tag: " + t);
-		parts.push("<span class = \"" + cls + "\" title = \"" + escape_HTML_Attribute(tip) + "\">" + escape_HTML_Attribute(t) + "</span>");
+		if(t === "Puzzle" && typeof open_Puzzle_Solver_Modal === "function")
+		{
+			const safe_Q = escape_HTML_Attribute(row_Data.adventure_Name || "").replace(/'/g, "\\'");
+			parts.push("<button type = \"button\" class = \"" + cls + " q_Tag_Puzzle_Btn\" onclick = \"open_Puzzle_Solver_Modal('" + safe_Q + "')\" title = \"" + escape_HTML_Attribute(tip + " — Click to open the Interactive Puzzle Solver & Optimal Guide!") + "\">🧩 " + escape_HTML_Attribute(t) + "</button>");
+		}
+		else
+		{
+			parts.push("<span class = \"" + cls + "\" title = \"" + escape_HTML_Attribute(tip) + "\">" + escape_HTML_Attribute(t) + "</span>");
+		}
 	}
 	parts.push("<button type = \"button\" class = \"inline_Small_Button q_Tag_Edit_Btn\" onclick = \"open_Quest_Tags_Popover(this)\" title = \"Edit quest tags\">+</button>");
 	return "<div class = \"quest_Tags_Cell\">" + parts.join("") + "</div>";
@@ -2884,6 +2896,18 @@ function create_Table_Row_Element(row_Data, i)
 			set_Sentient_Experience(i, true);
 			new_Table_Data.textContent = row_Data.average_Sentient_Experience;
 		}
+		else if(property === "average_Reaper_Fragments")
+		{
+			if(row_Data._reaper_Frags_Tooltip === undefined)
+			{
+				set_Sentient_Experience(i, true);
+			}
+			new_Table_Data.textContent = row_Data.average_Reaper_Fragments;
+			if(row_Data._reaper_Frags_Tooltip)
+			{
+				new_Table_Data.title = row_Data._reaper_Frags_Tooltip;
+			}
+		}
 		else if(property === "cluster_Density")
 		{
 			const cm = Number(row_Data.cluster_Density || 0);
@@ -3871,40 +3895,27 @@ function get_Chest_Display_Name(chest_Name, row)
 	return { short: clean, full: clean };
 }
 
+function format_Precise_Drop_Percent(val)
+{
+	const n = Number(val || 0) * 100;
+	if(n <= 0) { return "0%"; }
+	if(n < 5) { return Number(n.toFixed(2)) + "%"; }
+	return format_Percent_Value(val);
+}
+
 function render_Chest_Properties_HTML(row)
 {
 	const chest_Props = row.chest_Properties || {};
-	const items = row.available_Items || [];
+	const buckets = get_Row_Chest_Buckets(row);
 	const diff = get_Effective_Difficulty(row);
 	const bonus = get_Total_Named_Item_Bonus(row);
-	const channel_Defs = [
-		{ suffix: "_Named_Item_Chance", label: "Named Item", table: "Named_Item_Drop", uses_Bonus: true },
-		{ suffix: "_Rare_Item_Upgrade_Chance", label: "Rare Upgrade", table: "Rare_Item_Drop", uses_Bonus: false },
-		{ suffix: "_Extra_Item_Chance", label: "Extra Item", table: "Extra_Item_Drop", uses_Bonus: false },
-		{ suffix: "_Extra_Item_2_Chance", label: "Extra Item 2", table: "Extra_Item_Drop_2", uses_Bonus: false },
-		{ suffix: "_Ingredient_Chance", label: "Ingredient", table: "Ingredient_Drop", uses_Bonus: false },
-		{ suffix: "_Ingredient_2_Chance", label: "Ingredient 2", table: "Ingredient_Drop_2", uses_Bonus: false },
-		{ suffix: "_Filigree_Chance", label: "Filigree", table: "Filigree_Drop", uses_Bonus: false },
-		{ suffix: "_Creature_Companion_Chance", label: "Companion", table: "Creature_Companion_Drop", uses_Bonus: false }
-	];
+	const reaper_Hit_Rate = get_Reaper_Bonus_Drop_Rate(row);
 
-	const chest_Names = [];
-	for(let i = 0; i < items.length; i++)
-	{
-		for(let j = 0; j < items[i].drops_From.length; j++)
-		{
-			const df = items[i].drops_From[j];
-			if(df !== "End_Reward_Selection" && chest_Names.includes(df) === false)
-			{
-				chest_Names.push(df);
-			}
-		}
-	}
-	chest_Names.sort(compare_Chest_Names);
+	const chest_Entries = buckets.chests.slice().sort((a, b) => compare_Chest_Names(a.name, b.name));
 
 	let html = "<div class = \"chest_Properties\">";
 	const ransack = get_Quest_Ransack_Info(row);
-	if(ransack.count > 0 && chest_Names.length > 0)
+	if(ransack.count > 0 && chest_Entries.length > 0)
 	{
 		const r_Cls = ransack.is_Ransacked ? "ransack_Badge is_Ransacked" : (ransack.is_Warning ? "ransack_Badge is_Warning" : "ransack_Badge");
 		const r_Text = ransack.is_Ransacked ? ("Ransacked (" + ransack.count + "/7)") : (ransack.count + "/7 (7d)");
@@ -3912,85 +3923,134 @@ function render_Chest_Properties_HTML(row)
 			+ (ransack.is_Ransacked ? "\nChest loot is ransacked until oldest run drops off the 7-day window." : "");
 		html += "<div class = \"ransack_Badge_Row\"><span class = \"" + r_Cls + "\" title = \"" + escape_HTML_Attribute(r_Title) + "\">" + escape_HTML_Attribute(r_Text) + "</span></div>";
 	}
-	for(let i = 0; i < chest_Names.length; i++)
+	for(let i = 0; i < chest_Entries.length; i++)
 	{
-		const chest_Name = chest_Names[i];
+		const ch_Entry = chest_Entries[i];
+		const chest_Name = ch_Entry.name;
+		const ch_Rec = ch_Entry.dat_Rec;
 		const display_Info = get_Chest_Display_Name(chest_Name, row);
 		const lines_HTML = [];
 		const guaranteed_Lines = [];
 		const drop_Lines = [];
+		const bonus_Tooltip_Lines = [];
+		const note_Lines = [];
 		let chest_Total_SXP = 0;
+		let chest_Total_RF = 0;
 
-		const rare_Upgrade_Rate = Math.min(1, Number(chest_Props[chest_Name + "_Rare_Item_Upgrade_Chance"] || 0));
-
-		for(let c = 0; c < channel_Defs.length; c++)
+		for(let c = 0; c < SENTIENT_CHANNEL_DEFS.length; c++)
 		{
-			const ch = channel_Defs[c];
-			const base_Rate = Number(chest_Props[chest_Name + ch.suffix] || 0);
-			if(base_Rate <= 0)
-			{
-				continue;
-			}
-			const is_Approx = chest_Props[chest_Name + ch.suffix + "_Approx"] === true;
+			const ch = SENTIENT_CHANNEL_DEFS[c];
+			const b = ch_Entry.by_Table.get(ch.table);
+			const ev = evaluate_Chest_Channel(row, chest_Name, ch, diff, bonus, chest_Props);
+			if(!ev.active) { continue; }
+			const is_Approx = !ev.from_Dat && chest_Props[chest_Name + ch.suffix + "_Approx"] === true;
 			const approx_Prefix = is_Approx ? "~" : "";
-			const scaled_Base = ch.uses_Bonus ? scale_Named_Item_Rate_For_Difficulty(base_Rate, diff) : base_Rate;
-			const eff_Rate = ch.uses_Bonus ? Math.min(1, scaled_Base + bonus) : Math.min(1, base_Rate);
-			const rate_Text = (ch.uses_Bonus && bonus !== 0)
-				? (approx_Prefix + format_Percent_Value(scaled_Base) + " -> " + approx_Prefix + format_Percent_Value(eff_Rate))
-				: (approx_Prefix + format_Percent_Value(eff_Rate));
-			lines_HTML.push("<div class = \"chest_Group_Line\">" + ch.label + ": " + rate_Text + "</div>");
 
-			const pool_Items = [];
-			let total_Weight = 0;
-			let weighted_XP = 0;
-			for(let k = 0; k < items.length; k++)
+			let rate_Text = "";
+			if(ch.table === "Rare_Item_Drop")
 			{
-				if(items[k].drops_From.includes(chest_Name) && items[k].drop_Table.includes(ch.table))
-				{
-					pool_Items.push(items[k]);
-					total_Weight += items[k].drop_Table_Weight;
-					weighted_XP += get_Item_Sentient_Experience(items[k]) * items[k].drop_Table_Weight;
-				}
+				rate_Text = approx_Prefix + format_Percent_Value(ev.rare_Frac) + " of Named (" + format_Precise_Drop_Percent(ev.pool_Chance) + " eff.)";
 			}
-			if(pool_Items.length > 0 && total_Weight > 0)
+			else
 			{
-				let pool_Chance = eff_Rate;
-				if(ch.table === "Named_Item_Drop")
+				const base_Str = approx_Prefix + format_Percent_Value(ev.raw_Base);
+				const eff_Str = approx_Prefix + format_Percent_Value(ev.eff_Gate);
+				if(ev.pa > 0 && bonus !== 0 && Math.abs(ev.eff_Gate - ev.raw_Base) > 0.0001)
 				{
-					pool_Chance = eff_Rate * (1 - rare_Upgrade_Rate);
+					rate_Text = base_Str + " → " + eff_Str;
 				}
-				else if(ch.table === "Rare_Item_Drop")
+				else if(ev.pa < 0 && bonus !== 0 && Math.abs(ev.eff_Gate - ev.raw_Base) > 0.0001)
 				{
-					const base_Named = Math.min(1, scale_Named_Item_Rate_For_Difficulty(Number(chest_Props[chest_Name + "_Named_Item_Chance"] || 0), diff) + bonus);
-					pool_Chance = base_Named * rare_Upgrade_Rate;
-				}
-				chest_Total_SXP += (weighted_XP / total_Weight) * pool_Chance;
-
-				if(eff_Rate >= 1 && ch.table !== "Rare_Item_Drop" && !is_Approx)
-				{
-					for(let k = 0; k < pool_Items.length; k++)
-					{
-						const qty = pool_Items[k].drop_Quantity ? (pool_Items[k].drop_Quantity + " ") : "";
-						guaranteed_Lines.push("  - " + qty + pool_Items[k].item_Name);
-					}
+					rate_Text = base_Str + " → <span class = \"chest_Rate_Inv\">" + eff_Str + " (Inverted!)</span>";
 				}
 				else
 				{
-					for(let k = 0; k < pool_Items.length; k++)
+					rate_Text = eff_Str + (ev.from_Dat && ev.pa === 0 && ev.raw_Base < 0.999 && (ch.table === "Named_Item_Drop" || ch.table === "Extra_Item_Drop") ? " <span class = \"chest_Rate_Flat\">(Flat)</span>" : "");
+				}
+			}
+			lines_HTML.push("<div class = \"chest_Group_Line\">" + ch.label + ": " + rate_Text + "</div>");
+
+			if(b && b.total_Weight > 0 && ev.pool_Chance > 0)
+			{
+				let ch_SXP = 0;
+				let ch_RF = 0;
+				for(let k = 0; k < b.items.length; k++)
+				{
+					const share = get_Item_Share_In_Bucket(b, k, ev.my_Split);
+					ch_SXP += b.sxps[k] * share;
+					if(reaper_Hit_Rate > 0 && ev.can_Reaper && b.rfs[k] > 0)
 					{
-						const actual_Chance = pool_Chance * (pool_Items[k].drop_Table_Weight / total_Weight);
-						const pct = approx_Prefix + format_Percent_Value(actual_Chance);
-						const qty = pool_Items[k].drop_Quantity ? (pool_Items[k].drop_Quantity + " ") : "";
-						drop_Lines.push("  - " + qty + pool_Items[k].item_Name + " (" + pct + ")");
+						ch_RF += b.rfs[k] * share;
+					}
+					const actual_Chance = ev.pool_Chance * share;
+					const qty = b.items[k].drop_Quantity ? (b.items[k].drop_Quantity + " ") : "";
+					if(ev.eff_Gate >= 1 && ch.table !== "Rare_Item_Drop" && b.items.length === 1 && !is_Approx && ev.rep >= 0.99)
+					{
+						guaranteed_Lines.push("  - " + qty + b.items[k].item_Name);
+					}
+					else
+					{
+						const my_Tag = (ev.my_Split > 0 && b.my_Eats[k]) ? " [omitted from Mythic pool]" : "";
+						drop_Lines.push("  - " + qty + b.items[k].item_Name + " (" + approx_Prefix + format_Precise_Drop_Percent(actual_Chance) + my_Tag + ")");
 					}
 				}
+				chest_Total_SXP += ch_SXP * ev.pool_Chance;
+				if(reaper_Hit_Rate > 0 && ev.can_Reaper && ch_RF > 0)
+				{
+					chest_Total_RF += ch_RF * ev.pool_Chance * reaper_Hit_Rate;
+				}
+				if(ev.rep < 0.98)
+				{
+					note_Lines.push("• " + ch.label + " roll: " + Math.round(ev.rep * 100) + "% listed gear / " + Math.round((1 - ev.rep) * 100) + "% unlisted augments or ingredients in game data.");
+				}
+			}
+		}
+
+		// Expansion-wide bonus rolls (Minor Artifacts, Filigrees + 5% 1k SXP Gem, Fallen Age / Duergarcraft weapons)
+		const bonus_Rolls = evaluate_Chest_Bonus_Rolls(row, chest_Name, diff, bonus);
+		for(let bi = 0; bi < bonus_Rolls.length; bi++)
+		{
+			const br = bonus_Rolls[bi];
+			const br_Rate_Txt = (br.pa > 0 && bonus !== 0 && Math.abs(br.eff_Rate - br.raw_Base) > 0.0001)
+				? (format_Percent_Value(br.raw_Base) + " → " + format_Percent_Value(br.eff_Rate))
+				: format_Percent_Value(br.eff_Rate);
+			let short_Lbl = br.label;
+			if(br.kind === "minor_artifact") { short_Lbl = "Minor Artifact"; }
+			else if(br.kind === "filigree") { short_Lbl = br.sharn ? "Sharn Filigree" : (br.sxp > 0 ? "Filigree + SXP Gem" : "Filigree"); }
+			else if(br.kind === "extra_equipment") { short_Lbl = br.label.replace(/\s*\(ML.*\)/, ""); }
+			lines_HTML.push("<div class = \"chest_Group_Line chest_Bonus_Line\">+ " + escape_HTML_Attribute(short_Lbl) + ": " + br_Rate_Txt + "</div>");
+
+			const br_SXP = br.sxp > 0 ? Number((br.sxp * br.eff_Rate).toFixed(2)) : 0;
+			chest_Total_SXP += br_SXP;
+			if(reaper_Hit_Rate > 0 && br.can_Reaper && br.rf > 0)
+			{
+				chest_Total_RF += br.rf * br.eff_Rate * reaper_Hit_Rate;
+			}
+			bonus_Tooltip_Lines.push("  - " + br.label + ": " + br_Rate_Txt + (br_SXP > 0 ? (" (+" + br_SXP + " SXP)") : ""));
+		}
+
+		// Notable chest anomaly badge & tooltip notes from DAT_LOOT_QUIRK_TEXT
+		const flags = (ch_Rec && Array.isArray(ch_Rec.flags)) ? ch_Rec.flags : [];
+		const badge_Tags = [];
+		for(let fi = 0; fi < flags.length; fi++)
+		{
+			const fl = flags[fi];
+			if(fl === "inverted_postadder") { badge_Tags.push("⚠ Inverted"); }
+			else if(fl === "hard_lt_normal" && !flags.includes("inverted_postadder")) { badge_Tags.push("⚠ Hard<Norm"); }
+			else if(fl === "reaper_lt_elite") { badge_Tags.push("⚠ Reap<Elite"); }
+			else if(fl === "reaper_missing_gems") { badge_Tags.push("⚠ No R-Gems"); }
+			if(typeof DAT_LOOT_QUIRK_TEXT !== "undefined" && DAT_LOOT_QUIRK_TEXT[fl])
+			{
+				note_Lines.push("⚠ " + DAT_LOOT_QUIRK_TEXT[fl]);
 			}
 		}
 
 		if(lines_HTML.length > 0)
 		{
 			const avg_SXP = Number(chest_Total_SXP.toFixed(2));
-			const tooltip_Lines = [display_Info.full + " — Avg Sentient Exp: " + avg_SXP];
+			const avg_RF = Number(chest_Total_RF.toFixed(4));
+			const header_Line = display_Info.full + " — Avg Sentient Exp: " + avg_SXP + (avg_RF > 0 ? (" · Avg Reaper Frags: " + avg_RF) : "");
+			const tooltip_Lines = [header_Line];
 			if(guaranteed_Lines.length > 0)
 			{
 				tooltip_Lines.push("Guaranteed:");
@@ -4001,44 +4061,52 @@ function render_Chest_Properties_HTML(row)
 				tooltip_Lines.push("Drops:");
 				tooltip_Lines.push(...drop_Lines);
 			}
+			if(bonus_Tooltip_Lines.length > 0)
+			{
+				tooltip_Lines.push("Bonus Rolls:");
+				tooltip_Lines.push(...bonus_Tooltip_Lines);
+			}
+			if(note_Lines.length > 0)
+			{
+				tooltip_Lines.push("Game Data Notes:");
+				tooltip_Lines.push(...note_Lines);
+			}
 			const sxp_Badge = avg_SXP > 0 ? "<span class = \"chest_Group_SXP\">" + avg_SXP + " Sentient Exp</span>" : "";
-			html += "<div class = \"chest_Group_Card\" title = \"" + escape_HTML_Attribute(tooltip_Lines.join("\n")) + "\"><div class = \"chest_Group_Title\"><span class = \"chest_Group_Name\">" + escape_HTML_Attribute(display_Info.short) + "</span>" + sxp_Badge + "</div>" + lines_HTML.join("") + "</div>";
+			const quirk_Badge = badge_Tags.length > 0 ? (" <span class = \"chest_Quirk_Badge\">" + escape_HTML_Attribute(badge_Tags.join(" · ")) + "</span>") : "";
+			html += "<div class = \"chest_Group_Card\" title = \"" + escape_HTML_Attribute(tooltip_Lines.join("\n")) + "\"><div class = \"chest_Group_Title\"><span class = \"chest_Group_Name\">" + escape_HTML_Attribute(display_Info.short) + quirk_Badge + "</span>" + sxp_Badge + "</div>" + lines_HTML.join("") + "</div>";
 		}
 	}
 
 	const end_Rate = Number(chest_Props.end_Reward_Item_Chance || 0);
-	if(end_Rate > 0)
+	const end_Items = buckets.end_Items || [];
+	if(end_Rate > 0 && end_Items.length > 0)
 	{
-		const end_Items = items.filter(it => it.drops_From.includes("End_Reward_Selection"));
-		if(end_Items.length > 0)
+		const end_Approx = chest_Props.end_Reward_Item_Chance_Approx === true ? "~" : "";
+		const end_Stats = get_End_Reward_Stats(end_Items, end_Rate, chest_Props.end_Reward_Choices);
+		const tooltip_Lines = ["End Reward — Avg Sentient Exp: " + end_Stats.avg_SXP];
+		const capped_Rate = Math.min(1, end_Rate);
+		if(end_Stats.is_Full_List)
 		{
-			const end_Approx = chest_Props.end_Reward_Item_Chance_Approx === true ? "~" : "";
-			const end_Stats = get_End_Reward_Stats(end_Items, end_Rate, chest_Props.end_Reward_Choices);
-			const tooltip_Lines = ["End Reward — Avg Sentient Exp: " + end_Stats.avg_SXP];
-			const capped_Rate = Math.min(1, end_Rate);
-			if(end_Stats.is_Full_List)
+			tooltip_Lines.push(capped_Rate >= 1 ? "Guaranteed (choose 1):" : (end_Approx + format_Percent_Value(capped_Rate) + " chance (choose 1):"));
+			for(let k = 0; k < end_Items.length; k++)
 			{
-				tooltip_Lines.push(capped_Rate >= 1 ? "Guaranteed (choose 1):" : (end_Approx + format_Percent_Value(capped_Rate) + " chance (choose 1):"));
-				for(let k = 0; k < end_Items.length; k++)
-				{
-					const qty = end_Items[k].drop_Quantity ? (end_Items[k].drop_Quantity + " ") : "";
-					tooltip_Lines.push("  - " + qty + end_Items[k].item_Name);
-				}
+				const qty = end_Items[k].drop_Quantity ? (end_Items[k].drop_Quantity + " ") : "";
+				tooltip_Lines.push("  - " + qty + end_Items[k].item_Name);
 			}
-			else
-			{
-				tooltip_Lines.push((capped_Rate >= 1 ? "Guaranteed" : (end_Approx + format_Percent_Value(capped_Rate) + " chance")) + " (" + end_Stats.k + " of " + end_Stats.n + " offered):");
-				for(let k = 0; k < end_Items.length; k++)
-				{
-					const item_Pct = end_Approx + format_Percent_Value(end_Stats.get_Item_Chance(end_Items[k]));
-					const qty = end_Items[k].drop_Quantity ? (end_Items[k].drop_Quantity + " ") : "";
-					tooltip_Lines.push("  - " + qty + end_Items[k].item_Name + " (" + item_Pct + ")");
-				}
-			}
-			const sxp_Badge = end_Stats.avg_SXP > 0 ? "<span class = \"chest_Group_SXP\">" + end_Stats.avg_SXP + " Sentient Exp</span>" : "";
-			const choice_Suffix = end_Stats.is_Full_List ? "" : (" (" + end_Stats.k + "/" + end_Stats.n + ")");
-			html += "<div class = \"chest_Group_Card\" title = \"" + escape_HTML_Attribute(tooltip_Lines.join("\n")) + "\"><div class = \"chest_Group_Title\"><span class = \"chest_Group_Name\">End Reward</span>" + sxp_Badge + "</div><div class = \"chest_Group_Line\">Named Reward: " + end_Approx + format_Percent_Value(capped_Rate) + choice_Suffix + "</div></div>";
 		}
+		else
+		{
+			tooltip_Lines.push((capped_Rate >= 1 ? "Guaranteed" : (end_Approx + format_Percent_Value(capped_Rate) + " chance")) + " (" + end_Stats.k + " of " + end_Stats.n + " offered):");
+			for(let k = 0; k < end_Items.length; k++)
+			{
+				const item_Pct = end_Approx + format_Precise_Drop_Percent(end_Stats.get_Item_Chance(end_Items[k]));
+				const qty = end_Items[k].drop_Quantity ? (end_Items[k].drop_Quantity + " ") : "";
+				tooltip_Lines.push("  - " + qty + end_Items[k].item_Name + " (" + item_Pct + ")");
+			}
+		}
+		const sxp_Badge = end_Stats.avg_SXP > 0 ? "<span class = \"chest_Group_SXP\">" + end_Stats.avg_SXP + " Sentient Exp</span>" : "";
+		const choice_Suffix = end_Stats.is_Full_List ? "" : (" (" + end_Stats.k + "/" + end_Stats.n + ")");
+		html += "<div class = \"chest_Group_Card\" title = \"" + escape_HTML_Attribute(tooltip_Lines.join("\n")) + "\"><div class = \"chest_Group_Title\"><span class = \"chest_Group_Name\">End Reward</span>" + sxp_Badge + "</div><div class = \"chest_Group_Line\">Named Reward: " + end_Approx + format_Percent_Value(capped_Rate) + choice_Suffix + "</div></div>";
 	}
 
 	html += "</div>";
@@ -4078,16 +4146,6 @@ function get_Item_Drop_Sources_Lines(item_Key)
 	{
 		return [];
 	}
-	const channel_Defs = [
-		{ suffix: "_Named_Item_Chance", table: "Named_Item_Drop", uses_Bonus: true },
-		{ suffix: "_Rare_Item_Upgrade_Chance", table: "Rare_Item_Drop", uses_Bonus: false },
-		{ suffix: "_Extra_Item_Chance", table: "Extra_Item_Drop", uses_Bonus: false },
-		{ suffix: "_Extra_Item_2_Chance", table: "Extra_Item_Drop_2", uses_Bonus: false },
-		{ suffix: "_Ingredient_Chance", table: "Ingredient_Drop", uses_Bonus: false },
-		{ suffix: "_Ingredient_2_Chance", table: "Ingredient_Drop_2", uses_Bonus: false },
-		{ suffix: "_Filigree_Chance", table: "Filigree_Drop", uses_Bonus: false },
-		{ suffix: "_Creature_Companion_Chance", table: "Creature_Companion_Drop", uses_Bonus: false }
-	];
 	const results = [];
 	for(let r_Idx = 0; r_Idx < registry_Entry.row_IDs.length; r_Idx++)
 	{
@@ -4100,6 +4158,7 @@ function get_Item_Drop_Sources_Lines(item_Key)
 		const diff = get_Effective_Difficulty(row);
 		const bonus = get_Total_Named_Item_Bonus(row);
 		const chest_Props = row.chest_Properties || {};
+		const buckets = get_Row_Chest_Buckets(row);
 		const items = row.available_Items || [];
 		const matching_Item = items.find(it => get_Item_Short_Key(it.item_Link) === item_Key);
 		if(!matching_Item)
@@ -4117,13 +4176,13 @@ function get_Item_Drop_Sources_Lines(item_Key)
 				if(end_Rate > 0)
 				{
 					const end_Approx = chest_Props.end_Reward_Item_Chance_Approx === true ? "~" : "";
-					const end_Items = items.filter(it => it.drops_From.includes("End_Reward_Selection"));
+					const end_Items = buckets.end_Items || [];
 					const end_Stats = get_End_Reward_Stats(end_Items, end_Rate, chest_Props.end_Reward_Choices);
 					const item_Chance = end_Stats.get_Item_Chance(matching_Item);
 					const qty = matching_Item.drop_Quantity ? (" " + matching_Item.drop_Quantity) : "";
 					const end_Text = end_Stats.is_Full_List
-						? ((end_Rate >= 1 && !end_Approx) ? ("100% choose 1" + qty) : (end_Approx + format_Percent_Value(item_Chance) + qty))
-						: (end_Approx + format_Percent_Value(item_Chance) + ", " + end_Stats.k + " of " + end_Stats.n + qty);
+						? ((end_Rate >= 1 && !end_Approx) ? ("100% choose 1" + qty) : (end_Approx + format_Precise_Drop_Percent(item_Chance) + qty))
+						: (end_Approx + format_Precise_Drop_Percent(item_Chance) + ", " + end_Stats.k + " of " + end_Stats.n + qty);
 					results.push(quest_Label + " — End Reward (" + end_Text + ")");
 				}
 				else
@@ -4133,47 +4192,28 @@ function get_Item_Drop_Sources_Lines(item_Key)
 				continue;
 			}
 			const display_Chest = get_Chest_Display_Name(chest_Name, row).full;
-			const rare_Upgrade_Rate = Math.min(1, Number(chest_Props[chest_Name + "_Rare_Item_Upgrade_Chance"] || 0));
+			const ch_Entry = buckets.chests.find(ce => ce.name === chest_Name);
 			const qty_Suffix = matching_Item.drop_Quantity ? (" " + matching_Item.drop_Quantity) : "";
 			const chances = [];
-			for(let d = 0; d < channel_Defs.length; d++)
+			if(ch_Entry)
 			{
-				const ch = channel_Defs[d];
-				if(!matching_Item.drop_Table.includes(ch.table))
+				for(let d = 0; d < SENTIENT_CHANNEL_DEFS.length; d++)
 				{
-					continue;
-				}
-				let total_Weight = 0;
-				for(let k = 0; k < items.length; k++)
-				{
-					if(items[k].drops_From.includes(chest_Name) && items[k].drop_Table.includes(ch.table))
+					const ch = SENTIENT_CHANNEL_DEFS[d];
+					const b = ch_Entry.by_Table.get(ch.table);
+					if(!b || b.total_Weight <= 0) { continue; }
+					const ev = evaluate_Chest_Channel(row, chest_Name, ch, diff, bonus, chest_Props);
+					if(!ev.active || ev.pool_Chance <= 0) { continue; }
+					let share = 0;
+					for(let k = 0; k < b.items.length; k++)
 					{
-						total_Weight += items[k].drop_Table_Weight;
+						if(b.keys[k] === item_Key) { share += get_Item_Share_In_Bucket(b, k, ev.my_Split); }
 					}
+					if(share <= 0) { continue; }
+					const is_Approx = !ev.from_Dat && (chest_Props[chest_Name + ch.suffix + "_Approx"] === true || (ch.table === "Rare_Item_Drop" && chest_Props[chest_Name + "_Named_Item_Chance_Approx"] === true));
+					const actual_Chance = ev.pool_Chance * share;
+					chances.push((is_Approx ? "~" : "") + format_Precise_Drop_Percent(actual_Chance));
 				}
-				if(total_Weight <= 0)
-				{
-					continue;
-				}
-				const base_Rate = Number(chest_Props[chest_Name + ch.suffix] || 0);
-				if(base_Rate <= 0)
-				{
-					continue;
-				}
-				const is_Approx = chest_Props[chest_Name + ch.suffix + "_Approx"] === true || (ch.table === "Rare_Item_Drop" && chest_Props[chest_Name + "_Named_Item_Chance_Approx"] === true);
-				const scaled_Base = ch.uses_Bonus ? scale_Named_Item_Rate_For_Difficulty(base_Rate, diff) : base_Rate;
-				let pool_Chance = ch.uses_Bonus ? Math.min(1, scaled_Base + bonus) : Math.min(1, base_Rate);
-				if(ch.table === "Named_Item_Drop")
-				{
-					pool_Chance = pool_Chance * (1 - rare_Upgrade_Rate);
-				}
-				else if(ch.table === "Rare_Item_Drop")
-				{
-					const base_Named = Math.min(1, scale_Named_Item_Rate_For_Difficulty(Number(chest_Props[chest_Name + "_Named_Item_Chance"] || 0), diff) + bonus);
-					pool_Chance = base_Named * rare_Upgrade_Rate;
-				}
-				const actual_Chance = pool_Chance * (matching_Item.drop_Table_Weight / total_Weight);
-				chances.push((is_Approx ? "~" : "") + format_Percent_Value(actual_Chance));
 			}
 			results.push(quest_Label + " — " + display_Chest + (chances.length > 0 ? (" (" + chances.join(" / ") + qty_Suffix + ")") : (qty_Suffix ? (" (" + qty_Suffix.trim() + ")") : "")));
 		}
@@ -4186,13 +4226,15 @@ function build_Shared_Item_Tooltip_HTML(item_El)
 	const key = item_El.dataset.itemKey || "";
 	const name = item_El.dataset.itemName || "";
 	const ml = item_El.dataset.itemMl || "";
-	const type_Label = (item_El.dataset.itemType || "").replace(/_/g, " ");
+	const raw_Type = item_El.dataset.itemType || "";
+	const type_Label = raw_Type.replace(/_/g, " ");
 	const note = item_El.getAttribute("data-item-note") || "";
 	const data = (typeof ITEM_TOOLTIPS !== "undefined" && key) ? ITEM_TOOLTIPS[key] : null;
+	const dat_Meta = key ? get_Dat_Item_Meta(key) : null;
 	const drop_Sources = key ? get_Item_Drop_Sources_Lines(key) : [];
 
 	const lines = [];
-	lines.push("<div class = \"tt_Header\">" + escape_HTML_Attribute(name) + "</div>");
+	lines.push("<div class = \"tt_Header\">" + escape_HTML_Attribute(name) + (dat_Meta && dat_Meta.ma === 1 ? " <span class = \"tt_MA_Badge\">★ Minor Artifact</span>" : "") + "</div>");
 	const meta_Parts = [];
 	if(ml) { meta_Parts.push("ML " + escape_HTML_Attribute(ml)); }
 	if(data && data.t) { meta_Parts.push(escape_HTML_Attribute(data.t)); }
@@ -4203,6 +4245,45 @@ function build_Shared_Item_Tooltip_HTML(item_El)
 	{
 		lines.push("<div class = \"tt_Meta\">" + meta_Parts.join(" · ") + "</div>");
 	}
+
+	// Exact .dat Sentient XP, Mythic odds, Reaper Forge Fragment yield, and anomaly callouts
+	if(dat_Meta || raw_Type === "Named_Equipment" || raw_Type === "Non_Sentient_Equipment")
+	{
+		const synth_Item = { item_Link: key ? ("https://ddowiki.com/page/" + key) : "", item_Type: raw_Type, item_Minimum_Level: Number(ml || (dat_Meta && dat_Meta.ml) || 0) };
+		const sxp = get_Item_Sentient_Experience(synth_Item);
+		const rf = get_Item_Reaper_Fragment_Yield(synth_Item);
+		const dat_Pills = [];
+		dat_Pills.push("<span class = \"tt_Dat_Pill" + (sxp > 0 ? " is_Sxp" : " is_Muted") + "\">Sentient: " + (sxp > 0 ? (sxp + " SXP") : "Not Feedable") + "</span>");
+		if(dat_Meta && Array.isArray(dat_Meta.my) && dat_Meta.my.length >= 2)
+		{
+			const my_Txt = dat_Meta.my[0] + "% EE" + (dat_Meta.my[1] > 0 && dat_Meta.my[1] < 100 ? (" (" + dat_Meta.my[1] + "% +3/+4)") : "");
+			dat_Pills.push("<span class = \"tt_Dat_Pill is_Mythic\">Mythic: " + my_Txt + "</span>");
+		}
+		if(rf > 0)
+		{
+			const is_Broken_Helm = dat_Meta && Array.isArray(dat_Meta.q) && dat_Meta.q.includes("broken_helm_reaper");
+			const rf_Detail = rf >= 1.99 ? "2.0 frags/hit" : (is_Broken_Helm ? "0.75 frags/hit ⚠" : (rf + " frags/hit"));
+			dat_Pills.push("<span class = \"tt_Dat_Pill" + (is_Broken_Helm ? " is_Warn" : " is_Reaper") + "\">Reaper: " + rf_Detail + "</span>");
+		}
+		else if(raw_Type === "Named_Equipment" || (dat_Meta && (dat_Meta.tt === "N" || dat_Meta.tt === "R")))
+		{
+			dat_Pills.push("<span class = \"tt_Dat_Pill is_Muted\">Reaper: 0 frags</span>");
+		}
+		lines.push("<div class = \"tt_Dat_Loot\">" + dat_Pills.join(" ") + "</div>");
+
+		if(dat_Meta && Array.isArray(dat_Meta.q) && dat_Meta.q.length > 0 && typeof DAT_LOOT_QUIRK_TEXT !== "undefined")
+		{
+			for(let qi = 0; qi < dat_Meta.q.length; qi++)
+			{
+				const q_Msg = DAT_LOOT_QUIRK_TEXT[dat_Meta.q[qi]];
+				if(q_Msg)
+				{
+					lines.push("<div class = \"tt_Quirk_Warn\">⚠ " + escape_HTML_Attribute(q_Msg) + "</div>");
+				}
+			}
+		}
+	}
+
 	const reg = key ? ITEMS_BY_ID.get(key) : null;
 	if(reg && (reg.obtained || reg.custom_Value !== 0))
 	{
@@ -4236,7 +4317,7 @@ function build_Shared_Item_Tooltip_HTML(item_El)
 		const extra = drop_Sources.length - shown.length;
 		lines.push("<div class = \"tt_Drops\"><div class = \"tt_Drops_Title\">Drops From (" + drop_Sources.length + "):</div><ul class = \"tt_Drops_List\">" + shown.map(s => "<li>" + escape_HTML_Attribute(s) + "</li>").join("") + (extra > 0 ? "<li class = \"tt_More\">…and " + extra + " more</li>" : "") + "</ul></div>");
 	}
-	if(!data && !note && drop_Sources.length === 0)
+	if(!data && !dat_Meta && !note && drop_Sources.length === 0)
 	{
 		return "";
 	}

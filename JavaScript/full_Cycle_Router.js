@@ -788,7 +788,7 @@ function estimate_Quest_Loot_Slots(row, eff_Diff_Short, cfg, wishlist_Set)
 	const is_Reaper = /^R\d+/i.test(String(eff_Diff_Short || ""));
 	let open_Chests = false;
 	if(has_Wishlist) { open_Chests = true; }
-	else if(is_Reaper && cfg.open_Chests_Reaper && named_Chest_Cnt > 0) { open_Chests = true; }
+	else if(is_Reaper && cfg.open_Chests_Reaper && Number(row.average_Reaper_Fragments || 0) > 0) { open_Chests = true; }
 	else if(!is_Reaper && max_ML >= Number(cfg.elite_Min_Chest_ML || 20)) { open_Chests = true; }
 
 	if(!open_Chests)
@@ -2183,6 +2183,12 @@ function get_Selected_Hub_Pass_Info(hub_Name, route_Mode)
 function select_Hub_Map_Pass(hub_Name, pass_Sel)
 {
 	active_Hub_Map_Pass_Selections[hub_Name] = pass_Sel;
+	const scope_Sel = document.getElementById("hm_Hub_Route_Scope_Select");
+	if(scope_Sel)
+	{
+		if(pass_Sel === "all") { scope_Sel.value = "all_hub"; }
+		else if(scope_Sel.value === "all_hub") { scope_Sel.value = "until_exit"; }
+	}
 	if(typeof render_Hub_Map_Tab === "function") { render_Hub_Map_Tab(); }
 }
 

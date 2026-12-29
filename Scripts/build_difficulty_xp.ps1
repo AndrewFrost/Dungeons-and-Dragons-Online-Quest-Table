@@ -8,7 +8,8 @@ $byTitleLower = @{}
 $sources = @(
     (Join-Path $root 'wiki_exports\master_quests.json'),
     (Join-Path $root 'wiki_exports\remaining_quests.json'),
-    (Join-Path $root 'wiki_exports\update_81_demogorgon.json')
+    (Join-Path $root 'wiki_exports\update_81_demogorgon.json'),
+    (Join-Path $root 'wiki_exports\missing_xp_patch.json')
 )
 
 $epicWikiTitleAliases = @{
