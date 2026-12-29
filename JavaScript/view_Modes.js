@@ -8,7 +8,7 @@ const VIEW_MODE_DEFINITIONS = {
 	},
 	map_mode: {
 		label: "Map Mode",
-		hint: "Prominent Interactive Map + 12 companion cols · collapses Options (click Options for side-by-side)",
+		hint: "Prominent Interactive Map + 12 companion cols · keeps Options collapsed above map",
 		columns: [0, 1, 4, 8, 30, 33, 34, 35, 36, 39, 40, 41]
 	},
 	tracker: {
@@ -28,8 +28,8 @@ const VIEW_MODE_DEFINITIONS = {
 	},
 	loot_finder: {
 		label: "Loot Finder",
-		hint: "10 cols · overrides Column Options (Full View restores default/custom)",
-		columns: [0, 1, 4, 8, 10, 13, 14, 27, 28, 35]
+		hint: "11 cols · overrides Column Options (Full View restores default/custom)",
+		columns: [0, 1, 4, 8, 10, 13, 14, 27, 28, 35, 42]
 	},
 	favor_reaper: {
 		label: "Favor & Reaper",
@@ -55,7 +55,7 @@ function set_Table_Options_Expanded(should_Expand)
 	holder.classList.toggle("expanded_Element", Boolean(should_Expand));
 	if(btn)
 	{
-		btn.textContent = should_Expand ? "Hide Table Options" : "Show Table Options";
+		btn.textContent = should_Expand ? "Hide Options" : "Show Options";
 	}
 }
 
@@ -227,8 +227,8 @@ function render_View_Mode_Quick_Bar_HTML()
 		html = ""
 			+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"open_Optimal_Next_Route_Planner()\" title = \"Generate a multi-hub optimal quest route to plot across the World Atlas and Hub Maps\">Suggest Next Route</button>"
 			+ "<button type = \"button\" id = \"vm_Map_Filter_Hub_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_VM_Filter_Table_To_Active_Hub()\" title = \"Filter the companion table below to quests located in the currently viewed Hub\">Filter Table to Hub</button>"
-			+ "<button type = \"button\" id = \"vm_Map_Height_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_Inline_Map_Height()\" title = \"Toggle inline map viewport height between Compact and Tall\">↕ Tall View</button>"
-			+ "<button type = \"button\" id = \"vm_Map_Opts_Toggle_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_Table_Options_Beside_Map()\" title = \"Expand Table Options side-by-side next to the map on wide screens\">Show Options</button>"
+			+ "<button type = \"button\" id = \"vm_Map_Height_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_Inline_Map_Height()\" title = \"Toggle inline map viewport height between Standard and Tall\">↕ Tall</button>"
+			+ "<button type = \"button\" id = \"vm_Map_Opts_Toggle_Btn\" class = \"inline_Small_Button\" onclick = \"toggle_Table_Options_Beside_Map()\" title = \"Expand Table Options above the interactive map\">Show Options</button>"
 			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"reset_Filters()\">Reset Filters</button>";
 	}
 	else if(active_View_Mode === "tracker")
@@ -407,7 +407,7 @@ function sync_View_Mode_Quick_Bar()
 			fh_Btn.classList.toggle("vm_Quick_Btn_Active", is_Filtered_Here);
 		}
 		const hgt_Btn = document.getElementById("vm_Map_Height_Btn");
-		if(hgt_Btn) { hgt_Btn.textContent = inline_Hub_Map_Tall ? "↕ Compact View" : "↕ Tall View"; }
+		if(hgt_Btn) { hgt_Btn.textContent = inline_Hub_Map_Tall ? "↕ Standard" : "↕ Tall"; }
 		const opt_Btn = document.getElementById("vm_Map_Opts_Toggle_Btn");
 		const opts_El = document.getElementById("table_Options_Holder");
 		if(opt_Btn && opts_El)
@@ -801,7 +801,7 @@ function init_View_Mode_UI()
 		mount.classList.toggle("hm_Inline_Tall", inline_Hub_Map_Tall);
 	}
 	const h_Btn = document.getElementById("hm_Dock_Height_Btn");
-	if(h_Btn) { h_Btn.textContent = inline_Hub_Map_Tall ? "↕ Compact View" : "↕ Tall View"; }
+	if(h_Btn) { h_Btn.textContent = inline_Hub_Map_Tall ? "↕ Standard" : "↕ Tall"; }
 	if(active_View_Mode === "map_mode")
 	{
 		inline_Hub_Map_Expanded = true;

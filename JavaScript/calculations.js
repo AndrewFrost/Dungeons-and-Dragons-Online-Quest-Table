@@ -2810,6 +2810,317 @@ function on_Collectable_Estimator_Changed()
 	}
 }
 
+function get_Active_Platinum_Settings()
+{
+	const style = (typeof platinum_Loot_Style_Select_Element !== "undefined" && platinum_Loot_Style_Select_Element)
+		? String(platinum_Loot_Style_Select_Element.value || "vendor")
+		: "vendor";
+	const haggle = (typeof platinum_Haggle_Input_Box_Element !== "undefined" && platinum_Haggle_Input_Box_Element)
+		? Math.max(0, Math.min(200, Number(platinum_Haggle_Input_Box_Element.value || 0)))
+		: 20;
+	const weight_Per_10k = (typeof platinum_Weight_Input_Box_Element !== "undefined" && platinum_Weight_Input_Box_Element)
+		? Math.max(0, Number(platinum_Weight_Input_Box_Element.value || 0))
+		: 0;
+	// DDO vendor formula: base sell = 10% of item base value; each point of Haggle adds +0.25% (so Haggle 20 = 15% = 1.5x base)
+	const haggle_Mult = 1.0 + (haggle * 0.025);
+	return { style: style, haggle: haggle, haggle_Mult: haggle_Mult, weight_Per_10k: weight_Per_10k };
+}
+
+function get_Quest_Chest_Extras(row)
+{
+	if(!row || typeof DDO_QUEST_CHEST_EXTRAS === "undefined" || !DDO_QUEST_CHEST_EXTRAS) { return null; }
+	const rid = typeof get_Row_ID === "function" ? get_Row_ID(row) : (row.adventure_Tier + "::" + row.adventure_Name);
+	return DDO_QUEST_CHEST_EXTRAS[rid] || null;
+}
+
+const DDO_LOCK_TIER_NAMES = [
+	"Trivial", "Extremely Easy", "Very Easy", "Fairly Easy", "Slightly Easy",
+	"Standard", "Slightly Hard", "Somewhat Hard", "Fairly Hard", "Very Hard", "Extremely Hard"
+];
+
+function compute_Calibrated_Open_Lock_DC(quest_Level, diff, tier_Num)
+{
+	const t = Math.max(0, Math.min(10, Math.round(Number(tier_Num))));
+	if(t === 0) { return 1; }
+	const L = Math.max(1, Number(quest_Level || 1));
+	// Effective Quest Level (+0 Normal, +1 Hard, +2 Elite/Reaper) with shared T10 ceiling (2.60 * EffL + 8)
+	// and unified tier constant (t - 2): T5 baselines (N: 1.40, H: 1.85, E: 2.20) interpolate linearly to T10 (2.60).
+	const frac = (t - 5) / 5.0;
+	const base_C = t - 2; // +3 at T5, +1 per tier up to +8 at T10
+	if(diff === "Casual")
+	{
+		const n_Mult = 1.40 + (2.60 - 1.40) * frac;
+		const n_DC = Math.max(1, Math.floor(n_Mult * L + base_C));
+		return Math.max(1, Math.floor(n_DC * 0.75));
+	}
+	let eff_L = L;
+	let m5 = 1.40;
+	if(diff === "Normal" || diff === "Solo")
+	{
+		eff_L = L;
+		m5 = 1.40;
+	}
+	else if(diff === "Hard")
+	{
+		eff_L = L + 1;
+		m5 = 1.85;
+	}
+	else
+	{
+		// Elite and Reaper share identical Open Lock DCs in DDO
+		eff_L = L + 2;
+		m5 = 2.20;
+	}
+	const mult = m5 + (2.60 - m5) * frac;
+	return Math.max(1, Math.floor(mult * eff_L + base_C));
+}
+
+function get_Quest_Lock_Display_Info(row, diff_Override = "")
+{
+	const ex = get_Quest_Chest_Extras(row);
+	if(!ex)
+	{
+		return { locked_Chests: 0, dc_Short: "", dc_Detail: "", dc_Source: "", wiki_Url: "" };
+	}
+	const diff = diff_Override || (typeof get_Effective_Difficulty === "function" ? get_Effective_Difficulty(row) : "Elite");
+	const lvl = Number((row && row.level) || ex.clvl || 1);
+	const lc = Number(ex.lc || 0);
+	const raw_DC = ex.ldc || null;
+	const src = String(ex.ldcSrc || "");
+	const url = String(ex.lurl || "");
+	const lt = Array.isArray(ex.lt) && ex.lt.length >= 2 ? ex.lt : null;
+	const lb = Array.isArray(ex.lb) && ex.lb.length >= 2 ? ex.lb : null;
+
+	const fmt_Range = (a, b, prefix = "") => (a === b ? (prefix + a) : (prefix + a + "–" + b));
+	const fmt_Wiki_Brk = (brk) =>
+	{
+		if(!Array.isArray(brk) || brk.length < 2) { return ""; }
+		const lo = Number(brk[0] || 0), hi = Number(brk[1] || 0);
+		if(lo > 0 && hi > 0) { return lo === hi ? String(lo) : (lo + "–" + hi); }
+		if(lo > 0) { return "≥" + lo; }
+		if(hi > 0) { return "≤" + hi; }
+		return "";
+	};
+
+	const resolve_For_Diff = (d_Name) =>
+	{
+		const dk = d_Name === "Casual" ? "c" : (d_Name === "Normal" ? "n" : (d_Name === "Hard" ? "h" : "e"));
+		let w_Brk = (raw_DC && typeof raw_DC === "object") ? raw_DC[dk] : null;
+		// For Casual without explicit Casual data, fall back to Normal wiki only if no tier scaling model exists
+		const has_Wiki_Obj = Boolean(raw_DC && typeof raw_DC === "object");
+
+		// Compute model estimate if lb (legacy fixed DC) or lt (modern difficulty tier) is available
+		let has_Model = false;
+		let is_Fixed = false;
+		let m_Lo = 0, m_Hi = 0;
+		if(lb)
+		{
+			has_Model = true;
+			is_Fixed = true;
+			m_Lo = Number(lb[0]);
+			m_Hi = Number(lb[1]);
+		}
+		else if(lt)
+		{
+			has_Model = true;
+			m_Lo = compute_Calibrated_Open_Lock_DC(lvl, d_Name, lt[0]);
+			m_Hi = compute_Calibrated_Open_Lock_DC(lvl, d_Name, lt[1]);
+		}
+
+		if(Array.isArray(w_Brk) && w_Brk.length >= 2)
+		{
+			const lo = Number(w_Brk[0] || 0), hi = Number(w_Brk[1] || 0);
+			if(lo > 0 && hi > 0)
+			{
+				// Tight verified wiki bracket (<= 12 width) or no calibrated model -> show exact wiki value!
+				if(!has_Model || (hi - lo) <= 12)
+				{
+					return { text: fmt_Range(lo, hi), source: "DDO Wiki", wiki_Note: "" };
+				}
+				// Wide wiki bracket + calibrated model -> clamp estimate cleanly inside the observed wiki bounds
+				const c_Lo = Math.max(lo, Math.min(hi, m_Lo));
+				const c_Hi = Math.max(c_Lo, Math.min(hi, m_Hi));
+				return {
+					text: fmt_Range(c_Lo, c_Hi, is_Fixed ? "" : "~"),
+					source: is_Fixed ? "Fixed Lock DC (Wiki verified)" : "Difficulty-Scaled Estimate (Wiki-bounded)",
+					wiki_Note: "Wiki " + fmt_Range(lo, hi)
+				};
+			}
+			if(lo > 0 || hi > 0)
+			{
+				if(has_Model)
+				{
+					let c_Lo = m_Lo, c_Hi = m_Hi;
+					if(lo > 0) { c_Lo = Math.max(lo, c_Lo); c_Hi = Math.max(lo, c_Hi); }
+					if(hi > 0) { c_Hi = Math.min(hi, c_Hi); c_Lo = Math.min(c_Hi, c_Lo); }
+					return {
+						text: fmt_Range(c_Lo, c_Hi, is_Fixed ? "" : "~"),
+						source: is_Fixed ? "Fixed Lock DC (Wiki-bounded)" : "Difficulty-Scaled Estimate (Wiki-bounded)",
+						wiki_Note: "Wiki " + fmt_Wiki_Brk(w_Brk)
+					};
+				}
+				return { text: fmt_Wiki_Brk(w_Brk), source: "DDO Wiki", wiki_Note: "" };
+			}
+		}
+
+		if(has_Model)
+		{
+			if(is_Fixed)
+			{
+				return { text: fmt_Range(m_Lo, m_Hi), source: "Fixed Lock DC", wiki_Note: "" };
+			}
+			const t_Lbl = lt[0] === lt[1]
+				? (DDO_LOCK_TIER_NAMES[lt[0]] || ("Tier " + lt[0]))
+				: ((DDO_LOCK_TIER_NAMES[lt[0]] || ("Tier " + lt[0])) + "–" + (DDO_LOCK_TIER_NAMES[lt[1]] || ("Tier " + lt[1])));
+			return { text: fmt_Range(m_Lo, m_Hi, "~"), source: "Scaled (" + t_Lbl + " Lock)", wiki_Note: "" };
+		}
+
+		// Fallback if wiki has other difficulties but not this one (and no model)
+		if(has_Wiki_Obj)
+		{
+			const fb = raw_DC.e || raw_DC.h || raw_DC.n || raw_DC.c;
+			const fb_Txt = fmt_Wiki_Brk(fb);
+			if(fb_Txt) { return { text: fb_Txt, source: "DDO Wiki", wiki_Note: "" }; }
+		}
+		return null;
+	};
+
+	let dc_Short = "";
+	let dc_Detail = "";
+	let dc_Source = "";
+
+	const active = resolve_For_Diff(diff);
+	if(active && active.text)
+	{
+		const is_Est = active.text.charAt(0) === "~";
+		const bare_Txt = is_Est ? active.text.slice(1) : active.text;
+		dc_Short = (is_Est ? "~DC " : "DC ") + bare_Txt;
+		const r_N = resolve_For_Diff("Normal");
+		const r_H = resolve_For_Diff("Hard");
+		const r_E = resolve_For_Diff("Elite");
+		const parts = [];
+		if(r_N && r_N.text) { parts.push("N: " + r_N.text); }
+		if(r_H && r_H.text) { parts.push("H: " + r_H.text); }
+		if(r_E && r_E.text) { parts.push("E/R: " + r_E.text); }
+		const all_Same = r_N && r_H && r_E && (r_N.text === r_H.text && r_H.text === r_E.text);
+		const breakdown = (parts.length > 0 && !all_Same) ? (" [" + parts.join(" / ") + "]") : (all_Same ? " [Fixed across difficulties]" : "");
+		const w_Note = active.wiki_Note ? (" · " + active.wiki_Note) : "";
+		dc_Detail = "Open Lock " + dc_Short + " (" + diff + ")" + breakdown + w_Note;
+		dc_Source = active.source;
+	}
+	else if(typeof raw_DC === "string" && raw_DC.trim() !== "")
+	{
+		dc_Short = raw_DC;
+		dc_Detail = "Open Lock " + raw_DC;
+		dc_Source = src === "wiki" ? "DDO Wiki" : "Fixed Lock DC";
+	}
+
+	return {
+		locked_Chests: lc,
+		dc_Short: dc_Short,
+		dc_Detail: dc_Detail,
+		dc_Source: dc_Source,
+		wiki_Url: url
+	};
+}
+
+function compute_Row_Platinum_Breakdown(row)
+{
+	const cfg = get_Active_Platinum_Settings();
+	const ex = get_Quest_Chest_Extras(row);
+	const diff = typeof get_Effective_Difficulty === "function" ? get_Effective_Difficulty(row) : "Elite";
+	// Higher difficulty bumps chest level (+1 Hard, +2 Elite/Reaper) slightly boosting coin/junk value
+	const diff_Mult = diff === "Casual" ? 0.78 : (diff === "Normal" ? 0.90 : (diff === "Hard" ? 1.0 : (diff === "Reaper" ? 1.16 : 1.10)));
+
+	let coin = ex ? Number(ex.coin || 0) : 0;
+	let end_Coin = ex ? Number(ex.endC || 0) : 0;
+	let gem = ex ? Number(ex.gem || 0) : 0;
+	let junk_0 = ex ? Number(ex.jnk0 || 0) : 0;
+	if(!ex)
+	{
+		const L = Math.max(1, Math.min(37, Number(row && row.level || 5)));
+		coin = Math.round((15 + L * L * 3.1) * 2);
+		end_Coin = Math.round(25 + L * L * 4.2);
+		gem = Math.round((35 + L * L * 5.6) * 2);
+		junk_0 = Math.round((55 + L * L * 11.5) * 2);
+	}
+	coin = Math.round(coin * diff_Mult);
+	end_Coin = Math.round(end_Coin * diff_Mult);
+	gem = Math.round(gem * diff_Mult * cfg.haggle_Mult);
+
+	let junk = 0;
+	let style_Label = "Loot & Vendor Junk";
+	if(cfg.style === "none")
+	{
+		gem = 0;
+		junk = 0;
+		style_Label = "Coins & End Reward Only";
+	}
+	else if(cfg.style === "gems")
+	{
+		junk = 0;
+		style_Label = "Coins + Gems Only";
+	}
+	else if(cfg.style === "decon")
+	{
+		// Cannith Crafting Essence market value equivalent (~1.35x base vendor trash)
+		junk = Math.round(junk_0 * diff_Mult * 1.35);
+		style_Label = "Loot & Cannith Deconstruct";
+	}
+	else
+	{
+		junk = Math.round(junk_0 * diff_Mult * cfg.haggle_Mult);
+		style_Label = "Loot & Vendor Junk";
+	}
+	const total_Plat = Math.max(0, coin + end_Coin + gem + junk);
+	const lock_Info = get_Quest_Lock_Display_Info(row, diff);
+	return {
+		total_Plat: total_Plat,
+		coin_Plat: coin,
+		end_Plat: end_Coin,
+		gem_Plat: gem,
+		junk_Plat: junk,
+		style: cfg.style,
+		style_Label: style_Label,
+		haggle: cfg.haggle,
+		named_Chests: ex ? Number(ex.nc || 0) : 0,
+		generic_Chests: ex ? Number(ex.gc || 0) : 0,
+		total_Chests: ex ? Number(ex.tot || 1) : 2,
+		src: ex ? String(ex.src || "est") : "est",
+		ingredients: (ex && Array.isArray(ex.ing)) ? ex.ing : [],
+		locked_Chests: lock_Info.locked_Chests,
+		lock_Info: lock_Info
+	};
+}
+
+function set_Row_Platinum(adventure_Index)
+{
+	const row = table_Body_Array[adventure_Index];
+	if(!row) { return; }
+	const bd = compute_Row_Platinum_Breakdown(row);
+	row.average_Platinum = bd.total_Plat;
+	row._platinum_Breakdown = bd;
+	if(table_Body_Loaded === true && column_Name_To_Array_Index.average_Platinum !== undefined)
+	{
+		const tr = table_Row_Elements[adventure_Index];
+		const td = tr && tr.children[column_Name_To_Array_Index.average_Platinum];
+		if(td && typeof build_Platinum_Cell_HTML === "function")
+		{
+			td.innerHTML = build_Platinum_Cell_HTML(row);
+		}
+	}
+}
+
+function on_Platinum_Economy_Settings_Changed()
+{
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		set_Row_Platinum(i);
+	}
+	update_Table_Columns("total_Weight, total_Weight_Over_Time");
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
 function compute_Base_Weight_Without_Proximity(row)
 {
 	const patron_Extra = Number(patron_Extra_Favor_Weights.get(row.patron) || 0);
@@ -2819,6 +3130,9 @@ function compute_Base_Weight_Without_Proximity(row)
 	const fav_Div = Number(favor_Weight_Input_Box_Element.value);
 	const col_Div = Number(collectable_Weight_Input_Box_Element.value);
 	const sxp_Div = Number(sentient_Experience_Weight_Input_Box_Element.value);
+	const plat_Wt_Per_10k = (typeof platinum_Weight_Input_Box_Element !== "undefined" && platinum_Weight_Input_Box_Element)
+		? Math.max(0, Number(platinum_Weight_Input_Box_Element.value || 0))
+		: 0;
 	const eff_Collectables = get_Effective_Collectables(row);
 	return (
 		xp_Weight
@@ -2827,6 +3141,7 @@ function compute_Base_Weight_Without_Proximity(row)
 		+ (col_Div > 0 ? (eff_Collectables * (1 / col_Div)) : 0)
 		+ (sxp_Div > 0 ? (row.average_Sentient_Experience * (1 / sxp_Div)) : 0)
 		+ (row.average_Reaper_Fragments * Number(reaper_Fragment_Weight_Input_Box_Element.value))
+		+ (plat_Wt_Per_10k > 0 ? ((Number(row.average_Platinum || 0) / 10000.0) * plat_Wt_Per_10k) : 0)
 		+ (row.custom_Weight * Number(custom_Weight_Multiplier_Input_Box_Element.value))
 		+ item_Custom_Weight
 	);
@@ -3211,14 +3526,153 @@ function n_Choose_k(n, k)
 	return res;
 }
 
-function get_End_Reward_Stats(end_Items, end_Rate, end_Choices)
+// Exact per-quest End Reward offer mechanics (single-run independent appearance rate + Nth-completion repeat list).
+// Modes: "full" (100% full list every run), "independent" (each named item rolls p_Std independently, with p_Rep every repeat_Every runs).
+const DDO_END_REWARD_PROFILES = {
+	// Guaranteed 100% full list every completion
+	"Heyton's Rest": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "Full reward list offered every completion" },
+	"Necromancer's Doom": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "Full reward list offered every completion" },
+	"Redemption": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "Full reward list offered every completion" },
+	"Sacrifices": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "Full reward list offered every completion" },
+	"Stopping the Sahuagin": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "Full reward list offered every completion" },
+	"The Cannith Crystal": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "Full reward list offered every completion" },
+	"The Collaborator": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "Full reward list offered every completion" },
+	"The Storehouse's Secret": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "Full reward list offered every completion" },
+	"Misery's Peak": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "Full reward list offered every completion" },
+	"A Lesson in Deception": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "All 3 named items offered every completion" },
+	"Army of Shadow": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "All 3 named items offered every completion" },
+	"Friends in Low Places": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "All 3 named items offered every completion" },
+	"The Thrill of the Hunt": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "All 3 named items offered every completion" },
+	"Through a Mirror Darkly": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "Full named armor list offered every completion" },
+	"A Break In the Ice": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "All 3 named items offered every completion" },
+	"Breaking the Ranks": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "All 3 named items offered every completion" },
+	"Lines of Supply": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "All 3 named items offered every completion" },
+	"The Tracker's Trap": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "All 3 named items offered every completion" },
+	"What Goes Up": { mode: "full", p_Std: 1, repeat_Every: 1, p_Rep: 1, note: "All 3 named items offered every completion" },
+
+	// Independent 50% per-item appearance + 100% guaranteed full list on every 3rd completion
+	"Venn's Trail: Venn's Fate": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each item rolls 50% per turn-in; 100% full list every 3rd completion" },
+	"Halls of Shan-To-Kor": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each item rolls 50% per turn-in; 100% full list every 3rd completion" },
+	"Endgame: The Archbishop's Fate": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each item rolls 50% per turn-in; 100% full list every 3rd completion" },
+	"The Last Move: Yarkuch's Last Stand": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each item rolls 50% per turn-in; 100% full list every 3rd completion" },
+	"The Sanctum: Church of the Fury": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each item rolls 50% per turn-in; 100% full list every 3rd completion" },
+	"The Gate Chamber": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each item rolls 50% per turn-in; 100% full list every 3rd completion" },
+	"Thrall of the Necromancer": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each item rolls 50% per turn-in (Voice of the Master 100%); full list every 3rd completion" },
+	"The Claw of Vulkoor": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each named item rolls 50% per turn-in; 100% full list every 3rd completion" },
+	"Fathom the Depths": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each named item rolls 50% per turn-in; 100% full list every 3rd completion" },
+	"Into the Deep": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each named item rolls 50% per turn-in; 100% full list every 3rd completion" },
+	"The Last Stand": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each named item rolls 50% per turn-in; 100% full list every 3rd completion" },
+	"In The Flesh": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each named item rolls 50% per turn-in; 100% full list every 3rd completion" },
+	"Eyes of Stone": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each chain item rolls 50% per turn-in; 100% full list every 3rd completion" },
+	"Acute Delirium": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Each chain item rolls 50% per turn-in; 100% full list every 3rd completion" },
+	"The Tide Turns": { mode: "independent", p_Std: 0.67, repeat_Every: 3, p_Rep: 1.0, note: "Each named item rolls 67% per turn-in; 100% full list every 3rd completion" },
+
+	// Sharn Syndicate & Three-Barrel Cove partial named end rewards
+	"Dirty Laundry": { mode: "independent", p_Std: 0.25, repeat_Every: 0, p_Rep: 0, note: "Partial random list; ~25% chance per named item" },
+	"Repossession": { mode: "independent", p_Std: 0.25, repeat_Every: 0, p_Rep: 0, note: "Partial random list; ~25% chance per named item" },
+	"Stand Your Ground": { mode: "independent", p_Std: 0.50, repeat_Every: 3, p_Rep: 1.0, note: "Sharn Syndicate chain: 50% per Nicked item; 100% full list every 3rd completion" },
+	"Brood of Flame": { mode: "independent", p_Std: 0.10, repeat_Every: 3, p_Rep: 1.0, note: "Each Scoundrel item rolls 10% per turn-in; 100% full list every 3rd completion" },
+	"The Stones Run Red": { mode: "independent", p_Std: 0.10, repeat_Every: 3, p_Rep: 1.0, note: "Each Scoundrel item rolls 10% per turn-in; 100% full list every 3rd completion" },
+	"The Legend of Two-Toed Tobias": { mode: "independent", p_Std: 0.10, repeat_Every: 3, p_Rep: 1.0, note: "Each Scoundrel item rolls 10% per turn-in; 100% full list every 3rd completion" },
+	"Old Grey Garl": { mode: "independent", p_Std: 0.10, repeat_Every: 3, p_Rep: 1.0, note: "Each Scoundrel item rolls 10% per turn-in; 100% full list every 3rd completion" },
+	"The Scoundrel's Run": { mode: "independent", p_Std: 0.10, repeat_Every: 3, p_Rep: 1.0, note: "Each Scoundrel item rolls 10% per turn-in; 100% full list every 3rd completion" },
+	"Ghost of a Chance": { mode: "independent", p_Std: 0.10, repeat_Every: 0, p_Rep: 0, note: "Each named item rolls 10% per turn-in" },
+	"Prove Your Worth": { mode: "independent", p_Std: 0.10, repeat_Every: 0, p_Rep: 0, note: "Each named item rolls 10% per turn-in" },
+
+	// Inspired Quarter / Dreaming Dark & Classic Raids (20th list)
+	"The Mindsunder": { mode: "independent", p_Std: 0.22, repeat_Every: 3, p_Rep: 1.0, note: "Shards roll ~22% (Discs ~3%) per run; expanded guaranteed list every 3rd completion" },
+	"The Dreaming Dark": { mode: "independent", p_Std: 0.25, repeat_Every: 3, p_Rep: 0.55, note: "Shards ~25%, Discs ~3%, Ioun Stones ~1% per run; boosted list every 3rd completion" },
+	"The Chronoscope": { mode: "independent", p_Std: 0.50, repeat_Every: 20, p_Rep: 1.0, note: "Each Heroic raid item rolls 50% per turn-in; full list every 20th completion" }
+};
+
+function get_End_Reward_Profile(row)
+{
+	if(!row || !row.adventure_Name) { return null; }
+	const p = DDO_END_REWARD_PROFILES[row.adventure_Name];
+	return p || null;
+}
+
+function compute_End_Reward_Expected_Runs(p_Std, repeat_Every, p_Rep)
+{
+	const p = Math.max(0, Math.min(1, Number(p_Std || 0)));
+	const R = Math.max(0, Math.floor(Number(repeat_Every || 0)));
+	const q = Math.max(0, Math.min(1, Number(p_Rep || 0)));
+	if(R <= 1 || q <= p)
+	{
+		return p > 0 ? (1 / p) : Infinity;
+	}
+	if(p <= 0 && q <= 0) { return Infinity; }
+	// Exact cycle expectation over runs 1..R (runs 1..R-1 succeed with prob p; run R succeeds with prob q)
+	const q_Miss = Math.pow(1 - p, R - 1);
+	let e_Cycle = 0;
+	for(let t = 1; t < R; t++)
+	{
+		e_Cycle += t * Math.pow(1 - p, t - 1) * p;
+	}
+	e_Cycle += R * q_Miss * q;
+	const miss_All = q_Miss * (1 - q);
+	if(miss_All >= 0.999999) { return Infinity; }
+	return (e_Cycle + R * miss_All) / (1 - miss_All);
+}
+
+function get_End_Reward_Stats(end_Items, end_Rate, end_Choices, quest_Row = null)
 {
 	const n = end_Items.length;
 	const rate = Math.min(1, Number(end_Rate || 0));
 	if(n === 0 || rate <= 0)
 	{
-		return { avg_SXP: 0, k: 0, n: n, is_Full_List: true, get_Item_Chance: function() { return 0; } };
+		return { avg_SXP: 0, k: 0, n: n, is_Full_List: true, mode: "full", p_Std: 0, p_Eff: 0, repeat_Every: 0, p_Rep: 0, profile_Note: "", get_Item_Chance: function() { return 0; }, get_Item_Std_Chance: function() { return 0; }, get_Item_Expected_Runs: function() { return Infinity; } };
 	}
+
+	const prof = get_End_Reward_Profile(quest_Row);
+	if(prof && prof.mode === "independent")
+	{
+		const p_Std = Math.max(0, Math.min(1, prof.p_Std));
+		const R = Number(prof.repeat_Every || 0);
+		const p_Rep = Number(prof.p_Rep || 0);
+		const p_Eff = (R > 1 && p_Rep > 0) ? (((R - 1) * p_Std + p_Rep) / R) : p_Std;
+		const avg_Offered = Math.max(1, Number((n * p_Std).toFixed(1)));
+		let max_SXP = 0;
+		let sum_SXP = 0;
+		for(let i = 0; i < n; i++)
+		{
+			const sxp = get_Item_Sentient_Experience(end_Items[i]);
+			if(sxp > max_SXP) { max_SXP = sxp; }
+			sum_SXP += sxp;
+		}
+		// Probability at least 1 named item appears on a standard run = 1 - (1 - p_Std)^n
+		const p_Any_Named = 1 - Math.pow(1 - p_Std, n);
+		const avg_Single_SXP = n > 0 ? (sum_SXP / n) : 0;
+		const expected_SXP = ((R > 1 && p_Rep >= 0.99) ? (((R - 1) * p_Any_Named * avg_Single_SXP + max_SXP) / R) : (p_Any_Named * avg_Single_SXP));
+		return {
+			avg_SXP: Number(expected_SXP.toFixed(2)),
+			k: avg_Offered,
+			n: n,
+			is_Full_List: false,
+			mode: "independent",
+			p_Std: p_Std,
+			p_Eff: p_Eff,
+			repeat_Every: R,
+			p_Rep: p_Rep,
+			profile_Note: prof.note || "",
+			get_Item_Chance: function(item)
+			{
+				if(item && /Voice of the Master/i.test(String(item.item_Name || ""))) { return 1; }
+				return p_Eff;
+			},
+			get_Item_Std_Chance: function(item)
+			{
+				if(item && /Voice of the Master/i.test(String(item.item_Name || ""))) { return 1; }
+				return p_Std;
+			},
+			get_Item_Expected_Runs: function(item)
+			{
+				if(item && /Voice of the Master/i.test(String(item.item_Name || ""))) { return 1; }
+				return compute_End_Reward_Expected_Runs(p_Std, R, p_Rep);
+			}
+		};
+	}
+
 	const raw_K = Number(end_Choices || 0);
 	const is_Full_List = !(raw_K > 0 && raw_K < n);
 	const k = is_Full_List ? n : Math.max(1, Math.floor(raw_K));
@@ -3266,19 +3720,33 @@ function get_End_Reward_Stats(end_Items, end_Rate, end_Choices)
 		expected_SXP = (total_Weight > 0 ? (weighted_SXP / total_Weight) : 0) * rate;
 	}
 
+	const get_Ch = function(item)
+	{
+		if(is_Full_List)
+		{
+			return rate;
+		}
+		const w = Number((item && item.drop_Table_Weight) || 1);
+		return total_Weight > 0 ? (rate * Math.min(1, k * (w / total_Weight))) : 0;
+	};
+
 	return {
 		avg_SXP: Number(expected_SXP.toFixed(2)),
 		k: k,
 		n: n,
 		is_Full_List: is_Full_List,
-		get_Item_Chance: function(item)
+		mode: is_Full_List ? "full" : "subset",
+		p_Std: is_Full_List ? rate : (rate * (k / n)),
+		p_Eff: is_Full_List ? rate : (rate * (k / n)),
+		repeat_Every: (prof && prof.repeat_Every) ? prof.repeat_Every : 0,
+		p_Rep: (prof && prof.p_Rep) ? prof.p_Rep : 0,
+		profile_Note: (prof && prof.note) ? prof.note : (is_Full_List ? "Full reward list offered every completion" : ("Offers " + k + " of " + n + " items")),
+		get_Item_Chance: get_Ch,
+		get_Item_Std_Chance: get_Ch,
+		get_Item_Expected_Runs: function(item)
 		{
-			if(is_Full_List)
-			{
-				return rate;
-			}
-			const w = Number((item && item.drop_Table_Weight) || 1);
-			return total_Weight > 0 ? (rate * Math.min(1, k * (w / total_Weight))) : 0;
+			const c = get_Ch(item);
+			return c > 0 ? (1 / c) : Infinity;
 		}
 	};
 }
@@ -3423,8 +3891,31 @@ function evaluate_Chest_Channel(row, chest_Name, ch_Def, diff, bonus, chest_Prop
 	};
 }
 
+function prettify_Bonus_Roll_Label(row, raw_Label)
+{
+	const lbl = String(raw_Label || "Bonus Roll");
+	const pack = String((row && row.adventure_Pack) || "");
+	if(lbl.indexOf("Bonus Equipment Pool") === 0)
+	{
+		if(pack === "Fables of the Feywild")
+		{
+			if(lbl.indexOf("ML 5") !== -1) { return "Ferrocrystal Weapon (Heroic ML 5)"; }
+			if(lbl.indexOf("ML 29") !== -1) { return "Legendary Ferrocrystal Weapon (ML 29)"; }
+		}
+		if(pack === "The Temple of Elemental Evil")
+		{
+			return "ToEE Elemental Weapon Pool (Heroic ML 4)";
+		}
+		if(lbl.indexOf("ML 1,") !== -1)
+		{
+			return "Rare Cosmetic / Bonus Pool (1%)";
+		}
+	}
+	return lbl;
+}
+
 // Evaluates expansion-wide unlisted bonus rolls (Minor Artifacts, Modern/Sharn Filigrees + 5% 1k SXP Gem,
-// Fallen Age / Duergarcraft / Shining Reliquary weapon pools) from DAT_CHEST_RATES[key].bonus.
+// Fallen Age / Duergarcraft / Shining Reliquary / Ferrocrystal weapon pools) from DAT_CHEST_RATES[key].bonus.
 function evaluate_Chest_Bonus_Rolls(row, chest_Name, diff, bonus)
 {
 	const ch_Rec = get_Dat_Chest_Record(row, chest_Name);
@@ -3444,7 +3935,7 @@ function evaluate_Chest_Bonus_Rolls(row, chest_Name, diff, bonus)
 			? Math.min(1, Math.max(0, raw_Base + bonus))
 			: (pa < 0 ? Math.max(0, Math.min(1, raw_Base - bonus)) : raw_Base);
 		out.push({
-			label: b.label || "Bonus Roll",
+			label: prettify_Bonus_Roll_Label(row, b.label),
 			kind: b.kind || "bonus",
 			raw_Base: raw_Base,
 			eff_Rate: eff_Rate,
@@ -3549,6 +4040,84 @@ function get_Row_Chest_Buckets(row)
 	return built;
 }
 
+// Filters exact 3-step consecutive "(level L) / (level L+1) / (level L+2)" Normal/Hard/Elite item variants
+// (Gianthold, Shadowfell, Druid's Deep, High Road, etc.) down to ONLY the active difficulty's dropping tier!
+function get_Difficulty_Filtered_Bucket(bucket, diff)
+{
+	if(!bucket || !bucket.items || bucket.items.length < 3) { return bucket; }
+	if(bucket._has_Diff_Variants === false) { return bucket; }
+	const tier_Key = (diff === "Casual" || diff === "Normal") ? "N" : (diff === "Hard" ? "H" : "E");
+	if(bucket._by_Diff && bucket._by_Diff[tier_Key]) { return bucket._by_Diff[tier_Key]; }
+
+	// Detect exact 3-step consecutive (level L, L+1, L+2) triplets by base item name
+	const groups = new Map();
+	const item_Parsed = new Array(bucket.items.length);
+	for(let i = 0; i < bucket.items.length; i++)
+	{
+		const nm = String(bucket.items[i].item_Name || "");
+		const m = nm.match(/^(.*?)\s*\(level (\d+)\)$/);
+		if(m)
+		{
+			const base = m[1].trim();
+			const ml = Number(m[2]);
+			item_Parsed[i] = { base: base, ml: ml };
+			let arr = groups.get(base);
+			if(!arr) { arr = []; groups.set(base, arr); }
+			arr.push(ml);
+		}
+		else
+		{
+			item_Parsed[i] = null;
+		}
+	}
+	const triplet_Target_ML = new Map();
+	groups.forEach((mls, base) =>
+	{
+		const uniq = Array.from(new Set(mls)).sort((a, b) => a - b);
+		if(uniq.length === 3 && (uniq[1] - uniq[0]) === 1 && (uniq[2] - uniq[1]) === 1)
+		{
+			const target = tier_Key === "N" ? uniq[0] : (tier_Key === "H" ? uniq[1] : uniq[2]);
+			triplet_Target_ML.set(base, target);
+		}
+	});
+	if(triplet_Target_ML.size === 0)
+	{
+		bucket._has_Diff_Variants = false;
+		return bucket;
+	}
+	bucket._has_Diff_Variants = true;
+	if(!bucket._by_Diff) { bucket._by_Diff = {}; }
+
+	const fb = {
+		items: [], keys: [], weights: [], sxps: [], rfs: [], my_Eats: [],
+		total_Weight: 0, non_Omitted_Weight: 0, has_MyEats: false,
+		weighted_SXP: 0, weighted_RF: 0, filtered_Variants: true, variant_Tier: tier_Key
+	};
+	for(let i = 0; i < bucket.items.length; i++)
+	{
+		const p = item_Parsed[i];
+		if(p && triplet_Target_ML.has(p.base) && p.ml !== triplet_Target_ML.get(p.base))
+		{
+			continue;
+		}
+		const w = bucket.weights[i];
+		const my_Eats = bucket.my_Eats[i];
+		fb.items.push(bucket.items[i]);
+		fb.keys.push(bucket.keys[i]);
+		fb.weights.push(w);
+		fb.sxps.push(bucket.sxps[i]);
+		fb.rfs.push(bucket.rfs[i]);
+		fb.my_Eats.push(my_Eats);
+		fb.total_Weight += w;
+		if(my_Eats) { fb.has_MyEats = true; }
+		else { fb.non_Omitted_Weight += w; }
+		fb.weighted_SXP += bucket.sxps[i] * w;
+		fb.weighted_RF += bucket.rfs[i] * w;
+	}
+	bucket._by_Diff[tier_Key] = fb;
+	return fb;
+}
+
 function set_Sentient_Experience(adventure_Index, skip_DOM_Update = false)
 {
 	const row = table_Body_Array[adventure_Index];
@@ -3585,7 +4154,8 @@ function set_Sentient_Experience(adventure_Index, skip_DOM_Update = false)
 			for(let c = 0; c < SENTIENT_CHANNEL_DEFS.length; c++)
 			{
 				const ch = SENTIENT_CHANNEL_DEFS[c];
-				const b = ch_Entry.by_Table.get(ch.table);
+				const raw_B = ch_Entry.by_Table.get(ch.table);
+				const b = raw_B ? get_Difficulty_Filtered_Bucket(raw_B, diff) : null;
 				if(!b || b.total_Weight <= 0) { continue; }
 				const ev = evaluate_Chest_Channel(row, chest_Name, ch, diff, bonus, chest_Props);
 				if(!ev.active || ev.pool_Chance <= 0) { continue; }
@@ -3665,7 +4235,7 @@ function set_Sentient_Experience(adventure_Index, skip_DOM_Update = false)
 
 			if(reaper_Hit_Rate > 0)
 			{
-				const nice_Ch = chest_Name.replace(/_/g, " ");
+				const nice_Ch = (typeof get_Chest_Display_Name === "function") ? get_Chest_Display_Name(chest_Name, row).full : chest_Name.replace(/_/g, " ");
 				if(chest_RF > 0)
 				{
 					const avg_Y = chest_Avg_Yield_Prob > 0 ? (chest_Avg_Yield_Sum / chest_Avg_Yield_Prob).toFixed(2) : "0";
@@ -3673,7 +4243,7 @@ function set_Sentient_Experience(adventure_Index, skip_DOM_Update = false)
 				}
 				else if(chest_Has_NonReap_Named)
 				{
-					rf_Lines.push("• " + nice_Ch + ": 0 frags (no Reaper mutation in game data)");
+					rf_Lines.push("• " + nice_Ch + ": 0 frags (no Reaper bonuses)");
 				}
 			}
 		}
@@ -3682,7 +4252,7 @@ function set_Sentient_Experience(adventure_Index, skip_DOM_Update = false)
 	const end_Items = buckets.end_Items;
 	if(end_Items.length > 0)
 	{
-		const end_Stats = get_End_Reward_Stats(end_Items, chest_Props.end_Reward_Item_Chance, chest_Props.end_Reward_Choices);
+		const end_Stats = get_End_Reward_Stats(end_Items, chest_Props.end_Reward_Item_Chance, chest_Props.end_Reward_Choices, row);
 		row.average_Sentient_Experience += end_Stats.avg_SXP;
 		let best_End_Val = 0;
 		for(let k = 0; k < end_Items.length; k++)
@@ -3713,7 +4283,7 @@ function set_Sentient_Experience(adventure_Index, skip_DOM_Update = false)
 		const tip_Parts = [
 			"Expected Reaper Forge Fragments: " + row.average_Reaper_Fragments,
 			"Reaper Hit Chance (R" + sk + "): " + hit_Pct + "% (1% base + " + sk + "% skulls)",
-			"Crunch Yield: 2.0/hit (working slot) · 0.75/hit (Weapons/Orbs/Trinkets/Named Runearms & 105 broken Helms) · 0 (ML ≤ 2, Quivers, Random TT, or pre-Reaper chests)"
+			"Crunch Yield: 2.0/hit (standard slot) · 0.75/hit (Weapons/Orbs/Trinkets/Named Runearms & certain Helms) · 0 (ML ≤ 2, Quivers, non-crunchable items, or non-Reaper chests)"
 		];
 		if(rf_Lines.length > 0) { tip_Parts.push(...rf_Lines); }
 		else if(row.average_Reaper_Fragments === 0) { tip_Parts.push("• No Reaper-crunchable chest drops (ML ≤ 2, End-Reward only, or pre-Reaper chest)"); }
@@ -3745,6 +4315,18 @@ function set_Sentient_Experience(adventure_Index, skip_DOM_Update = false)
 		{
 			tr.children[cp_Col].innerHTML = render_Chest_Properties_HTML(row);
 			tr._chest_Dirty = false;
+		}
+		const ai_Col = column_Name_To_Array_Index.available_Items;
+		if(ai_Col !== undefined && (row.available_Items && row.available_Items.length > 0))
+		{
+			if(column_Properties[ai_Col] && column_Properties[ai_Col].visible === false)
+			{
+				lazy_Column_Needs_Hydration.add(ai_Col);
+			}
+			else if(tr.children[ai_Col] && typeof build_Available_Items_Cell_HTML === "function")
+			{
+				tr.children[ai_Col].innerHTML = build_Available_Items_Cell_HTML(row);
+			}
 		}
 	}
 }

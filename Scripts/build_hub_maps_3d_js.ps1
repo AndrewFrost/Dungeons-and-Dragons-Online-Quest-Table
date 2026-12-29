@@ -138,7 +138,26 @@ function Build-POIs($pins, [string]$hubId = "") {
         }
         elseif ($t -eq 0x00100000) { $cat = "Patron"; $det = "Favor Patron representative - collect favor rewards here." }
         elseif ($t -eq 0x00080000) { $cat = "Mailbox"; $det = "Mailbox - send and receive mail & auction returns." }
-        elseif ($t -eq 0x00000800 -or $t -eq 0x00040000) { $cat = "Shops"; $det = "Vendor / Shop - sell junk loot and buy supplies." }
+        elseif ($t -eq 0x00000800 -or $t -eq 0x00040000) {
+            # Reclassify non-shop NPCs that DDO still flags with MapNote_Type=Vendor (0x800) but lack a buy/sell Shop_Array in client_gamelogic.dat
+            if ($nm -match '(?i)Hardcore Vendor') {
+                $cat = "Event / Rewards"; $det = "Hardcore League seasonal reward & challenge turn-in NPC (Mortality — does not buy or sell platinum items)."
+            } elseif ($nm -match '(?i)Bundle Item Vendor') {
+                $cat = "Event / Rewards"; $det = "Expansion Collector's / Ultimate Bundle item claim NPC (does not buy or sell items)."
+            } elseif ($nm -match '(?i)Festival Organizer|Ice Skate|Ned Chilblain') {
+                $cat = "Event / Rewards"; $det = "Seasonal Festival / Ice Games NPC (does not buy or sell regular items)."
+            } elseif ($nm -match '(?i)Clarence Makegood|Griswold Tull|Terrale Alamir|Dinwyn Nutting') {
+                $cat = "Collector"; $det = "House Cannith Challenge Barter Vendor — trades challenge ingredients (does not buy or sell platinum items)."
+            } elseif ($nm -match '(?i)Annabelle d''Jorasco|Fingalar d''Phiarlan') {
+                $cat = "Patron"; $det = "House Favor Buff NPC — grants temporary House buffs via dialogue (does not buy or sell items)."
+            } elseif ($nm -match '(?i)Hireling') {
+                $cat = "Hirelings"; $det = "Hireling Vendor — purchase hireling contracts."
+            } elseif ($nm -match '(?i)Barkeep') {
+                $cat = "Tavern"; $det = "Tavern Barkeep — sells tavern food/drink & buys junk loot."
+            } else {
+                $cat = "Shops"; $det = "Vendor / Shop — sell junk loot and buy supplies."
+            }
+        }
         elseif ($t -eq 0x00008000) {
             $cat = "Crafting"; $det = "Crafting Altar / Eldritch Device."
             if ($hubId -eq "The Twelve" -and $nm -eq "Crafting Devices") {

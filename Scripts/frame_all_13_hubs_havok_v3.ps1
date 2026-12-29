@@ -382,11 +382,12 @@ public class HavokAll13Framer {
                 var ents = new List<HavokEntV3>();
                 int cntPhysEnt = 0, cntSolidEnt = 0;
                 uint entBase = 0x80200000u | ((uint)hub.Region << 16);
+                byte regHi = (byte)(hub.Region << 4);
                 for (int bx = hub.Bx0; bx <= hub.Bx1; bx++) for (int by = hub.By0; by <= hub.By1; by++) {
                     var b21 = cell.ReadDid(cFs, entBase | ((uint)bx << 8) | (uint)by);
                     if (b21 == null) continue;
                     for (int i = 0; i <= b21.Length - 48; i++) {
-                        if (b21[i+3] == 0x01 && (b21[i+2] & 0xF0) == 0x10 && b21[i+7] == 0x47) {
+                        if (b21[i+3] == 0x01 && (b21[i+2] & 0xF0) == regHi && b21[i+7] == 0x47) {
                             uint entDid = BitConverter.ToUInt32(b21, i + 4);
                             if (!logic.ByDid.ContainsKey(entDid)) continue;
                             float flx = BitConverter.ToSingle(b21, i + 8), fly = BitConverter.ToSingle(b21, i + 12), flz = BitConverter.ToSingle(b21, i + 16);
@@ -795,14 +796,10 @@ public class HavokAll13Framer {
                 var distToBright = ChamferDist(mapBright, rows, cols);
                 bool[,] brightFiltered3D = new bool[rows, cols];
                 if (hub.Name == "Eveningstar") {
-                    // Eveningstar's raw .dat map is uniformly bright grass across the whole valley (no dark exterior mask),
-                    // so keep the full 3D-verified village, river, bridge & Haunted Halls road within 135m of verified pins!
-                    bool[,] pinMask = new bool[rows, cols];
-                    foreach (var sd in seeds) pinMask[sd[1], sd[0]] = true;
-                    var distToPin = ChamferDist(pinMask, rows, cols);
-                    double maxPinCells = 135.0 / hub.CellM;
+                    // Eveningstar has a complete 312-entity Havok 0x66 invisible barrier ring (st_des_fence_invisible_barrier)
+                    // enclosing the exact playable village, waterfront, river & bridges; trust play3D directly without a pin-radius clamp!
                     for (int gy = 0; gy < rows; gy++) for (int gx = 0; gx < cols; gx++) {
-                        if (play3D[gy, gx] && distToPin[gy, gx] <= maxPinCells && smLuma[gy, gx] >= 18.0) brightFiltered3D[gy, gx] = true;
+                        if (play3D[gy, gx] && smLuma[gy, gx] >= 10.0) brightFiltered3D[gy, gx] = true;
                     }
                 } else {
                     for (int gy = 0; gy < rows; gy++) for (int gx = 0; gx < cols; gx++) {
@@ -837,16 +834,22 @@ public class HavokAll13Framer {
                     for (int k = 0; k < 8; k++) {
                         int nx = cx + d8[k, 0], ny = cy + d8[k, 1];
                         if (nx < 0 || nx >= cols || ny < 0 || ny >= rows || finalMask[ny, nx]) continue;
-                        double bayMaxM = (hub.Name == "Harbor") ? 46.0 : ((hub.Name == "House Kundarak") ? 26.0 : 32.0);
-                        bool isBlueBay = (smBlue[ny, nx] >= 10.0) && (distToCore[ny, nx] <= bayMaxM / hub.CellM);
                         bool canJoin = false;
-                        if (isBlueBay) canJoin = true;
-                        else if (hub.Name == "The Twelve" && play3D[ny, nx] && distToCore[ny, nx] <= 7.0 / hub.CellM && (hasDeck[ny, nx] || hasStair[ny, nx] || archSolid[ny, nx] || mapBright[ny, nx]))
-                            canJoin = true;
-                        else if (mapBright[ny, nx] && distToCore[ny, nx] <= maxLandShellCells && (hasBlackVoidExt || hub.Name == "House Cannith" || archSolid[ny, nx] || hasDeck[ny, nx] || smLuma[ny, nx] >= brightThresh + 6.0))
-                            canJoin = true;
-                        else if ((archSolid[ny, nx] || hasDeck[ny, nx]) && distToCore[ny, nx] <= ((hub.Name == "House Cannith" ? 11.0 : 3.4) / hub.CellM))
-                            canJoin = true;
+                        if (hub.Name == "Eveningstar") {
+                            // Keep Eveningstar's playable boundary strictly locked to its Havok invisible barrier ring + touching building eaves/bridges!
+                            if (!physBlock[ny, nx] && (archSolid[ny, nx] || hasDeck[ny, nx]) && distToCore[ny, nx] <= (4.2 / hub.CellM))
+                                canJoin = true;
+                        } else {
+                            double bayMaxM = (hub.Name == "Harbor") ? 46.0 : ((hub.Name == "House Kundarak") ? 26.0 : 32.0);
+                            bool isBlueBay = (smBlue[ny, nx] >= 10.0) && (distToCore[ny, nx] <= bayMaxM / hub.CellM);
+                            if (isBlueBay) canJoin = true;
+                            else if (hub.Name == "The Twelve" && play3D[ny, nx] && distToCore[ny, nx] <= 7.0 / hub.CellM && (hasDeck[ny, nx] || hasStair[ny, nx] || archSolid[ny, nx] || mapBright[ny, nx]))
+                                canJoin = true;
+                            else if (mapBright[ny, nx] && distToCore[ny, nx] <= maxLandShellCells && (hasBlackVoidExt || hub.Name == "House Cannith" || archSolid[ny, nx] || hasDeck[ny, nx] || smLuma[ny, nx] >= brightThresh + 6.0))
+                                canJoin = true;
+                            else if ((archSolid[ny, nx] || hasDeck[ny, nx]) && distToCore[ny, nx] <= ((hub.Name == "House Cannith" ? 11.0 : 3.4) / hub.CellM))
+                                canJoin = true;
+                        }
                         if (canJoin) { finalMask[ny, nx] = true; qM.Enqueue(ny * cols + nx); }
                     }
                 }

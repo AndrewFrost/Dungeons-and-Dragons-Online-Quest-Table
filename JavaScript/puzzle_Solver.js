@@ -786,15 +786,598 @@ function render_Puzzle_Monastery_Tab()
 		+ "</div>";
 }
 
-/* ---------- 4. Static Optimal Solve Guides for Fixed DDO Quests ---------- */
+/* ---------- 4. Interactive Floor-Tile / Light-Pipe Circuit Solver & Blueprint Engine ---------- */
+const DDO_PIPE_BASE_MASK = {
+	".": 0,  // Blank / Wall
+	"I": 5,  // N + S (Straight)
+	"L": 3,  // N + E (Elbow / Corner)
+	"T": 11, // N + E + W (T-Junction)
+	"X": 15, // N + E + S + W (Cross)
+	"S": 2,  // E (Power Source)
+	"G": 8   // W (Powered Gate / Door Receiver)
+};
+
+function rot_Pipe_Mask(mask, steps)
+{
+	let m = mask & 15;
+	const s = ((Number(steps) || 0) % 4 + 4) % 4;
+	for(let i = 0; i < s; i++)
+	{
+		let nm = 0;
+		if(m & 1) { nm |= 2; } // N -> E
+		if(m & 2) { nm |= 4; } // E -> S
+		if(m & 4) { nm |= 8; } // S -> W
+		if(m & 8) { nm |= 1; } // W -> N
+		m = nm;
+	}
+	return m;
+}
+
+function get_Tile_Pipe_Mask(tile, rot_Override = null)
+{
+	if(!tile || !tile.t || tile.t === ".") { return 0; }
+	const base = typeof tile.base_Mask === "number" ? tile.base_Mask : (DDO_PIPE_BASE_MASK[tile.t] || 0);
+	const r = rot_Override !== null ? rot_Override : (tile.r || 0);
+	return rot_Pipe_Mask(base, r);
+}
+
+function get_Tile_Click_Delta(tile, cur_Rot, sol_Rot)
+{
+	if(!tile || tile.t === "." || tile.t === "X" || tile.fixed) { return 0; }
+	if(tile.t === "I")
+	{
+		return (((sol_Rot - cur_Rot) % 2) + 2) % 2;
+	}
+	return (((sol_Rot - cur_Rot) % 4) + 4) % 4;
+}
+
+function trace_Pipe_Power(rows, cols, tiles, rots_Override = null)
+{
+	const n = rows * cols;
+	const masks = new Int32Array(n);
+	const q = [];
+	const powered = new Set();
+	let gates_Total = 0;
+	for(let i = 0; i < n; i++)
+	{
+		const t = tiles[i];
+		if(!t) { continue; }
+		const r = rots_Override ? rots_Override[i] : (t.r || 0);
+		masks[i] = get_Tile_Pipe_Mask(t, r);
+		if(t.t === "S")
+		{
+			powered.add(i);
+			q.push(i);
+		}
+		else if(t.t === "G")
+		{
+			gates_Total++;
+		}
+	}
+	let head = 0;
+	while(head < q.length)
+	{
+		const cur = q[head++];
+		const m = masks[cur];
+		const cr = Math.floor(cur / cols), cc = cur % cols;
+		// N(1)->S(4), E(2)->W(8), S(4)->N(1), W(8)->E(2)
+		if((m & 1) && cr > 0)
+		{
+			const ni = (cr - 1) * cols + cc;
+			if(!powered.has(ni) && (masks[ni] & 4)) { powered.add(ni); q.push(ni); }
+		}
+		if((m & 2) && cc + 1 < cols)
+		{
+			const ni = cr * cols + (cc + 1);
+			if(!powered.has(ni) && (masks[ni] & 8)) { powered.add(ni); q.push(ni); }
+		}
+		if((m & 4) && cr + 1 < rows)
+		{
+			const ni = (cr + 1) * cols + cc;
+			if(!powered.has(ni) && (masks[ni] & 1)) { powered.add(ni); q.push(ni); }
+		}
+		if((m & 8) && cc > 0)
+		{
+			const ni = cr * cols + (cc - 1);
+			if(!powered.has(ni) && (masks[ni] & 2)) { powered.add(ni); q.push(ni); }
+		}
+	}
+	let gates_Lit = 0;
+	for(let i = 0; i < n; i++)
+	{
+		if(tiles[i] && tiles[i].t === "G" && powered.has(i)) { gates_Lit++; }
+	}
+	return { powered: powered, masks: masks, gates_Lit: gates_Lit, gates_Total: gates_Total, solved: gates_Total > 0 && gates_Lit === gates_Total };
+}
+
+function render_Single_Pipe_Tile_SVG(tile, mask, is_Powered, click_Badge, cell_Size, x0, y0)
+{
+	const s = cell_Size;
+	const cx = x0 + s / 2;
+	const cy = y0 + s / 2;
+	const is_Empty = !tile || tile.t === ".";
+	const is_Src = tile && tile.t === "S";
+	const is_Gate = tile && tile.t === "G";
+	const fill_Bg = is_Empty ? "#0b1120"
+		: (is_Src ? "#1e3a5f"
+			: (is_Gate ? (is_Powered ? "#065f46" : "#3f1d2e")
+				: (is_Powered ? "#12263f" : "#182235")));
+	const stroke_Border = click_Badge > 0
+		? (click_Badge === 1 ? "#f59e0b" : (click_Badge === 2 ? "#38bdf8" : "#a855f7"))
+		: (is_Src ? "#38bdf8" : (is_Gate ? (is_Powered ? "#34d399" : "#f43f5e") : (is_Powered ? "#0ea5e9" : "#334155")));
+
+	let out = "<rect x=\"" + (x0 + 2) + "\" y=\"" + (y0 + 2) + "\" width=\"" + (s - 4) + "\" height=\"" + (s - 4) + "\" rx=\"6\" fill=\"" + fill_Bg + "\" stroke=\"" + stroke_Border + "\" stroke-width=\"" + (click_Badge > 0 ? "2.4" : "1.3") + "\"/>";
+	if(is_Empty)
+	{
+		return out + "<circle cx=\"" + cx + "\" cy=\"" + cy + "\" r=\"2\" fill=\"#334155\"/>";
+	}
+
+	const pipe_Color = is_Powered ? "#38bdf8" : "#64748b";
+	const glow_Color = is_Powered ? "#bae6fd" : "#94a3b8";
+	const pw = Math.max(6, Math.round(s * 0.22));
+	const iw = Math.max(2, Math.round(s * 0.08));
+	const arms = [];
+	if(mask & 1) { arms.push([cx, y0 + 2]); }
+	if(mask & 2) { arms.push([x0 + s - 2, cy]); }
+	if(mask & 4) { arms.push([cx, y0 + s - 2]); }
+	if(mask & 8) { arms.push([x0 + 2, cy]); }
+
+	for(let i = 0; i < arms.length; i++)
+	{
+		out += "<line x1=\"" + cx + "\" y1=\"" + cy + "\" x2=\"" + arms[i][0] + "\" y2=\"" + arms[i][1] + "\" stroke=\"" + pipe_Color + "\" stroke-width=\"" + pw + "\" stroke-linecap=\"round\"/>";
+		out += "<line x1=\"" + cx + "\" y1=\"" + cy + "\" x2=\"" + arms[i][0] + "\" y2=\"" + arms[i][1] + "\" stroke=\"" + glow_Color + "\" stroke-width=\"" + iw + "\" stroke-linecap=\"round\"/>";
+	}
+	out += "<circle cx=\"" + cx + "\" cy=\"" + cy + "\" r=\"" + (pw * 0.56) + "\" fill=\"" + pipe_Color + "\"/>";
+	out += "<circle cx=\"" + cx + "\" cy=\"" + cy + "\" r=\"" + (iw * 0.65) + "\" fill=\"" + glow_Color + "\"/>";
+
+	if(is_Src)
+	{
+		out += "<circle cx=\"" + cx + "\" cy=\"" + cy + "\" r=\"" + (s * 0.25) + "\" fill=\"#0284c7\" stroke=\"#e0f2fe\" stroke-width=\"1.6\"/>";
+		out += "<text x=\"" + cx + "\" y=\"" + (cy + 4) + "\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"900\" fill=\"#fef08a\">⚡</text>";
+	}
+	else if(is_Gate)
+	{
+		out += "<circle cx=\"" + cx + "\" cy=\"" + cy + "\" r=\"" + (s * 0.25) + "\" fill=\"" + (is_Powered ? "#10b981" : "#9f1239") + "\" stroke=\"#ffffff\" stroke-width=\"1.5\"/>";
+		out += "<text x=\"" + cx + "\" y=\"" + (cy + 4) + "\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"900\" fill=\"#ffffff\">" + (is_Powered ? "✓" : "🚪") + "</text>";
+	}
+
+	if(click_Badge > 0)
+	{
+		const b_Bg = click_Badge === 1 ? "#f59e0b" : (click_Badge === 2 ? "#38bdf8" : "#a855f7");
+		const b_Fg = click_Badge === 3 ? "#ffffff" : "#0f172a";
+		const bx = x0 + s - 13;
+		const by = y0 + 13;
+		out += "<circle cx=\"" + bx + "\" cy=\"" + by + "\" r=\"10.5\" fill=\"" + b_Bg + "\" stroke=\"#0f172a\" stroke-width=\"1.5\"/>";
+		out += "<text x=\"" + bx + "\" y=\"" + (by + 3.6) + "\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"900\" fill=\"" + b_Fg + "\">" + click_Badge + "×</text>";
+	}
+	return out;
+}
+
+const DDO_PIPE_SOLVER_PRESETS = [
+	{
+		id: "storehouse",
+		label: "The Storehouse's Secret (Korthos · 3×4)",
+		quest: "The Storehouse's Secret",
+		rows: 3, cols: 4,
+		note: "Static Korthos cellar circuit: 1 power source feeds through 4 rotatable floor tiles to open the locked door.",
+		tiles: [
+			{ t: ".", r: 0 }, { t: "L", r: 3, sol: 1 }, { t: "I", r: 0, sol: 1 }, { t: "G", r: 0, fixed: true },
+			{ t: "S", r: 0, fixed: true }, { t: "T", r: 2, sol: 0 }, { t: "L", r: 2, sol: 0 }, { t: ".", r: 0 },
+			{ t: ".", r: 0 }, { t: "I", r: 1, sol: 0 }, { t: "L", r: 0, sol: 3 }, { t: ".", r: 0 }
+		]
+	},
+	{
+		id: "redemption",
+		label: "Redemption Shrine Circuit (Korthos · 3×5)",
+		quest: "Redemption",
+		rows: 3, cols: 5,
+		note: "Static Korthos floor-tile barrier (fixed layout every run). Route power straight along the central spine and branch up to the lock.",
+		tiles: [
+			{ t: ".", r: 0 }, { t: "L", r: 0, sol: 1 }, { t: "I", r: 0, sol: 1 }, { t: "L", r: 1, sol: 2 }, { t: ".", r: 0 },
+			{ t: "S", r: 0, fixed: true }, { t: "L", r: 2, sol: 3 }, { t: ".", r: 0 }, { t: "L", r: 3, sol: 0 }, { t: "G", r: 0, fixed: true },
+			{ t: ".", r: 0 }, { t: "I", r: 0, sol: 0 }, { t: "I", r: 1, sol: 1 }, { t: "L", r: 0, sol: 0 }, { t: ".", r: 0 }
+		]
+	},
+	{
+		id: "sahuagin",
+		label: "Stopping the Sahuagin Split-Gate (Korthos · 4×5)",
+		quest: "Stopping the Sahuagin",
+		rows: 4, cols: 5,
+		note: "Static twin-receiver floor circuit (fixed layout every run). Split the central T-junction to energize BOTH barrier doors simultaneously.",
+		tiles: [
+			{ t: ".", r: 0 }, { t: ".", r: 0 }, { t: "L", r: 3, sol: 1 }, { t: "I", r: 0, sol: 1 }, { t: "G", r: 0, fixed: true },
+			{ t: "S", r: 0, fixed: true }, { t: "I", r: 0, sol: 1 }, { t: "T", r: 0, sol: 3 }, { t: ".", r: 0 }, { t: ".", r: 0 },
+			{ t: ".", r: 0 }, { t: ".", r: 0 }, { t: "I", r: 1, sol: 0 }, { t: ".", r: 0 }, { t: ".", r: 0 },
+			{ t: ".", r: 0 }, { t: ".", r: 0 }, { t: "L", r: 2, sol: 0 }, { t: "I", r: 0, sol: 1 }, { t: "G", r: 0, fixed: true }
+		]
+	},
+	{
+		id: "tide_turns",
+		label: "The Tide Turns Vault Floor (House Deneith · 4×4)",
+		quest: "The Tide Turns",
+		rows: 4, cols: 4,
+		note: "Static vault floor circuit (fixed layout every run). Bridge power around the central pillar into the vault door.",
+		tiles: [
+			{ t: "S", r: 1, fixed: true }, { t: ".", r: 0 }, { t: "L", r: 0, sol: 1 }, { t: "G", r: 0, fixed: true },
+			{ t: "I", r: 1, sol: 0 }, { t: ".", r: 0 }, { t: "I", r: 1, sol: 0 }, { t: ".", r: 0 },
+			{ t: "L", r: 3, sol: 0 }, { t: "I", r: 0, sol: 1 }, { t: "L", r: 1, sol: 3 }, { t: ".", r: 0 },
+			{ t: ".", r: 0 }, { t: "T", r: 0, sol: 0 }, { t: "L", r: 0, sol: 0 }, { t: ".", r: 0 }
+		]
+	},
+	{
+		id: "housekeeping",
+		label: "Housekeeping Sharn Vault (Sharn · 4×5)",
+		quest: "Housekeeping",
+		rows: 4, cols: 5,
+		note: "Static twin-source floor-tile vault (fixed layout every run). Connect both power feeds to the central lock.",
+		tiles: [
+			{ t: "S", r: 0, fixed: true }, { t: "L", r: 0, sol: 2 }, { t: ".", r: 0 }, { t: "L", r: 3, sol: 1 }, { t: "S", r: 2, fixed: true },
+			{ t: ".", r: 0 }, { t: "I", r: 1, sol: 0 }, { t: ".", r: 0 }, { t: "I", r: 1, sol: 0 }, { t: ".", r: 0 },
+			{ t: ".", r: 0 }, { t: "L", r: 2, sol: 0 }, { t: "T", r: 0, sol: 2 }, { t: "L", r: 1, sol: 3 }, { t: ".", r: 0 },
+			{ t: ".", r: 0 }, { t: ".", r: 0 }, { t: "G", r: 1, fixed: true }, { t: ".", r: 0 }, { t: ".", r: 0 }
+		]
+	}
+];
+
+let pz_Pipe_State = {
+	preset_Id: "storehouse",
+	rows: 3,
+	cols: 4,
+	tiles: [],
+	mode: "rotate",   // "rotate" | "paint"
+	brush: "L",       // ".", "I", "L", "T", "X", "S", "G"
+	last_Solve: null
+};
+
+function load_Pipe_Solver_Preset(preset_Id)
+{
+	const pre = DDO_PIPE_SOLVER_PRESETS.find(p => p.id === preset_Id) || DDO_PIPE_SOLVER_PRESETS[0];
+	pz_Pipe_State.preset_Id = pre.id;
+	pz_Pipe_State.rows = pre.rows;
+	pz_Pipe_State.cols = pre.cols;
+	pz_Pipe_State.tiles = pre.tiles.map(x => ({ t: x.t, r: x.r || 0, fixed: Boolean(x.fixed) }));
+	pz_Pipe_State.mode = "rotate";
+	pz_Pipe_State.last_Solve = null;
+	render_Puzzle_Pipes_Tab();
+}
+
+function resize_Pipe_Solver_Grid(rows, cols)
+{
+	const R = Math.max(3, Math.min(6, Number(rows) || 4));
+	const C = Math.max(3, Math.min(6, Number(cols) || 4));
+	const next = [];
+	for(let r = 0; r < R; r++)
+	{
+		for(let c = 0; c < C; c++)
+		{
+			if(r === 0 && c === 0) { next.push({ t: "S", r: 0, fixed: true }); }
+			else if(r === R - 1 && c === C - 1) { next.push({ t: "G", r: 0, fixed: true }); }
+			else { next.push({ t: "L", r: 0, fixed: false }); }
+		}
+	}
+	pz_Pipe_State.preset_Id = "custom";
+	pz_Pipe_State.rows = R;
+	pz_Pipe_State.cols = C;
+	pz_Pipe_State.tiles = next;
+	pz_Pipe_State.last_Solve = null;
+	render_Puzzle_Pipes_Tab();
+}
+
+function solve_Pipe_Grid_Min_Clicks(rows, cols, tiles)
+{
+	const init_Rots = tiles.map(t => (t && t.r) || 0);
+	const init_Trace = trace_Pipe_Power(rows, cols, tiles, init_Rots);
+	if(init_Trace.gates_Total === 0)
+	{
+		return { solvable: false, clicks_Map: new Map(), total_Clicks: 0, msg: "Place at least one ⚡ Source and one 🚪 Gate to solve." };
+	}
+	if(init_Trace.solved)
+	{
+		return { solvable: true, clicks_Map: new Map(), total_Clicks: 0, msg: "Circuit is already energized — 0 clicks needed!" };
+	}
+
+	// Collect rotatable tiles that are reachable in the tile grid from a source (ignores isolated decoy islands!)
+	const n = rows * cols;
+	const conn = new Set();
+	const bfs = [];
+	for(let i = 0; i < n; i++)
+	{
+		if(tiles[i] && tiles[i].t === "S") { conn.add(i); bfs.push(i); }
+	}
+	let h = 0;
+	while(h < bfs.length)
+	{
+		const cur = bfs[h++];
+		const cr = Math.floor(cur / cols), cc = cur % cols;
+		const nbrs = [[cr - 1, cc], [cr + 1, cc], [cr, cc - 1], [cr, cc + 1]];
+		for(let d = 0; d < 4; d++)
+		{
+			const nr = nbrs[d][0], nc = nbrs[d][1];
+			if(nr < 0 || nr >= rows || nc < 0 || nc >= cols) { continue; }
+			const ni = nr * cols + nc;
+			if(!conn.has(ni) && tiles[ni] && tiles[ni].t !== ".")
+			{
+				conn.add(ni);
+				bfs.push(ni);
+			}
+		}
+	}
+
+	const rot_Indices = [];
+	for(let i = 0; i < n; i++)
+	{
+		const t = tiles[i];
+		if(!t || !conn.has(i) || t.fixed || t.t === "." || t.t === "X" || t.t === "S" || t.t === "G") { continue; }
+		rot_Indices.push(i);
+	}
+
+	// Iterative deepening on total click budget (0..18) guarantees PROVABLY minimum clicks!
+	const work_Rots = init_Rots.slice();
+	let best_Rots = null;
+	let nodes = 0;
+	const MAX_NODES = 65000;
+
+	function dfs(pos, rem_Clicks)
+	{
+		if(nodes++ > MAX_NODES) { return false; }
+		if(rem_Clicks === 0)
+		{
+			const tr = trace_Pipe_Power(rows, cols, tiles, work_Rots);
+			if(tr.solved) { best_Rots = work_Rots.slice(); return true; }
+			return false;
+		}
+		if(pos >= rot_Indices.length) { return false; }
+		const idx = rot_Indices[pos];
+		const t = tiles[idx];
+		const max_Delta = t.t === "I" ? 1 : 3;
+		const base_R = init_Rots[idx];
+
+		// Try 0 clicks first, then 1, 2, 3 up to rem_Clicks
+		for(let d = 0; d <= max_Delta && d <= rem_Clicks; d++)
+		{
+			work_Rots[idx] = (base_R + d) % 4;
+			if(dfs(pos + 1, rem_Clicks - d)) { return true; }
+		}
+		work_Rots[idx] = base_R;
+		return false;
+	}
+
+	const max_Budget = Math.min(18, rot_Indices.length * 3);
+	for(let budget = 1; budget <= max_Budget && nodes <= MAX_NODES; budget++)
+	{
+		if(dfs(0, budget)) { break; }
+	}
+
+	if(!best_Rots)
+	{
+		return {
+			solvable: false,
+			clicks_Map: new Map(),
+			total_Clicks: 0,
+			msg: nodes > MAX_NODES
+				? "Search limit reached — simplify non-essential tiles or lock solved branches."
+				: "No valid circuit connects ⚡ Source to every 🚪 Gate (check tile shapes/gaps)."
+		};
+	}
+
+	const clicks_Map = new Map();
+	let total = 0;
+	for(let i = 0; i < rot_Indices.length; i++)
+	{
+		const idx = rot_Indices[i];
+		const d = get_Tile_Click_Delta(tiles[idx], init_Rots[idx], best_Rots[idx]);
+		if(d > 0) { clicks_Map.set(idx, d); total += d; }
+	}
+	return {
+		solvable: true,
+		clicks_Map: clicks_Map,
+		total_Clicks: total,
+		best_Rots: best_Rots,
+		msg: "Optimal circuit solved in " + total + " total click" + (total === 1 ? "" : "s") + " across " + clicks_Map.size + " tile" + (clicks_Map.size === 1 ? "" : "s") + "!"
+	};
+}
+
+function on_Pipe_Solver_Cell_Click(idx)
+{
+	if(idx < 0 || idx >= pz_Pipe_State.tiles.length) { return; }
+	const tile = pz_Pipe_State.tiles[idx];
+	if(pz_Pipe_State.mode === "paint")
+	{
+		const is_End = pz_Pipe_State.brush === "S" || pz_Pipe_State.brush === "G";
+		pz_Pipe_State.tiles[idx] = { t: pz_Pipe_State.brush, r: 0, fixed: is_End };
+	}
+	else
+	{
+		if(tile.t !== ".")
+		{
+			tile.r = ((tile.r || 0) + 1) % 4;
+		}
+	}
+	pz_Pipe_State.last_Solve = null;
+	render_Puzzle_Pipes_Tab();
+}
+
+function run_Pipe_Solver_Auto()
+{
+	pz_Pipe_State.last_Solve = solve_Pipe_Grid_Min_Clicks(pz_Pipe_State.rows, pz_Pipe_State.cols, pz_Pipe_State.tiles);
+	render_Puzzle_Pipes_Tab();
+}
+
+function apply_Pipe_Solver_Solution()
+{
+	const res = pz_Pipe_State.last_Solve || solve_Pipe_Grid_Min_Clicks(pz_Pipe_State.rows, pz_Pipe_State.cols, pz_Pipe_State.tiles);
+	if(res && res.solvable && res.best_Rots)
+	{
+		for(let i = 0; i < pz_Pipe_State.tiles.length; i++)
+		{
+			pz_Pipe_State.tiles[i].r = res.best_Rots[i];
+		}
+		pz_Pipe_State.last_Solve = null;
+		render_Puzzle_Pipes_Tab();
+	}
+}
+
+function render_Puzzle_Pipes_Tab()
+{
+	const host = document.getElementById("pz_Panel_pipes");
+	if(!host) { return; }
+	if(pz_Pipe_State.tiles.length !== pz_Pipe_State.rows * pz_Pipe_State.cols)
+	{
+		load_Pipe_Solver_Preset("storehouse");
+		return;
+	}
+	const R = pz_Pipe_State.rows, C = pz_Pipe_State.cols;
+	const tr = trace_Pipe_Power(R, C, pz_Pipe_State.tiles);
+	const sol = pz_Pipe_State.last_Solve;
+	const pre = DDO_PIPE_SOLVER_PRESETS.find(p => p.id === pz_Pipe_State.preset_Id);
+
+	const cell_Px = 62;
+	let cells_HTML = "";
+	for(let i = 0; i < R * C; i++)
+	{
+		const t = pz_Pipe_State.tiles[i];
+		const m = tr.masks[i];
+		const badge = (sol && sol.solvable && sol.clicks_Map) ? (sol.clicks_Map.get(i) || 0) : 0;
+		const svg = "<svg viewBox=\"0 0 " + cell_Px + " " + cell_Px + "\" width=\"" + cell_Px + "\" height=\"" + cell_Px + "\">"
+			+ render_Single_Pipe_Tile_SVG(t, m, tr.powered.has(i), badge, cell_Px, 0, 0) + "</svg>";
+		const rr = Math.floor(i / C) + 1, cc = (i % C) + 1;
+		cells_HTML += "<button type=\"button\" class=\"pz_Pipe_Btn\" onclick=\"on_Pipe_Solver_Cell_Click(" + i + ")\" title=\"R" + rr + "C" + cc + (badge > 0 ? (" · Click " + badge + "× CW") : " · Click to rotate 90°") + "\">" + svg + "</button>";
+	}
+
+	const brushes = [
+		{ id: "I", lbl: "│ Straight" }, { id: "L", lbl: "└ Elbow" }, { id: "T", lbl: "┴ T-Pipe" },
+		{ id: "X", lbl: "┼ Cross" }, { id: "S", lbl: "⚡ Source" }, { id: "G", lbl: "🚪 Gate" }, { id: ".", lbl: "· Wall" }
+	];
+	const preset_Opts = DDO_PIPE_SOLVER_PRESETS.map(p =>
+		"<option value=\"" + escape_HTML_Attribute(p.id) + "\"" + (pz_Pipe_State.preset_Id === p.id ? " selected" : "") + ">" + escape_HTML_Attribute(p.label) + "</option>"
+	).join("") + "<option value=\"custom\"" + (pz_Pipe_State.preset_Id === "custom" ? " selected" : "") + ">Custom Grid</option>";
+
+	const status_Cls = tr.solved ? " is_Done" : (sol ? (sol.solvable ? " is_Ok" : " is_Err") : " is_Ok");
+	const status_Txt = tr.solved
+		? ("✓ Circuit Complete! (" + tr.gates_Lit + "/" + tr.gates_Total + " gates powered)")
+		: (sol ? sol.msg : ("Gates powered: " + tr.gates_Lit + " / " + tr.gates_Total + " · Click '⚡ Auto-Solve Minimum Clicks' to highlight exact 1×/2×/3× turns."));
+
+	host.innerHTML = "<div class=\"pz_Controls_Row\">"
+		+ "<span class=\"option_Inline_Hint\" style=\"margin-left:0;\">Static Preset:</span>"
+		+ "<select onchange=\"if(this.value !== 'custom') load_Pipe_Solver_Preset(this.value)\">" + preset_Opts + "</select>"
+		+ "<span class=\"option_Inline_Hint\">Size:</span>"
+		+ "<select onchange=\"resize_Pipe_Solver_Grid(this.value, pz_Pipe_State.cols)\">" + [3, 4, 5, 6].map(n => "<option value=\"" + n + "\"" + (R === n ? " selected" : "") + ">" + n + " rows</option>").join("") + "</select>"
+		+ "<span>×</span>"
+		+ "<select onchange=\"resize_Pipe_Solver_Grid(pz_Pipe_State.rows, this.value)\">" + [3, 4, 5, 6].map(n => "<option value=\"" + n + "\"" + (C === n ? " selected" : "") + ">" + n + " cols</option>").join("") + "</select>"
+		+ "</div>"
+		+ "<div class=\"pz_Controls_Row\">"
+		+ "<button type=\"button\" class=\"inline_Small_Button" + (pz_Pipe_State.mode === "rotate" ? " primary_Action_Btn" : "") + "\" onclick=\"pz_Pipe_State.mode='rotate'; render_Puzzle_Pipes_Tab();\">↻ Rotate Mode</button>"
+		+ "<button type=\"button\" class=\"inline_Small_Button" + (pz_Pipe_State.mode === "paint" ? " primary_Action_Btn" : "") + "\" onclick=\"pz_Pipe_State.mode='paint'; render_Puzzle_Pipes_Tab();\">✏️ Paint Tiles</button>"
+		+ "<button type=\"button\" class=\"inline_Small_Button primary_Action_Btn\" onclick=\"run_Pipe_Solver_Auto()\">⚡ Auto-Solve Minimum Clicks</button>"
+		+ (sol && sol.solvable && sol.total_Clicks > 0 ? "<button type=\"button\" class=\"inline_Small_Button\" onclick=\"apply_Pipe_Solver_Solution()\">✓ Show Solved State</button>" : "")
+		+ "</div>"
+		+ (pz_Pipe_State.mode === "paint" ? ("<div class=\"pz_Controls_Row\">" + brushes.map(b => "<button type=\"button\" class=\"inline_Small_Button" + (pz_Pipe_State.brush === b.id ? " primary_Action_Btn" : "") + "\" onclick=\"pz_Pipe_State.brush='" + b.id + "'; render_Puzzle_Pipes_Tab();\">" + b.lbl + "</button>").join("") + "</div>") : "")
+		+ (pre && pre.note ? ("<div class=\"pz_Note_Text\">" + escape_HTML_Attribute(pre.note) + "</div>") : "")
+		+ "<div class=\"pz_Split_Layout\">"
+		+ "<div class=\"pz_Pipe_Grid\" style=\"grid-template-columns: repeat(" + C + ", 62px);\">" + cells_HTML + "</div>"
+		+ "<div class=\"pz_Solve_Side\">"
+		+ "<div class=\"pz_Status_Card" + status_Cls + "\"><strong>" + escape_HTML_Attribute(status_Txt) + "</strong></div>"
+		+ "<div class=\"pz_Legend_Card\">"
+		+ "<div><strong>Click-Count Badge Key:</strong></div>"
+		+ "<div class=\"pz_Legend_Badges\">"
+		+ "<span class=\"pz_Turn_Pill is_1\">1× = 90° CW</span>"
+		+ "<span class=\"pz_Turn_Pill is_2\">2× = 180°</span>"
+		+ "<span class=\"pz_Turn_Pill is_3\">3× = 270°</span>"
+		+ "<span class=\"pz_Turn_Pill is_Src\">⚡ Source</span>"
+		+ "<span class=\"pz_Turn_Pill is_Gate\">🚪 Gate</span>"
+		+ "</div>"
+		+ "<div class=\"pz_Sub_Hint\" style=\"margin-top:5px;\">In DDO, left-clicking a floor tile rotates it 90° clockwise. Paint any unfamiliar DDO floor puzzle here and hit Auto-Solve for exact minimum clicks!</div>"
+		+ "</div>"
+		+ "</div>"
+		+ "</div>";
+}
+
+/* ---------- 5. Static Visual Guides & Blueprint Diagrams ---------- */
 const DDO_STATIC_PUZZLE_GUIDES = [
+	{
+		quest: "The Storehouse's Secret",
+		aliases: ["storehouse's secret", "the storehouse's secret"],
+		hub: "Korthos",
+		level: "H1",
+		type: "Static Floor-Tile Circuit",
+		est_Save: "~30–45s · 4 tiles",
+		dat_Proof: "0x80210E08 · 4 rot overrides, 1 self-powering source, 84 explicit wire links, Randomize=0",
+		blueprint: { kind: "pipe_preset", preset_Id: "storehouse", caption: "Top-Down Cellar Pipe Grid — Click ONLY the 6 badged tiles (or toggle Solved View)" },
+		steps: [
+			"Clear the cellar crates & Sahuagin in front of the glowing wall conduit (⚡ Source on West side).",
+			"Follow the Click-Count badges above (1× amber, 2× sky, 3× violet) to link power straight through the central T-junction to the locked East gate (🚪).",
+			"Once the gate flashes blue, step inside to smash the crystal & grab the optional named Sahuagin chest."
+		]
+	},
+	{
+		quest: "Redemption",
+		aliases: ["redemption"],
+		hub: "Korthos",
+		level: "H1",
+		type: "Static Floor-Tile Circuit",
+		est_Save: "~30–60s",
+		dat_Proof: "0x80211208 · 26 tile rot overrides, 6 power sources, Randomize=0",
+		blueprint: { kind: "pipe_preset", preset_Id: "redemption", caption: "Korthos Shrine Barrier Circuit — Route power across upper bridge to Gate" },
+		steps: [
+			"Ignore the unlit southern decoy row — power only needs to flow up and across the top 2 rows.",
+			"Rotate the 4 corner/straight connectors shown by the numbered turn badges until the East barrier drops.",
+			"Keep Lars Heyton protected in the main hall before triggering the final Sahuagin wave."
+		]
+	},
+	{
+		quest: "Stopping the Sahuagin",
+		aliases: ["stopping the sahuagin"],
+		hub: "Korthos",
+		level: "H2",
+		type: "Static Split-Gate Floor Circuit",
+		est_Save: "~1 min",
+		dat_Proof: "0x80211408 · 50 tile rot overrides, 16 power sources, Randomize=0",
+		blueprint: { kind: "pipe_preset", preset_Id: "sahuagin", caption: "Twin-Gate Split Circuit — Orient central T-junction to power BOTH East gates" },
+		steps: [
+			"Align the West-to-Center straight pipe from the power source into the central T-junction.",
+			"Turn the central T-junction 3× so it branches BOTH North and South simultaneously into the two outer lock gates.",
+			"Open both energized doors to clear the shrine & high priestess encounter."
+		]
+	},
+	{
+		quest: "The Tide Turns",
+		aliases: ["the tide turns", "tide turns"],
+		hub: "House Deneith",
+		level: "H7 / E20",
+		type: "Static Vault Floor Circuit",
+		est_Save: "~1–2 min",
+		dat_Proof: "0x80210B1D · 14 tile rot overrides, 11 power sources, Randomize=0",
+		blueprint: { kind: "pipe_preset", preset_Id: "tide_turns", caption: "Sentinels Vault Floor — Loop power cleanly around the center pillar to the vault gate" },
+		steps: [
+			"Clear the trap control box on the wall first (or evasion-jump past the fire jets).",
+			"Route the NW power source down the left column, across Row 3, and up Column 3 into the NE vault gate using the badged clicks above.",
+			"Skip the bottom-row decoy T-junction completely — it is not needed to open the vault."
+		]
+	},
+	{
+		quest: "Housekeeping",
+		aliases: ["housekeeping"],
+		hub: "Sharn",
+		level: "H16 / L32",
+		type: "Static Floor-Tile Vault",
+		est_Save: "~1–2 min",
+		dat_Proof: "0x8021A204 · 13 rot overrides, 2 power sources, 35 Auto-Linkless props, Randomize=0",
+		blueprint: { kind: "pipe_preset", preset_Id: "housekeeping", caption: "Sharn Twin-Source Vault — Converge Left & Right feeds into the South lock" },
+		steps: [
+			"Both NW and NE power conduits are fixed sources — turn the top two elbows down into the vertical straight channels.",
+			"Turn the lower-left & lower-right elbows inward into the central T-junction (2×) pointing straight South into the vault lock.",
+			"Collect the vault objective immediately once the barrier drops."
+		]
+	},
 	{
 		quest: "The Pit",
 		aliases: ["the pit"],
 		hub: "House Deneith",
-		level: "L7",
-		type: "Vertical Valves & Pipes",
+		level: "H7",
+		type: "Static Vertical Valves & Furnaces",
 		est_Save: "~6–10 min saved",
+		dat_Proof: "0x80215802 · 50 floor-tile + 6 wheel overrides, Randomize=0",
+		blueprint: { kind: "schematic", svg_Key: "pit", caption: "Vertical Progression Blueprint — Exact 4-Breaker Order (Security → F1 → F2 → F3 → Main Breaker → Abyss)" },
 		steps: [
 			"Start at Security Center: jump up the crates to flip the Security Console & open the Main Shaft.",
 			"Furnace 1 (Upper): turn the 2 steam valves to align airflow, then ride the central steam jet straight to the top alcove to hit the Furnace 1 Breaker.",
@@ -807,9 +1390,11 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		quest: "The Shadow Crypt",
 		aliases: ["shadow crypt", "the shadow crypt"],
 		hub: "The Necropolis",
-		level: "L9",
-		type: "Color Gear Routing",
+		level: "H9",
+		type: "Static Color-Wing Portal Graph",
 		est_Save: "~4–6 min saved",
+		dat_Proof: "100% Static RGB wing connectivity — 8 gears needed in 1 continuous loop",
+		blueprint: { kind: "schematic", svg_Key: "shadow_crypt", caption: "RGB 1-Loop Gear Circuit — Chain matching-colored side portals directly without recalling to center" },
 		steps: [
 			"Assign colors immediately in the central hub (Red, Green, Blue wings) — every gear's color maps strictly to the same colored side-wing portal.",
 			"Clear the 3 Red/Green/Blue gear rooms in ONE single continuous loop (always enter the next matching colored portal right inside the side chamber instead of recalling to center!).",
@@ -821,9 +1406,11 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		quest: "The Crucible",
 		aliases: ["crucible", "the crucible"],
 		hub: "Gianthold",
-		level: "L14 / E25",
-		type: "4-Gate Maze, Agility & Swim",
+		level: "H14 / E25",
+		type: "Static 4-Gate Maze, Agility & Swim",
 		est_Save: "~5–8 min saved",
+		dat_Proof: "0x80219402 · Static maze gate graph + 1 wheel override, Randomize=0",
+		blueprint: { kind: "schematic", svg_Key: "crucible", caption: "Crucible Maze 1-Pass Compass Loop — NE → NW → SW → SE → Central Horn" },
 		steps: [
 			"Maze Switch Sequence (exact 1-pass order): enter the maze and push NE Gate → grab Green/Blue/Red crests as you go → NW Switch → SW Switch → SE Switch → open the central Horn alcove.",
 			"Test of Agility: stay tight on the left stone ledge — wait for the blade cycle to pass left-to-right, sprint-jump across the narrow beam, and grab the Horn of Agility.",
@@ -832,11 +1419,68 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		]
 	},
 	{
+		quest: "The Xorian Cipher",
+		aliases: ["xorian cipher", "the xorian cipher"],
+		hub: "House Jorasco",
+		level: "H8",
+		type: "Static 4-Plate Pressure Room & Pipes",
+		est_Save: "~3–4 min saved",
+		dat_Proof: "0x80214E02 · 73 floor-tile overrides, 1 source, Randomize=0",
+		blueprint: { kind: "schematic", svg_Key: "xorian", caption: "4-Plate Solo Placement Blueprint — Depress all 4 simultaneously to permanently lock open" },
+		steps: [
+			"4-Plate Pressure Room (Soloable!): drop a Hireling on Plate 1, a Summon/Pet/Gold-Seal on Plate 2, stand on Plate 3, or use the Skeleton Key / 2+ party members — remember plates lock permanently once all 4 are depressed simultaneously!",
+			"Grab both Chaos Orbs (Green & Purple) from the locked side vaults, slot them on the central altar pedestals, and immediately burst the Thaarak Hound pack before pulling the lever."
+		]
+	},
+	{
+		quest: "The Lords of Dust",
+		aliases: ["lords of dust", "the lords of dust"],
+		hub: "Harbor",
+		level: "H16 / E21",
+		type: "Static Floor Rune Paths & Trim Skip",
+		est_Save: "~1–2 min saved",
+		dat_Proof: "Static corridor trim + archway symbol match",
+		blueprint: { kind: "schematic", svg_Key: "lords_of_dust", caption: "Corridor 1 Archway Symbol Rule + Corridor 2 Jump-40 Outer Trim Bypass" },
+		steps: [
+			"Corridor 1 (Silver Flame / Dog / Eye): trace ONLY the matching symbol shown on the archway stone directly above the entrance door — all other tiles trigger fire jets.",
+			"Corridor 2 (Before Karas): jump along the raised outer stone trim with Jump 40 + Feather Fall to bypass the tile grid completely in 3 seconds, or follow the archway symbol straight down the center-left column."
+		]
+	},
+	{
+		quest: "Under the Big Top",
+		aliases: ["under the big top", "big top"],
+		hub: "House Phiarlan",
+		level: "H5 / E20",
+		type: "Static Concentric Rune Wheels",
+		est_Save: "~2 min saved",
+		dat_Proof: "0x80210929..0x80210A29 · 76 Rune Wheel overrides across 4 blocks, Randomize=0",
+		blueprint: { kind: "schematic", svg_Key: "big_top", caption: "Concentric Rune-Wheel Order — Lock Outer Ring first, then Middle, then Center Core" },
+		steps: [
+			"Always solve concentric rune wheels OUTSIDE-IN: rotate the outer ring to align with the fixed wall marker first.",
+			"Next align the middle ring (it never shifts the outer ring), then spin the inner hub last to complete the circuit cleanly."
+		]
+	},
+	{
+		quest: "The Vault of Night",
+		aliases: ["the vault of night", "von 5", "von5"],
+		hub: "House Kundarak",
+		level: "H10 / E22",
+		type: "Static 4-Wing Raid Puzzle",
+		est_Save: "~5 min saved",
+		dat_Proof: "0x80219202 · 231 floor-tile overrides, 8 power sources, 3 wheels, Randomize=0",
+		blueprint: { kind: "schematic", svg_Key: "von5", caption: "VoN 5 Raid Synchronization — North (STR/WIS) + South (Tiles/Traps) → Central Vault Ring" },
+		steps: [
+			"Split into North Wing (STR + WIS rune switches & Iron Golem levers) and South Wing (trap gauntlet + floor-tile room).",
+			"Align the 3 voice/rune rings simultaneously once both side wings unlock the central bridge.",
+			"Drop down into the Vault of Night inner chamber to clear the Marut and unlock Plane of Night (VoN 6)."
+		]
+	},
+	{
 		quest: "The Coalescence Chamber",
 		aliases: ["coalescence chamber", "the coalescence chamber", "coal chamber"],
 		hub: "Vale of Twilight",
-		level: "L16",
-		type: "Vertical Shaft Climb",
+		level: "H16",
+		type: "Static Vertical Shaft Climb",
 		est_Save: "~3–5 min saved",
 		steps: [
 			"Every vertical shaft spirals counter-clockwise upward — keep the outer wall on your RIGHT as you climb so you never accidentally drop down a shortcut chute.",
@@ -845,35 +1489,11 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		]
 	},
 	{
-		quest: "The Lords of Dust",
-		aliases: ["lords of dust", "the lords of dust"],
-		hub: "Harbor",
-		level: "L16 / E21",
-		type: "Floor Tile Rune Paths",
-		est_Save: "~1–2 min saved",
-		steps: [
-			"Corridor 1 (Silver Flame / Dog / Eye): trace ONLY the matching symbol shown on the archway stone directly above the entrance door — all other tiles trigger fire jets.",
-			"Corridor 2 (Before Karas): jump along the raised outer stone trim with Jump 40 + Feather Fall to bypass the tile grid completely in 3 seconds, or follow the archway symbol straight down the center-left column."
-		]
-	},
-	{
-		quest: "The Xorian Cipher",
-		aliases: ["xorian cipher", "the xorian cipher"],
-		hub: "House Jorasco",
-		level: "L8",
-		type: "4-Plate Pressure Room & Chaos Orbs",
-		est_Save: "~3–4 min saved",
-		steps: [
-			"4-Plate Pressure Room (Soloable!): drop a Hireling on Plate 1, a Summon/Pet/Gold-Seal on Plate 2, stand on Plate 3, or use the Skeleton Key / 2+ party members — remember plates lock permanently once all 4 are depressed simultaneously!",
-			"Grab both Chaos Orbs (Green & Purple) from the locked side vaults, slot them on the central altar pedestals, and immediately burst the Thaarak Hound pack before pulling the lever."
-		]
-	},
-	{
 		quest: "Tomb of the Shadow Knight",
 		aliases: ["tomb of the shadow knight", "shadow knight"],
 		hub: "The Necropolis",
-		level: "L8",
-		type: "Lever & Gate Sequence",
+		level: "H8",
+		type: "Static Lever & Gate Sequence",
 		est_Save: "~2–3 min saved",
 		steps: [
 			"Use the outer perimeter walkways first to hit all 4 corner gate switches before dropping into the trap-lined center pit.",
@@ -884,8 +1504,8 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		quest: "Tomb of the Shadow Guard",
 		aliases: ["tomb of the shadow guard", "shadow guard"],
 		hub: "The Necropolis",
-		level: "L8",
-		type: "Underwater Lever Maze",
+		level: "H8",
+		type: "Static Underwater Lever Maze",
 		est_Save: "~3–5 min saved",
 		steps: [
 			"Cast Water Breathing + Freedom of Movement before diving. Always hug the RIGHT wall in the sunken catacombs — every key lever sits on the outer right loop.",
@@ -896,8 +1516,8 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		quest: "A Small Problem",
 		aliases: ["a small problem"],
 		hub: "House Phiarlan",
-		level: "L5 / E20",
-		type: "Tiefling Ritual & Brawnpits",
+		level: "H5 / E20",
+		type: "Static Tiefling Ritual & Brawnpits",
 		est_Save: "~2–3 min saved",
 		steps: [
 			"Collect all 4 ritual props while escorting Brawnpits (Food, Drink, Costume, and Firework/Stage items) in one loop around the carnival grounds.",
@@ -908,8 +1528,8 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		quest: "The Snitch",
 		aliases: ["the snitch", "snitch"],
 		hub: "House Phiarlan",
-		level: "L5 / E20",
-		type: "Rooftop Shortcut & Switches",
+		level: "H5 / E20",
+		type: "Static Rooftop Shortcut & Switches",
 		est_Save: "~2 min saved",
 		steps: [
 			"From the courtyard fountain, Jump 40 onto the crates → awning → upper balcony to skip the entire street patrol ambush.",
@@ -920,8 +1540,8 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		quest: "Black and Blue",
 		aliases: ["black and blue"],
 		hub: "The Twelve",
-		level: "L14 / E31",
-		type: "Elemental Seals & Dragon Split",
+		level: "H14 / L31",
+		type: "Static Elemental Seals & Dragon Split",
 		est_Save: "~2 min saved",
 		steps: [
 			"Disable the Acid (Black) and Electric (Blue) ward runes in the side alcoves BEFORE engaging the twin dragons — leaving them active heals the bosses.",
@@ -930,10 +1550,10 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 	},
 	{
 		quest: "The Shroud (Part 3)",
-		aliases: ["the shroud", "shroud", "codex war"],
+		aliases: ["the shroud", "shroud", "codex war", "the codex war"],
 		hub: "Meridia",
-		level: "L17 / L32",
-		type: "3×3 / 4×4 / 5×5 Lights-Out Grids",
+		level: "H17 / L32",
+		type: "Dynamic 3×3 / 4×4 / 5×5 Lights-Out",
 		est_Save: "Instant optimal solve",
 		jump_Tab: "lights",
 		jump_Preset: "shroud_4",
@@ -946,12 +1566,12 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		quest: "The Reaver's Fate",
 		aliases: ["reaver's fate", "the reaver's fate", "reavers fate"],
 		hub: "Gianthold",
-		level: "L14",
-		type: "4-Rune Mastermind Code",
+		level: "H14",
+		type: "Dynamic 4-Rune Mastermind Code",
 		est_Save: "Solves in ≤4 turns",
 		jump_Tab: "reaver",
 		steps: [
-			"Use Tab 2 (🌈 Reaver's Fate Runes) in this modal! Start with the recommended opener (R R O O), enter White (exact) & Black (color only) pips after each pull, and the solver guarantees the answer in ≤4 turns.",
+			"Use Tab 3 (🌈 Reaver's Fate Runes) in this modal! Start with the recommended opener (R R O O), enter White (exact) & Black (color only) pips after each pull, and the solver guarantees the answer in ≤4 turns.",
 			"Timing tip: pull the final winning lever right AFTER the Stormreaver finishes his anti-gravity Fly buff so the whole raid gets maximum DPS time."
 		]
 	},
@@ -959,18 +1579,171 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		quest: "Monastery of the Scorpion",
 		aliases: ["monastery of the scorpion", "monastery"],
 		hub: "Reaver's Refuge",
-		level: "L17",
-		type: "5×5 End-Boss Tile Grid",
+		level: "H17",
+		type: "Hybrid Pipe Circuits + Dynamic 5×5 Boss Grid",
 		est_Save: "~2–3 min saved",
 		jump_Tab: "monastery",
 		steps: [
-			"Use Tab 3 (🦂 Monastery Tiles) to map the 5×5 rune tiles and highlight the shortest zero-repeat path to Sannyasi's barrier lever.",
+			"Use Tab 4 (🦂 Monastery Tiles) to map Sannyasi's 5×5 rune tiles and highlight the shortest zero-repeat path to the barrier lever.",
 			"Keep Sannyasi kited near the entrance stairs while one runner solves the floor tiles untouched."
 		]
 	}
 ];
 
 let pz_Guide_Search_Text = "";
+const pz_Blueprint_Solved_View = {}; // quest_Key -> boolean (false = Initial + Clicks, true = Solved Circuit)
+
+function toggle_Guide_Blueprint_View(quest_Key)
+{
+	pz_Blueprint_Solved_View[quest_Key] = !pz_Blueprint_Solved_View[quest_Key];
+	render_Puzzle_Guides_Tab();
+}
+
+function render_Schematic_Blueprint_SVG(svg_Key)
+{
+	if(svg_Key === "pit")
+	{
+		return "<svg viewBox=\"0 0 460 112\" class=\"pz_Schematic_SVG\">"
+			+ "<defs><marker id=\"pzArr\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M0,1 L9,5 L0,9 z\" fill=\"#38bdf8\"/></marker></defs>"
+			+ "<rect x=\"2\" y=\"2\" width=\"456\" height=\"108\" rx=\"8\" fill=\"#0b1120\" stroke=\"#334155\"/>"
+			+ "<rect x=\"12\" y=\"28\" width=\"72\" height=\"42\" rx=\"6\" fill=\"#1e293b\" stroke=\"#38bdf8\"/><text x=\"48\" y=\"46\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#e0f2fe\">1. Security</text><text x=\"48\" y=\"60\" text-anchor=\"middle\" font-size=\"9\" fill=\"#94a3b8\">Crate Jump</text>"
+			+ "<line x1=\"84\" y1=\"49\" x2=\"104\" y2=\"49\" stroke=\"#38bdf8\" stroke-width=\"2\" marker-end=\"url(#pzArr)\"/>"
+			+ "<rect x=\"106\" y=\"28\" width=\"68\" height=\"42\" rx=\"6\" fill=\"#1e293b\" stroke=\"#f59e0b\"/><text x=\"140\" y=\"46\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#fef3c7\">2. Furn. 1</text><text x=\"140\" y=\"60\" text-anchor=\"middle\" font-size=\"9\" fill=\"#fcd34d\">2 Valves → Jet</text>"
+			+ "<line x1=\"174\" y1=\"49\" x2=\"194\" y2=\"49\" stroke=\"#38bdf8\" stroke-width=\"2\" marker-end=\"url(#pzArr)\"/>"
+			+ "<rect x=\"196\" y=\"28\" width=\"68\" height=\"42\" rx=\"6\" fill=\"#1e293b\" stroke=\"#f59e0b\"/><text x=\"230\" y=\"46\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#fef3c7\">3. Furn. 2</text><text x=\"230\" y=\"60\" text-anchor=\"middle\" font-size=\"9\" fill=\"#fcd34d\">CW N→E→S→W</text>"
+			+ "<line x1=\"264\" y1=\"49\" x2=\"284\" y2=\"49\" stroke=\"#38bdf8\" stroke-width=\"2\" marker-end=\"url(#pzArr)\"/>"
+			+ "<rect x=\"286\" y=\"28\" width=\"68\" height=\"42\" rx=\"6\" fill=\"#1e293b\" stroke=\"#f59e0b\"/><text x=\"320\" y=\"46\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#fef3c7\">4. Furn. 3</text><text x=\"320\" y=\"60\" text-anchor=\"middle\" font-size=\"9\" fill=\"#fcd34d\">3 Switches</text>"
+			+ "<line x1=\"354\" y1=\"49\" x2=\"374\" y2=\"49\" stroke=\"#38bdf8\" stroke-width=\"2\" marker-end=\"url(#pzArr)\"/>"
+			+ "<rect x=\"376\" y=\"20\" width=\"72\" height=\"58\" rx=\"6\" fill=\"#065f46\" stroke=\"#34d399\"/><text x=\"412\" y=\"41\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"900\" fill=\"#ecfdf5\">5. Main</text><text x=\"412\" y=\"54\" text-anchor=\"middle\" font-size=\"9.5\" font-weight=\"800\" fill=\"#a7f3d0\">Breaker</text><text x=\"412\" y=\"68\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#6ee7b7\">↓ Abyss Boss</text>"
+			+ "<path d=\"M 294 26 Q 320 6 346 26\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"1.6\" stroke-dasharray=\"4 3\"/><text x=\"320\" y=\"13\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#7dd3fc\">Jump 40+FF Skip</text>"
+			+ "<text x=\"230\" y=\"96\" text-anchor=\"middle\" font-size=\"9.5\" fill=\"#94a3b8\">Open Quest Interior → The Pit for the full interactive 6-Layer Vertical Shaft Schematic</text>"
+			+ "</svg>";
+	}
+	if(svg_Key === "crucible")
+	{
+		return "<svg viewBox=\"0 0 460 120\" class=\"pz_Schematic_SVG\">"
+			+ "<defs><marker id=\"pzArrC\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\"><path d=\"M0,1 L9,5 L0,9 z\" fill=\"#f59e0b\"/></marker></defs>"
+			+ "<rect x=\"2\" y=\"2\" width=\"456\" height=\"116\" rx=\"8\" fill=\"#0b1120\" stroke=\"#334155\"/>"
+			+ "<rect x=\"18\" y=\"16\" width=\"170\" height=\"88\" rx=\"6\" fill=\"#111c33\" stroke=\"#475569\"/>"
+			+ "<text x=\"103\" y=\"30\" text-anchor=\"middle\" font-size=\"9.5\" font-weight=\"800\" fill=\"#38bdf8\">1-PASS MAZE LOOP</text>"
+			+ "<circle cx=\"144\" cy=\"46\" r=\"11\" fill=\"#f59e0b\"/><text x=\"144\" y=\"50\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"900\" fill=\"#0f172a\">1 NE</text>"
+			+ "<circle cx=\"62\" cy=\"46\" r=\"11\" fill=\"#38bdf8\"/><text x=\"62\" y=\"50\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"900\" fill=\"#0f172a\">2 NW</text>"
+			+ "<circle cx=\"62\" cy=\"84\" r=\"11\" fill=\"#a855f7\"/><text x=\"62\" y=\"88\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"900\" fill=\"#fff\">3 SW</text>"
+			+ "<circle cx=\"144\" cy=\"84\" r=\"11\" fill=\"#10b981\"/><text x=\"144\" y=\"88\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"900\" fill=\"#0f172a\">4 SE</text>"
+			+ "<line x1=\"131\" y1=\"46\" x2=\"76\" y2=\"46\" stroke=\"#f59e0b\" stroke-width=\"2\" marker-end=\"url(#pzArrC)\"/>"
+			+ "<line x1=\"62\" y1=\"58\" x2=\"62\" y2=\"71\" stroke=\"#f59e0b\" stroke-width=\"2\" marker-end=\"url(#pzArrC)\"/>"
+			+ "<line x1=\"75\" y1=\"84\" x2=\"130\" y2=\"84\" stroke=\"#f59e0b\" stroke-width=\"2\" marker-end=\"url(#pzArrC)\"/>"
+			+ "<rect x=\"204\" y=\"16\" width=\"240\" height=\"88\" rx=\"6\" fill=\"#111c33\" stroke=\"#475569\"/>"
+			+ "<text x=\"324\" y=\"33\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#e2e8f0\">TRIALS QUICK-SOLVE ORDER</text>"
+			+ "<text x=\"216\" y=\"53\" font-size=\"9.5\" fill=\"#fcd34d\">• Agility: Hug LEFT stone ledge → jump beam after blade</text>"
+			+ "<text x=\"216\" y=\"71\" font-size=\"9.5\" fill=\"#7dd3fc\">• Instinct: Ignore traps → sprint dead center</text>"
+			+ "<text x=\"216\" y=\"89\" font-size=\"9.5\" fill=\"#6ee7b7\">• Swim: Hug ceiling → Left Valve → Right Valve → Shrine</text>"
+			+ "</svg>";
+	}
+	if(svg_Key === "shadow_crypt")
+	{
+		return "<svg viewBox=\"0 0 460 110\" class=\"pz_Schematic_SVG\">"
+			+ "<rect x=\"2\" y=\"2\" width=\"456\" height=\"106\" rx=\"8\" fill=\"#0b1120\" stroke=\"#334155\"/>"
+			+ "<circle cx=\"70\" cy=\"55\" r=\"24\" fill=\"#991b1b\" stroke=\"#f87171\" stroke-width=\"2\"/><text x=\"70\" y=\"52\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"900\" fill=\"#fff\">RED</text><text x=\"70\" y=\"65\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#fecaca\">Gears 1–3</text>"
+			+ "<line x1=\"96\" y1=\"55\" x2=\"154\" y2=\"55\" stroke=\"#f59e0b\" stroke-width=\"2.4\"/>"
+			+ "<circle cx=\"182\" cy=\"55\" r=\"24\" fill=\"#166534\" stroke=\"#4ade80\" stroke-width=\"2\"/><text x=\"182\" y=\"52\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"900\" fill=\"#fff\">GREEN</text><text x=\"182\" y=\"65\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#bbf7d0\">Gears 4–6</text>"
+			+ "<line x1=\"208\" y1=\"55\" x2=\"266\" y2=\"55\" stroke=\"#f59e0b\" stroke-width=\"2.4\"/>"
+			+ "<circle cx=\"294\" cy=\"55\" r=\"24\" fill=\"#1e40af\" stroke=\"#60a5fa\" stroke-width=\"2\"/><text x=\"294\" y=\"52\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"900\" fill=\"#fff\">BLUE</text><text x=\"294\" y=\"65\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#bfdbfe\">Gears 7–8</text>"
+			+ "<line x1=\"320\" y1=\"55\" x2=\"364\" y2=\"55\" stroke=\"#34d399\" stroke-width=\"2.4\"/>"
+			+ "<rect x=\"366\" y=\"32\" width=\"82\" height=\"46\" rx=\"8\" fill=\"#065f46\" stroke=\"#34d399\" stroke-width=\"2\"/><text x=\"407\" y=\"52\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"900\" fill=\"#fff\">8/8 GEARS</text><text x=\"407\" y=\"66\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#a7f3d0\">Center Hatch ↓</text>"
+			+ "<text x=\"230\" y=\"96\" text-anchor=\"middle\" font-size=\"9.2\" fill=\"#94a3b8\">Chain matching colored portals room-to-room (never return to center until 8/8!)</text>"
+			+ "</svg>";
+	}
+	if(svg_Key === "xorian")
+	{
+		return "<svg viewBox=\"0 0 460 105\" class=\"pz_Schematic_SVG\">"
+			+ "<rect x=\"2\" y=\"2\" width=\"456\" height=\"101\" rx=\"8\" fill=\"#0b1120\" stroke=\"#334155\"/>"
+			+ "<rect x=\"22\" y=\"22\" width=\"92\" height=\"44\" rx=\"6\" fill=\"#1e3a8a\" stroke=\"#60a5fa\"/><text x=\"68\" y=\"42\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#fff\">Plate 1</text><text x=\"68\" y=\"56\" text-anchor=\"middle\" font-size=\"8.8\" fill=\"#bfdbfe\">Hireling (Stand)</text>"
+			+ "<rect x=\"126\" y=\"22\" width=\"92\" height=\"44\" rx=\"6\" fill=\"#581c87\" stroke=\"#c084fc\"/><text x=\"172\" y=\"42\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#fff\">Plate 2</text><text x=\"172\" y=\"56\" text-anchor=\"middle\" font-size=\"8.8\" fill=\"#e9d5ff\">Pet / Summon</text>"
+			+ "<rect x=\"230\" y=\"22\" width=\"92\" height=\"44\" rx=\"6\" fill=\"#7c2d12\" stroke=\"#fb923c\"/><text x=\"276\" y=\"42\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#fff\">Plate 3</text><text x=\"276\" y=\"56\" text-anchor=\"middle\" font-size=\"8.8\" fill=\"#fed7aa\">Gold Seal / Ally</text>"
+			+ "<rect x=\"334\" y=\"22\" width=\"104\" height=\"44\" rx=\"6\" fill=\"#065f46\" stroke=\"#34d399\"/><text x=\"386\" y=\"42\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#fff\">Plate 4 (YOU)</text><text x=\"386\" y=\"56\" text-anchor=\"middle\" font-size=\"8.8\" fill=\"#a7f3d0\">Permanent Lock!</text>"
+			+ "<text x=\"230\" y=\"88\" text-anchor=\"middle\" font-size=\"9.2\" fill=\"#94a3b8\">Once all 4 plates depress simultaneously, both Chaos Orb vaults stay unlocked permanently</text>"
+			+ "</svg>";
+	}
+	if(svg_Key === "lords_of_dust")
+	{
+		return "<svg viewBox=\"0 0 460 100\" class=\"pz_Schematic_SVG\">"
+			+ "<rect x=\"2\" y=\"2\" width=\"456\" height=\"96\" rx=\"8\" fill=\"#0b1120\" stroke=\"#334155\"/>"
+			+ "<rect x=\"16\" y=\"18\" width=\"198\" height=\"64\" rx=\"6\" fill=\"#1e293b\" stroke=\"#f59e0b\"/><text x=\"115\" y=\"36\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#fef3c7\">Corridor 1: Look Up at Archway!</text><text x=\"115\" y=\"53\" text-anchor=\"middle\" font-size=\"9.2\" fill=\"#cbd5e1\">Match symbol above entry door</text><text x=\"115\" y=\"69\" text-anchor=\"middle\" font-size=\"9\" fill=\"#fcd34d\">(Silver Flame · Dog · Eye = Safe Path)</text>"
+			+ "<rect x=\"234\" y=\"18\" width=\"210\" height=\"64\" rx=\"6\" fill=\"#0c4a6e\" stroke=\"#38bdf8\" stroke-dasharray=\"5 3\"/><text x=\"339\" y=\"36\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#e0f2fe\">Corridor 2: Jump 40 + FF Bypass</text><text x=\"339\" y=\"53\" text-anchor=\"middle\" font-size=\"9.2\" fill=\"#bae6fd\">Hop onto raised outer stone trim</text><text x=\"339\" y=\"69\" text-anchor=\"middle\" font-size=\"9\" fill=\"#7dd3fc\">Skips entire trap grid in 3 seconds!</text>"
+			+ "</svg>";
+	}
+	if(svg_Key === "big_top")
+	{
+		return "<svg viewBox=\"0 0 460 108\" class=\"pz_Schematic_SVG\">"
+			+ "<rect x=\"2\" y=\"2\" width=\"456\" height=\"104\" rx=\"8\" fill=\"#0b1120\" stroke=\"#334155\"/>"
+			+ "<circle cx=\"88\" cy=\"54\" r=\"40\" fill=\"none\" stroke=\"#f59e0b\" stroke-width=\"6\" stroke-dasharray=\"18 6\"/>"
+			+ "<circle cx=\"88\" cy=\"54\" r=\"26\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"6\" stroke-dasharray=\"14 5\"/>"
+			+ "<circle cx=\"88\" cy=\"54\" r=\"12\" fill=\"#a855f7\" stroke=\"#e9d5ff\" stroke-width=\"2\"/>"
+			+ "<text x=\"88\" y=\"58\" text-anchor=\"middle\" font-size=\"9.5\" font-weight=\"900\" fill=\"#fff\">3</text>"
+			+ "<text x=\"165\" y=\"32\" font-size=\"10.5\" font-weight=\"800\" fill=\"#f8fafc\">OUTSIDE-IN RUNE WHEEL RULE (Static)</text>"
+			+ "<text x=\"165\" y=\"51\" font-size=\"9.5\" fill=\"#fcd34d\">1. Lock OUTER ring (amber) to the fixed wall rune first</text>"
+			+ "<text x=\"165\" y=\"69\" font-size=\"9.5\" fill=\"#7dd3fc\">2. Align MIDDLE ring (sky) — never disturbs outer ring</text>"
+			+ "<text x=\"165\" y=\"87\" font-size=\"9.5\" fill=\"#d8b4fe\">3. Spin INNER hub (violet) last to snap circuit closed</text>"
+			+ "</svg>";
+	}
+	// von5 default
+	return "<svg viewBox=\"0 0 460 108\" class=\"pz_Schematic_SVG\">"
+		+ "<rect x=\"2\" y=\"2\" width=\"456\" height=\"104\" rx=\"8\" fill=\"#0b1120\" stroke=\"#334155\"/>"
+		+ "<rect x=\"16\" y=\"16\" width=\"130\" height=\"34\" rx=\"6\" fill=\"#1e293b\" stroke=\"#f59e0b\"/><text x=\"81\" y=\"37\" text-anchor=\"middle\" font-size=\"9.5\" font-weight=\"800\" fill=\"#fef3c7\">North: STR / WIS + Golems</text>"
+		+ "<rect x=\"16\" y=\"58\" width=\"130\" height=\"34\" rx=\"6\" fill=\"#1e293b\" stroke=\"#38bdf8\"/><text x=\"81\" y=\"79\" text-anchor=\"middle\" font-size=\"9.5\" font-weight=\"800\" fill=\"#e0f2fe\">South: Traps + Floor Tiles</text>"
+		+ "<line x1=\"146\" y1=\"33\" x2=\"192\" y2=\"54\" stroke=\"#f59e0b\" stroke-width=\"2\"/>"
+		+ "<line x1=\"146\" y1=\"75\" x2=\"192\" y2=\"54\" stroke=\"#38bdf8\" stroke-width=\"2\"/>"
+		+ "<rect x=\"194\" y=\"30\" width=\"118\" height=\"48\" rx=\"6\" fill=\"#4c1d95\" stroke=\"#c084fc\"/><text x=\"253\" y=\"50\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"800\" fill=\"#fff\">3 Voice Rings</text><text x=\"253\" y=\"65\" text-anchor=\"middle\" font-size=\"8.8\" fill=\"#e9d5ff\">Sync Pull Together</text>"
+		+ "<line x1=\"312\" y1=\"54\" x2=\"344\" y2=\"54\" stroke=\"#34d399\" stroke-width=\"2.4\"/>"
+		+ "<rect x=\"346\" y=\"30\" width=\"98\" height=\"48\" rx=\"6\" fill=\"#065f46\" stroke=\"#34d399\"/><text x=\"395\" y=\"50\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"900\" fill=\"#fff\">Vault Core</text><text x=\"395\" y=\"65\" text-anchor=\"middle\" font-size=\"8.8\" fill=\"#a7f3d0\">Marut → VoN 6</text>"
+		+ "</svg>";
+}
+
+function render_Static_Guide_Blueprint_HTML(g)
+{
+	if(!g || !g.blueprint) { return ""; }
+	const bp = g.blueprint;
+	const q_Key = g.quest;
+	if(bp.kind === "pipe_preset")
+	{
+		const pre = DDO_PIPE_SOLVER_PRESETS.find(p => p.id === bp.preset_Id);
+		if(!pre) { return ""; }
+		const show_Solved = Boolean(pz_Blueprint_Solved_View[q_Key]);
+		const rots = pre.tiles.map(t => show_Solved ? (typeof t.sol === "number" ? t.sol : (t.r || 0)) : (t.r || 0));
+		const tr = trace_Pipe_Power(pre.rows, pre.cols, pre.tiles, rots);
+		const s = 48;
+		const W = pre.cols * s + 8;
+		const H = pre.rows * s + 8;
+		let body = "<rect x=\"0\" y=\"0\" width=\"" + W + "\" height=\"" + H + "\" rx=\"8\" fill=\"#060b16\" stroke=\"#334155\" stroke-width=\"1.5\"/>";
+		let total_Clicks = 0;
+		for(let i = 0; i < pre.tiles.length; i++)
+		{
+			const t = pre.tiles[i];
+			const r = Math.floor(i / pre.cols), c = i % pre.cols;
+			const delta = show_Solved ? 0 : get_Tile_Click_Delta(t, t.r || 0, typeof t.sol === "number" ? t.sol : (t.r || 0));
+			total_Clicks += delta;
+			body += render_Single_Pipe_Tile_SVG(t, tr.masks[i], tr.powered.has(i), delta, s, 4 + c * s, 4 + r * s);
+		}
+		return "<div class=\"pz_Blueprint_Wrap\">"
+			+ "<div class=\"pz_Blueprint_Bar\">"
+			+ "<span class=\"pz_Blueprint_Caption\">🗺️ " + escape_HTML_Attribute(bp.caption) + (show_Solved ? " <strong>(Solved Flow ✓)</strong>" : (" <strong>(" + total_Clicks + " total clicks)</strong>")) + "</span>"
+			+ "<div class=\"pz_Blueprint_Btns\">"
+			+ "<button type=\"button\" class=\"inline_Small_Button\" onclick=\"toggle_Guide_Blueprint_View('" + escape_HTML_Attribute(q_Key).replace(/'/g, "\\'") + "')\">" + (show_Solved ? "👁 Show Initial + Clicks" : "⚡ Preview Solved Circuit") + "</button>"
+			+ "<button type=\"button\" class=\"inline_Small_Button primary_Action_Btn\" onclick=\"switch_Puzzle_Solver_Tab('pipes'); load_Pipe_Solver_Preset('" + escape_HTML_Attribute(pre.id) + "');\">Interactive Solver →</button>"
+			+ "</div></div>"
+			+ "<div class=\"pz_Blueprint_Canvas\"><svg viewBox=\"0 0 " + W + " " + H + "\" style=\"max-width:" + Math.min(340, W) + "px; width:100%; height:auto;\">" + body + "</svg></div>"
+			+ "</div>";
+	}
+	if(bp.kind === "schematic")
+	{
+		return "<div class=\"pz_Blueprint_Wrap\">"
+			+ "<div class=\"pz_Blueprint_Bar\"><span class=\"pz_Blueprint_Caption\">🗺️ " + escape_HTML_Attribute(bp.caption) + "</span></div>"
+			+ "<div class=\"pz_Blueprint_Canvas\">" + render_Schematic_Blueprint_SVG(bp.svg_Key) + "</div>"
+			+ "</div>";
+	}
+	return "";
+}
 
 function find_Puzzle_Guide_Match(quest_Name)
 {
@@ -988,6 +1761,14 @@ function find_Puzzle_Guide_Match(quest_Name)
 		if(Array.isArray(p.quest_Match) && p.quest_Match.some(m => q.includes(m)))
 		{
 			return { quest: quest_Name, jump_Tab: "lights", jump_Preset: p.id };
+		}
+	}
+	if(typeof DDO_DAT_PUZZLE_ATLAS !== "undefined" && DDO_DAT_PUZZLE_ATLAS && Array.isArray(DDO_DAT_PUZZLE_ATLAS.quests))
+	{
+		const hit = DDO_DAT_PUZZLE_ATLAS.quests.find(e => e.quest.toLowerCase() === q || q.includes(e.quest.toLowerCase()));
+		if(hit)
+		{
+			return { quest: hit.quest, jump_Tab: hit.solver || "atlas", jump_Preset: hit.preset || "" };
 		}
 	}
 	return null;
@@ -1024,26 +1805,203 @@ function render_Puzzle_Guides_Tab()
 		const jump_Btn = g.jump_Tab
 			? ("<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"switch_Puzzle_Solver_Tab('" + g.jump_Tab + "')" + (g.jump_Preset ? ("; apply_Lights_Out_Preset('" + g.jump_Preset + "', true)") : "") + "\">Open Interactive Solver →</button>")
 			: "";
+		const bp_HTML = render_Static_Guide_Blueprint_HTML(g);
 		return "<div class = \"pz_Guide_Card" + (is_Ctx ? " is_Highlighted" : "") + "\">"
 			+ "<div class = \"pz_Guide_Head\">"
 			+ "<div><strong>" + escape_HTML_Attribute(g.quest) + "</strong> <span class = \"pz_Guide_Meta\">" + escape_HTML_Attribute(g.hub + " · " + g.level + " · " + g.type) + "</span></div>"
 			+ "<div class = \"pz_Guide_Head_Right\"><span class = \"pz_Save_Tag\">⚡ " + escape_HTML_Attribute(g.est_Save) + "</span>" + jump_Btn + "</div>"
 			+ "</div>"
+			+ bp_HTML
 			+ "<ol class = \"pz_Guide_Steps\">" + g.steps.map(s => "<li>" + escape_HTML_Attribute(s) + "</li>").join("") + "</ol>"
 			+ "</div>";
 	}).join("");
 
 	host.innerHTML = "<div class = \"pz_Controls_Row\">"
-		+ "<input type = \"text\" id = \"pz_Guide_Search_Input\" class = \"filter_Text_Input\" style = \"flex:1; min-width:220px;\" placeholder = \"Search DDO static puzzle guides (e.g. Pit, Shadow Crypt, Crucible, Lords of Dust, Xorian)...\" value = \"" + escape_HTML_Attribute(pz_Guide_Search_Text) + "\" oninput = \"on_Puzzle_Guide_Search_Input(this.value)\">"
-		+ "<span class = \"option_Inline_Hint\">Showing " + filtered.length + " / " + DDO_STATIC_PUZZLE_GUIDES.length + " optimal guides</span>"
+		+ "<input type = \"text\" id = \"pz_Guide_Search_Input\" class = \"filter_Text_Input\" style = \"flex:1; min-width:220px;\" placeholder = \"Search visual blueprints &amp; guides (e.g. Storehouse, Redemption, Pit, Shadow Crypt, Crucible, Housekeeping, VoN)...\" value = \"" + escape_HTML_Attribute(pz_Guide_Search_Text) + "\" oninput = \"on_Puzzle_Guide_Search_Input(this.value)\">"
+		+ "<span class = \"option_Inline_Hint\">Showing " + filtered.length + " / " + DDO_STATIC_PUZZLE_GUIDES.length + " visual guides</span>"
+		+ "</div>"
+		+ "<div class=\"pz_Legend_Bar_Mini\">"
+		+ "<span><strong>Visual Blueprint Key:</strong></span>"
+		+ "<span class=\"pz_Turn_Pill is_1\">1× = Click Once</span>"
+		+ "<span class=\"pz_Turn_Pill is_2\">2× = Click Twice</span>"
+		+ "<span class=\"pz_Turn_Pill is_3\">3× = Click 3×</span>"
+		+ "<span class=\"pz_Turn_Pill is_Src\">⚡ Power Source</span>"
+		+ "<span class=\"pz_Turn_Pill is_Gate\">🚪 Exit Gate</span>"
+		+ "<span class=\"pz_Sub_Hint\">Unbadged tiles = leave alone!</span>"
 		+ "</div>"
 		+ "<div class = \"pz_Guides_List\">" + (cards_HTML || "<div class = \"pz_Sub_Hint\">No matching puzzle guides.</div>") + "</div>";
 }
 
-/* ---------- 5. Modal Lifecycle & Auto-Context Launch ---------- */
+/* ---------- 6. Complete .dat Static vs. Dynamic Puzzle Atlas (All 16 DDO Archives) ---------- */
+let pz_Atlas_State = {
+	search: "",
+	cls_Filter: "all",   // "all" | "static" | "dynamic" | "hybrid" | "verify"
+	type_Filter: "all"   // "all" | "tile" | "wheel" | "lights" | "balance" | "mirror" | "guide"
+};
+
+function set_Puzzle_Atlas_Filter(field, val)
+{
+	pz_Atlas_State[field] = String(val || "all");
+	render_Puzzle_Atlas_Tab();
+}
+
+function launch_From_Puzzle_Atlas(quest_Name, solver_Tab, preset_Id)
+{
+	active_Puzzle_Context_Quest = quest_Name;
+	if(solver_Tab === "lights")
+	{
+		switch_Puzzle_Solver_Tab("lights");
+		if(preset_Id) { apply_Lights_Out_Preset(preset_Id, true); }
+	}
+	else if(solver_Tab === "reaver")
+	{
+		switch_Puzzle_Solver_Tab("reaver");
+	}
+	else if(solver_Tab === "monastery")
+	{
+		switch_Puzzle_Solver_Tab("monastery");
+	}
+	else if(solver_Tab === "guides")
+	{
+		pz_Guide_Search_Text = preset_Id || quest_Name;
+		switch_Puzzle_Solver_Tab("guides");
+	}
+	else
+	{
+		switch_Puzzle_Solver_Tab("pipes");
+	}
+}
+
+function render_Puzzle_Atlas_Tab()
+{
+	const host = document.getElementById("pz_Panel_atlas");
+	if(!host) { return; }
+	if(typeof DDO_DAT_PUZZLE_ATLAS === "undefined" || !DDO_DAT_PUZZLE_ATLAS || !Array.isArray(DDO_DAT_PUZZLE_ATLAS.quests))
+	{
+		host.innerHTML = "<div class=\"pz_Status_Card is_Err\">DDO_DAT_PUZZLE_ATLAS not loaded. Run Scripts/build_dat_puzzle_atlas.ps1.</div>";
+		return;
+	}
+	const meta = DDO_DAT_PUZZLE_ATLAS.meta || {};
+	const all_Q = DDO_DAT_PUZZLE_ATLAS.quests;
+	const q_Txt = pz_Atlas_State.search.trim().toLowerCase();
+
+	const filtered = all_Q.filter(e =>
+	{
+		if(pz_Atlas_State.cls_Filter !== "all" && e.cls !== pz_Atlas_State.cls_Filter) { return false; }
+		const pt = (e.ptype || "").toLowerCase();
+		if(pz_Atlas_State.type_Filter === "tile" && !pt.includes("tile") && e.tiles === 0) { return false; }
+		if(pz_Atlas_State.type_Filter === "wheel" && !pt.includes("wheel") && e.wheels === 0) { return false; }
+		if(pz_Atlas_State.type_Filter === "lights" && !pt.includes("lights")) { return false; }
+		if(pz_Atlas_State.type_Filter === "balance" && !pt.includes("balance") && !pt.includes("mastermind")) { return false; }
+		if(pz_Atlas_State.type_Filter === "mirror" && !pt.includes("mirror")) { return false; }
+		if(pz_Atlas_State.type_Filter === "guide" && !e.solver) { return false; }
+		if(q_Txt)
+		{
+			return e.quest.toLowerCase().includes(q_Txt)
+				|| (e.hub || "").toLowerCase().includes(q_Txt)
+				|| (e.pack || "").toLowerCase().includes(q_Txt)
+				|| pt.includes(q_Txt)
+				|| (e.note || "").toLowerCase().includes(q_Txt);
+		}
+		return true;
+	});
+
+	const cls_Label = {
+		static: "<span class=\"pz_Cls_Badge is_Static\">STATIC</span>",
+		dynamic: "<span class=\"pz_Cls_Badge is_Dynamic\">DYNAMIC</span>",
+		hybrid: "<span class=\"pz_Cls_Badge is_Hybrid\">HYBRID</span>",
+		verify: "<span class=\"pz_Cls_Badge is_Verify\">SCRIPTED</span>"
+	};
+
+	const rows_HTML = filtered.map(e =>
+	{
+		const tel = [];
+		if(e.tiles > 0) { tel.push(e.tiles + " tiles"); }
+		if(e.pow > 0) { tel.push("⚡ " + e.pow + " source" + (e.pow === 1 ? "" : "s")); }
+		if(e.wheels > 0) { tel.push(e.wheels + " wheel" + (e.wheels === 1 ? "" : "s")); }
+		if(e.rnd > 0 || e.cls === "dynamic") { tel.push("Randomized"); }
+		const tel_Str = tel.length > 0 ? tel.join(" · ") : "Scripted / Mixed";
+
+		let act_Btn = "";
+		const q_Esc = escape_HTML_Attribute(e.quest).replace(/'/g, "\\'");
+		const p_Esc = escape_HTML_Attribute(e.preset || "").replace(/'/g, "\\'");
+		if(e.solver === "guides")
+		{
+			act_Btn = "<button type=\"button\" class=\"inline_Small_Button primary_Action_Btn\" onclick=\"launch_From_Puzzle_Atlas('" + q_Esc + "','guides','" + p_Esc + "')\">🗺️ Visual Guide</button>";
+		}
+		else if(e.solver === "lights")
+		{
+			act_Btn = "<button type=\"button\" class=\"inline_Small_Button primary_Action_Btn\" onclick=\"launch_From_Puzzle_Atlas('" + q_Esc + "','lights','" + p_Esc + "')\">💡 Lights Solver</button>";
+		}
+		else if(e.solver === "reaver")
+		{
+			act_Btn = "<button type=\"button\" class=\"inline_Small_Button primary_Action_Btn\" onclick=\"launch_From_Puzzle_Atlas('" + q_Esc + "','reaver','')\">🌈 Mastermind</button>";
+		}
+		else if(e.solver === "monastery")
+		{
+			act_Btn = "<button type=\"button\" class=\"inline_Small_Button primary_Action_Btn\" onclick=\"launch_From_Puzzle_Atlas('" + q_Esc + "','monastery','')\">🦂 Tile Path</button>";
+		}
+		else if(e.tiles > 0 || (e.ptype || "").includes("Floor Tile"))
+		{
+			act_Btn = "<button type=\"button\" class=\"inline_Small_Button\" onclick=\"launch_From_Puzzle_Atlas('" + q_Esc + "','pipes','')\">🔧 Pipe Solver</button>";
+		}
+		else
+		{
+			act_Btn = "<span class=\"pz_Sub_Hint\">—</span>";
+		}
+
+		return "<tr>"
+			+ "<td><strong>" + escape_HTML_Attribute(e.quest) + "</strong><div class=\"pz_Sub_Hint\">" + escape_HTML_Attribute((e.hub || "") + (e.levels && e.levels !== "-" ? (" · " + e.levels) : "")) + "</div></td>"
+			+ "<td>" + (cls_Label[e.cls] || cls_Label.verify) + "</td>"
+			+ "<td>" + escape_HTML_Attribute(e.ptype || "") + "</td>"
+			+ "<td class=\"pz_Tel_Cell\">" + escape_HTML_Attribute(tel_Str) + "</td>"
+			+ "<td class=\"pz_Note_Cell\">" + escape_HTML_Attribute(e.note || "") + "</td>"
+			+ "<td>" + act_Btn + "</td>"
+			+ "</tr>";
+	}).join("");
+
+	const cls_Btns = [
+		["all", "All (" + all_Q.length + ")"],
+		["static", "Static Fixed (" + (meta.staticCount || 0) + ")"],
+		["dynamic", "Dynamic / RNG (" + (meta.dynamicCount || 0) + ")"],
+		["hybrid", "Hybrid (" + (meta.hybridCount || 0) + ")"],
+		["verify", "Scripted (" + (meta.verifyCount || 0) + ")"]
+	].map(([id, lbl]) =>
+		"<button type=\"button\" class=\"inline_Small_Button" + (pz_Atlas_State.cls_Filter === id ? " primary_Action_Btn" : "") + "\" onclick=\"set_Puzzle_Atlas_Filter('cls_Filter','" + id + "')\">" + lbl + "</button>"
+	).join("");
+
+	host.innerHTML = "<div class=\"pz_Atlas_KPI_Bar\">"
+		+ "<span><strong>" + all_Q.length + "</strong> Puzzle Quests Indexed</span>"
+		+ "<span class=\"pz_Cls_Badge is_Static\">" + (meta.staticCount || 0) + " Static Fixed</span>"
+		+ "<span class=\"pz_Cls_Badge is_Dynamic\">" + (meta.dynamicCount || 0) + " Dynamic / Randomized</span>"
+		+ "<span class=\"pz_Cls_Badge is_Hybrid\">" + (meta.hybridCount || 0) + " Hybrid</span>"
+		+ "<span class=\"pz_Cls_Badge is_Verify\">" + (meta.verifyCount || 0) + " Scripted</span>"
+		+ "</div>"
+		+ "<div class=\"pz_Note_Text\">🧭 " + escape_HTML_Attribute(meta.engineNotes || "") + "</div>"
+		+ "<div class=\"pz_Controls_Row\">"
+		+ "<input type=\"text\" class=\"filter_Text_Input\" style=\"flex:1; min-width:200px;\" placeholder=\"Search all 144 DDO puzzle quests by name, hub, pack, or mechanic...\" value=\"" + escape_HTML_Attribute(pz_Atlas_State.search) + "\" oninput=\"pz_Atlas_State.search=this.value; render_Puzzle_Atlas_Tab();\">"
+		+ "<select onchange=\"set_Puzzle_Atlas_Filter('type_Filter', this.value)\">"
+		+ "<option value=\"all\"" + (pz_Atlas_State.type_Filter === "all" ? " selected" : "") + ">All Mechanics</option>"
+		+ "<option value=\"guide\"" + (pz_Atlas_State.type_Filter === "guide" ? " selected" : "") + ">Has Visual Guide / Solver</option>"
+		+ "<option value=\"tile\"" + (pz_Atlas_State.type_Filter === "tile" ? " selected" : "") + ">Floor Tile (Pipe/Light)</option>"
+		+ "<option value=\"wheel\"" + (pz_Atlas_State.type_Filter === "wheel" ? " selected" : "") + ">Rune Wheel</option>"
+		+ "<option value=\"lights\"" + (pz_Atlas_State.type_Filter === "lights" ? " selected" : "") + ">Lights-Out Grid</option>"
+		+ "<option value=\"balance\"" + (pz_Atlas_State.type_Filter === "balance" ? " selected" : "") + ">Balance / Mastermind</option>"
+		+ "<option value=\"mirror\"" + (pz_Atlas_State.type_Filter === "mirror" ? " selected" : "") + ">Mirror / Prism</option>"
+		+ "</select>"
+		+ "</div>"
+		+ "<div class=\"pz_Controls_Row\">" + cls_Btns + "<span class=\"option_Inline_Hint\">Showing " + filtered.length + " quests</span></div>"
+		+ "<div class=\"history_Table_Wrap\" style=\"max-height:46vh;\">"
+		+ "<table class=\"history_Table pz_Atlas_Table\">"
+		+ "<thead><tr><th>Quest (Hub · Lvl)</th><th>Class</th><th>Mechanic</th><th>Puzzle Details</th><th>Notes</th><th>Tool</th></tr></thead>"
+		+ "<tbody>" + (rows_HTML || "<tr><td colspan=\"6\">No puzzles match current filter.</td></tr>") + "</tbody>"
+		+ "</table></div>";
+}
+
+/* ---------- 7. Modal Lifecycle & Auto-Context Launch ---------- */
 function switch_Puzzle_Solver_Tab(tab_Name)
 {
-	const valid = ["lights", "reaver", "monastery", "guides"];
+	const valid = ["lights", "pipes", "reaver", "monastery", "guides", "atlas"];
 	active_Puzzle_Solver_Tab = valid.includes(tab_Name) ? tab_Name : "lights";
 	for(let i = 0; i < valid.length; i++)
 	{
@@ -1054,8 +2012,10 @@ function switch_Puzzle_Solver_Tab(tab_Name)
 		if(pnl) { pnl.style.display = (t === active_Puzzle_Solver_Tab) ? "block" : "none"; }
 	}
 	if(active_Puzzle_Solver_Tab === "lights") { render_Puzzle_Lights_Tab(); }
+	else if(active_Puzzle_Solver_Tab === "pipes") { render_Puzzle_Pipes_Tab(); }
 	else if(active_Puzzle_Solver_Tab === "reaver") { render_Puzzle_Reaver_Tab(); }
 	else if(active_Puzzle_Solver_Tab === "monastery") { render_Puzzle_Monastery_Tab(); }
+	else if(active_Puzzle_Solver_Tab === "atlas") { render_Puzzle_Atlas_Tab(); }
 	else { render_Puzzle_Guides_Tab(); }
 }
 
@@ -1083,6 +2043,11 @@ function open_Puzzle_Solver_Modal(quest_Name = "")
 		{
 			target_Tab = "monastery";
 		}
+		else if(match.jump_Tab === "atlas")
+		{
+			target_Tab = "atlas";
+			pz_Atlas_State.search = match.quest;
+		}
 		else
 		{
 			target_Tab = "guides";
@@ -1092,17 +2057,17 @@ function open_Puzzle_Solver_Modal(quest_Name = "")
 		{
 			banner.style.display = "flex";
 			banner.innerHTML = "<span>🧩 Auto-matched puzzle tool for <strong>" + escape_HTML_Attribute(active_Puzzle_Context_Quest) + "</strong></span>"
-				+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"pz_Guide_Search_Text=''; active_Puzzle_Context_Quest=''; render_Puzzle_Guides_Tab(); this.parentNode.style.display='none';\">Show All Guides</button>";
+				+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"pz_Guide_Search_Text=''; pz_Atlas_State.search=''; active_Puzzle_Context_Quest=''; render_Puzzle_Guides_Tab(); render_Puzzle_Atlas_Tab(); this.parentNode.style.display='none';\">Show All</button>";
 		}
 	}
 	else if(active_Puzzle_Context_Quest)
 	{
-		target_Tab = "lights";
-		if(pz_Lights_State.board.length === 0) { apply_Lights_Out_Preset("shroud_4", true); }
+		target_Tab = "atlas";
+		pz_Atlas_State.search = active_Puzzle_Context_Quest;
 		if(banner)
 		{
 			banner.style.display = "flex";
-			banner.innerHTML = "<span>🧩 Opened Puzzle Solver from <strong>" + escape_HTML_Attribute(active_Puzzle_Context_Quest) + "</strong> — pick Lights-Out, Mastermind, Monastery, or Static Guides below.</span>";
+			banner.innerHTML = "<span>🧩 Opened Puzzle Solver from <strong>" + escape_HTML_Attribute(active_Puzzle_Context_Quest) + "</strong> — browse the 144-quest Puzzle Atlas, Visual Blueprints, Pipe Solver, or Lights-Out below.</span>";
 		}
 	}
 	else

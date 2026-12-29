@@ -602,10 +602,62 @@ function render_Gear_Planner_Tab()
 		}
 	});
 
-	// 3. 12-Slot Loadout Table
+	// 3. 12-Slot Loadout Table + Exact .dat Expected Farm Time & Channel Overlap Diagnostics
 	let missing_Count = 0;
 	let obtained_Count = 0;
+	let total_Farm_Min = 0;
 	let rows_HTML = "";
+	const channel_Sources = new Map(); // "stat|channel" -> [{ slot, name, val }]
+	for(let s = 0; s < GEAR_PLANNER_SLOTS.length; s++)
+	{
+		const it_Chk = res.slot_Items[s];
+		if(!it_Chk || !Array.isArray(it_Chk.bonuses)) { continue; }
+		for(let bi = 0; bi < it_Chk.bonuses.length; bi++)
+		{
+			const b = it_Chk.bonuses[bi];
+			if(!gear_Planner_State.selected_Stats.has(b.stat)) { continue; }
+			const ck = b.stat + "|" + b.channel;
+			if(!channel_Sources.has(ck)) { channel_Sources.set(ck, []); }
+			channel_Sources.get(ck).push({ slot: GEAR_PLANNER_SLOTS[s].label, name: it_Chk.name, val: b.val });
+		}
+	}
+	const overlap_Notes = [];
+	channel_Sources.forEach((arr, ck) =>
+	{
+		if(arr.length >= 2)
+		{
+			const sp = ck.split("|");
+			const sd = stat_Def_Map.get(sp[0]);
+			arr.sort((a, b) => b.val - a.val);
+			overlap_Notes.push((sd ? sd.label : sp[0]) + " (" + sp[1] + "): " + arr[0].slot + " +" + arr[0].val + " overrides " + arr.slice(1).map(x => x.slot + " +" + x.val).join(", "));
+		}
+	});
+	// Recommend Augments for missing selected stats
+	const aug_Recs = [];
+	const aug_Map = {
+		fort: "Sapphire of Heavy Fortification (+100%)",
+		speed: "Topaz of Swiftness / Striding (+15%–30%)",
+		ghostly: "Ghostly / Ethereal Augment or Shadowmail",
+		vitality: "Diamond of Vitality (+20–40 HP) / False Life",
+		saves: "Sapphire of Good Luck / Resistance",
+		prr: "Sapphire of Defense / Physical Sheltering",
+		mrr: "Sapphire of Magical Sheltering",
+		con: "Diamond of Constitution + Festive CON",
+		str: "Diamond of Strength + Festive STR",
+		dex: "Diamond of Dexterity + Festive DEX",
+		int: "Diamond of Intelligence + Festive INT",
+		wis: "Diamond of Wisdom + Festive WIS",
+		cha: "Diamond of Charisma + Festive CHA",
+		hamp: "Ruby / Diamond of Healing Amplification",
+		spell_dc: "Topaz of Spell Focus (+1/+2)",
+		armor_pierce: "Deconstructor / Armor-Piercing Augment"
+	};
+	gear_Planner_State.selected_Stats.forEach(sk =>
+	{
+		const rec = ev.stat_Totals.get(sk);
+		if((!rec || rec.total <= 0) && aug_Map[sk]) { aug_Recs.push(aug_Map[sk]); }
+	});
+	if(ev.aug_Total > 0 && aug_Recs.length < 3) { aug_Recs.push("The Master's Gift (+5% XP)"); }
 	for(let s = 0; s < GEAR_PLANNER_SLOTS.length; s++)
 	{
 		const sl = GEAR_PLANNER_SLOTS[s];
@@ -638,13 +690,46 @@ function render_Gear_Planner_Tab()
 			).join("");
 
 		const safe_IK = escape_HTML_Attribute(it.key).replace(/'/g, "\\'");
+		// Exact .dat drop probability & expected farm minutes across best drop quest!
+		let farm_HTML = "";
+		if(!is_Obt && typeof table_Body_Array !== "undefined" && typeof compute_Item_Pull_Probability_In_Row === "function" && it.sources.length > 0)
+		{
+			let best_P = 0, best_Min = Infinity, best_Q = "";
+			for(let si = 0; si < it.sources.length; si++)
+			{
+				const src_Name = it.sources[si].name;
+				const match_Rows = table_Body_Array.filter(r => r.adventure_Name === src_Name);
+				for(let ri = 0; ri < match_Rows.length; ri++)
+				{
+					const p_Info = compute_Item_Pull_Probability_In_Row(match_Rows[ri], it.key);
+					const p = (p_Info && typeof p_Info === "object") ? Number(p_Info.prob || 0) : Number(p_Info || 0);
+					if(p > 0.0001)
+					{
+						const q_Time = Math.max(2, Number(match_Rows[ri].total_Time || 10));
+						const exp_Min = (1.0 / p) * q_Time;
+						if(exp_Min < best_Min)
+						{
+							best_Min = exp_Min;
+							best_P = p;
+							best_Q = src_Name;
+						}
+					}
+				}
+			}
+			if(best_P > 0 && best_Min < Infinity)
+			{
+				const exp_Runs = (1.0 / best_P).toFixed(1);
+				total_Farm_Min += best_Min;
+				farm_HTML = "<div class = \"gp_Farm_Est\" title = \"Expected farm time in " + escape_HTML_Attribute(best_Q) + " using chest drop rates\">⏱ " + (best_P * 100).toFixed(1) + "%/run · ~" + exp_Runs + " runs (~" + Math.round(best_Min) + "m)</div>";
+			}
+		}
 		const act_HTML = is_Obt
 			? "<span class = \"gp_Status_Done\">✔ Owned</span>"
-			: ("<button type = \"button\" class = \"inline_Small_Button" + (is_WL ? " primary_Action_Btn" : "") + "\" onclick = \"toggle_Item_Wishlist('" + safe_IK + "'); render_Gear_Planner_Tab();\" title = \"Pin/unpin this item on your Wishlist to boost its drop quest's Weight/Time\">" + (is_WL ? "★ Wishlisted" : "☆ Wishlist") + "</button>");
+			: ("<button type = \"button\" class = \"inline_Small_Button" + (is_WL ? " primary_Action_Btn" : "") + "\" onclick = \"toggle_Item_Wishlist('" + safe_IK + "'); render_Gear_Planner_Tab();\" title = \"Pin/unpin this item on your Wishlist to boost its drop quest's Weight/Time\">" + (is_WL ? "★ Wishlisted" : "☆ Wishlist") + "</button>" + farm_HTML);
 
 		rows_HTML += "<tr class = \"" + (is_Locked ? "gp_Row_Locked" : "") + "\">"
 			+ "<td><strong>" + escape_HTML_Attribute(sl.label) + "</strong>" + (is_Locked ? " 🔒" : "") + "</td>"
-			+ "<td title = \"" + escape_HTML_Attribute(eff_Tip) + "\"><a href = \"" + escape_HTML_Attribute(it.link || "#") + "\" target = \"_blank\" rel = \"noopener noreferrer\"><strong>" + escape_HTML_Attribute(it.name) + "</strong></a>" + set_Tag + "<div class = \"gp_Eff_Preview\">" + escape_HTML_Attribute(key_Effs) + (it.aug_Count > 0 ? (" · +" + it.aug_Count + " Aug") : "") + "</div></td>"
+			+ "<td title = \"" + escape_HTML_Attribute(eff_Tip) + "\"><a href = \"" + escape_HTML_Attribute(it.link || "#") + "\" onclick = \"return handle_Item_Name_Click(event, '" + safe_IK + "', '');\"><strong>" + escape_HTML_Attribute(it.name) + "</strong></a>" + set_Tag + "<div class = \"gp_Eff_Preview\">" + escape_HTML_Attribute(key_Effs) + (it.aug_Count > 0 ? (" · +" + it.aug_Count + " Aug") : "") + "</div></td>"
 			+ "<td style = \"text-align:center;\">ML " + it.ml + "</td>"
 			+ "<td>" + src_Txt + "</td>"
 			+ "<td><select class = \"gp_Slot_Swap_Sel\" onchange = \"lock_Gear_Planner_Slot_Item('" + safe_Slot + "', this.value)\" title = \"Lock a specific item into this slot and re-optimize the other 11 slots around it\">" + swap_Opts + "</select></td>"
@@ -675,16 +760,23 @@ function render_Gear_Planner_Tab()
 		+ "<label class = \"inline_Check_Label\"><input type = \"checkbox\" id = \"gp_Exclude_Raids_Cb\"" + (gear_Planner_State.exclude_Raids ? " checked" : "") + " onchange = \"on_Gear_Planner_Control_Changed()\"> Exclude Raid Drops</label>"
 		+ "<label class = \"inline_Check_Label\"><input type = \"checkbox\" id = \"gp_Prefer_Obtained_Cb\"" + (gear_Planner_State.prefer_Obtained ? " checked" : "") + " onchange = \"on_Gear_Planner_Control_Changed()\"> Prefer Already-Owned Gear</label>"
 		+ (lock_Cnt > 0 ? ("<button type = \"button\" class = \"inline_Small_Button\" onclick = \"clear_Gear_Planner_Slot_Locks()\">🔓 Clear " + lock_Cnt + " Lock(s)</button>") : "")
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"if(typeof import_Gear_Planner_Into_Combat_Calc==='function'){import_Gear_Planner_Into_Combat_Calc(); switch_Planners_Tab('combat_calc');}\" title = \"Send this gearset's stacked stats straight into the DPS &amp; Defense Calculator\">⚔ Test in DPS/Def Calc</button>"
 		+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" style = \"margin-left:auto;\" onclick = \"wishlist_All_Missing_Gear_Planner_Items()\">★ Wishlist All Missing (" + missing_Count + ")</button>"
 		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"filter_Table_To_Gear_Planner_Quests()\">🔎 Filter Table to Farm Quests</button>"
 		+ "</div>"
 		+ "<div class = \"gp_Stat_Pills_Wrap\">" + stat_Pills + "</div>"
 		+ "</div>"
 		+ "<div class = \"history_Summary_Bar\" style = \"margin-bottom:6px;\">"
-		+ "<span><strong>Evaluated Pool:</strong> " + res.pool_Count.toLocaleString() + " named items (ML " + gear_Planner_State.min_ML + "–" + gear_Planner_State.max_ML + ") · <strong>" + obtained_Count + "</strong> owned · <strong>" + missing_Count + "</strong> to farm · <strong>" + ev.aug_Total + "</strong> augment slots</span>"
+		+ "<span><strong>Evaluated Pool:</strong> " + res.pool_Count.toLocaleString() + " named items (ML " + gear_Planner_State.min_ML + "–" + gear_Planner_State.max_ML + ") · <strong>" + obtained_Count + "</strong> owned · <strong>" + missing_Count + "</strong> to farm" + (total_Farm_Min > 0 ? (" (~<strong>" + Math.round(total_Farm_Min) + "m</strong> est. farm)") : "") + " · <strong>" + ev.aug_Total + "</strong> augment slots</span>"
 		+ "<span class = \"gp_Sets_Inline\">" + set_Badges + "</span>"
 		+ "</div>"
 		+ "<div class = \"gp_Totals_Strip\">" + stat_Readout.join("") + "</div>"
+		+ ((overlap_Notes.length > 0 || aug_Recs.length > 0)
+			? ("<div class = \"gp_Diag_Strip\">"
+				+ (overlap_Notes.length > 0 ? ("<div><strong>⚠ Channel Overlaps (" + overlap_Notes.length + "):</strong> " + escape_HTML_Attribute(overlap_Notes.slice(0, 4).join(" · ")) + "</div>") : "")
+				+ (aug_Recs.length > 0 ? ("<div><strong>💎 Recommended Augments (" + ev.aug_Total + " slots open):</strong> " + escape_HTML_Attribute(aug_Recs.slice(0, 5).join(" · ")) + "</div>") : "")
+				+ "</div>")
+			: "")
 		+ "<div class = \"history_Table_Wrap\" style = \"max-height: 360px; overflow-x: hidden;\">"
 		+ "<table class = \"history_Table gp_Loadout_Table\">"
 		+ "<colgroup><col style = \"width:66px;\"><col style = \"width:37%;\"><col style = \"width:46px;\"><col style = \"width:23%;\"><col style = \"width:170px;\"><col style = \"width:94px;\"></colgroup>"

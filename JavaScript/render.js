@@ -313,9 +313,10 @@ function generate_Table_Headers()
 		new_Header.tabIndex = 0;
 		const col_Header_Hints = {
 			damage_Reduction_Information: "Affinities — Enemy Damage Reductions, Immunities, Absorptions & Vulnerabilities",
-			chest_Properties: "Chest Properties — Exact game-data drop rates per difficulty, PostAdder behavior (Boosted / Flat / Inverted), Rare sub-tables, and expansion Minor Artifact / Filigree bonus rolls",
-			average_Sentient_Experience: "Sentient Experience — Expected Sentient XP per run from exact game-data chest drop rates, weights, SentientXPOverride rules, Minor Artifact rolls, and Modern Filigree 5% 1k SXP Gems",
-			average_Reaper_Fragments: "Reaper Fragments — Exact game-data Reaper Forge crunch expectation: (1% + 1%/skull) × per-item yield (2.0 working slot / 0.75 Weapons, Orbs, Trinkets, Named Runearms & 105 broken Helms / 0 ML≤2, Quivers, Random TT, pre-Reaper chests). Hover any cell for breakdown"
+			chest_Properties: "Chest Properties — Per-difficulty drop rates, bonus scaling behavior (Boosted / Flat / Inverted), Rare drops, and expansion Minor Artifact / Filigree bonus rolls",
+			average_Sentient_Experience: "Sentient Experience — Expected Sentient XP per run from chest drop rates, item weights, feedability rules, Minor Artifact rolls, and Modern Filigree 5% 1k SXP Gems",
+			average_Reaper_Fragments: "Reaper Fragments — Expected Reaper Forge crunch yield: (1% + 1%/skull) × per-item yield (2.0 standard slots / 0.75 Weapons, Orbs, Trinkets, Named Runearms & certain Helms / 0 ML≤2, Quivers, non-crunchable items, and non-Reaper chests). Hover any cell for breakdown",
+			average_Platinum: "Platinum — Expected Platinum currency + junk/gem vendor value aggregated across all named & generic chests plus End Reward, scaled by your active Looting Style and Haggle skill"
 		};
 		new_Header.title = (col_Header_Hints[col_Name] || column_Properties[i].display_Name) + " — click to sort · drag header to reorder columns";
 		new_Header.addEventListener("click", function()
@@ -385,6 +386,10 @@ function generate_Table_Headers()
 		else if(col_Name === "quest_Dangers")
 		{
 			apply_Column_Width(i, 124);
+		}
+		else if(col_Name === "average_Platinum")
+		{
+			apply_Column_Width(i, 88);
 		}
 
 		attach_Column_Resize_Handle(new_Header, col_Name);
@@ -2625,7 +2630,14 @@ function build_Adventure_Name_Cell_HTML(row_Data)
 		? (" <span class = \"raid_Lockout_Badge\" title = \"" + escape_HTML_Attribute("66-hour Raid Lockout · Unlocks " + raid_Lock.unlocks_Text + " (open Planners → Raid Timers to bypass)") + "\">🔒 " + escape_HTML_Attribute(raid_Lock.remaining_Short) + "</span>")
 		: "";
 
-	let actions = "<span class = \"row_Inline_Actions\">";
+	const q_Map_Key = (typeof resolve_Quest_Interior_Key === "function")
+		? resolve_Quest_Interior_Key(row_Data.adventure_Name)
+		: null;
+	const q_Map_Btn = q_Map_Key
+		? ("<button type = \"button\" class = \"row_Action_Btn row_Quest_Map_Btn\" onclick = \"open_Quest_Map_From_Table(event, '" + escape_HTML_Attribute(q_Map_Key).replace(/'/g, "\\'") + "')\" title = \"Open interactive 3D Quest Map &amp; Route\">🗺</button>")
+		: "";
+
+	let actions = "<span class = \"row_Inline_Actions\">" + q_Map_Btn;
 	if(is_Custom)
 	{
 		actions += "<button type = \"button\" class = \"row_Action_Btn row_Edit_Custom_Btn\" title = \"Edit custom entry\">✎</button>"
@@ -2668,6 +2680,10 @@ const lazy_Column_Needs_Hydration = new Set();
 
 function build_Available_Items_Cell_HTML(row_Data)
 {
+	if(typeof build_Redesigned_Available_Items_Cell_HTML === "function")
+	{
+		return build_Redesigned_Available_Items_Cell_HTML(row_Data);
+	}
 	const sorted_Items = (row_Data.available_Items || []).slice().sort(compare_Items_By_Chest_Priority);
 	let items_HTML = "";
 	for(let j = 0; j < sorted_Items.length; j++)
@@ -2989,6 +3005,10 @@ function create_Table_Row_Element(row_Data, i)
 				new_Table_Data.innerHTML = build_Quest_Dangers_Cell_HTML(row_Data);
 			}
 		}
+		else if(property === "average_Platinum")
+		{
+			new_Table_Data.innerHTML = build_Platinum_Cell_HTML(row_Data);
+		}
 		else
 		{
 			new_Table_Data.textContent = row_Data[property];
@@ -3249,6 +3269,10 @@ function build_Table_Row_HTML_For_Boot(row_Data, is_Zebra)
 			if(col_Hidden) { attrs += " data-lazy = \"1\""; lazy_Column_Needs_Hydration.add(col_Index); }
 			else { inner = build_Quest_Dangers_Cell_HTML(row_Data); }
 		}
+		else if(property === "average_Platinum")
+		{
+			inner = build_Platinum_Cell_HTML(row_Data);
+		}
 		else
 		{
 			if(property === "custom_Weight" || property === "notes") { attrs += " contenteditable = \"true\""; }
@@ -3311,6 +3335,7 @@ function generate_Initial_Table()	//Computes all rows, sorts data first, and str
 		set_Reaper_Experience(i);
 		set_Available_Favor(i);
 		set_Sentient_Experience(i, true);
+		if(typeof set_Row_Platinum === "function") { set_Row_Platinum(i); }
 		set_Total_Weight(i);
 		set_Total_Time(i);
 		set_Total_Weight_Over_Time(i);
@@ -3816,6 +3841,16 @@ function escape_HTML_Attribute(str)
 	return String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+function escape_JS_Single_Attr(str)
+{
+	const js_Safe = String(str)
+		.replace(/\\/g, "\\\\")
+		.replace(/'/g, "\\'")
+		.replace(/\r/g, "\\r")
+		.replace(/\n/g, "\\n");
+	return escape_HTML_Attribute(js_Safe);
+}
+
 function format_Percent_Value(val)
 {
 	const pct = val * 100;
@@ -3905,6 +3940,10 @@ function format_Precise_Drop_Percent(val)
 
 function render_Chest_Properties_HTML(row)
 {
+	if(typeof render_Redesigned_Chest_Properties_HTML === "function")
+	{
+		return render_Redesigned_Chest_Properties_HTML(row);
+	}
 	const chest_Props = row.chest_Properties || {};
 	const buckets = get_Row_Chest_Buckets(row);
 	const diff = get_Effective_Difficulty(row);
@@ -3940,7 +3979,8 @@ function render_Chest_Properties_HTML(row)
 		for(let c = 0; c < SENTIENT_CHANNEL_DEFS.length; c++)
 		{
 			const ch = SENTIENT_CHANNEL_DEFS[c];
-			const b = ch_Entry.by_Table.get(ch.table);
+			const raw_B = ch_Entry.by_Table.get(ch.table);
+			const b = (raw_B && typeof get_Difficulty_Filtered_Bucket === "function") ? get_Difficulty_Filtered_Bucket(raw_B, diff) : raw_B;
 			const ev = evaluate_Chest_Channel(row, chest_Name, ch, diff, bonus, chest_Props);
 			if(!ev.active) { continue; }
 			const is_Approx = !ev.from_Dat && chest_Props[chest_Name + ch.suffix + "_Approx"] === true;
@@ -4001,7 +4041,7 @@ function render_Chest_Properties_HTML(row)
 				}
 				if(ev.rep < 0.98)
 				{
-					note_Lines.push("• " + ch.label + " roll: " + Math.round(ev.rep * 100) + "% listed gear / " + Math.round((1 - ev.rep) * 100) + "% unlisted augments or ingredients in game data.");
+					note_Lines.push("• " + ch.label + " roll: " + Math.round(ev.rep * 100) + "% listed gear / " + Math.round((1 - ev.rep) * 100) + "% unlisted augments or ingredients.");
 				}
 			}
 		}
@@ -4068,12 +4108,15 @@ function render_Chest_Properties_HTML(row)
 			}
 			if(note_Lines.length > 0)
 			{
-				tooltip_Lines.push("Game Data Notes:");
+				tooltip_Lines.push("Chest Notes:");
 				tooltip_Lines.push(...note_Lines);
 			}
+			tooltip_Lines.push("Generic Chest Loot: Click chest for full drop table (Potions, Scrolls, Ammo, Gems, Card of Curse Cleansing 0.01%, XP Elixirs, Tomes…)");
 			const sxp_Badge = avg_SXP > 0 ? "<span class = \"chest_Group_SXP\">" + avg_SXP + " Sentient Exp</span>" : "";
 			const quirk_Badge = badge_Tags.length > 0 ? (" <span class = \"chest_Quirk_Badge\">" + escape_HTML_Attribute(badge_Tags.join(" · ")) + "</span>") : "";
-			html += "<div class = \"chest_Group_Card\" title = \"" + escape_HTML_Attribute(tooltip_Lines.join("\n")) + "\"><div class = \"chest_Group_Title\"><span class = \"chest_Group_Name\">" + escape_HTML_Attribute(display_Info.short) + quirk_Badge + "</span>" + sxp_Badge + "</div>" + lines_HTML.join("") + "</div>";
+			const safe_Rid = escape_JS_Single_Attr(get_Row_ID(row));
+			const safe_Cn  = escape_JS_Single_Attr(chest_Name);
+			html += "<div class = \"chest_Group_Card is_Clickable_Chest\" onclick = \"event.stopPropagation(); open_Chest_Drop_Modal('" + safe_Rid + "', '" + safe_Cn + "', 'chest')\" title = \"" + escape_HTML_Attribute(tooltip_Lines.join("\n")) + "\"><div class = \"chest_Group_Title\"><span class = \"chest_Group_Name\">" + escape_HTML_Attribute(display_Info.short) + quirk_Badge + "</span>" + sxp_Badge + "</div>" + lines_HTML.join("") + "</div>";
 		}
 	}
 
@@ -4082,7 +4125,7 @@ function render_Chest_Properties_HTML(row)
 	if(end_Rate > 0 && end_Items.length > 0)
 	{
 		const end_Approx = chest_Props.end_Reward_Item_Chance_Approx === true ? "~" : "";
-		const end_Stats = get_End_Reward_Stats(end_Items, end_Rate, chest_Props.end_Reward_Choices);
+		const end_Stats = get_End_Reward_Stats(end_Items, end_Rate, chest_Props.end_Reward_Choices, row);
 		const tooltip_Lines = ["End Reward — Avg Sentient Exp: " + end_Stats.avg_SXP];
 		const capped_Rate = Math.min(1, end_Rate);
 		if(end_Stats.is_Full_List)
@@ -4104,13 +4147,341 @@ function render_Chest_Properties_HTML(row)
 				tooltip_Lines.push("  - " + qty + end_Items[k].item_Name + " (" + item_Pct + ")");
 			}
 		}
+		tooltip_Lines.push("Click to inspect full quest drop menu & Generic Chest Loot Table.");
 		const sxp_Badge = end_Stats.avg_SXP > 0 ? "<span class = \"chest_Group_SXP\">" + end_Stats.avg_SXP + " Sentient Exp</span>" : "";
 		const choice_Suffix = end_Stats.is_Full_List ? "" : (" (" + end_Stats.k + "/" + end_Stats.n + ")");
-		html += "<div class = \"chest_Group_Card\" title = \"" + escape_HTML_Attribute(tooltip_Lines.join("\n")) + "\"><div class = \"chest_Group_Title\"><span class = \"chest_Group_Name\">End Reward</span>" + sxp_Badge + "</div><div class = \"chest_Group_Line\">Named Reward: " + end_Approx + format_Percent_Value(capped_Rate) + choice_Suffix + "</div></div>";
+		const safe_Rid_E = escape_JS_Single_Attr(get_Row_ID(row));
+		html += "<div class = \"chest_Group_Card is_Clickable_Chest\" onclick = \"event.stopPropagation(); open_Chest_Drop_Modal('" + safe_Rid_E + "', 'End_Reward', 'chest')\" title = \"" + escape_HTML_Attribute(tooltip_Lines.join("\n")) + "\"><div class = \"chest_Group_Title\"><span class = \"chest_Group_Name\">End Reward</span>" + sxp_Badge + "</div><div class = \"chest_Group_Line\">Named Reward: " + end_Approx + format_Percent_Value(capped_Rate) + choice_Suffix + "</div></div>";
+	}
+
+	// Generic Chest Count, Locked Chest / Open Lock DC Indicator & Tiered Pack Drops Card (clicks open the full Generic Loot Pop-Up!)
+	const ch_Extras = (typeof get_Quest_Chest_Extras === "function") ? get_Quest_Chest_Extras(row) : null;
+	const lock_Info = (typeof get_Quest_Lock_Display_Info === "function") ? get_Quest_Lock_Display_Info(row, diff) : { locked_Chests: 0, dc_Short: "", dc_Detail: "", dc_Source: "", wiki_Url: "" };
+	const has_Generic_Card = Boolean(
+		(ch_Extras && (Number(ch_Extras.gc || 0) > 0 || (Array.isArray(ch_Extras.ing) && ch_Extras.ing.length > 0) || lock_Info.locked_Chests > 0))
+		|| chest_Entries.length > 0
+	);
+	if(has_Generic_Card)
+	{
+		const gc = ch_Extras ? Number(ch_Extras.gc || 0) : 0;
+		const tot = ch_Extras ? Number(ch_Extras.tot || (chest_Entries.length + gc)) : chest_Entries.length;
+		const safe_Rid_G = escape_JS_Single_Attr(get_Row_ID(row));
+		const src_Txt = !ch_Extras ? "est." : (ch_Extras.src === "wiki" ? "Wiki cross-ref" : (ch_Extras.src === "dat" ? "Verified" : "Length est."));
+		const tip_Lines = [];
+		if(gc > 0)
+		{
+			tip_Lines.push(gc + " generic / non-named chest(s) (" + src_Txt + " · " + tot + " total chests)");
+		}
+		if(lock_Info.locked_Chests > 0)
+		{
+			tip_Lines.push("🔒 " + lock_Info.locked_Chests + " locked chest" + (lock_Info.locked_Chests > 1 ? "s" : "")
+				+ (lock_Info.dc_Detail ? (" · " + lock_Info.dc_Detail + " [" + lock_Info.dc_Source + "]") : " (Open Lock / Knock)"));
+		}
+		else if(lock_Info.dc_Detail)
+		{
+			tip_Lines.push("🔒 Dungeon Lock: " + lock_Info.dc_Detail + " [" + lock_Info.dc_Source + "]");
+		}
+		tip_Lines.push("Generic Chest Loot: Random-Gen Gear, Potions, Scrolls, Wands, Ammo, Gems, Platinum, Augments, Tomes, XP Elixirs & Card of Curse Cleansing (0.01%).");
+		if(ch_Extras && Array.isArray(ch_Extras.ing) && ch_Extras.ing.length > 0)
+		{
+			tip_Lines.push("Special Pack/Quest Drops (" + row.adventure_Tier + "): " + ch_Extras.ing.join(", "));
+		}
+		tip_Lines.push("Click to open the full Generic Chest Loot Table pop-up.");
+		const gc_Lbl = gc > 0
+			? ("📦 " + (chest_Entries.length > 0 ? ("+" + gc + " Generic") : (gc + " Generic Chest" + (gc > 1 ? "s" : ""))))
+			: "🎲 Generic Loot Table";
+		const lock_HTML = lock_Info.locked_Chests > 0
+			? ("<div class = \"chest_Lock_Row\"><span class = \"chest_Lock_Badge\">🔒 " + lock_Info.locked_Chests + " Locked"
+				+ (lock_Info.dc_Short ? (" · " + escape_HTML_Attribute(lock_Info.dc_Short)) : "") + "</span></div>")
+			: "";
+		const ing_Chips = (ch_Extras && Array.isArray(ch_Extras.ing) && ch_Extras.ing.length > 0)
+			? ("<div class = \"chest_Ing_Tags\">" + ch_Extras.ing.slice(0, 3).map(t => "<span class = \"chest_Ing_Tag\">" + escape_HTML_Attribute(t) + "</span>").join("") + "</div>")
+			: "";
+		html += "<div class = \"chest_Generic_Card is_Clickable_Chest\" onclick = \"event.stopPropagation(); open_Chest_Drop_Modal('" + safe_Rid_G + "', '', 'generic')\" title = \"" + escape_HTML_Attribute(tip_Lines.join("\n")) + "\">"
+			+ "<div class = \"chest_Generic_Row\"><span>" + gc_Lbl + "</span><span class = \"chest_Generic_Link\">Drop Table ↗</span></div>"
+			+ lock_HTML + ing_Chips + "</div>";
 	}
 
 	html += "</div>";
 	return html;
+}
+
+function build_Platinum_Cell_HTML(row)
+{
+	const bd = row._platinum_Breakdown || (typeof compute_Row_Platinum_Breakdown === "function" ? compute_Row_Platinum_Breakdown(row) : null);
+	const val = Number(row.average_Platinum || (bd ? bd.total_Plat : 0) || 0);
+	const disp = val >= 10000 ? ((val / 1000).toFixed(1) + "k") : (val >= 1000 ? ((val / 1000).toFixed(2) + "k") : String(Math.round(val)));
+	let tip = "Expected Platinum: " + Math.round(val).toLocaleString() + " pp";
+	if(bd)
+	{
+		tip += "\nStyle: " + bd.style_Label + (bd.style === "vendor" || bd.style === "gems" ? (" (Haggle " + bd.haggle + ")") : "")
+			+ "\nChests: " + bd.total_Chests + " total (" + bd.named_Chests + " named + " + bd.generic_Chests + " generic)"
+			+ "\n• Direct Chest Coins: " + bd.coin_Plat.toLocaleString() + " pp"
+			+ (bd.end_Plat > 0 ? ("\n• Quest End Reward: " + bd.end_Plat.toLocaleString() + " pp") : "")
+			+ (bd.gem_Plat > 0 ? ("\n• Gems & Valuables: " + bd.gem_Plat.toLocaleString() + " pp") : "")
+			+ (bd.junk_Plat > 0 ? ("\n• " + (bd.style === "decon" ? "Cannith Decon Value: " : "Vendor Junk Gear: ") + bd.junk_Plat.toLocaleString() + " pp") : "");
+	}
+	return "<span class = \"plat_Cell_Value\" title = \"" + escape_HTML_Attribute(tip) + "\">" + disp + " <span class = \"plat_Unit\">pp</span></span>";
+}
+
+let _cdm_Active_State = { row_ID: "", chest_Name: "", tab: "chest" };
+
+function open_Chest_Drop_Modal(row_ID, chest_Name = "", initial_Tab = "chest")
+{
+	const modal = document.getElementById("chest_Drop_Modal");
+	if(!modal) { return; }
+	if(typeof _cdm_Preview_Diff !== "undefined") { _cdm_Preview_Diff = ""; }
+	if(shared_Rich_Tooltip_Element) { shared_Rich_Tooltip_Element.style.display = "none"; }
+	_cdm_Active_State = { row_ID: String(row_ID || ""), chest_Name: String(chest_Name || ""), tab: initial_Tab || "chest" };
+	modal.style.display = "flex";
+	render_Chest_Drop_Modal();
+}
+
+function close_Chest_Drop_Modal()
+{
+	const modal = document.getElementById("chest_Drop_Modal");
+	if(modal) { modal.style.display = "none"; }
+}
+
+function switch_Chest_Drop_Modal_Tab(tab)
+{
+	_cdm_Active_State.tab = (tab === "generic") ? "generic" : "chest";
+	render_Chest_Drop_Modal();
+}
+
+function render_Chest_Drop_Modal()
+{
+	if(typeof render_Chest_Drop_Modal_V2 === "function")
+	{
+		render_Chest_Drop_Modal_V2();
+		return;
+	}
+	const title_El = document.getElementById("cdm_Title");
+	const body_El = document.getElementById("cdm_Body");
+	const t_Chest = document.getElementById("cdm_Tab_Chest");
+	const t_Gen = document.getElementById("cdm_Tab_Generic");
+	if(!body_El) { return; }
+
+	const is_Gen = _cdm_Active_State.tab === "generic";
+	if(t_Chest) { t_Chest.classList.toggle("primary_Action_Btn", !is_Gen); }
+	if(t_Gen) { t_Gen.classList.toggle("primary_Action_Btn", is_Gen); }
+
+	const row_Idx = (typeof get_Current_Row_Index_By_ID === "function") ? get_Current_Row_Index_By_ID(_cdm_Active_State.row_ID) : -1;
+	const row = row_Idx >= 0 ? table_Body_Array[row_Idx] : null;
+	const active_Diff = row ? get_Effective_Difficulty(row) : "Elite";
+	const lock_Info = (row && typeof get_Quest_Lock_Display_Info === "function") ? get_Quest_Lock_Display_Info(row, active_Diff) : null;
+
+	const build_Lock_Banner_HTML = () =>
+	{
+		if(!lock_Info || (lock_Info.locked_Chests <= 0 && !lock_Info.dc_Detail && !lock_Info.wiki_Url)) { return ""; }
+		const left_Parts = [];
+		if(lock_Info.locked_Chests > 0)
+		{
+			left_Parts.push("<strong>🔒 " + lock_Info.locked_Chests + " Locked Chest" + (lock_Info.locked_Chests > 1 ? "s" : "") + "</strong>");
+		}
+		else
+		{
+			left_Parts.push("<strong>🔒 Quest Locks</strong>");
+		}
+		if(lock_Info.dc_Detail)
+		{
+			left_Parts.push(escape_HTML_Attribute(lock_Info.dc_Detail) + " <span class = \"pl_Sub_Hint\">(" + escape_HTML_Attribute(lock_Info.dc_Source) + ")</span>");
+		}
+		else if(lock_Info.locked_Chests > 0)
+		{
+			left_Parts.push("Requires Open Lock or Knock (exact DC not cached locally)");
+		}
+		const wiki_Link = lock_Info.wiki_Url
+			? ("<a class = \"cdm_Lock_Wiki_Link\" href = \"" + escape_HTML_Attribute(lock_Info.wiki_Url) + "\" target = \"_blank\" rel = \"noopener\">DDO Wiki Lock DCs ↗</a>")
+			: "";
+		return "<div class = \"cdm_Lock_Banner\"><span>" + left_Parts.join(" · ") + "</span>" + wiki_Link + "</div>";
+	};
+
+	if(is_Gen)
+	{
+		if(title_El)
+		{
+			title_El.textContent = row
+				? ("🎲 " + row.adventure_Name + " — Generic Chest Loot Table")
+				: "🎲 Generic Chest Loot Table";
+		}
+		const gt = (typeof DDO_GENERIC_CHEST_TABLE !== "undefined" && DDO_GENERIC_CHEST_TABLE) ? DDO_GENERIC_CHEST_TABLE : null;
+		if(!gt) { body_El.innerHTML = "<p>Generic chest table not loaded.</p>"; return; }
+		const bd = row ? (row._platinum_Breakdown || compute_Row_Platinum_Breakdown(row)) : null;
+		let html = "<div class = \"cdm_Section_Lead\">" + escape_HTML_Attribute(gt.source || "") + "</div>";
+		if(row && bd)
+		{
+			html += "<div class = \"cdm_Context_Strip\">"
+				+ "<span><strong>" + escape_HTML_Attribute(row.adventure_Name) + "</strong> (L" + row.level + " " + escape_HTML_Attribute(row.adventure_Tier) + ")</span>"
+				+ "<span><strong>" + bd.total_Chests + " total chests</strong> (" + bd.named_Chests + " named + " + bd.generic_Chests + " generic)</span>"
+				+ "<span>Est. Platinum: <strong class = \"cdm_Plat_Highlight\">" + bd.total_Plat.toLocaleString() + " pp</strong> (" + escape_HTML_Attribute(bd.style_Label) + ")</span>"
+				+ "</div>";
+			html += build_Lock_Banner_HTML();
+			if(bd.ingredients && bd.ingredients.length > 0)
+			{
+				html += "<div class = \"cdm_Ing_Banner\"><strong>🧪 " + escape_HTML_Attribute(row.adventure_Tier) + " Pack / Quest Special Drops:</strong> "
+					+ bd.ingredients.map(t => "<span class = \"chest_Ing_Tag\">" + escape_HTML_Attribute(t) + "</span>").join(" ")
+					+ "</div>";
+			}
+		}
+		html += "<h4 class = \"cdm_Subhead\">✨ Prominent Rare Generic Drops</h4><div class = \"cdm_Rare_Grid\">";
+		const rares = gt.prominent_Rare_Drops || [];
+		for(let i = 0; i < rares.length; i++)
+		{
+			const r = rares[i];
+			html += "<div class = \"cdm_Rare_Card\">"
+				+ "<div class = \"cdm_Rare_Title\"><strong>" + escape_HTML_Attribute(r.name) + "</strong><span class = \"cdm_Rate_Pill\">" + escape_HTML_Attribute(r.chance) + "</span></div>"
+				+ "<div class = \"cdm_Rare_Scope\">" + escape_HTML_Attribute(r.scope) + "</div>"
+				+ "<div class = \"cdm_Rare_Note\">" + escape_HTML_Attribute(r.note) + "</div>"
+				+ "</div>";
+		}
+		html += "</div><h4 class = \"cdm_Subhead\">📦 Grouped Standard Generic Loot Categories</h4><table class = \"cdm_Table\"><thead><tr><th>Category</th><th>Drop Rate</th><th>Value / Utility</th><th>Representative Drops</th></tr></thead><tbody>";
+		const cats = gt.grouped_Categories || [];
+		for(let i = 0; i < cats.length; i++)
+		{
+			const c = cats[i];
+			html += "<tr><td><strong>" + escape_HTML_Attribute(c.category) + "</strong></td>"
+				+ "<td style = \"white-space:nowrap;\">" + escape_HTML_Attribute(c.rate) + "</td>"
+				+ "<td>" + escape_HTML_Attribute(c.value) + "</td>"
+				+ "<td class = \"cdm_Muted_Cell\">" + escape_HTML_Attribute(c.examples) + "</td></tr>";
+		}
+		html += "</tbody></table>";
+		body_El.innerHTML = html;
+		return;
+	}
+
+	if(!row)
+	{
+		if(title_El) { title_El.textContent = "📦 Chest Drop Table"; }
+		body_El.innerHTML = "<p>Select a quest chest to inspect its full drop table.</p>";
+		return;
+	}
+	const diff = get_Effective_Difficulty(row);
+	const bonus = get_Total_Named_Item_Bonus(row);
+	const reaper_Hit = get_Reaper_Bonus_Drop_Rate(row);
+	const chest_Props = row.chest_Properties || {};
+	const buckets = get_Row_Chest_Buckets(row);
+	const bd = row._platinum_Breakdown || compute_Row_Platinum_Breakdown(row);
+	const target_Cn = _cdm_Active_State.chest_Name;
+	const ch_List = buckets.chests.slice().sort((a, b) => compare_Chest_Names(a.name, b.name));
+	const filtered_Ch = (target_Cn && target_Cn !== "End_Reward") ? ch_List.filter(c => c.name === target_Cn) : ch_List;
+	const show_Ch = filtered_Ch.length > 0 ? filtered_Ch : ch_List;
+
+	if(title_El)
+	{
+		const ch_Label = target_Cn === "End_Reward" ? "End Reward" : (target_Cn ? get_Chest_Display_Name(target_Cn, row).full : "All Quest Chests");
+		title_El.textContent = "📦 " + row.adventure_Name + " — " + ch_Label + " (" + diff + ")";
+	}
+
+	let html = "<div class = \"cdm_Context_Strip\">"
+		+ "<span>Difficulty: <strong>" + escape_HTML_Attribute(diff) + "</strong></span>"
+		+ "<span>Named Bonus: <strong>" + (bonus >= 0 ? "+" : "") + Math.round(bonus * 100) + "%</strong></span>"
+		+ (reaper_Hit > 0 ? ("<span>Reaper Bonus Rate: <strong>" + (reaper_Hit * 100).toFixed(1) + "%</strong></span>") : "")
+		+ "<span>Total Chests: <strong>" + bd.total_Chests + "</strong> (" + bd.named_Chests + " named + " + bd.generic_Chests + " generic)</span>"
+		+ "<span>Quest Platinum: <strong class = \"cdm_Plat_Highlight\">" + bd.total_Plat.toLocaleString() + " pp</strong></span>"
+		+ "</div>";
+
+	html += build_Lock_Banner_HTML();
+
+	if(bd.ingredients && bd.ingredients.length > 0)
+	{
+		html += "<div class = \"cdm_Ing_Banner\"><strong>🧪 " + escape_HTML_Attribute(row.adventure_Tier) + " Pack / Quest Special Drops:</strong> "
+			+ bd.ingredients.map(t => "<span class = \"chest_Ing_Tag\">" + escape_HTML_Attribute(t) + "</span>").join(" ")
+			+ "</div>";
+	}
+
+	if(target_Cn && ch_List.length > 1)
+	{
+		html += "<div style = \"margin-bottom:8px;\"><button type = \"button\" class = \"inline_Small_Button\" onclick = \"_cdm_Active_State.chest_Name=''; render_Chest_Drop_Modal();\">Show All " + ch_List.length + " Named Chests in Quest</button></div>";
+	}
+
+	for(let i = 0; i < show_Ch.length; i++)
+	{
+		const ch = show_Ch[i];
+		const d_Info = get_Chest_Display_Name(ch.name, row);
+		html += "<div class = \"cdm_Chest_Block\">"
+			+ "<div class = \"cdm_Chest_Hdr\"><strong>" + escape_HTML_Attribute(d_Info.full) + "</strong></div>";
+
+		for(let c = 0; c < SENTIENT_CHANNEL_DEFS.length; c++)
+		{
+			const ch_Def = SENTIENT_CHANNEL_DEFS[c];
+			const raw_B = ch.by_Table.get(ch_Def.table);
+			const b = (raw_B && typeof get_Difficulty_Filtered_Bucket === "function") ? get_Difficulty_Filtered_Bucket(raw_B, diff) : raw_B;
+			const ev = evaluate_Chest_Channel(row, ch.name, ch_Def, diff, bonus, chest_Props);
+			if(!ev.active) { continue; }
+			const pa_Txt = ev.pa > 0 ? "Boosted by Discovery/VIP/Skulls" : (ev.pa < 0 ? "⚠ Inverted Scaling (Discovery/VIP/Skulls lowers drop rate!)" : "Flat (unaffected by Discovery/VIP/Skulls)");
+			const var_Note = (b && b.filtered_Variants) ? (" · Showing " + diff + " variants") : "";
+			html += "<div class = \"cdm_Channel_Hdr\"><span><strong>" + escape_HTML_Attribute(ch_Def.label) + "</strong> · Pool Gate: <strong>" + format_Precise_Drop_Percent(ev.pool_Chance) + "</strong>" + escape_HTML_Attribute(var_Note) + "</span>"
+				+ "<span class = \"pl_Sub_Hint\">" + escape_HTML_Attribute(pa_Txt) + "</span></div>";
+			if(b && b.items.length > 0)
+			{
+				html += "<table class = \"cdm_Table\"><thead><tr><th>Item</th><th>ML</th><th>Weight</th><th>Drop Chance</th><th>SXP</th><th>Reaper Frags</th></tr></thead><tbody>";
+				for(let k = 0; k < b.items.length; k++)
+				{
+					const it = b.items[k];
+					const share = get_Item_Share_In_Bucket(b, k, ev.my_Split);
+					const chance = ev.pool_Chance * share;
+					const it_Key = (typeof get_Item_Registry_Key === "function") ? get_Item_Registry_Key(it.item_Name, it.item_Minimum_Level) : "";
+					const is_Wish = (typeof wishlisted_Item_Keys !== "undefined" && Array.isArray(wishlisted_Item_Keys) && wishlisted_Item_Keys.includes(it_Key));
+					const rf_Val = (reaper_Hit > 0 && ev.can_Reaper && b.rfs[k] > 0) ? (b.rfs[k] * chance * reaper_Hit).toFixed(4) : "0";
+					const safe_K = escape_JS_Single_Attr(it_Key);
+					const wish_Btn = it_Key ? ("<button type = \"button\" class = \"cdm_Wish_Btn" + (is_Wish ? " is_Wished" : "") + "\" onclick = \"toggle_Item_Wishlist('" + safe_K + "'); render_Chest_Drop_Modal();\" title = \"Toggle Wishlist\">" + (is_Wish ? "★" : "☆") + "</button> ") : "";
+					html += "<tr><td>" + wish_Btn + "<a href = \"" + escape_HTML_Attribute(it.item_Link || "#") + "\" target = \"_blank\" rel = \"noopener\">" + escape_HTML_Attribute(it.item_Name) + "</a>"
+						+ (b.my_Eats[k] ? " <span class = \"chest_Quirk_Badge\">Excluded from Mythic</span>" : "") + "</td>"
+						+ "<td>" + (it.item_Minimum_Level || "—") + "</td>"
+						+ "<td>" + Number(it.drop_Table_Weight || 1) + "</td>"
+						+ "<td><strong>" + format_Precise_Drop_Percent(chance) + "</strong></td>"
+						+ "<td>" + (b.sxps[k] || 0) + "</td>"
+						+ "<td>" + rf_Val + "</td></tr>";
+				}
+				html += "</tbody></table>";
+			}
+		}
+
+		const b_Rolls = evaluate_Chest_Bonus_Rolls(row, ch.name, diff, bonus);
+		if(b_Rolls.length > 0)
+		{
+			html += "<div class = \"cdm_Channel_Hdr\"><strong>✨ Independent Expansion Bonus Rolls</strong></div><ul class = \"cdm_Bonus_List\">";
+			for(let bi = 0; bi < b_Rolls.length; bi++)
+			{
+				const br = b_Rolls[bi];
+				html += "<li><strong>" + escape_HTML_Attribute(br.label) + ":</strong> " + format_Precise_Drop_Percent(br.eff_Rate)
+					+ (br.sxp > 0 ? (" · +" + Number((br.sxp * br.eff_Rate).toFixed(2)) + " avg SXP") : "") + "</li>";
+			}
+			html += "</ul>";
+		}
+
+		html += "<div class = \"cdm_Generic_Link_Row\">"
+			+ "<span>🎲 <strong>Generic Chest Loot Roll:</strong> Random-Gen Gear, Potions, Scrolls, Wands, Ammo, Gems, Platinum, Tomes, XP Elixirs &amp; Card of Curse Cleansing (0.01%)</span>"
+			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"switch_Chest_Drop_Modal_Tab('generic')\">Open Generic Loot Table →</button>"
+			+ "</div></div>";
+	}
+
+	const end_Rate = Number(chest_Props.end_Reward_Item_Chance || 0);
+	const end_Items = buckets.end_Items || [];
+	if(end_Rate > 0 && end_Items.length > 0 && (!target_Cn || target_Cn === "End_Reward"))
+	{
+		const end_Stats = get_End_Reward_Stats(end_Items, end_Rate, chest_Props.end_Reward_Choices, row);
+		html += "<div class = \"cdm_Chest_Block\"><div class = \"cdm_Chest_Hdr\"><strong>🏆 Quest End Reward List</strong> · " + format_Percent_Value(Math.min(1, end_Rate)) + " (" + (end_Stats.is_Full_List ? "Full List" : (end_Stats.k + " of " + end_Stats.n + " offered")) + ")</div>"
+			+ "<table class = \"cdm_Table\"><thead><tr><th>Item</th><th>ML</th><th>Offer Chance</th></tr></thead><tbody>";
+		for(let k = 0; k < end_Items.length; k++)
+		{
+			const it = end_Items[k];
+			html += "<tr><td><a href = \"" + escape_HTML_Attribute(it.item_Link || "#") + "\" target = \"_blank\" rel = \"noopener\">" + escape_HTML_Attribute(it.item_Name) + "</a></td>"
+				+ "<td>" + (it.item_Minimum_Level || "—") + "</td>"
+				+ "<td><strong>" + format_Precise_Drop_Percent(end_Stats.get_Item_Chance(it)) + "</strong></td></tr>";
+		}
+		html += "</tbody></table></div>";
+	}
+
+	if(show_Ch.length === 0 && !(end_Rate > 0 && end_Items.length > 0))
+	{
+		html += "<div class = \"cdm_Chest_Block\"><div class = \"cdm_Chest_Hdr\"><strong>📦 Generic Chests Only (" + bd.generic_Chests + " chest" + (bd.generic_Chests === 1 ? "" : "s") + ")</strong></div>"
+			+ "<p style = \"margin:6px 0;\">This quest has no named-item chest pool — all chests roll from the global DDO Generic Chest Loot Table.</p>"
+			+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"switch_Chest_Drop_Modal_Tab('generic')\">View Full Generic Chest Loot Table →</button></div>";
+	}
+
+	body_El.innerHTML = html;
 }
 
 
@@ -4177,12 +4548,14 @@ function get_Item_Drop_Sources_Lines(item_Key)
 				{
 					const end_Approx = chest_Props.end_Reward_Item_Chance_Approx === true ? "~" : "";
 					const end_Items = buckets.end_Items || [];
-					const end_Stats = get_End_Reward_Stats(end_Items, end_Rate, chest_Props.end_Reward_Choices);
+					const end_Stats = get_End_Reward_Stats(end_Items, end_Rate, chest_Props.end_Reward_Choices, row);
 					const item_Chance = end_Stats.get_Item_Chance(matching_Item);
 					const qty = matching_Item.drop_Quantity ? (" " + matching_Item.drop_Quantity) : "";
-					const end_Text = end_Stats.is_Full_List
-						? ((end_Rate >= 1 && !end_Approx) ? ("100% choose 1" + qty) : (end_Approx + format_Precise_Drop_Percent(item_Chance) + qty))
-						: (end_Approx + format_Precise_Drop_Percent(item_Chance) + ", " + end_Stats.k + " of " + end_Stats.n + qty);
+					const end_Text = end_Stats.mode === "independent"
+						? (format_Precise_Drop_Percent(end_Stats.get_Item_Std_Chance(matching_Item)) + " / run" + (end_Stats.repeat_Every > 1 ? (", 100% @" + end_Stats.repeat_Every + (end_Stats.repeat_Every === 3 ? "rd" : "th") + " → " + format_Precise_Drop_Percent(item_Chance) + " avg") : "") + qty)
+						: (end_Stats.is_Full_List
+							? ((end_Rate >= 1 && !end_Approx) ? ("100% choose 1" + qty) : (end_Approx + format_Precise_Drop_Percent(item_Chance) + qty))
+							: (end_Approx + format_Precise_Drop_Percent(item_Chance) + ", " + end_Stats.k + " of " + end_Stats.n + qty));
 					results.push(quest_Label + " — End Reward (" + end_Text + ")");
 				}
 				else
@@ -4193,15 +4566,32 @@ function get_Item_Drop_Sources_Lines(item_Key)
 			}
 			const display_Chest = get_Chest_Display_Name(chest_Name, row).full;
 			const ch_Entry = buckets.chests.find(ce => ce.name === chest_Name);
-			const qty_Suffix = matching_Item.drop_Quantity ? (" " + matching_Item.drop_Quantity) : "";
+			const ing_Calc = (matching_Item.item_Type === "Crafting_Ingredient" && typeof get_Difficulty_Ingredient_Calc === "function")
+				? get_Difficulty_Ingredient_Calc(matching_Item.item_Name || matching_Item.drop_Quantity || "", row, diff)
+				: null;
+			const qty_Suffix = ing_Calc
+				? (" · " + ing_Calc.badge_Text + " (" + ing_Calc.range_Text + " on " + diff + ")")
+				: (matching_Item.drop_Quantity ? (" " + matching_Item.drop_Quantity) : "");
 			const chances = [];
 			if(ch_Entry)
 			{
 				for(let d = 0; d < SENTIENT_CHANNEL_DEFS.length; d++)
 				{
 					const ch = SENTIENT_CHANNEL_DEFS[d];
-					const b = ch_Entry.by_Table.get(ch.table);
-					if(!b || b.total_Weight <= 0) { continue; }
+					const raw_B = ch_Entry.by_Table.get(ch.table);
+					if(!raw_B || raw_B.total_Weight <= 0) { continue; }
+					let b = (typeof get_Difficulty_Filtered_Bucket === "function") ? get_Difficulty_Filtered_Bucket(raw_B, diff) : raw_B;
+					let var_Suffix = "";
+					if(b !== raw_B && !b.keys.includes(item_Key))
+					{
+						// Item is a Normal/Hard/Elite variant from another difficulty; compute exact drop share in its own difficulty tier
+						const alt_Tiers = [["Normal", "Normal"], ["Hard", "Hard"], ["Elite", "Elite/Reaper"]];
+						for(let at = 0; at < alt_Tiers.length; at++)
+						{
+							const ab = get_Difficulty_Filtered_Bucket(raw_B, alt_Tiers[at][0]);
+							if(ab.keys.includes(item_Key)) { b = ab; var_Suffix = " on " + alt_Tiers[at][1]; break; }
+						}
+					}
 					const ev = evaluate_Chest_Channel(row, chest_Name, ch, diff, bonus, chest_Props);
 					if(!ev.active || ev.pool_Chance <= 0) { continue; }
 					let share = 0;
@@ -4212,7 +4602,7 @@ function get_Item_Drop_Sources_Lines(item_Key)
 					if(share <= 0) { continue; }
 					const is_Approx = !ev.from_Dat && (chest_Props[chest_Name + ch.suffix + "_Approx"] === true || (ch.table === "Rare_Item_Drop" && chest_Props[chest_Name + "_Named_Item_Chance_Approx"] === true));
 					const actual_Chance = ev.pool_Chance * share;
-					chances.push((is_Approx ? "~" : "") + format_Precise_Drop_Percent(actual_Chance));
+					chances.push((is_Approx ? "~" : "") + format_Precise_Drop_Percent(actual_Chance) + var_Suffix);
 				}
 			}
 			results.push(quest_Label + " — " + display_Chest + (chances.length > 0 ? (" (" + chances.join(" / ") + qty_Suffix + ")") : (qty_Suffix ? (" (" + qty_Suffix.trim() + ")") : "")));
@@ -4321,6 +4711,10 @@ function build_Shared_Item_Tooltip_HTML(item_El)
 	{
 		return "";
 	}
+	if(typeof loot_Display_Settings !== "undefined" && loot_Display_Settings.open_Internal_Page)
+	{
+		lines.push("<div class = \"tt_Inspect_Hint\">Click item name for full Item Page · Ctrl+Click for DDO Wiki</div>");
+	}
 	return lines.join("");
 }
 
@@ -4336,10 +4730,10 @@ function init_Shared_Item_Tooltip()
 	document.body.appendChild(shared_Item_Tooltip_Element);
 
 	let active_Item_El = null;
-	table_Body_Element.addEventListener("pointerover", function(event)
+	document.addEventListener("pointerover", function(event)
 	{
-		const item_El = event.target.closest(".item_Single_Entry");
-		if(!item_El || !table_Body_Element.contains(item_El) || item_El === active_Item_El)
+		const item_El = event.target && event.target.closest ? event.target.closest(".item_Single_Entry") : null;
+		if(!item_El || item_El === active_Item_El)
 		{
 			return;
 		}
@@ -4354,7 +4748,7 @@ function init_Shared_Item_Tooltip()
 		position_Shared_Item_Tooltip(event.clientX, event.clientY);
 	});
 
-	table_Body_Element.addEventListener("pointermove", function(event)
+	document.addEventListener("pointermove", function(event)
 	{
 		if(active_Item_El && shared_Item_Tooltip_Element.style.display === "block")
 		{
@@ -4362,7 +4756,7 @@ function init_Shared_Item_Tooltip()
 		}
 	});
 
-	table_Body_Element.addEventListener("pointerout", function(event)
+	document.addEventListener("pointerout", function(event)
 	{
 		if(!active_Item_El)
 		{
@@ -4720,13 +5114,17 @@ function init_Shared_Rich_Hover_Tooltip()
 	document.addEventListener("pointerover", function(event)
 	{
 		const target = event.target && event.target.closest
-			? event.target.closest(".mm_Chip[data-qid][data-mgroup], .qd_Icon_Badge[data-qd-key], .mm_DR_Vuln[data-vuln-list]")
+			? event.target.closest(".mm_Chip[data-qid][data-mgroup], .qd_Icon_Badge[data-qd-key], .mm_DR_Vuln[data-vuln-list], .chest_Group_Card[data-chest-rid], .chest_Generic_Card[data-chest-rid]")
 			: null;
 		if(!target || target === active_Rich_El) { return; }
 		let html = "";
 		if(target.classList.contains("mm_Chip")) { html = build_Rich_Monster_Tooltip_HTML(target); }
 		else if(target.classList.contains("qd_Icon_Badge")) { html = build_Rich_Quest_Danger_Tooltip_HTML(target); }
 		else if(target.classList.contains("mm_DR_Vuln")) { html = build_Rich_Vuln_Tooltip_HTML(target); }
+		else if((target.classList.contains("chest_Group_Card") || target.classList.contains("chest_Generic_Card")) && typeof build_Rich_Chest_Tooltip_HTML === "function")
+		{
+			html = build_Rich_Chest_Tooltip_HTML(target);
+		}
 		if(!html) { return; }
 		active_Rich_El = target;
 		shared_Rich_Tooltip_Element.innerHTML = html;
@@ -4773,22 +5171,30 @@ function sync_Item_UI_And_Recalculate(item_Key)
 		const tr = table_Row_Elements[row_Idx];
 		if(tr)
 		{
-			const entries = tr.getElementsByClassName("item_Single_Entry");
-			for(let j = 0; j < entries.length; j++)
+			const ai_Col = column_Name_To_Array_Index.available_Items;
+			if(ai_Col !== undefined && (!column_Properties[ai_Col] || column_Properties[ai_Col].visible !== false) && tr.children[ai_Col] && typeof build_Redesigned_Available_Items_Cell_HTML === "function")
 			{
-				const el = entries[j];
-				if(el.dataset.itemKey !== item_Key)
+				tr.children[ai_Col].innerHTML = build_Redesigned_Available_Items_Cell_HTML(table_Body_Array[row_Idx]);
+			}
+			else
+			{
+				const entries = tr.getElementsByClassName("item_Single_Entry");
+				for(let j = 0; j < entries.length; j++)
 				{
-					continue;
-				}
-				el.classList.toggle("is_Obtained", reg.obtained);
-				const cb = el.querySelector(".item_Obtained_Checkbox");
-				if(cb) { cb.checked = reg.obtained; }
-				const btn = el.querySelector(".item_Value_Btn");
-				if(btn)
-				{
-					btn.textContent = val_Text;
-					btn.classList.toggle("has_Value", reg.custom_Value !== 0);
+					const el = entries[j];
+					if(el.dataset.itemKey !== item_Key)
+					{
+						continue;
+					}
+					el.classList.toggle("is_Obtained", reg.obtained);
+					const cb = el.querySelector(".item_Obtained_Checkbox");
+					if(cb) { cb.checked = reg.obtained; }
+					const btn = el.querySelector(".item_Value_Btn");
+					if(btn)
+					{
+						btn.textContent = val_Text;
+						btn.classList.toggle("has_Value", reg.custom_Value !== 0);
+					}
 				}
 			}
 		}

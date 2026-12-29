@@ -163,6 +163,8 @@ function init_Global_Keyboard_Shortcuts()
 				typeof close_Completion_History_Modal === "function" ? close_Completion_History_Modal : null,
 				typeof close_New_Life_Modal === "function" ? close_New_Life_Modal : null,
 				typeof close_Help_Legend_Modal === "function" ? close_Help_Legend_Modal : null,
+				typeof close_Chest_Drop_Modal === "function" ? close_Chest_Drop_Modal : null,
+				typeof close_Puzzle_Solver_Modal === "function" ? close_Puzzle_Solver_Modal : null,
 				typeof close_Row_Difficulty_Popover === "function" ? close_Row_Difficulty_Popover : null,
 				typeof close_Item_Value_Popover === "function" ? close_Item_Value_Popover : null,
 				typeof close_Monster_Kills_Popover === "function" ? close_Monster_Kills_Popover : null,
@@ -170,7 +172,8 @@ function init_Global_Keyboard_Shortcuts()
 			];
 			const modal_Ids = [
 				"planners_Modal", "quest_Guides_Modal", "custom_Entry_Modal",
-				"edit_Snapshot_Modal", "completion_History_Modal", "new_Life_Modal", "help_Legend_Modal"
+				"edit_Snapshot_Modal", "completion_History_Modal", "new_Life_Modal", "help_Legend_Modal",
+				"chest_Drop_Modal", "puzzle_Solver_Modal"
 			];
 			for(let i = 0; i < modal_Ids.length; i++)
 			{
@@ -1088,6 +1091,16 @@ function toggle_Item_Wishlist(item_Key)
 		wishlisted_Item_Keys.splice(idx, 1);
 		show_Toast_Message("Removed \"" + label + "\" from Loot Wishlist");
 	}
+	if(reg && Array.isArray(reg.row_IDs) && typeof refresh_Available_Items_For_Row_Indices === "function")
+	{
+		const idxs = [];
+		for(let ri = 0; ri < reg.row_IDs.length; ri++)
+		{
+			const r_Idx = row_ID_To_Index_Map.get(reg.row_IDs[ri]);
+			if(r_Idx !== undefined) { idxs.push(r_Idx); }
+		}
+		refresh_Available_Items_For_Row_Indices(idxs);
+	}
 	if(wishlist_Filter_Only_Active) { filter_Table_Rows(); }
 	const pl_Modal = document.getElementById("planners_Modal");
 	if(pl_Modal && pl_Modal.style.display !== "none") { render_Wishlist_And_Ransack_Tab(); }
@@ -1114,7 +1127,7 @@ function compute_Item_Pull_Probability_In_Row(row, item_Key)
 		const match_End = end_Items.find(it => get_Item_Key(it) === item_Key);
 		if(match_End)
 		{
-			const end_Stats = get_End_Reward_Stats(end_Items, end_Chance, chest_Props.end_Reward_Choices);
+			const end_Stats = get_End_Reward_Stats(end_Items, end_Chance, chest_Props.end_Reward_Choices, row);
 			const p_End = Math.max(0, Math.min(1, end_Stats.get_Item_Chance(match_End)));
 			if(p_End > 0)
 			{
@@ -1154,7 +1167,8 @@ function compute_Item_Pull_Probability_In_Row(row, item_Key)
 			if(p > 0)
 			{
 				miss_Prob *= (1 - p);
-				sources.push(chest_Name.replace(/_/g, " ") + " (" + fmt_Pct(p) + ")");
+				const ch_Disp = (typeof get_Chest_Display_Name === "function") ? get_Chest_Display_Name(chest_Name, row).full : chest_Name.replace(/_/g, " ");
+				sources.push(ch_Disp + " (" + fmt_Pct(p) + ")");
 			}
 		}
 	}
@@ -1294,7 +1308,7 @@ function render_Wishlist_And_Ransack_Tab()
 			const best_Pct_Str = p > 0 ? ((p * 100) < 5 ? (p * 100).toFixed(2) : (p * 100).toFixed(1)) : "";
 			rows.push(
 				"<tr class = \"" + (reg.obtained ? "is_Step_Done" : "") + "\">"
-				+ "<td><strong>" + (reg.link ? ("<a href = \"" + escape_HTML_Attribute(reg.link) + "\" target = \"_blank\" rel = \"noopener\">" + escape_HTML_Attribute(reg.name) + "</a>") : escape_HTML_Attribute(reg.name)) + "</strong> (ML " + reg.ml + ")" + (reg.obtained ? " <span class = \"pl_Pill is_Claimed\">Obtained ✓</span>" : "") + "</td>"
+				+ "<td><strong>" + (reg.link ? ("<a href = \"" + escape_HTML_Attribute(reg.link) + "\" onclick = \"return handle_Item_Name_Click(event, '" + safe_Key + "', '');\">" + escape_HTML_Attribute(reg.name) + "</a>") : escape_HTML_Attribute(reg.name)) + "</strong> (ML " + reg.ml + ")" + (reg.obtained ? " <span class = \"pl_Pill is_Claimed\">Obtained ✓</span>" : "") + "</td>"
 				+ "<td>" + (quest_List_HTML || "-") + "</td>"
 				+ "<td>" + (p > 0 ? ("<strong>" + best_Pct_Str + "%</strong>") : "—") + "</td>"
 				+ "<td>" + (Number.isFinite(exp_Runs) ? ("<strong>" + exp_Runs.toFixed(1) + "</strong> runs<div class = \"pl_Sub_Hint\">50%: " + runs_50 + " · 90%: " + runs_90 + "</div>") : "—") + "</td>"
@@ -1585,7 +1599,7 @@ function close_Planners_Modal()
 
 function switch_Planners_Tab(tab_Name)
 {
-	const tabs = ["sagas", "xp_curve", "brackets", "proximity", "hub_map", "travel_map", "wishlist", "gear_planner", "past_lives", "pace"];
+	const tabs = ["sagas", "xp_curve", "brackets", "proximity", "hub_map", "travel_map", "wishlist", "gear_planner", "combat_calc", "level_planner", "past_lives", "pace"];
 	for(let i = 0; i < tabs.length; i++)
 	{
 		const t = tabs[i];
@@ -1612,6 +1626,14 @@ function switch_Planners_Tab(tab_Name)
 	else if(tab_Name === "gear_planner")
 	{
 		if(typeof render_Gear_Planner_Tab === "function") { render_Gear_Planner_Tab(); }
+	}
+	else if(tab_Name === "combat_calc")
+	{
+		if(typeof render_Combat_Calculator_Tab === "function") { render_Combat_Calculator_Tab(); }
+	}
+	else if(tab_Name === "level_planner")
+	{
+		if(typeof render_Level_Planner_Tab === "function") { render_Level_Planner_Tab(); }
 	}
 	else if(tab_Name === "past_lives") { render_Past_Lives_Tab(); }
 	else if(tab_Name === "pace") { render_Session_Pace_Tab(); }

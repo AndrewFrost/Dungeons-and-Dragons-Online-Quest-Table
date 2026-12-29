@@ -1355,6 +1355,21 @@ function filter_Table_Rows(options = null)
 	if(skip_Clr_Btn) { skip_Clr_Btn.style.display = total_Skipped_This_Life > 0 ? "inline-block" : "none"; }
 
 	update_Filtered_Summary_Bar(visible_Count, row_Count, vis_XP, vis_RXP, vis_Favor, vis_SXP, vis_Frags, vis_Weight, vis_Time, vis_Active_Time);
+	const cur_Phrase_Q = (include_Item_Search && contains_Phrases_Input_Box_Element) ? String(contains_Phrases_Input_Box_Element.value || "").trim().toLowerCase() : "";
+	if(typeof window._last_Item_Highlight_Query === "undefined") { window._last_Item_Highlight_Query = ""; }
+	if(cur_Phrase_Q !== window._last_Item_Highlight_Query && typeof refresh_Available_Items_For_Row_Indices === "function")
+	{
+		window._last_Item_Highlight_Query = cur_Phrase_Q;
+		const vis_Idxs = [];
+		for(let i = 0; i < row_Count; i++)
+		{
+			if(table_Row_Elements[i] && !table_Row_Elements[i].classList.contains("is_Filtered"))
+			{
+				vis_Idxs.push(i);
+			}
+		}
+		refresh_Available_Items_For_Row_Indices(vis_Idxs);
+	}
 	const filters_Sec = document.getElementById("filters_Section");
 	if(filters_Sec && filters_Sec.classList.contains("expanded_Element"))
 	{

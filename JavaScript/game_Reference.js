@@ -717,7 +717,7 @@ const QUEST_DANGER_CATALOG = {
 		icon_HTML: "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-dot-bleed\"/></svg>",
 		summary: "Physical Bleed / Hamstring Damage-over-Time (Bleeding Wound, Slicing Blow, Hamstring, Howler Quills, etc.).",
 		mitigation: [
-			"Close Wounds, Heal, Panacea, Regenerate, or Unyielding Sovereignty clear classic Bleeds (tagged with Bleed trait 0x80000000 — standard Cure Light/Mod/Ser/Crit Wounds do NOT clear Bleeds)",
+			"Close Wounds, Heal, Panacea, Regenerate, or Unyielding Sovereignty clear classic Bleeds (standard Cure Light/Mod/Ser/Crit Wounds do NOT clear Bleeds)",
 			"Note: Some modern/champion physical DoTs omit the Bleed trait and cannot be cleared by Close Wounds/Heal",
 			"Ablative Armor (absorbs Slash/Pierce/Bludgeon/Force), Stoneskin & PRR mitigate ALL physical bleed ticks — Dispel Magic does NOT remove Bleeds"
 		]
@@ -1587,30 +1587,34 @@ function resolve_Effective_Travel_Access_Config(raw_Cfg, effective_Level = 1, ch
 	return eff;
 }
 
+// Verified directly against DDO Stormreach Teleporter menu (2-way hubs; Marketplace also has 1-way South Harbor Gate landing)
 const DDO_STORMREACH_TELEPORTER_NODES = [
 	"Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
-	"House Deneith", "House Cannith", "The Twelve", "Hall of Heroes",
+	"House Deneith", "House Cannith", "Inspired Quarter", "Hall of Heroes",
 	"Gatekeeper's Grove"
 ];
 
+// Verified direct Guild Airship boarding points (11 two-way Spire Towers + 9 boarding-only portals/NPCs/exits)
 const DDO_AIRSHIP_TOWER_DEPARTURE_NODES = [
 	"Harbor", "Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
 	"House Deneith", "The Twelve", "Gatekeeper's Grove", "Hall of Heroes", "Sharn",
-	"Gianthold", "Sands of Menechtarun",
-	"Three-Barrel Cove", "Ataraxia's Haven", "Shavarath (Amrath)"
+	"Three-Barrel Cove", "Barrel's Bottom",
+	"Morgrave University", "Keep on the Borderlands", "Eveningstar Cavern",
+	"Barovia", "Blue Water Inn", "The Feywild", "Saltmarsh", "Isle of Dread", "Lamordia"
 ];
 
+// Verified Guild Airship Captain spire docks (11) + Farshifter 1-way drop-offs (7)
 const DDO_AIRSHIP_DESTINATION_NODES = [
 	"Harbor", "Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
-	"House Deneith", "House Cannith", "The Twelve", "Gatekeeper's Grove", "Hall of Heroes",
-	"Gianthold", "Sands of Menechtarun", "Meridia", "Shavarath (Amrath)",
-	"Three-Barrel Cove", "Ataraxia's Haven", "The Necropolis", "Korthos", "Sharn",
-	"Restless Isles", "Reaver's Refuge"
+	"House Deneith", "The Twelve", "Gatekeeper's Grove", "Hall of Heroes", "Sharn",
+	"Three-Barrel Cove",
+	"Gianthold", "Sands of Menechtarun", "Orchard of the Macabre", "Meridia",
+	"Restless Isles", "Reaver's Refuge", "Shavarath (Amrath)"
 ];
 
 const DDO_TELEPORT_SPELL_DESTINATIONS = [
 	"Harbor", "Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
-	"House Deneith", "House Cannith", "The Twelve", "Gatekeeper's Grove", "The Necropolis", "Meridia"
+	"House Deneith", "House Cannith", "The Twelve", "Gatekeeper's Grove", "The Necropolis", "Meridia", "The Portable Hole"
 ];
 
 // Greater Teleport has its own separate in-game destination list (verified from DDO .dat):
@@ -1618,7 +1622,7 @@ const DDO_TELEPORT_SPELL_DESTINATIONS = [
 // It does NOT cover Stormreach wards (Marketplace, Harbor, Houses, The Twelve, Gatekeeper's Grove)!
 const DDO_GREATER_TELEPORT_DESTINATIONS = [
 	"Gianthold", "Sands of Menechtarun", "The Necropolis",
-	"Orchard of the Macabre", "Restless Isles", "Meridia"
+	"Orchard of the Macabre", "Restless Isles", "The Twilight Forge", "Meridia", "The Portable Hole"
 ];
 const DDO_GREATER_TELEPORT_EXTRA_DESTINATIONS = DDO_GREATER_TELEPORT_DESTINATIONS;
 
@@ -1635,8 +1639,8 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["Harbor", "Lordsmarch Plaza"],
 	["Harbor", "Gatekeeper's Grove"],
 	["Harbor", "Korthos"],
+	["Korthos", "Keep on the Borderlands"],
 	["Harbor", "Isle of Dread"],
-	["Harbor", "Sharn"],
 	["Harbor", "Sharn Cliffside Docks"],
 	["Korthos", "Korthos Island"],
 	["Marketplace", "Hall of Heroes"],
@@ -1657,15 +1661,15 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["Marketplace", "Restless Isles"],
 	["Marketplace", "Reaver's Refuge"],
 	["The Twelve", "Tower of the Twelve"],
+	["Tower of the Twelve", "Shavarath (Amrath)"],
 	["The Twelve", "Lordsmarch Plaza"],
-	["The Twelve", "Meridia"],
-	["The Twelve", "Shavarath (Amrath)"],
-	["The Twelve", "Sharn"],
+	["The Twelve", "Vale of Twilight"],
 	["Meridia", "Vale of Twilight"],
 	["House Phiarlan", "The Necropolis"],
 	["The Necropolis", "Orchard of the Macabre"],
 	["House Phiarlan", "Tangleroot Gorge"],
 	["House Phiarlan", "Ruins of Threnal"],
+	["House Phiarlan", "Sands of Menechtarun"],
 	["House Jorasco", "Delera's Graveyard"],
 	["House Jorasco", "Barovia"],
 	["House Jorasco", "Lamordia"],
@@ -1674,10 +1678,10 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["House Kundarak", "Ataraxia's Haven"],
 	["House Deneith", "Sorrowdusk Isle"],
 	["House Deneith", "Searing Heights"],
-	["House Deneith", "Ataraxia's Haven"],
-	["House Deneith", "Three-Barrel Cove"],
+	["Three-Barrel Cove", "Ataraxia's Haven"],
 	["Gatekeeper's Grove", "House Cannith"],
 	["Gatekeeper's Grove", "The Twelve"],
+	["Gatekeeper's Grove", "Shavarath (Amrath)"],
 	["Gatekeeper's Grove", "Keep on the Borderlands"],
 	["Gatekeeper's Grove", "Temple of Elemental Evil"],
 	["Gatekeeper's Grove", "Cerulean Hills"],
@@ -1695,12 +1699,10 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["Hut from Beyond", "The Feywild"],
 	["Hut from Beyond", "Court of the Wild Hunt"],
 	["The Feywild", "Court of the Wild Hunt"],
-	["Hall of Heroes", "Hall of Heroes (FR)"],
-	["Hall of Heroes", "Eveningstar"],
-	["Hall of Heroes", "Eveningstar Cavern"],
 	["Hall of Heroes (FR)", "Eveningstar"],
-	["Hall of Heroes (FR)", "Eveningstar Cavern"],
 	["Spinner's Prison", "Eveningstar Cavern"],
+	["Eveningstar", "Barovia"],
+	["Eveningstar", "Lamordia"],
 	["Eveningstar", "Eveningstar Cavern"],
 	["Eveningstar", "King's Forest"],
 	["Eveningstar", "The High Road"],
@@ -1708,12 +1710,43 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["Eveningstar", "Storm Horns"],
 	["Eveningstar", "Tethyamar"],
 	["Eveningstar", "Thunderholme"],
+	["Eveningstar", "The Thunder Peaks"],
+	["The Thunder Peaks", "Thunderholme"],
 	["Eveningstar", "Myth Drannor"],
+	["King's Forest", "The Underdark"],
 	["Eveningstar Cavern", "The Underdark"],
 	["Eveningstar Cavern", "The Demonweb"],
 	["The Underdark", "Sschindylryn"],
 	["Sschindylryn", "The Demonweb"],
-	["The Underdark", "The Darklake"]
+	["The Underdark", "Gravenhollow"],
+	["Gravenhollow", "The Darklake"],
+	["The Underdark", "The Darklake"],
+	["Harbor", "Barrel's Bottom"],
+	["Barrel's Bottom", "Three-Barrel Cove"],
+	["Harbor", "Smuggler's Rest"],
+	["Inspired Quarter", "Isle of Forgotten Dreams"],
+	["House Cannith", "Cannith Manufactury"],
+	["The Subterrane", "The Subterrane - East"],
+	["Marketplace", "Siber Atoll"],
+	["Siber Atoll", "Reaver's Refuge"],
+	["Shavarath (Amrath)", "Devil Battlefield"],
+	["Devil Battlefield", "Tower Cave"]
+];
+
+// Verified 1-way NPC/portal shortcuts (no direct return via the same portal/NPC)
+const DDO_TRAVEL_DIRECTED_EDGES = [
+	["Gatekeeper's Grove", "Eveningstar",       "Gatekeeper Portal"],
+	["Hall of Heroes",     "Harbor",            "HoH Upper Floor Portal"],
+	["Hall of Heroes",     "House Jorasco",     "HoH Upper Floor Portal"],
+	["Hall of Heroes",     "Three-Barrel Cove", "HoH Upper Floor Portal (Smuggler's Rest)"],
+	["House Deneith",      "Three-Barrel Cove", "Evi Joss (Port Agent — 1-way)"],
+	["House Deneith",      "Ataraxia's Haven",  "Evi Joss (Port Agent — 1-way)"],
+	["House Kundarak",     "Three-Barrel Cove", "Mevrin Undertow (Port Agent — 1-way)"],
+	["Harbor",             "Sharn",             "Captain Alban Dranmore (Clifftop — 1-way)"],
+	["Keep on the Borderlands", "Harbor",       "Portal of Return (1-way)"],
+	["The Feywild",        "Harbor",            "Aqal the Wanderer (1-way)"],
+	["Eveningstar Cavern", "Gatekeeper's Grove","Eberron & Demonweb Portal (1-way)"],
+	["Meridia",            "The Twelve",        "Bazbeaux (Farshifter — 1-way)"]
 ];
 
 const DDO_TRAVEL_NODE_RULES = [
@@ -1776,6 +1809,7 @@ const DDO_TRAVEL_NODE_RULES = [
 	{ pattern: /subterrane/i,                              node: "The Subterrane" },
 	{ pattern: /steam tunnels/i,                           node: "Steam Tunnels" },
 	{ pattern: /searing heights/i,                         node: "Searing Heights" },
+	{ pattern: /hall of heroes.*(forgotten realms|\bfr\b)/i, node: "Hall of Heroes (FR)" },
 	{ pattern: /hall of heroes/i,                          node: "Hall of Heroes" },
 	{ pattern: /tower of the twelve|the twelve.*tower/i,   node: "Tower of the Twelve" },
 	{ pattern: /the twelve/i,                              node: "The Twelve" },
@@ -2177,6 +2211,31 @@ const DDO_UNMARKED_TAVERN_ZONES = new Set([
 	"Isle of Forgotten Dreams"
 ]);
 
+function get_Dat_Area_Flags(area_Name)
+{
+	if(!area_Name || typeof DDO_DAT_AREA_FLAGS === "undefined" || !DDO_DAT_AREA_FLAGS) { return null; }
+	if(DDO_DAT_AREA_FLAGS[area_Name]) { return DDO_DAT_AREA_FLAGS[area_Name]; }
+	const lo = String(area_Name).trim().toLowerCase();
+	const keys = Object.keys(DDO_DAT_AREA_FLAGS);
+	for(let i = 0; i < keys.length; i++)
+	{
+		if(keys[i].toLowerCase() === lo) { return DDO_DAT_AREA_FLAGS[keys[i]]; }
+	}
+	return null;
+}
+
+function is_Dat_Area_Teleport_Restricted(area_Name)
+{
+	const f = get_Dat_Area_Flags(area_Name);
+	return Boolean(f && f.noTp === 1);
+}
+
+function get_Dat_Quest_Meta(quest_Name)
+{
+	if(!quest_Name || typeof DDO_DAT_QUEST_META === "undefined" || !DDO_DAT_QUEST_META) { return null; }
+	return DDO_DAT_QUEST_META[quest_Name] || null;
+}
+
 const DDO_GLOBAL_LEAP_CD_SEC = 3.0;
 
 const DDO_WILDERNESS_COMBAT_NODES = new Set([
@@ -2464,7 +2523,7 @@ function get_Tumble_Mechanics_Profile(mobility_Cfg)
 }
 
 // Built-in hub portal coordinates in DDO global meters (populated via /loc imports; merged with user travel_Map.portal_Coords)
-const DDO_BUILTIN_PORTAL_COORDS = {"Marketplace":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":72,"lx":365,"ly":1650,"ox":114.58,"oy":40.52,"oz":143.14,"x":7314.58,"y":33000.52,"z":143.14},"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":72,"lx":366,"ly":1654,"ox":125.17,"oy":120.67,"oz":143.44,"x":7325.17,"y":33080.67,"z":143.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":72,"lx":366,"ly":1654,"ox":131.1,"oy":138.22,"oz":143.44,"x":7331.1,"y":33098.22,"z":143.44},"Harbor":{"label":"Harbor","r":1,"area_I":72,"lx":366,"ly":1644,"ox":136.48,"oy":91.37,"oz":134.21,"x":7336.48,"y":32891.37,"z":134.21},"The Twelve":{"label":"The Twelve","r":1,"area_I":72,"lx":361,"ly":1645,"ox":25.44,"oy":106.99,"oz":138.12,"x":7225.44,"y":32906.99,"z":138.12},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":72,"lx":360,"ly":1646,"ox":17.9,"oy":136.36,"oz":131.02,"x":7217.9,"y":32936.36,"z":131.02},"Lordsmarch Bank":{"label":"Lordsmarch Bank","r":1,"area_I":72,"lx":361,"ly":1649,"ox":24.26,"oy":39.6,"oz":142.49,"x":7224.26,"y":32999.6,"z":142.49},"House Phiarlan":{"label":"House Phiarlan","r":1,"area_I":72,"lx":361,"ly":1654,"ox":30.79,"oy":125.3,"oz":132.12,"x":7230.79,"y":33085.3,"z":132.12},"House Jorasco":{"label":"House Jorasco","r":1,"area_I":72,"lx":368,"ly":1653,"ox":19.38,"oy":102.97,"oz":134.07,"x":7379.38,"y":33062.97,"z":134.07},"House Kundarak":{"label":"House Kundarak","r":1,"area_I":72,"lx":370,"ly":1651,"ox":57.43,"oy":79.06,"oz":134.07,"x":7417.43,"y":33039.06,"z":134.07},"House Deneith":{"label":"House Deneith","r":1,"area_I":72,"lx":364,"ly":1655,"ox":84.87,"oy":149.48,"oz":134.32,"x":7284.87,"y":33109.48,"z":134.32},"Hall of Heroes":{"label":"Hall of Heroes","r":1,"area_I":72,"lx":364,"ly":1650,"ox":80.31,"oy":43.93,"oz":126.2,"x":7280.31,"y":33003.93,"z":126.2},"The Catacombs":{"label":"The Catacombs","r":1,"area_I":72,"lx":373,"ly":1650,"ox":109.63,"oy":58.84,"oz":130.27,"x":7469.63,"y":33018.84,"z":130.27},"House Cannith":{"label":"House Cannith","r":1,"area_I":72,"lx":373,"ly":1649,"ox":110.73,"oy":28.37,"oz":130.27,"x":7470.73,"y":32988.37,"z":130.27},"Steam Tunnels":{"label":"Steam Tunnels","r":1,"area_I":72,"lx":370,"ly":1645,"ox":49.85,"oy":118.18,"oz":118.86,"x":7409.85,"y":32918.18,"z":118.86},"The Subterrane":{"label":"The Subterrane","r":1,"area_I":72,"lx":367,"ly":1650,"ox":149.13,"oy":40.36,"oz":139.5,"x":7349.13,"y":33000.36,"z":139.5},"Searing Heights":{"label":"Searing Heights","r":1,"area_I":72,"lx":362,"ly":1644,"ox":58.14,"oy":95.08,"oz":134.25,"x":7258.14,"y":32895.08,"z":134.25},"Gianthold":{"label":"Gianthold","r":1,"area_I":72,"lx":362,"ly":1648,"ox":43.48,"oy":13.51,"oz":138.25,"x":7243.48,"y":32973.51,"z":138.25},"Sands of Menechtarun":{"label":"Sands of Menechtarun","r":1,"area_I":72,"lx":364,"ly":1654,"ox":99.05,"oy":126.38,"oz":135.32,"x":7299.05,"y":33086.38,"z":135.32},"Restless Isles":{"label":"Restless Isles","r":1,"area_I":72,"lx":365,"ly":1652,"ox":116.04,"oy":98.74,"oz":134.22,"x":7316.04,"y":33058.74,"z":134.22},"Reaver\u0027s Refuge":{"label":"Reaver\u0027s Refuge","r":1,"area_I":72,"lx":366,"ly":1655,"ox":124.54,"oy":144.31,"oz":164.09,"x":7324.54,"y":33104.31,"z":164.09}},"Harbor":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":12,"lx":516,"ly":1559,"ox":98.67,"oy":152.57,"oz":178.33,"x":10338.67,"y":31192.57,"z":178.33},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":12,"lx":512,"ly":1554,"ox":13.92,"oy":54.8,"oz":181.56,"x":10253.92,"y":31094.8,"z":181.56},"Marketplace":{"label":"Marketplace","r":1,"area_I":12,"lx":512,"ly":1550,"ox":11.4,"oy":131.87,"oz":176.13,"x":10251.4,"y":31011.87,"z":176.13},"Korthos":{"label":"Korthos","r":1,"area_I":12,"lx":526,"ly":1551,"ox":121.53,"oy":149.98,"oz":143.9,"x":10521.53,"y":31029.98,"z":143.9},"Waterworks":{"label":"Waterworks","r":1,"area_I":12,"lx":516,"ly":1550,"ox":90.66,"oy":136.46,"oz":145.3,"x":10330.66,"y":31016.46,"z":145.3},"Inspired Quarter":{"label":"Inspired Quarter","r":1,"area_I":12,"lx":516,"ly":1559,"ox":99.21,"oy":158.37,"oz":178.32,"x":10339.21,"y":31198.37,"z":178.32},"Spinner\u0027s Prison":{"label":"Spinner\u0027s Prison","r":1,"area_I":12,"lx":517,"ly":1553,"ox":108.93,"oy":21.49,"oz":145.41,"x":10348.93,"y":31061.49,"z":145.41},"Hut from Beyond":{"label":"Hut from Beyond","r":1,"area_I":12,"lx":520,"ly":1559,"ox":12.42,"oy":147.1,"oz":144.91,"x":10412.42,"y":31187.1,"z":144.91},"Cerulean Hills":{"label":"Cerulean Hills","r":1,"area_I":12,"lx":520,"ly":1546,"ox":11.97,"oy":47.41,"oz":143.69,"x":10411.97,"y":30927.41,"z":143.69},"Three-Barrel Cove":{"label":"Three-Barrel Cove","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.78,"oy":130.85,"oz":143.42,"x":10405.78,"y":31010.85,"z":143.42},"Ataraxia\u0027s Haven":{"label":"Ataraxia\u0027s Haven","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.81,"oy":130.81,"oz":143.42,"x":10405.81,"y":31010.81,"z":143.42},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":12,"lx":514,"ly":1553,"ox":42.2,"oy":28.19,"oz":146.22,"x":10282.2,"y":31068.19,"z":146.22},"Gatekeeper\u0027s Grove":{"label":"Gatekeeper\u0027s Grove","r":1,"area_I":12,"lx":523,"ly":1548,"ox":63.85,"oy":85.91,"oz":143.43,"x":10463.85,"y":30965.91,"z":143.43},"Isle of Dread":{"label":"Isle of Dread","r":1,"area_I":12,"lx":525,"ly":1559,"ox":116.89,"oy":150.8,"oz":144.64,"x":10516.89,"y":31190.8,"z":144.64},"Isle of Dread::in":{"label":"Isle of Dread","r":1,"area_I":12,"lx":522,"ly":1559,"ox":50.69,"oy":151.36,"oz":144.69,"x":10450.69,"y":31191.36,"z":144.69},"Sharn":{"label":"Sharn","r":1,"area_I":12,"lx":522,"ly":1555,"ox":44.65,"oy":70.03,"oz":144.8,"x":10444.65,"y":31110.03,"z":144.8},"The Wayward Lobster":{"label":"The Wayward Lobster","r":1,"area_I":12,"lx":515,"ly":1548,"ox":66.7,"oy":98.13,"oz":163.27,"x":10306.7,"y":30978.13,"z":163.27},"The Leaky Dinghy":{"label":"The Leaky Dinghy","r":1,"area_I":12,"lx":522,"ly":1557,"ox":57.27,"oy":116.51,"oz":159.19,"x":10457.27,"y":31156.51,"z":159.19}},"Eveningstar":{"__Teleport__":{"label":"Teleport Spawn","r":2,"area_I":92,"lx":1007,"ly":1058,"ox":156.84,"oy":40.43,"oz":218.86,"x":20156.84,"y":21160.43,"z":218.86},"Eveningstar Cavern":{"label":"Eveningstar Cavern","r":2,"area_I":92,"lx":1008,"ly":1041,"ox":9.72,"oy":25.14,"oz":189.95,"x":20169.72,"y":20825.14,"z":189.95},"Hall of Heroes":{"label":"Hall of Heroes","r":2,"area_I":92,"lx":1008,"ly":1059,"ox":2.36,"oy":70.4,"oz":214.84,"x":20162.36,"y":21190.4,"z":214.84},"King\u0027s Forest":{"label":"King\u0027s Forest","r":2,"area_I":92,"lx":1001,"ly":1057,"ox":23.29,"oy":28.26,"oz":208.29,"x":20023.29,"y":21148.26,"z":208.29},"The High Road":{"label":"The High Road","r":2,"area_I":92,"lx":1000,"ly":1057,"ox":18.66,"oy":23.96,"oz":208.42,"x":20018.66,"y":21143.96,"z":208.42},"Wheloon":{"label":"Wheloon","r":2,"area_I":92,"lx":1003,"ly":1066,"ox":66.96,"oy":47.84,"oz":191.73,"x":20066.96,"y":21327.84,"z":191.73},"Storm Horns":{"label":"Storm Horns","r":2,"area_I":92,"lx":1021,"ly":1070,"ox":112.26,"oy":124.85,"oz":208.52,"x":20432.26,"y":21404.85,"z":208.52},"Tethyamar":{"label":"Tethyamar","r":2,"area_I":92,"lx":1005,"ly":1057,"ox":103.61,"oy":20.51,"oz":212.35,"x":20103.61,"y":21140.51,"z":212.35},"Thunderholme":{"label":"Thunderholme","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":122.75,"oy":119.19,"oz":208.01,"x":20442.75,"y":21399.19,"z":208.01},"Myth Drannor":{"label":"Myth Drannor","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":133.21,"oy":109.59,"oz":208.4,"x":20453.21,"y":21389.59,"z":208.4}},"Sharn":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"__Teleport_Alt__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1570,"ly":1882,"ox":44.09,"oy":42.32,"oz":632.9,"x":31404.09,"y":37642.32,"z":632.9},"__Guild_Airship__::in":{"label":"Airship Tower","r":1,"area_I":115,"lx":1583,"ly":1883,"ox":148.2,"oy":76.1,"oz":653.44,"x":31668.2,"y":37676.1,"z":653.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":115,"lx":1585,"ly":1883,"ox":22.86,"oy":79.31,"oz":652.36,"x":31702.86,"y":37679.31,"z":652.36},"The Cogs":{"label":"The Cogs","r":1,"area_I":115,"lx":1572,"ly":1882,"ox":84.23,"oy":57.4,"oz":620.98,"x":31444.23,"y":37657.4,"z":620.98},"Morgrave University":{"label":"Morgrave University","r":1,"area_I":115,"lx":1582,"ly":1882,"ox":139.37,"oy":45.66,"oz":653.44,"x":31659.37,"y":37645.66,"z":653.44},"Morgrave University::upper":{"label":"Morgrave University - Upper","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Harbor":{"label":"Harbor","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Sharn Cliffside Docks":{"label":"Sharn Cliffside Docks","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48}},"The Twelve":{"Marketplace":{"label":"Marketplace","r":1,"area_I":62,"lx":436,"ly":1493,"ox":80.49,"oy":109.99,"oz":165.01,"x":8720.49,"y":29869.99,"z":165.01},"Tower of the Twelve":{"label":"Tower of the Twelve","r":1,"area_I":62,"lx":436,"ly":1484,"ox":86.71,"oy":93.54,"oz":163.7,"x":8726.71,"y":29693.54,"z":163.7},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":62,"lx":434,"ly":1492,"ox":41.01,"oy":85.51,"oz":159.92,"x":8681.01,"y":29845.51,"z":159.92}},"Gatekeeper\u0027s Grove":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":84,"lx":1333,"ly":1430,"ox":102.07,"oy":123.7,"oz":188.53,"x":26662.07,"y":28603.7,"z":188.53},"__Guild_Airship__":{"label":"Guild Airship","r":1,"area_I":84,"lx":1333,"ly":1427,"ox":104.03,"oy":75.53,"oz":188.5,"x":26664.03,"y":28555.53,"z":188.5},"Wheloon":{"label":"Wheloon Docks","r":1,"area_I":84,"lx":1333,"ly":1425,"ox":105.43,"oy":39.97,"oz":188.52,"x":26665.43,"y":28519.97,"z":188.52},"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":84,"lx":1333,"ly":1427,"ox":104.03,"oy":75.53,"oz":188.5,"x":26664.03,"y":28555.53,"z":188.5},"Harbor":{"label":"Harbor","r":1,"area_I":84,"lx":1333,"ly":1431,"ox":100.42,"oy":147.36,"oz":192.66,"x":26660.42,"y":28627.36,"z":192.66},"Temple of Elemental Evil::in":{"label":"Temple of Elemental Evil","r":1,"area_I":84,"lx":1334,"ly":1429,"ox":132.36,"oy":111.15,"oz":188.59,"x":26692.36,"y":28591.15,"z":188.59},"Temple of Elemental Evil":{"label":"Temple of Elemental Evil","r":1,"area_I":84,"lx":1335,"ly":1429,"ox":147.07,"oy":109.87,"oz":189.39,"x":26707.07,"y":28589.87,"z":189.39}},"House Phiarlan":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":41,"lx":592,"ly":1562,"ox":15.04,"oy":46.3,"oz":153.36,"x":11855.04,"y":31246.3,"z":153.36},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":41,"lx":586,"ly":1553,"ox":47.93,"oy":38.64,"oz":153.74,"x":11727.93,"y":31078.64,"z":153.74},"Marketplace":{"label":"Marketplace","r":1,"area_I":41,"lx":592,"ly":1554,"ox":6.76,"oy":43.1,"oz":140.06,"x":11846.76,"y":31083.1,"z":140.06},"The Necropolis":{"label":"The Necropolis","r":1,"area_I":41,"lx":590,"ly":1565,"ox":132.13,"oy":117.56,"oz":151.95,"x":11812.13,"y":31317.56,"z":151.95}},"House Jorasco":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":28,"lx":570,"ly":1584,"ox":59.53,"oy":0.6,"oz":133.72,"x":11419.53,"y":31680.6,"z":133.72},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":28,"lx":574,"ly":1581,"ox":128.29,"oy":102.16,"oz":158.3,"x":11488.29,"y":31622.16,"z":158.3},"Marketplace":{"label":"Marketplace","r":1,"area_I":28,"lx":564,"ly":1579,"ox":96.08,"oy":68.32,"oz":161.42,"x":11296.08,"y":31588.32,"z":161.42}},"House Kundarak":{"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":108,"lx":595,"ly":1533,"ox":77.38,"oy":116.53,"oz":142.68,"x":11917.38,"y":30676.53,"z":142.68},"Marketplace":{"label":"Marketplace","r":1,"area_I":108,"lx":588,"ly":1526,"ox":81.7,"oy":125.62,"oz":140.06,"x":11761.7,"y":30525.62,"z":140.06},"Black Anvil Forest":{"label":"Black Anvil Forest","r":1,"area_I":108,"lx":594,"ly":1541,"ox":52.17,"oy":100.29,"oz":147.26,"x":11892.17,"y":30820.29,"z":147.26}},"House Deneith":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":89,"lx":552,"ly":1558,"ox":11.85,"oy":138.96,"oz":160.11,"x":11051.85,"y":31178.96,"z":160.11},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":89,"lx":542,"ly":1556,"ox":133.52,"oy":83.78,"oz":161.69,"x":10853.52,"y":31123.78,"z":161.69},"Marketplace":{"label":"Marketplace","r":1,"area_I":89,"lx":549,"ly":1548,"ox":100.18,"oy":92.13,"oz":148.22,"x":10980.18,"y":30972.13,"z":148.22}},"Lordsmarch Plaza":{"Harbor":{"label":"Harbor","r":1,"area_I":62,"lx":605,"ly":1753,"ox":106.33,"oy":22.09,"oz":131.24,"x":12106.33,"y":35062.09,"z":131.24},"Marketplace":{"label":"Marketplace","r":1,"area_I":62,"lx":606,"ly":1756,"ox":135.12,"oy":80.11,"oz":131.15,"x":12135.12,"y":35120.11,"z":131.15},"The Twelve":{"label":"The Twelve","r":1,"area_I":62,"lx":604,"ly":1752,"ox":80.74,"oy":14.78,"oz":131.24,"x":12080.74,"y":35054.78,"z":131.24}},"House Cannith":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":94,"lx":716,"ly":1597,"ox":89.16,"oy":116.53,"oz":210.31,"x":14329.16,"y":31956.53,"z":210.31},"Marketplace":{"label":"Marketplace","r":1,"area_I":94,"lx":712,"ly":1595,"ox":2.29,"oy":61.79,"oz":200.53,"x":14242.29,"y":31901.79,"z":200.53},"Gatekeeper\u0027s Grove":{"label":"Gatekeeper\u0027s Grove","r":1,"area_I":94,"lx":712,"ly":1594,"ox":7.47,"oy":47.3,"oz":200.53,"x":14247.47,"y":31887.3,"z":200.53}},"Hall of Heroes":{"__Guild_Airship__":{"label":"Guild Airship","r":1,"area_I":20,"lx":472,"ly":40,"ox":221.33,"oy":89.18,"oz":-139.07,"x":9661.33,"y":889.18,"z":-139.07},"Marketplace":{"label":"Marketplace","r":1,"area_I":20,"lx":472,"ly":40,"ox":259.19,"oy":32.55,"oz":-142.25,"x":9699.19,"y":832.55,"z":-142.25}},"Eveningstar Cavern":{"Eveningstar":{"label":"Eveningstar","r":2,"area_I":2050,"lx":0,"ly":40,"ox":1.72,"oy":-76.14,"oz":-189.94,"x":1.72,"y":723.86,"z":-189.94},"The Underdark":{"label":"The Underdark","r":2,"area_I":2050,"lx":0,"ly":40,"ox":-13.89,"oy":14.65,"oz":-199.92,"x":-13.89,"y":814.65,"z":-199.92},"Sschindylryn":{"label":"Sschindylryn","r":2,"area_I":2050,"lx":0,"ly":40,"ox":45.95,"oy":-15.71,"oz":-199.53,"x":45.95,"y":784.29,"z":-199.53}},"The Necropolis":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":140,"lx":1186,"ly":1970,"ox":58.62,"oy":42.68,"oz":999.38,"x":23738.62,"y":39402.68,"z":999.38},"House Phiarlan":{"label":"House Phiarlan","r":1,"area_I":140,"lx":1188,"ly":1964,"ox":89.53,"oy":90.3,"oz":999.88,"x":23769.53,"y":39290.3,"z":999.88},"Orchard of the Macabre":{"label":"Orchard of the Macabre","r":1,"area_I":140,"lx":1182,"ly":1982,"ox":135.29,"oy":134.37,"oz":1002.13,"x":23655.29,"y":39654.37,"z":1002.13},"The Necropolis":{"label":"Farshifter (From Upper Necropolis) Arrival","r":1,"area_I":140,"lx":1186,"ly":1970,"ox":58.62,"oy":42.68,"oz":999.38,"x":23738.62,"y":39402.68,"z":999.38}},"Sharn Cliffside Docks":{"Harbor":{"label":"Harbor","r":1,"area_I":96,"lx":1549,"ly":1879,"ox":111.25,"oy":147.66,"oz":66.85,"x":30991.25,"y":37587.66,"z":66.85},"Sharn":{"label":"Sharn","r":1,"area_I":96,"lx":1550,"ly":1881,"ox":124.69,"oy":20.03,"oz":66.81,"x":31004.69,"y":37620.03,"z":66.81},"__Teleport__":{"label":"Sharn Docks Teleport Arrival Location","r":1,"area_I":96,"lx":1549,"ly":1879,"ox":111.32,"oy":147.72,"oz":66.85,"x":30991.32,"y":37587.72,"z":66.85}}};
+const DDO_BUILTIN_PORTAL_COORDS = {"Marketplace":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":72,"lx":365,"ly":1650,"ox":114.58,"oy":40.52,"oz":143.14,"x":7314.58,"y":33000.52,"z":143.14},"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":72,"lx":366,"ly":1654,"ox":125.17,"oy":120.67,"oz":143.44,"x":7325.17,"y":33080.67,"z":143.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":72,"lx":366,"ly":1654,"ox":131.1,"oy":138.22,"oz":143.44,"x":7331.1,"y":33098.22,"z":143.44},"Harbor":{"label":"Harbor","r":1,"area_I":72,"lx":366,"ly":1644,"ox":136.48,"oy":91.37,"oz":134.21,"x":7336.48,"y":32891.37,"z":134.21},"The Twelve":{"label":"The Twelve","r":1,"area_I":72,"lx":361,"ly":1645,"ox":25.44,"oy":106.99,"oz":138.12,"x":7225.44,"y":32906.99,"z":138.12},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":72,"lx":360,"ly":1646,"ox":17.9,"oy":136.36,"oz":131.02,"x":7217.9,"y":32936.36,"z":131.02},"Lordsmarch Bank":{"label":"Lordsmarch Bank","r":1,"area_I":72,"lx":361,"ly":1649,"ox":24.26,"oy":39.6,"oz":142.49,"x":7224.26,"y":32999.6,"z":142.49},"House Phiarlan":{"label":"House Phiarlan","r":1,"area_I":72,"lx":361,"ly":1654,"ox":30.79,"oy":125.3,"oz":132.12,"x":7230.79,"y":33085.3,"z":132.12},"House Jorasco":{"label":"House Jorasco","r":1,"area_I":72,"lx":368,"ly":1653,"ox":19.38,"oy":102.97,"oz":134.07,"x":7379.38,"y":33062.97,"z":134.07},"House Kundarak":{"label":"House Kundarak","r":1,"area_I":72,"lx":370,"ly":1651,"ox":57.43,"oy":79.06,"oz":134.07,"x":7417.43,"y":33039.06,"z":134.07},"House Deneith":{"label":"House Deneith","r":1,"area_I":72,"lx":364,"ly":1655,"ox":84.87,"oy":149.48,"oz":134.32,"x":7284.87,"y":33109.48,"z":134.32},"Hall of Heroes":{"label":"Hall of Heroes","r":1,"area_I":72,"lx":364,"ly":1650,"ox":80.31,"oy":43.93,"oz":126.2,"x":7280.31,"y":33003.93,"z":126.2},"The Catacombs":{"label":"The Catacombs","r":1,"area_I":72,"lx":373,"ly":1650,"ox":109.63,"oy":58.84,"oz":130.27,"x":7469.63,"y":33018.84,"z":130.27},"House Cannith":{"label":"House Cannith","r":1,"area_I":72,"lx":373,"ly":1649,"ox":110.73,"oy":28.37,"oz":130.27,"x":7470.73,"y":32988.37,"z":130.27},"Steam Tunnels":{"label":"Steam Tunnels","r":1,"area_I":72,"lx":370,"ly":1645,"ox":49.85,"oy":118.18,"oz":118.86,"x":7409.85,"y":32918.18,"z":118.86},"The Subterrane":{"label":"The Subterrane","r":1,"area_I":72,"lx":367,"ly":1650,"ox":149.13,"oy":40.36,"oz":139.5,"x":7349.13,"y":33000.36,"z":139.5},"Searing Heights":{"label":"Searing Heights","r":1,"area_I":72,"lx":362,"ly":1644,"ox":58.14,"oy":95.08,"oz":134.25,"x":7258.14,"y":32895.08,"z":134.25},"Gianthold":{"label":"Gianthold","r":1,"area_I":72,"lx":362,"ly":1648,"ox":43.48,"oy":13.51,"oz":138.25,"x":7243.48,"y":32973.51,"z":138.25},"Sands of Menechtarun":{"label":"Sands of Menechtarun","r":1,"area_I":72,"lx":364,"ly":1654,"ox":99.05,"oy":126.38,"oz":135.32,"x":7299.05,"y":33086.38,"z":135.32},"Restless Isles":{"label":"Restless Isles","r":1,"area_I":72,"lx":365,"ly":1652,"ox":116.04,"oy":98.74,"oz":134.22,"x":7316.04,"y":33058.74,"z":134.22},"Reaver\u0027s Refuge":{"label":"Reaver\u0027s Refuge","r":1,"area_I":72,"lx":366,"ly":1655,"ox":124.54,"oy":144.31,"oz":164.09,"x":7324.54,"y":33104.31,"z":164.09}},"Harbor":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":12,"lx":516,"ly":1559,"ox":98.67,"oy":152.57,"oz":178.33,"x":10338.67,"y":31192.57,"z":178.33},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":12,"lx":512,"ly":1554,"ox":13.92,"oy":54.8,"oz":181.56,"x":10253.92,"y":31094.8,"z":181.56},"Marketplace":{"label":"Marketplace","r":1,"area_I":12,"lx":512,"ly":1550,"ox":11.4,"oy":131.87,"oz":176.13,"x":10251.4,"y":31011.87,"z":176.13},"Korthos":{"label":"Korthos","r":1,"area_I":12,"lx":526,"ly":1551,"ox":121.53,"oy":149.98,"oz":143.9,"x":10521.53,"y":31029.98,"z":143.9},"Waterworks":{"label":"Waterworks","r":1,"area_I":12,"lx":516,"ly":1550,"ox":90.66,"oy":136.46,"oz":145.3,"x":10330.66,"y":31016.46,"z":145.3},"Inspired Quarter":{"label":"Inspired Quarter","r":1,"area_I":12,"lx":516,"ly":1559,"ox":99.21,"oy":158.37,"oz":178.32,"x":10339.21,"y":31198.37,"z":178.32},"Spinner\u0027s Prison":{"label":"Spinner\u0027s Prison","r":1,"area_I":12,"lx":517,"ly":1553,"ox":108.93,"oy":21.49,"oz":145.41,"x":10348.93,"y":31061.49,"z":145.41},"Hut from Beyond":{"label":"Hut from Beyond","r":1,"area_I":12,"lx":520,"ly":1559,"ox":12.42,"oy":147.1,"oz":144.91,"x":10412.42,"y":31187.1,"z":144.91},"Cerulean Hills":{"label":"Cerulean Hills","r":1,"area_I":12,"lx":520,"ly":1546,"ox":11.97,"oy":47.41,"oz":143.69,"x":10411.97,"y":30927.41,"z":143.69},"Three-Barrel Cove":{"label":"Three-Barrel Cove","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.78,"oy":130.85,"oz":143.42,"x":10405.78,"y":31010.85,"z":143.42},"Ataraxia\u0027s Haven":{"label":"Ataraxia\u0027s Haven","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.81,"oy":130.81,"oz":143.42,"x":10405.81,"y":31010.81,"z":143.42},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":12,"lx":514,"ly":1553,"ox":42.2,"oy":28.19,"oz":146.22,"x":10282.2,"y":31068.19,"z":146.22},"Gatekeeper\u0027s Grove":{"label":"Gatekeeper\u0027s Grove","r":1,"area_I":12,"lx":523,"ly":1548,"ox":63.85,"oy":85.91,"oz":143.43,"x":10463.85,"y":30965.91,"z":143.43},"Isle of Dread":{"label":"Isle of Dread","r":1,"area_I":12,"lx":525,"ly":1559,"ox":116.89,"oy":150.8,"oz":144.64,"x":10516.89,"y":31190.8,"z":144.64},"Isle of Dread::in":{"label":"Isle of Dread","r":1,"area_I":12,"lx":522,"ly":1559,"ox":50.69,"oy":151.36,"oz":144.69,"x":10450.69,"y":31191.36,"z":144.69},"Sharn":{"label":"Sharn","r":1,"area_I":12,"lx":522,"ly":1555,"ox":44.65,"oy":70.03,"oz":144.8,"x":10444.65,"y":31110.03,"z":144.8},"The Wayward Lobster":{"label":"The Wayward Lobster","r":1,"area_I":12,"lx":515,"ly":1548,"ox":66.7,"oy":98.13,"oz":163.27,"x":10306.7,"y":30978.13,"z":163.27},"The Leaky Dinghy":{"label":"The Leaky Dinghy","r":1,"area_I":12,"lx":522,"ly":1557,"ox":57.27,"oy":116.51,"oz":159.19,"x":10457.27,"y":31156.51,"z":159.19}},"Eveningstar":{"__Teleport__":{"label":"Teleport Spawn","r":2,"area_I":92,"lx":1007,"ly":1058,"ox":156.84,"oy":40.43,"oz":218.86,"x":20156.84,"y":21160.43,"z":218.86},"Eveningstar Cavern":{"label":"Eveningstar Cavern","r":2,"area_I":92,"lx":1008,"ly":1041,"ox":9.72,"oy":25.14,"oz":189.95,"x":20169.72,"y":20825.14,"z":189.95},"Hall of Heroes":{"label":"Hall of Heroes","r":2,"area_I":92,"lx":1008,"ly":1059,"ox":2.36,"oy":70.4,"oz":214.84,"x":20162.36,"y":21190.4,"z":214.84},"King\u0027s Forest":{"label":"King\u0027s Forest","r":2,"area_I":92,"lx":1001,"ly":1057,"ox":23.29,"oy":28.26,"oz":208.29,"x":20023.29,"y":21148.26,"z":208.29},"The High Road":{"label":"The High Road","r":2,"area_I":92,"lx":1000,"ly":1057,"ox":18.66,"oy":23.96,"oz":208.42,"x":20018.66,"y":21143.96,"z":208.42},"Wheloon":{"label":"Wheloon","r":2,"area_I":92,"lx":1003,"ly":1066,"ox":66.96,"oy":47.84,"oz":191.73,"x":20066.96,"y":21327.84,"z":191.73},"Storm Horns":{"label":"Storm Horns","r":2,"area_I":92,"lx":1021,"ly":1070,"ox":112.26,"oy":124.85,"oz":208.52,"x":20432.26,"y":21404.85,"z":208.52},"Tethyamar":{"label":"Tethyamar","r":2,"area_I":92,"lx":1005,"ly":1057,"ox":103.61,"oy":20.51,"oz":212.35,"x":20103.61,"y":21140.51,"z":212.35},"Thunderholme":{"label":"Thunderholme","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":122.75,"oy":119.19,"oz":208.01,"x":20442.75,"y":21399.19,"z":208.01},"Myth Drannor":{"label":"Myth Drannor","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":133.21,"oy":109.59,"oz":208.4,"x":20453.21,"y":21389.59,"z":208.4}},"Sharn":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"__Teleport_Alt__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1570,"ly":1882,"ox":44.09,"oy":42.32,"oz":632.9,"x":31404.09,"y":37642.32,"z":632.9},"__Guild_Airship__::in":{"label":"Airship Tower","r":1,"area_I":115,"lx":1583,"ly":1883,"ox":148.2,"oy":76.1,"oz":653.44,"x":31668.2,"y":37676.1,"z":653.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":115,"lx":1585,"ly":1883,"ox":22.86,"oy":79.31,"oz":652.36,"x":31702.86,"y":37679.31,"z":652.36},"The Cogs":{"label":"The Cogs","r":1,"area_I":115,"lx":1572,"ly":1882,"ox":84.23,"oy":57.4,"oz":620.98,"x":31444.23,"y":37657.4,"z":620.98},"Morgrave University":{"label":"Morgrave University","r":1,"area_I":115,"lx":1582,"ly":1882,"ox":139.37,"oy":45.66,"oz":653.44,"x":31659.37,"y":37645.66,"z":653.44},"Morgrave University::upper":{"label":"Morgrave University - Upper","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Harbor":{"label":"Harbor","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Sharn Cliffside Docks":{"label":"Sharn Cliffside Docks","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48}},"The Twelve":{"Marketplace":{"label":"Marketplace","r":1,"area_I":62,"lx":436,"ly":1493,"ox":80.49,"oy":109.99,"oz":165.01,"x":8720.49,"y":29869.99,"z":165.01},"Tower of the Twelve":{"label":"Tower of the Twelve","r":1,"area_I":62,"lx":436,"ly":1484,"ox":86.71,"oy":93.54,"oz":163.7,"x":8726.71,"y":29693.54,"z":163.7},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":62,"lx":434,"ly":1492,"ox":41.01,"oy":85.51,"oz":159.92,"x":8681.01,"y":29845.51,"z":159.92}},"Gatekeeper\u0027s Grove":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":84,"lx":1333,"ly":1430,"ox":102.07,"oy":123.7,"oz":188.53,"x":26662.07,"y":28603.7,"z":188.53},"__Guild_Airship__":{"label":"Guild Airship","r":1,"area_I":84,"lx":1333,"ly":1427,"ox":104.03,"oy":75.53,"oz":188.5,"x":26664.03,"y":28555.53,"z":188.5},"Wheloon":{"label":"Wheloon Docks","r":1,"area_I":84,"lx":1333,"ly":1425,"ox":105.43,"oy":39.97,"oz":188.52,"x":26665.43,"y":28519.97,"z":188.52},"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":84,"lx":1333,"ly":1427,"ox":104.03,"oy":75.53,"oz":188.5,"x":26664.03,"y":28555.53,"z":188.5},"Harbor":{"label":"Harbor","r":1,"area_I":84,"lx":1333,"ly":1431,"ox":100.42,"oy":147.36,"oz":192.66,"x":26660.42,"y":28627.36,"z":192.66},"Temple of Elemental Evil::in":{"label":"Temple of Elemental Evil","r":1,"area_I":84,"lx":1334,"ly":1429,"ox":132.36,"oy":111.15,"oz":188.59,"x":26692.36,"y":28591.15,"z":188.59},"Temple of Elemental Evil":{"label":"Temple of Elemental Evil","r":1,"area_I":84,"lx":1335,"ly":1429,"ox":147.07,"oy":109.87,"oz":189.39,"x":26707.07,"y":28589.87,"z":189.39}},"House Phiarlan":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":41,"lx":592,"ly":1562,"ox":15.04,"oy":46.3,"oz":153.36,"x":11855.04,"y":31246.3,"z":153.36},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":41,"lx":586,"ly":1553,"ox":47.93,"oy":38.64,"oz":153.74,"x":11727.93,"y":31078.64,"z":153.74},"Marketplace":{"label":"Marketplace","r":1,"area_I":41,"lx":592,"ly":1554,"ox":6.76,"oy":43.1,"oz":140.06,"x":11846.76,"y":31083.1,"z":140.06},"The Necropolis":{"label":"The Necropolis","r":1,"area_I":41,"lx":590,"ly":1565,"ox":132.13,"oy":117.56,"oz":151.95,"x":11812.13,"y":31317.56,"z":151.95}},"House Jorasco":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":28,"lx":570,"ly":1584,"ox":59.53,"oy":0.6,"oz":133.72,"x":11419.53,"y":31680.6,"z":133.72},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":28,"lx":574,"ly":1581,"ox":128.29,"oy":102.16,"oz":158.3,"x":11488.29,"y":31622.16,"z":158.3},"Marketplace":{"label":"Marketplace","r":1,"area_I":28,"lx":564,"ly":1579,"ox":96.08,"oy":68.32,"oz":161.42,"x":11296.08,"y":31588.32,"z":161.42}},"House Kundarak":{"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":108,"lx":595,"ly":1533,"ox":77.38,"oy":116.53,"oz":142.68,"x":11917.38,"y":30676.53,"z":142.68},"Marketplace":{"label":"Marketplace","r":1,"area_I":108,"lx":588,"ly":1526,"ox":81.7,"oy":125.62,"oz":140.06,"x":11761.7,"y":30525.62,"z":140.06},"Black Anvil Forest":{"label":"Black Anvil Forest","r":1,"area_I":108,"lx":594,"ly":1541,"ox":52.17,"oy":100.29,"oz":147.26,"x":11892.17,"y":30820.29,"z":147.26}},"House Deneith":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":89,"lx":552,"ly":1558,"ox":11.85,"oy":138.96,"oz":160.11,"x":11051.85,"y":31178.96,"z":160.11},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":89,"lx":542,"ly":1556,"ox":133.52,"oy":83.78,"oz":161.69,"x":10853.52,"y":31123.78,"z":161.69},"Marketplace":{"label":"Marketplace","r":1,"area_I":89,"lx":549,"ly":1548,"ox":100.18,"oy":92.13,"oz":148.22,"x":10980.18,"y":30972.13,"z":148.22},"Searing Heights::in":{"label":"Searing Heights Arrival (Marketplace Gate)","r":1,"area_I":89,"lx":549,"ly":1548,"ox":100.18,"oy":92.13,"oz":148.22,"x":10980.18,"y":30972.13,"z":148.22}},"Lordsmarch Plaza":{"Harbor":{"label":"Harbor","r":1,"area_I":62,"lx":605,"ly":1753,"ox":106.33,"oy":22.09,"oz":131.24,"x":12106.33,"y":35062.09,"z":131.24},"Marketplace":{"label":"Marketplace","r":1,"area_I":62,"lx":606,"ly":1756,"ox":135.12,"oy":80.11,"oz":131.15,"x":12135.12,"y":35120.11,"z":131.15},"The Twelve":{"label":"The Twelve","r":1,"area_I":62,"lx":604,"ly":1752,"ox":80.74,"oy":14.78,"oz":131.24,"x":12080.74,"y":35054.78,"z":131.24}},"House Cannith":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":94,"lx":716,"ly":1597,"ox":89.16,"oy":116.53,"oz":210.31,"x":14329.16,"y":31956.53,"z":210.31},"Marketplace":{"label":"Marketplace","r":1,"area_I":94,"lx":712,"ly":1595,"ox":2.29,"oy":61.79,"oz":200.53,"x":14242.29,"y":31901.79,"z":200.53},"Gatekeeper\u0027s Grove":{"label":"Gatekeeper\u0027s Grove","r":1,"area_I":94,"lx":712,"ly":1594,"ox":7.47,"oy":47.3,"oz":200.53,"x":14247.47,"y":31887.3,"z":200.53}},"Hall of Heroes":{"__Guild_Airship__":{"label":"Guild Airship","r":1,"area_I":20,"lx":472,"ly":40,"ox":221.33,"oy":89.18,"oz":-139.07,"x":9661.33,"y":889.18,"z":-139.07},"Marketplace":{"label":"Marketplace","r":1,"area_I":20,"lx":472,"ly":40,"ox":259.19,"oy":32.55,"oz":-142.25,"x":9699.19,"y":832.55,"z":-142.25}},"Eveningstar Cavern":{"Eveningstar":{"label":"Eveningstar","r":2,"area_I":2050,"lx":0,"ly":40,"ox":1.72,"oy":-76.14,"oz":-189.94,"x":1.72,"y":723.86,"z":-189.94},"The Underdark":{"label":"The Underdark","r":2,"area_I":2050,"lx":0,"ly":40,"ox":-13.89,"oy":14.65,"oz":-199.92,"x":-13.89,"y":814.65,"z":-199.92},"Sschindylryn":{"label":"Sschindylryn","r":2,"area_I":2050,"lx":0,"ly":40,"ox":45.95,"oy":-15.71,"oz":-199.53,"x":45.95,"y":784.29,"z":-199.53}},"The Necropolis":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":140,"lx":1186,"ly":1970,"ox":58.62,"oy":42.68,"oz":999.38,"x":23738.62,"y":39402.68,"z":999.38},"House Phiarlan":{"label":"House Phiarlan","r":1,"area_I":140,"lx":1188,"ly":1964,"ox":89.53,"oy":90.3,"oz":999.88,"x":23769.53,"y":39290.3,"z":999.88},"Orchard of the Macabre":{"label":"Orchard of the Macabre","r":1,"area_I":140,"lx":1182,"ly":1982,"ox":135.29,"oy":134.37,"oz":1002.13,"x":23655.29,"y":39654.37,"z":1002.13},"The Necropolis":{"label":"Farshifter (From Upper Necropolis) Arrival","r":1,"area_I":140,"lx":1186,"ly":1970,"ox":58.62,"oy":42.68,"oz":999.38,"x":23738.62,"y":39402.68,"z":999.38}},"Sharn Cliffside Docks":{"Harbor":{"label":"Harbor","r":1,"area_I":96,"lx":1549,"ly":1879,"ox":111.25,"oy":147.66,"oz":66.85,"x":30991.25,"y":37587.66,"z":66.85},"Sharn":{"label":"Sharn","r":1,"area_I":96,"lx":1550,"ly":1881,"ox":124.69,"oy":20.03,"oz":66.81,"x":31004.69,"y":37620.03,"z":66.81},"__Teleport__":{"label":"Sharn Docks Teleport Arrival Location","r":1,"area_I":96,"lx":1549,"ly":1879,"ox":111.32,"oy":147.72,"oz":66.85,"x":30991.32,"y":37587.72,"z":66.85}}};
 
 function make_Turn_Travel_Key(arr_Portal, through_Zone, exit_Node)
 {
@@ -2990,6 +3049,16 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 		const b = DDO_TRAVEL_BASE_EDGES[i][1];
 		add_Edge(a, b, 1, base_Walk_Min, min_Per_Load, "walk/gate", false, true, b, a, a, b);
 	}
+	if(typeof DDO_TRAVEL_DIRECTED_EDGES !== "undefined")
+	{
+		for(let i = 0; i < DDO_TRAVEL_DIRECTED_EDGES.length; i++)
+		{
+			const a = DDO_TRAVEL_DIRECTED_EDGES[i][0];
+			const b = DDO_TRAVEL_DIRECTED_EDGES[i][1];
+			const lbl = DDO_TRAVEL_DIRECTED_EDGES[i][2] || "1-way portal";
+			push_Directed(a, b, 1, base_Walk_Min, min_Per_Load, lbl, false, b, a, true);
+		}
+	}
 
 	// 2. Stormreach public teleporters (always available in-game; Marketplace (North) is 2-way at __Teleporter__, while 'Marketplace' South is 1-way inbound landing at the Harbor gate!)
 	for(let i = 0; i < DDO_STORMREACH_TELEPORTER_NODES.length; i++)
@@ -3077,7 +3146,11 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 	}
 	if(cfg.marketplace_D12) { add_Global(["Marketplace"], "Marketplace D12", d12_Cost); }
 	if(cfg.key_Eveningstar) { add_Global(["Eveningstar"], "Key to Eveningstar", est_Key_Cost); }
-	if(cfg.hall_Of_Heroes_Passport) { add_Global(["Hall of Heroes"], "Hall of Heroes Passport", hoh_Cost); }
+	if(cfg.hall_Of_Heroes_Passport)
+	{
+		add_Global(["Hall of Heroes"], "Hall of Heroes Passport (Eberron)", hoh_Cost);
+		add_Global(["Hall of Heroes (FR)"], "Hall of Heroes Passport (Forgotten Realms)", hoh_Cost);
+	}
 	if(cfg.bottle_Of_Mist) { add_Global(["Barovia"], "Bottle of Mist", exp_Cost); }
 	if(cfg.sharn_Boarding_Pass) { add_Global(["Sharn"], "Sharn Boarding Pass", exp_Cost); }
 	if(cfg.feywild_Tuning_Fork) { add_Global(["The Feywild"], "Feywild Tuning Fork", exp_Cost); }

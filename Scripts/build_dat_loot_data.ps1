@@ -720,19 +720,28 @@ public class DatLootDataBuilder {
                         int leafGearCount = 0;
                         double gearProbSum = 0.0;
                         bool hasReapMut = false;
+                        int sigGearCount = 0;
                         foreach (var lkv in rLeaves[vk.Key]) {
                             var rec = items[lkv.Key];
                             if (lkv.Value.HasReaper29 || lkv.Value.HasReaper2B) hasReapMut = true;
                             if (!rec.IsFiligree && !rec.WeenieType.StartsWith("Ingredient") && !rec.WeenieType.StartsWith("Cosmetic")) {
                                 leafGearCount++;
+                                if (lkv.Value.Prob >= 0.002) sigGearCount++;
                                 gearProbSum += lkv.Value.Prob;
                             }
                         }
                         if (leafGearCount == 0 || leafGearCount > 200 || gearProbSum > 2.5) continue;
-                        double jacc = (double)vk.Value / Math.Max(1, gearItems.Count + leafGearCount - vk.Value);
-                        // Strongly prefer real chest-weenie targets, U34/Rework Reaper-wired tables, and newer rework DIDs over obsolete pre-U34 tables!
+                        int effLeaves = Math.Max(vk.Value, sigGearCount > 0 ? sigGearCount : leafGearCount);
+                        double jacc = (double)vk.Value / Math.Max(1, gearItems.Count + effLeaves - vk.Value);
+                        // Strongly prefer tight pool Jaccard (excluding <0.2% trace deeds) and penalize bloated multi-quest/raid supersets
+                        // (e.g. Tower of Despair 0x7000C5E5 overriding A New Invasion 0x7000C52A), while still preferring explicit Epic arrays,
+                        // real chest-weenie targets, U34/Rework Reaper-wired tables, and newer rework DIDs!
+                        var candLt = lts[vk.Key];
+                        bool hasExplicitEpicArr = candLt.Arrays.ContainsKey("Treasure_Array_Epic") || candLt.Arrays.ContainsKey("Treasure_Array_Epic_Elite") || candLt.Arrays.ContainsKey("Treasure_Array_Epic_Reaper");
+                        double tierBonus = (isEpic && hasExplicitEpicArr) ? 8.0 : 0.0;
+                        double bloatPen = (effLeaves > Math.Max(gearItems.Count * 2, gearItems.Count + 6)) ? 10.0 : 0.0;
                         double didRecency = ((vk.Key & 0x00FFFFFFu) / 1000000.0);
-                        double sc = vk.Value * 10.0 + jacc * 12.0 + (chestRoots.Contains(vk.Key) ? 6.0 : 0.0) + (hasReapMut ? 12.0 : 0.0) + didRecency;
+                        double sc = vk.Value * 10.0 + jacc * 28.0 + tierBonus + (chestRoots.Contains(vk.Key) ? 6.0 : 0.0) + (hasReapMut ? 12.0 : 0.0) + didRecency - bloatPen;
                         if (sc > bestScore) { bestScore = sc; bestRt = vk.Key; }
                     }
                     if (bestRt == 0) continue;

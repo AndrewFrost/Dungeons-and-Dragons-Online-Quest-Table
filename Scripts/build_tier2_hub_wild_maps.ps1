@@ -509,7 +509,14 @@ foreach ($res in $bakedList) {
         elseif ($t -eq 0x00100000) { $cat = "Patron" }
         elseif ($t -eq 0x00080000) { $cat = "Mailbox" }
         elseif ($t -eq 0x00008000) { $cat = "Crafting" }
-        elseif ($t -eq 0x00000800 -or $t -eq 0x00040000) { $cat = "Shops" }
+        elseif ($t -eq 0x00000800 -or $t -eq 0x00040000) {
+            if ($nm -match '(?i)Hardcore Vendor|Bundle Item Vendor|Festival Organizer|Ice Skate|Ned Chilblain') { $cat = "Event / Rewards" }
+            elseif ($nm -match '(?i)Clarence Makegood|Griswold Tull|Terrale Alamir|Dinwyn Nutting') { $cat = "Collector" }
+            elseif ($nm -match '(?i)Annabelle d''Jorasco|Fingalar d''Phiarlan') { $cat = "Patron" }
+            elseif ($nm -match '(?i)Hireling') { $cat = "Hirelings" }
+            elseif ($nm -match '(?i)Barkeep') { $cat = "Tavern" }
+            else { $cat = "Shops" }
+        }
         elseif ($t -eq 0x80) {
             # Unmatched dungeon/cave door still helpful as POI landmark!
             $cat = "Landmark"

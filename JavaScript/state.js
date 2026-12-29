@@ -394,6 +394,9 @@ let collectable_Weight_Input_Box_Element = document.getElementById("collectable_
 let collectable_Estimator_Pct_Input_Box_Element = document.getElementById("collectable_Estimator_Pct_Input_Box");
 let sentient_Experience_Weight_Input_Box_Element = document.getElementById("sentient_Experience_Weight_Input_Box");
 let reaper_Fragment_Weight_Input_Box_Element = document.getElementById("reaper_Fragment_Weight_Input_Box");
+let platinum_Weight_Input_Box_Element = document.getElementById("platinum_Weight_Input_Box");
+let platinum_Loot_Style_Select_Element = document.getElementById("platinum_Loot_Style_Select");
+let platinum_Haggle_Input_Box_Element = document.getElementById("platinum_Haggle_Input_Box");
 let custom_Weight_Multiplier_Input_Box_Element = document.getElementById("custom_Weight_Multiplier_Input_Box");
 let proximity_Min_Per_Load_Input_Box_Element = document.getElementById("proximity_Min_Per_Load_Input_Box");
 let proximity_Walk_Extra_Min_Input_Box_Element = document.getElementById("proximity_Walk_Extra_Min_Input_Box");
@@ -535,7 +538,7 @@ function apply_Theme(theme_Name)
 	document.body.classList.toggle("dark_Mode", current_Theme === "dark");
 	if(dark_Mode_Toggle_Button_Element)
 	{
-		dark_Mode_Toggle_Button_Element.textContent = current_Theme === "dark" ? "Light Mode" : "Dark Mode";
+		dark_Mode_Toggle_Button_Element.textContent = current_Theme === "dark" ? "Light" : "Dark";
 	}
 	try
 	{
@@ -1142,6 +1145,9 @@ function build_Current_User_State_Payload()
 			collectable_Est_Pct: collectable_Estimator_Pct_Input_Box_Element ? collectable_Estimator_Pct_Input_Box_Element.value : "50",
 			weight_Sentient: sentient_Experience_Weight_Input_Box_Element.value,
 			weight_Fragments: reaper_Fragment_Weight_Input_Box_Element.value,
+			weight_Platinum: platinum_Weight_Input_Box_Element ? platinum_Weight_Input_Box_Element.value : "0",
+			platinum_Loot_Style: platinum_Loot_Style_Select_Element ? platinum_Loot_Style_Select_Element.value : "vendor",
+			platinum_Haggle: platinum_Haggle_Input_Box_Element ? platinum_Haggle_Input_Box_Element.value : "20",
 			weight_Custom: custom_Weight_Multiplier_Input_Box_Element.value,
 			proximity_Min_Per_Load: proximity_Min_Per_Load_Input_Box_Element ? proximity_Min_Per_Load_Input_Box_Element.value : "0.15",
 			proximity_Walk_Extra_Min: proximity_Walk_Extra_Min_Input_Box_Element ? proximity_Walk_Extra_Min_Input_Box_Element.value : "0.15",
@@ -1207,7 +1213,8 @@ function build_Current_User_State_Payload()
 			trainer_Plan: typeof get_Hub_Map_Trainer_Plan_For_Save === "function" ? get_Hub_Map_Trainer_Plan_For_Save() : null,
 			pin_Filters: typeof get_Hub_Map_Pin_Filters_For_Save === "function" ? get_Hub_Map_Pin_Filters_For_Save() : null,
 			player_Defenses: typeof get_Player_Defenses_State_For_Save === "function" ? get_Player_Defenses_State_For_Save() : null,
-			quest_Interior_Optionals: typeof get_Quest_Interior_Optional_Overrides_For_Save === "function" ? get_Quest_Interior_Optional_Overrides_For_Save() : null
+			quest_Interior_Optionals: typeof get_Quest_Interior_Optional_Overrides_For_Save === "function" ? get_Quest_Interior_Optional_Overrides_For_Save() : null,
+			loot_Display: typeof get_Loot_Display_Settings_For_Save === "function" ? get_Loot_Display_Settings_For_Save() : null
 		} : null,
 		autocomplete: {
 			character_Name: character_Name_Input_Box_Element.value,
@@ -1324,6 +1331,9 @@ function apply_User_State_To_App(state)
 		set_Val(collectable_Estimator_Pct_Input_Box_Element, f.collectable_Est_Pct);
 		set_Val(sentient_Experience_Weight_Input_Box_Element, f.weight_Sentient);
 		set_Val(reaper_Fragment_Weight_Input_Box_Element, f.weight_Fragments);
+		set_Val(platinum_Weight_Input_Box_Element, f.weight_Platinum);
+		set_Val(platinum_Loot_Style_Select_Element, f.platinum_Loot_Style);
+		set_Val(platinum_Haggle_Input_Box_Element, f.platinum_Haggle);
 		set_Val(custom_Weight_Multiplier_Input_Box_Element, f.weight_Custom);
 		set_Val(proximity_Min_Per_Load_Input_Box_Element, f.proximity_Min_Per_Load);
 		set_Val(proximity_Walk_Extra_Min_Input_Box_Element, f.proximity_Walk_Extra_Min);
@@ -1700,6 +1710,10 @@ function apply_User_State_To_App(state)
 		if(user_State.planners.trainer_Plan && typeof restore_Hub_Map_Trainer_Plan_From_Save === "function")
 		{
 			restore_Hub_Map_Trainer_Plan_From_Save(user_State.planners.trainer_Plan);
+		}
+		if(user_State.planners.loot_Display && typeof restore_Loot_Display_Settings_From_Save === "function")
+		{
+			restore_Loot_Display_Settings_From_Save(user_State.planners.loot_Display);
 		}
 		if(user_State.planners.player_Defenses && typeof restore_Player_Defenses_State_From_Save === "function")
 		{

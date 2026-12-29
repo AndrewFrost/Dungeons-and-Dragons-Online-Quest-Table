@@ -33,26 +33,28 @@
 			<symbol id = "dri-antimagic" viewBox = "0 0 16 16"><path fill = "none" stroke = "currentColor" stroke-width = "1.35" d = "M1.4 8C3.2 4.6 5.5 3.2 8 3.2S12.8 4.6 14.6 8C12.8 11.4 10.5 12.8 8 12.8S3.2 11.4 1.4 8z"/><circle cx = "8" cy = "8" r = "2.4" fill = "currentColor"/><path fill = "none" stroke = "#ef4444" stroke-width = "1.5" d = "M2.5 13.5L13.5 2.5"/></symbol>
 		</defs></svg>
 		<div class = "top_Page_Controls">
-			<button onclick = "toggle_Collapse_Target_Element(this, 'table_Options_Holder')" class = "collapse_Toggle_Button top_Bar_Collapse_Btn">Hide Table Options</button>
-			<button type = "button" id = "top_Map_Dock_Toggle_Btn" class = "inline_Small_Button vm_Quick_Btn_Active" onclick = "toggle_Inline_Hub_Map_Dock()" title = "Show or hide the interactive World Atlas &amp; Hub Map right above the table (side-by-side with Table Options on wide screens, or full-width when Table Options is hidden)">🗺️ Hide Interactive Map</button>
-			<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "save_To_Local_Storage()" title = "Save all current changes to browser storage">Save Changes</button>
-			<label id = "auto_Save_Toggle_Label" class = "auto_Save_Toggle_Label" title = "Auto-Save OFF — click to automatically save changes ~1.2s after edits"><input type = "checkbox" id = "auto_Save_Enabled_Checkbox" onchange = "toggle_Auto_Save_Enabled(this.checked)"> Auto-Save</label>
-			<button type = "button" id = "dark_Mode_Toggle_Button" class = "inline_Small_Button" onclick = "toggle_Dark_Mode()">Dark Mode</button>
+			<button onclick = "toggle_Collapse_Target_Element(this, 'table_Options_Holder')" class = "collapse_Toggle_Button top_Bar_Collapse_Btn" title = "Show or hide complex Table Options (Filters, Weights, Column Options, Autocomplete &amp; Goals)">Show Options</button>
+			<button type = "button" id = "top_Map_Dock_Toggle_Btn" class = "inline_Small_Button vm_Quick_Btn_Active" onclick = "toggle_Inline_Hub_Map_Dock()" title = "Hide the interactive World Atlas, Hub &amp; Quest Map">🗺️ Map</button>
+			<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "save_To_Local_Storage()" title = "Save all current changes to browser storage">Save</button>
+			<label id = "auto_Save_Toggle_Label" class = "auto_Save_Toggle_Label" title = "Auto-Save OFF — click to automatically save changes ~1.2s after edits"><input type = "checkbox" id = "auto_Save_Enabled_Checkbox" onchange = "toggle_Auto_Save_Enabled(this.checked)"> Auto</label>
+			<button type = "button" id = "dark_Mode_Toggle_Button" class = "inline_Small_Button" onclick = "toggle_Dark_Mode()" title = "Switch between Light and Dark Mode">Dark</button>
 			<span class = "profile_Switcher_Group">
 				<span class = "profile_Label">Profile:</span>
 				<select id = "character_Profile_Select" onchange = "switch_Character_Profile(this.value)"><option value = "default">Default Character</option></select>
-				<button type = "button" class = "inline_Small_Button" onclick = "create_New_Character_Profile()" title = "Create a new character profile">+ New</button>
+				<button type = "button" class = "inline_Small_Button" onclick = "create_New_Character_Profile()" title = "Create a new character profile">+</button>
 				<button type = "button" class = "inline_Small_Button" onclick = "rename_Active_Character_Profile()" title = "Rename active character profile">✎</button>
 				<button type = "button" class = "inline_Small_Button" onclick = "delete_Active_Character_Profile()" title = "Delete active character profile">✕</button>
 			</span>
-			<button type = "button" class = "inline_Small_Button" onclick = "open_New_Life_Modal()">Start New Life (TR/ETR)</button>
-			<button type = "button" class = "inline_Small_Button" onclick = "open_Quest_Guides_Modal('edit')">Quest Guides</button>
-			<button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('sagas')">Planners (Sagas / XP / Loot / Pace)</button>
-			<button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('gear_planner')" title = "Open the Interactive Named Gear &amp; Set Planner (Bonus-Channel Stacking Solver + 1-Click Wishlist)">⚔ Gear Planner</button>
+			<button type = "button" class = "inline_Small_Button" onclick = "open_New_Life_Modal()" title = "Start New Life (TR / ETR / Iconic / Racial Reincarnation)">New Life</button>
+			<button type = "button" class = "inline_Small_Button" onclick = "open_Quest_Guides_Modal('edit')" title = "Open Quest Guides &amp; Route Sharing">Guides</button>
+			<button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('sagas')" title = "Planners (Sagas / XP / Loot / Pace / Travel Map)">Planners</button>
+			<button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('gear_planner')" title = "Open the Interactive Named Gear &amp; Set Planner (Bonus-Channel Stacking Solver, Drop Farm Time &amp; Wishlist)">⚔ Gear</button>
+			<button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('combat_calc')" title = "Open the Effective DPS &amp; Defense Calculator evaluated live against quest monster stat profiles">🎯 DPS/Def</button>
+			<button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('level_planner')" title = "Open the Level 1–34 Progression &amp; Class Split Planner (Feats, Gear Swaps &amp; Hub Trainer Routing)">📈 Levels</button>
 			<button type = "button" class = "inline_Small_Button" onclick = "open_Puzzle_Solver_Modal('')" title = "Open the Interactive DDO Puzzle Solver (Lights-Out / Shroud, Reaver's Fate Mastermind, Monastery of the Scorpion &amp; Static Optimal Solve Guides)">🧩 Puzzles</button>
-			<button type = "button" class = "inline_Small_Button" onclick = "open_Custom_Entry_Modal(-1)">+ Add Custom Entry</button>
-			<button type = "button" id = "top_Undo_Button" class = "inline_Small_Button" onclick = "perform_Undo()" title = "Undo last action (Ctrl+Z)">↶ Undo</button>
-			<button type = "button" class = "inline_Small_Button help_Legend_Btn" onclick = "open_Help_Legend_Modal()">? Help / Legend</button>
+			<button type = "button" class = "inline_Small_Button" onclick = "open_Custom_Entry_Modal(-1)" title = "Add a custom adventure or note entry">+ Custom</button>
+			<button type = "button" id = "top_Undo_Button" class = "inline_Small_Button" onclick = "perform_Undo()" title = "Undo last action (Ctrl+Z)">↶</button>
+			<button type = "button" class = "inline_Small_Button help_Legend_Btn" onclick = "open_Help_Legend_Modal()" title = "Help &amp; Legend">?</button>
 		</div>
 		<div id = "view_Mode_Bar" class = "view_Mode_Bar">
 			<span class = "vm_Label has_Tooltip" title = "Quick View Mode lets you switch between your Default/Custom column layout (Full View) and streamlined workspaces that temporarily override Column Options to show only essential columns plus synced quick-controls.">Quick View Mode:</span>
@@ -74,7 +76,7 @@
 			<button type = "button" class = "inline_Small_Button" onclick = "dismiss_Data_Update_Banner()">Got it</button>
 		</div>
 		<div id = "table_Top_Workspace" class = "table_Top_Workspace">
-		<div id = "table_Options_Holder" class = "expandable_Element expanded_Element">
+		<div id = "table_Options_Holder" class = "expandable_Element">
 			<div class = "options_Section_Row"><button onclick = "toggle_Collapse_Target_Element(this, 'data_Backup_Section')" class = "collapse_Toggle_Button">Show Data &amp; Backup</button></div>
 			<div id = "data_Backup_Section" class = "expandable_Element">
 				<div class = "option_Subgroup">
@@ -174,6 +176,14 @@
 				<span class = "filter_Title has_Tooltip" title = "Divisor for Collectable nodes (Effective Collectables ÷ this number). Smaller values give Collectables MORE weight; 0 disables it.">1 / Collectable Weight: </span><input type = "number" value = 7.5 step = ".5" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "collectable_Weight_Input_Box" title = "Divisor: smaller = more weight; 0 = ignore Collectables"><span class = "option_Inline_Hint has_Tooltip" title = "Global % of each quest's max wiki collectable nodes you typically grab along your route (collectables are often down side paths). Bypassed on quests where you manually log a Typical collectables count."> Est. Pickup: </span><input type = "number" value = "50" min = "0" max = "100" step = "5" onchange = "on_Collectable_Estimator_Changed()" class = "filter_Number_Input" id = "collectable_Estimator_Pct_Input_Box" title = "Estimated % of max collectable nodes picked up per run (0–100%; bypassed when Typical is logged)"><span>%</span><br>
 				<span class = "filter_Title has_Tooltip" title = "Divisor for expected Sentient Exp per run (Sentient Exp ÷ this number). Smaller values give Sentient Exp MORE weight; 0 disables it.">1 / Sentient Experience Weight: </span><input type = "number" value = 500 step = "100" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "sentient_Experience_Weight_Input_Box" title = "Divisor: smaller = more weight; 0 = ignore Sentient Exp"><br>
 				<span class = "filter_Title has_Tooltip" title = "Direct multiplier per expected Reaper Fragment (Fragments × this number). Larger values give Reaper Fragments MORE weight; 0 disables it.">Reaper Fragment Weight: </span><input type = "number" value = 10 step = "1" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "reaper_Fragment_Weight_Input_Box" title = "Multiplier: larger = more weight; 0 = ignore Reaper Fragments"><br>
+				<span class = "filter_Title has_Tooltip" title = "Weight added per 10,000 expected Platinum (Platinum ÷ 10,000 × this number). 0 disables Platinum weighting.">Platinum Weight (per 10k pp): </span><input type = "number" value = 0 min = "0" step = "0.25" onchange = "on_Platinum_Economy_Settings_Changed()" class = "filter_Number_Input" id = "platinum_Weight_Input_Box" title = "Weight added per 10,000 expected Platinum; 0 = ignore Platinum">
+				<span class = "option_Inline_Hint has_Tooltip" title = "How much junk/currency you collect per quest: Coins Only (speed zerg), Coins + Gems, Loot Everything &amp; Vendor (scales with Haggle), or Cannith Deconstruct equivalent"> Looting: </span><select id = "platinum_Loot_Style_Select" onchange = "on_Platinum_Economy_Settings_Changed()" style = "font-size: 11px;">
+					<option value = "vendor" selected>Loot &amp; Vendor Junk</option>
+					<option value = "gems">Coins + Gems Only</option>
+					<option value = "decon">Loot &amp; Deconstruct</option>
+					<option value = "none">Coins &amp; End Reward Only</option>
+				</select>
+				<span class = "option_Inline_Hint has_Tooltip" title = "Your character's Haggle skill (base sell price is 10% + 0.25% per Haggle point)"> Haggle: </span><input type = "number" id = "platinum_Haggle_Input_Box" class = "filter_Number_Input" style = "width: 44px;" value = "20" min = "0" max = "160" step = "5" onchange = "on_Platinum_Economy_Settings_Changed()"><br>
 				<span class = "filter_Title has_Tooltip" title = "Scales every quest's Custom Weight column (including extra value added to unobtained items via the + button on Available Items)">Custom Weight Multiplier: </span><input type = "number" value = 1 step = ".1" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "custom_Weight_Multiplier_Input_Box" title = "Multiplies Custom Weight and per-item custom values"><br>
 				<span class = "filter_Title has_Tooltip" title = "Estimated transit minutes added to Travel Time for each loading screen in the optimal Dijkstra route from your Current Location (using your enabled Teleports &amp; Airship plus any custom/auto-learned Travel Map edge times). Set both to 0 to disable Proximity time additions. Always 0 when logged out or Current Hub = None.">Proximity Time (min / load): </span><input type = "number" value = "0.15" min = "0" max = "10" step = "0.01" onchange = "on_Travel_Access_Settings_Changed()" class = "filter_Number_Input" id = "proximity_Min_Per_Load_Input_Box" title = "Minutes per loading screen — editable for your PC speed (e.g. 0.08m ≈ 5s on fast SSD, 0.15m ≈ 9s default, 0.25m ≈ 15s on slower PC; 0 = disable)"><span class = "option_Inline_Hint has_Tooltip" title = "Default extra minutes added per non-teleport walk/gate transition when portal /loc distances aren't loaded for that hub (can also be tuned or auto-learned per connection in Travel Map)"> + Walk/Gate: </span><input type = "number" value = "0.15" min = "0" max = "10" step = "0.01" onchange = "on_Travel_Access_Settings_Changed()" class = "filter_Number_Input" id = "proximity_Walk_Extra_Min_Input_Box" title = "Default extra minutes per non-teleport walk/gate hop for hubs without /loc portal coordinates (0.15m)"> <button type = "button" class = "inline_Small_Button" onclick = "open_Travel_Access_Settings()" title = "Configure Stormreach Teleporters, Guild Airship, Teleport spells, Marketplace D12, and Expansion Teleport items">Teleports</button> <button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('travel_map')" title = "View and edit individual zone connection travel times, custom shortcuts, and DDO Audit auto-learning">Travel Map</button><br>
 				<span class = "filter_Title has_Tooltip" title = "Hybrid mode: spreads a hub's arrival transit time across the N qualifying visible quests in that hub so multi-quest clusters share their trip cost while isolated quests pay full transit time.&#10;• Soft (÷ √N): balanced default assuming you run several quests per hub visit.&#10;• Full (÷ N): splits arrival time equally across all qualifying quests in the hub.&#10;• Off: every quest pays the full unamortized trip time.">Amortize Proximity by Hub Cluster: </span><select id = "proximity_Amortize_Mode_Select" onchange = "on_Travel_Access_Settings_Changed()" title = "Spreads hub arrival time across qualifying quests in the same hub">
@@ -191,7 +201,7 @@
 				<br>
 				<span class = "filter_Title has_Tooltip" title = "Matches quest name, pack, location, patron, saga, notes, and (when enabled below) item names &amp; stats. Separate multiple required terms with TWO spaces (e.g. 'sharn  ring').">Show only if contains phrases: </span><input type = "text" oninput = "schedule_Debounced_Filter_Rows()" onchange = "filter_Table_Rows()" class = "filter_Text_Input filter_Search_Wide" id = "contains_Phrases_Input_Box" placeholder = "Quest, pack, item, or stat (double-space separates terms)…"><br>
 				<span class = "filter_Title has_Tooltip" title = "Hides any quest matching these phrases. Separate multiple excluded terms with TWO spaces.">Show only if does not contain: </span><input type = "text" oninput = "schedule_Debounced_Filter_Rows()" onchange = "filter_Table_Rows()" class = "filter_Text_Input filter_Search_Wide" id = "does_Not_Contain_Phrases_Input_Box" placeholder = "Exclude phrases…"><br>
-				<span class = "filter_Title has_Tooltip" title = "When checked, phrase searches also scan every quest's named items and decoded item stats/modifiers (e.g. 'ghostly', 'insightful constitution', 'profane')">Search item names &amp; modifiers: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "search_Item_Modifiers_Checkbox" checked><br>
+				<span class = "filter_Title has_Tooltip" title = "When checked, phrase searches also scan every quest's named items and item stats/modifiers (e.g. 'ghostly', 'insightful constitution', 'profane')">Search item names &amp; modifiers: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "search_Item_Modifiers_Checkbox" checked><br>
 				<span class = "filter_Title has_Tooltip" title = "Show only quests that drop at least one item belonging to the selected named equipment Set Bonus">Set Bonus Filter: </span><select id = "set_Bonus_Filter_Select" onchange = "on_Set_Bonus_Filter_Changed(this.value)" style = "max-width: 280px;"><option value = "">All Set Bonuses</option></select> <button type = "button" class = "inline_Small_Button" onclick = "clear_Set_Bonus_Filter()">Clear</button><br>
 				<span class = "filter_Title has_Tooltip" title = "Show only quests that drop at least one item within this Minimum Level range (and matching the Item Slot below, if chosen) — ideal for L7/L10/L15/L21/L29 gear checkpoints">Item ML Filter: </span><input type = "number" id = "loot_ML_Min_Input" class = "filter_Number_Input" min = "1" max = "36" placeholder = "Min" onchange = "filter_Table_Rows()"> to <input type = "number" id = "loot_ML_Max_Input" class = "filter_Number_Input" min = "1" max = "36" placeholder = "Max" onchange = "filter_Table_Rows()"> <span class = "option_Inline_Hint has_Tooltip" title = "Filter quests to those dropping at least one item for the chosen equipment slot (combined with Item ML Filter above)">Item Slot: </span><select id = "loot_Slot_Filter_Select" onchange = "filter_Table_Rows()">
 					<option value = "">All Slots</option>
@@ -350,6 +360,7 @@
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Tags: </span><input type = "checkbox" onchange = "set_Column_Visibility(39, this.checked)" id = "filter_Column_39" checked></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Combat Difficulty: </span><input type = "checkbox" onchange = "set_Column_Visibility(40, this.checked)" id = "filter_Column_40" checked></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Quest Dangers: </span><input type = "checkbox" onchange = "set_Column_Visibility(41, this.checked)" id = "filter_Column_41" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Platinum: </span><input type = "checkbox" onchange = "set_Column_Visibility(42, this.checked)" id = "filter_Column_42" checked></div>
 						<div class = "filter_Group_Action" style = "margin-top: 6px;"><button type = "button" onclick = "reset_Column_Order_To_Default()" class = "invert_Group_Button" title = "Restore all table columns to their default left-to-right order">Reset Column Order</button></div>
 					</div>
 				</div>
@@ -434,12 +445,23 @@
 				</div>
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">Named Item Drop Rate Bonuses</div>
-					<div class = "option_Row" title = "Additive VIP Loyalty named-loot drop bonus (+1% per loyalty year: live Year 2 = +2%, Year 3 = +3%; game files define up to +5%)"><span class = "option_Label has_Tooltip">VIP Bonus (0–5%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "vip_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "5" step = "1"><span>%</span></div>
+					<div class = "option_Row" title = "Additive VIP Loyalty named-loot drop bonus (+1% per loyalty year, up to +5%)"><span class = "option_Label has_Tooltip">VIP Bonus (0–5%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "vip_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "5" step = "1"><span>%</span></div>
 					<div class = "option_Row" title = "Additive named-loot drop bonus from an active Elixir of Discovery (+5%, +10%, or +15%)"><span class = "option_Label has_Tooltip">Elixir of Discovery (0–15%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "elixir_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "15" step = "5"><span>%</span></div>
 					<div class = "option_Row" title = "Additive +10% named-loot drop bonus during the Anniversary Djinn Discovery Boost event"><span class = "option_Label has_Tooltip">Anniversary Djinn Discovery Boost (0–10%): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "djinn_Drop_Bonus_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "10" step = "10"><span>%</span></div>
-					<div class = "option_Row" title = "Automatically adds +1% named-item drop chance per assumed Reaper skull (R1 = +1%, R10 = +10%) on Reaper-eligible quests (only affects chests with Treasure_NamedDiceRollBonus; inverted Lordsmarch chests subtract it)"><span class = "option_Label has_Tooltip">Auto +1% per Assumed Reaper Skull (Reaper-eligible): </span><input type = "checkbox" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "auto_Reaper_Drop_Bonus_Checkbox" checked></div>
+					<div class = "option_Row" title = "Automatically adds +1% named-item drop chance per assumed Reaper skull (R1 = +1%, R10 = +10%) on Reaper-eligible quests (applies to scaling chests; flat chests are unaffected and inverted Lordsmarch chests subtract it)"><span class = "option_Label has_Tooltip">Auto +1% per Assumed Reaper Skull (Reaper-eligible): </span><input type = "checkbox" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "auto_Reaper_Drop_Bonus_Checkbox" checked></div>
 					<div class = "option_Row" title = "Any extra additive named-item drop rate bonus as a decimal (e.g. 0.05 = +5% from special discovery events; Treasure Hunter &amp; Hidden Potential elixirs only affect random-gen loot, not named items)"><span class = "option_Label has_Tooltip">Additional Named Item Chance Increase (decimal, e.g. 0.05): </span><input type = "number" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "named_Item_Chance_Increase_Input_Box" class = "filter_Number_Input" value = "0" min = "0" max = "1" step = ".01"></div>
 					<div class = "option_Row" title = "Sets expected Sentient Exp and Reaper Fragments to 0 on quests you have logged 7+ times in the last 7 days in Completion History"><span class = "option_Label has_Tooltip">Zero out Sentient Exp &amp; Fragments when Chest Ransacked (7+ runs in 7d): </span><input type = "checkbox" onchange = "set_Total_Sentient_Experience_For_All_Rows()" id = "zero_Loot_When_Ransacked_Checkbox"></div>
+					<div class = "option_Row" style = "margin-top: 6px; padding-top: 5px; border-top: 1px dashed rgba(148,163,184,0.35); gap: 8px; flex-wrap: wrap;" title = "Controls how Named Items are grouped, formatted, and inspected in the Available Items column">
+						<span class = "option_Label has_Tooltip">Named Items Layout:</span>
+						<select id = "loot_Item_Grouping_Select" onchange = "on_Loot_Display_Setting_Changed()" style = "font-size: 11px;">
+							<option value = "source" selected>Grouped by Drop Source (Main / Rare / Opt / End)</option>
+							<option value = "slot">Grouped by Equipment Slot / Category</option>
+							<option value = "flat">Compact Flat List</option>
+						</select>
+						<label class = "inline_Check_Label" title = "Collapse 3-tier Normal/Hard/Elite level variants (e.g. level 12/13/14) to the active difficulty tier"><input type = "checkbox" id = "loot_Collapse_Variants_Checkbox" onchange = "on_Loot_Display_Setting_Changed()" checked> Collapse N/H/E Variants</label>
+						<label class = "inline_Check_Label" title = "Display live per-run drop percentage chip inline on each item pill"><input type = "checkbox" id = "loot_Show_Inline_Rates_Checkbox" onchange = "on_Loot_Display_Setting_Changed()" checked> Inline Drop %</label>
+						<label class = "inline_Check_Label" title = "Clicking an item opens the built-in Item Inspector page (Ctrl+Click or the DDO Wiki button inside still opens the external wiki)"><input type = "checkbox" id = "loot_Internal_Item_Pages_Checkbox" onchange = "on_Loot_Display_Setting_Changed()" checked> Built-in Item Pages</label>
+					</div>
 				</div>
 				<div class = "option_Subgroup" id = "travel_Access_Subgroup">
 					<div class = "option_Section_Heading">Travel &amp; Teleport Access (Optimal Loading-Zone Pathing)</div>
@@ -451,23 +473,23 @@
 					<div class = "option_Row" style = "margin-bottom: 5px; gap: 8px; flex-wrap: wrap;">
 						<span class = "option_Inline_Hint has_Tooltip" style = "margin-left: 0;" title = "Seconds spent recalling/exiting after finishing a quest before its loading screen (default 6s; lower to ~2–3s if using Dimension Door or a recall bypass). Since both Recall and casting Teleport from inside a quest share 1 dungeon-exit loading screen, direct Teleport beats Recall+walk whenever (TP Cast − Recall) + Walk(Spawn→Next) is faster than Walk(Exit→Next)!">Quest Recall / Exit (s):</span>
 						<input type = "number" id = "proximity_Recall_Overhead_Sec_Input" class = "filter_Number_Input" value = "6" min = "0" max = "60" step = "1" onchange = "on_Travel_Access_Settings_Changed()" title = "Default 6s (+ 1 loading screen); lower to 2–3s with Dimension Door">
-						<span class = "option_Inline_Hint has_Tooltip" title = "Average cast/clicky + menu overhead added on top of 1 loading screen for normal Teleports (Teleport, D12, Royal Guard Mask, Belt of Braided Beards, Dragonmark, Expansion items; default 6s). Standard Teleport &amp; D12 automatically include the fixed 3% game-data sky-mishap recovery (~+0.46s avg at default timings; 0% on Greater Teleport &amp; Expansion items).">Teleport Cast/Menu (s):</span>
-						<input type = "number" id = "proximity_Teleport_Overhead_Sec_Input" class = "filter_Number_Input" value = "6" min = "0" max = "60" step = "1" onchange = "on_Travel_Access_Settings_Changed()" title = "Default 6s (+ 1 loading screen; standard Teleport &amp; D12 include fixed 3% engine sky-mishap recovery)">
+						<span class = "option_Inline_Hint has_Tooltip" title = "Average cast/clicky + menu overhead added on top of 1 loading screen for normal Teleports (Teleport, D12, Royal Guard Mask, Belt of Braided Beards, Dragonmark, Expansion items; default 6s). Standard Teleport &amp; D12 automatically include the 3% sky-mishap recovery (~+0.46s avg at default timings; 0% on Greater Teleport &amp; Expansion items).">Teleport Cast/Menu (s):</span>
+						<input type = "number" id = "proximity_Teleport_Overhead_Sec_Input" class = "filter_Number_Input" value = "6" min = "0" max = "60" step = "1" onchange = "on_Travel_Access_Settings_Changed()" title = "Default 6s (+ 1 loading screen; standard Teleport &amp; D12 include 3% sky-mishap recovery)">
 						<span class = "option_Inline_Hint has_Tooltip" title = "Extra overhead added on top of 1 loading screen for Hall of Heroes Passport, since you have to log out to character select and log back in (default 25s)">Hall of Heroes Logout/Relog (s):</span>
 						<input type = "number" id = "proximity_HoH_Overhead_Sec_Input" class = "filter_Number_Input" value = "25" min = "0" max = "120" step = "1" onchange = "on_Travel_Access_Settings_Changed()" title = "Default 25s (+ 1 loading screen)">
 						<span id = "travel_Access_Status_Hint" class = "option_Inline_Hint" style = "font-weight: 600;"></span>
 					</div>
 					<div class = "travel_Access_Grid">
 						<label class = "inline_Check_Label" title = "Guild Airship (3-zone layout: Arrival Deck w/ 3s Buff Bar + ~5s to Captain; Cargo Banker is 1 load down + 1 load back up; default ON)"><input type = "checkbox" id = "ta_Guild_Airship" onchange = "on_Travel_Access_Settings_Changed()" checked> Guild Airship</label>
-						<label class = "inline_Check_Label" title = "Guild Airship Stormreach Teleporter amenity (outbound-only in a 3rd loading zone, ~10s walk; adds Airship outbound access to Gatekeeper's Grove, Lordsmarch Plaza, Hall of Heroes, and Marketplace South 1-way; default ON)"><input type = "checkbox" id = "ta_Guild_Airship_Teleporter" onchange = "on_Travel_Access_Settings_Changed()" checked> Airship Stormreach Teleporter</label>
-						<label class = "inline_Check_Label" title = "Commemorative Stormreach D12 (ML 1): direct jump to Marketplace from anywhere (3% sky-mishap rate from game data; ~+0.46s avg recovery at default timings)"><input type = "checkbox" id = "ta_Marketplace_D12" onchange = "on_Travel_Access_Settings_Changed()" checked> Marketplace D12 (L1+)</label>
-						<label class = "inline_Check_Label" title = "Teleport Spell / Scrolls (activates at Level 7+, or automatically for Wizard 9+ / Sorcerer 10+): Harbor, Marketplace, Houses, Twelve, Gatekeeper's Grove, Lower Necropolis, Meridia (3% sky-mishap rate from game data; ~+0.46s avg recovery at default timings)"><input type = "checkbox" id = "ta_Teleport_Spell" onchange = "on_Travel_Access_Settings_Changed()" checked> Teleport Spell / Scrolls (L7+)</label>
-						<label class = "inline_Check_Label" title = "Royal Guard Mask (ML 11 clicky, 1/rest Teleport): activates at Level 11+ for standard Teleport destinations (recharges automatically as you teleport out of a finished quest; 3% sky-mishap rate from game data)"><input type = "checkbox" id = "ta_Royal_Guard_Mask" onchange = "on_Travel_Access_Settings_Changed()" checked> Royal Guard Mask (L11+, 1/rest)</label>
-						<label class = "inline_Check_Label" title = "Belt of Braided Beards (ML 26 raid clicky, 3/rest Teleport): activates at Level 26+ for standard Teleport destinations with 3 charges per rest (3% sky-mishap rate from game data)"><input type = "checkbox" id = "ta_Belt_Braided_Beards" onchange = "on_Travel_Access_Settings_Changed()" checked> Belt of Braided Beards (L26+, 3/rest)</label>
-						<label class = "inline_Check_Label" title = "Greater Teleport (activates at Level 11+, or automatically for Wizard 13+ / Sorcerer 14+): separate outer-hub list — Gianthold, Zawabi's Refuge (Sands), Upper Necropolis / Orchard, Restless Isles (+ Twilight Forge), Meridia, &amp; Portable Hole (0% sky mishap from game data; does NOT cover Stormreach wards)"><input type = "checkbox" id = "ta_Greater_Teleport" onchange = "on_Travel_Access_Settings_Changed()" checked> Greater Teleport (L11+)</label>
-						<label class = "inline_Check_Label" title = "Human Dragonmark of Passage (Greater Dragonmark): manual opt-in, grants Teleport destinations from Level 1+ (3% sky-mishap rate from game data)"><input type = "checkbox" id = "ta_Dragonmark_Passage" onchange = "on_Travel_Access_Settings_Changed()"> Dragonmark of Passage (Teleport)</label>
+						<label class = "inline_Check_Label" title = "Guild Airship Stormreach Teleporter amenity (outbound-only in a 3rd loading zone, ~10s walk; adds Airship outbound access to House Cannith, Inspired Quarter, Gatekeeper's Grove, Hall of Heroes, and Marketplace South 1-way; default ON)"><input type = "checkbox" id = "ta_Guild_Airship_Teleporter" onchange = "on_Travel_Access_Settings_Changed()" checked> Airship Stormreach Teleporter</label>
+						<label class = "inline_Check_Label" title = "Commemorative Stormreach D12 (ML 1): direct jump to Marketplace from anywhere (3% sky-mishap rate; ~+0.46s avg recovery at default timings)"><input type = "checkbox" id = "ta_Marketplace_D12" onchange = "on_Travel_Access_Settings_Changed()" checked> Marketplace D12 (L1+)</label>
+						<label class = "inline_Check_Label" title = "Teleport Spell / Scrolls (activates at Level 7+, or automatically for Wizard 9+ / Sorcerer 10+): Harbor, Marketplace, Houses, Twelve, Gatekeeper's Grove, Lower Necropolis, Meridia (3% sky-mishap rate; ~+0.46s avg recovery at default timings)"><input type = "checkbox" id = "ta_Teleport_Spell" onchange = "on_Travel_Access_Settings_Changed()" checked> Teleport Spell / Scrolls (L7+)</label>
+						<label class = "inline_Check_Label" title = "Royal Guard Mask (ML 11 clicky, 1/rest Teleport): activates at Level 11+ for standard Teleport destinations (recharges automatically as you teleport out of a finished quest; 3% sky-mishap rate)"><input type = "checkbox" id = "ta_Royal_Guard_Mask" onchange = "on_Travel_Access_Settings_Changed()" checked> Royal Guard Mask (L11+, 1/rest)</label>
+						<label class = "inline_Check_Label" title = "Belt of Braided Beards (ML 26 raid clicky, 3/rest Teleport): activates at Level 26+ for standard Teleport destinations with 3 charges per rest (3% sky-mishap rate)"><input type = "checkbox" id = "ta_Belt_Braided_Beards" onchange = "on_Travel_Access_Settings_Changed()" checked> Belt of Braided Beards (L26+, 3/rest)</label>
+						<label class = "inline_Check_Label" title = "Greater Teleport (activates at Level 11+, or automatically for Wizard 13+ / Sorcerer 14+): separate outer-hub list — Gianthold, Zawabi's Refuge (Sands), Upper Necropolis / Orchard, Restless Isles (+ Twilight Forge), Meridia, &amp; Portable Hole (0% sky mishap; does NOT cover Stormreach wards)"><input type = "checkbox" id = "ta_Greater_Teleport" onchange = "on_Travel_Access_Settings_Changed()" checked> Greater Teleport (L11+)</label>
+						<label class = "inline_Check_Label" title = "Human Dragonmark of Passage (Greater Dragonmark): manual opt-in, grants Teleport destinations from Level 1+ (3% sky-mishap rate)"><input type = "checkbox" id = "ta_Dragonmark_Passage" onchange = "on_Travel_Access_Settings_Changed()"> Dragonmark of Passage (Teleport)</label>
 						<label class = "inline_Check_Label" title = "Key to the City - Eveningstar: direct jump to Eveningstar from anywhere"><input type = "checkbox" id = "ta_Key_Eveningstar" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Key to Eveningstar</label>
-						<label class = "inline_Check_Label" title = "Hall of Heroes Passport: jump to Hall of Heroes via logout/relog (weighted at customizable 25s + loading screen)"><input type = "checkbox" id = "ta_Hall_Of_Heroes_Passport" onchange = "on_Travel_Access_Settings_Changed()" checked> Hall of Heroes Passport (25s+load)</label>
+						<label class = "inline_Check_Label" title = "Hall of Heroes Passport (or VIP): unlocks the Character Selection screen 'Transport to Eberron' / 'Transport to Forgotten Realms' button to log directly into either Hall of Heroes wing (the two Halls are not physically linked; weighted at customizable 25s + loading screen)"><input type = "checkbox" id = "ta_Hall_Of_Heroes_Passport" onchange = "on_Travel_Access_Settings_Changed()" checked> Hall of Heroes Passport (25s+load)</label>
 						<label class = "inline_Check_Label" title = "Ravenloft expansion item: direct jump to Barovia"><input type = "checkbox" id = "ta_Bottle_Of_Mist" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Bottle of Mist (Barovia)</label>
 						<label class = "inline_Check_Label" title = "Masterminds of Sharn item: direct jump to Sharn"><input type = "checkbox" id = "ta_Sharn_Boarding_Pass" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Sharn Boarding Pass</label>
 						<label class = "inline_Check_Label" title = "Fables of the Feywild item: direct jump to The Feywild"><input type = "checkbox" id = "ta_Feywild_Tuning_Fork" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Feywild Tuning Fork</label>
@@ -657,17 +679,6 @@
 			</div>
 		</div>
 		<div id = "inline_Hub_Map_Dock" class = "inline_Hub_Map_Dock expandable_Element expanded_Element">
-			<div class = "hm_Dock_Header">
-				<div class = "hm_Dock_Title_Group">
-					<strong>🗺️ Interactive World Atlas &amp; Hub Map</strong>
-					<span class = "hm_Dock_Subtitle">Side-by-side with Table Options on wide screens · Full-width when Options hidden</span>
-				</div>
-				<div class = "hm_Dock_Actions">
-					<button type = "button" id = "hm_Dock_Height_Btn" class = "inline_Small_Button" onclick = "toggle_Inline_Map_Height()" title = "Switch inline map height between Compact and Tall">↕ Tall View</button>
-					<button type = "button" class = "inline_Small_Button" onclick = "open_Hub_Map_In_Modal()" title = "Pop out the interactive map into the full-screen Planners modal">⤢ Pop Out</button>
-					<button type = "button" class = "inline_Small_Button" onclick = "toggle_Inline_Hub_Map_Dock(false)" title = "Hide the inline map panel">✕ Hide Map</button>
-				</div>
-			</div>
 			<div id = "inline_Hub_Map_Mount" class = "hm_Inline_Compact"></div>
 		</div>
 		</div>
@@ -926,7 +937,7 @@
 					<div class = "help_Card">
 						<h4>Loot Finder, Wishlist, Ransack &amp; Raid Lockouts</h4>
 						<ul>
-							<li><strong>Item Tooltip, Game-Data Rates &amp; Reaper Fragments:</strong> Hover any item for decoded stats, Sentient XP, Mythic odds, Reaper Forge fragment yield (<code>2.0</code> slot-specific / <code>0.75</code> generic-only &amp; 105 broken Helms / <code>0</code> ML&le;2, Quivers, pre-Reaper), and exact game-data quirk warnings. Chest cards show exact per-difficulty rates, Flat/Inverted <code>PostAdder</code> behavior, Rare sub-tables, and expansion Minor Artifact / Filigree bonus rolls; hover any <strong>Reaper Fragments</strong> cell for its skull-scaled breakdown (<code>1% + 1%/skull</code>).</li>
+							<li><strong>Item Tooltip, Drop Rates &amp; Reaper Fragments:</strong> Hover any item for full stats, Sentient XP, Mythic odds, Reaper Forge fragment yield (<code>2.0</code> standard slots / <code>0.75</code> generic-only &amp; certain Helms / <code>0</code> ML&le;2, Quivers, non-Reaper chests), and drop quirk notes. Chest cards show per-difficulty rates, Flat/Inverted bonus scaling, Rare drops, and expansion Minor Artifact / Filigree bonus rolls; hover any <strong>Reaper Fragments</strong> cell for its skull-scaled breakdown (<code>1% + 1%/skull</code>).</li>
 							<li><strong>Obtained, Weight &amp; Wishlist:</strong> Check off owned gear, click <code>+</code> to add custom weight or pin <strong>★ Wishlist</strong> for expected runs to pull.</li>
 							<li><strong>7-Day Ransack &amp; 66h Raid Lockouts:</strong> Tracked automatically from History (<span class = "ransack_Badge is_Warning">6/7</span> / <span class = "ransack_Badge is_Ransacked">7/7</span>) with live countdowns in <strong>Planners</strong>.</li>
 						</ul>
@@ -1068,6 +1079,8 @@
 					<button type = "button" id = "pl_Tab_Btn_travel_map" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('travel_map')">Travel Map</button>
 					<button type = "button" id = "pl_Tab_Btn_wishlist" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('wishlist')">Wishlist, Ransack &amp; Raid Timers</button>
 					<button type = "button" id = "pl_Tab_Btn_gear_planner" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('gear_planner')">⚔ Gear &amp; Set Planner</button>
+					<button type = "button" id = "pl_Tab_Btn_combat_calc" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('combat_calc')">🎯 DPS &amp; Defense Calc</button>
+					<button type = "button" id = "pl_Tab_Btn_level_planner" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('level_planner')">📈 Level Planner</button>
 					<button type = "button" id = "pl_Tab_Btn_past_lives" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('past_lives')">Past Lives</button>
 					<button type = "button" id = "pl_Tab_Btn_pace" class = "qg_Tab_Btn" onclick = "switch_Planners_Tab('pace')">Session Pace &amp; TR ETA</button>
 				</div>
@@ -1344,53 +1357,79 @@
 				</div>
 				<div id = "pl_Panel_hub_map" class = "qg_Tab_Panel" style = "display: none;">
 					<div id = "hub_Map_Workspace" class = "hub_Map_Workspace">
-					<div class = "option_Row" style = "gap: 8px; flex-wrap: wrap; margin-bottom: 6px; align-items: center;">
+					<div id = "hm_Unified_Header" class = "hm_Unified_Header">
+						<span class = "hm_Header_Brand" title = "Interactive DDO World Atlas, 3D Hub Street Maps &amp; Quest Interiors">🗺️</span>
 						<span class = "hm_Layer_Switch_Group">
-							<button type = "button" id = "hm_Mode_Btn_world" class = "inline_Small_Button primary_Action_Btn" onclick = "set_Hub_Map_View_Layer('world')" title = "Zoomed-out World Atlas showing all DDO hubs, cross-hub routes, dense W/T hotspots, Live LFMs, and Wishlist items">🌐 World Atlas</button>
-							<button type = "button" id = "hm_Mode_Btn_hub" class = "inline_Small_Button" onclick = "set_Hub_Map_View_Layer('hub')" title = "Zoomed-in street-level Hub Map with individual quest doors, NPCs, Extreme Challenge warnings, and obstacle-aware sweep lines">🗺️ Hub Detail</button>
-							<button type = "button" id = "hm_Mode_Btn_quest" class = "inline_Small_Button" onclick = "set_Hub_Map_View_Layer('quest')" title = "3D Multi-Floor Quest Interior Map &amp; Weighted Route Solver (doors, keys, levers, crests, optionals, chests &amp; collectables)">🏰 Quest Interior</button>
+							<button type = "button" id = "hm_Mode_Btn_world" class = "inline_Small_Button primary_Action_Btn" onclick = "set_Hub_Map_View_Layer('world')" title = "Zoomed-out World Atlas showing all 5 DDO Realms, physical gates, cross-hub routes, Live LFMs, and Wishlist items">🌐 Atlas</button>
+							<button type = "button" id = "hm_Mode_Btn_hub" class = "inline_Small_Button" onclick = "set_Hub_Map_View_Layer('hub')" title = "Zoomed-in street-level Hub Map with individual quest doors, NPCs, Extreme Challenge warnings, and obstacle-aware sweep lines">🗺️ Hub</button>
+							<button type = "button" id = "hm_Mode_Btn_quest" class = "inline_Small_Button" onclick = "set_Hub_Map_View_Layer('quest')" title = "3D Multi-Floor Quest Interior Map &amp; Weighted Route Solver (doors, keys, levers, crests, optionals, chests &amp; collectables)">🏰 Quest</button>
 						</span>
-						<span id = "hm_Hub_Picker_Wrap" style = "display: inline-flex; align-items: center; gap: 6px;">
-							<span class = "option_Inline_Hint">Hub:</span>
-							<select id = "hm_Hub_Select" onchange = "on_Hub_Map_Hub_Changed(this.value)" style = "max-width: 260px;"></select>
+						<span id = "hm_Hub_Picker_Wrap" class = "hm_Hdr_Group" style = "display: inline-flex; align-items: center; gap: 4px;">
+							<select id = "hm_Hub_Select" onchange = "on_Hub_Map_Hub_Changed(this.value)" style = "max-width: 195px;" title = "Jump directly to a mapped Hub"></select>
 						</span>
-						<span id = "hm_World_Inline_Controls" style = "display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-							<span class = "option_Inline_Hint">Route:</span>
-							<select id = "hm_World_Route_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 195px;">
-								<option value = "auto" selected>Auto (Guide → Optimal)</option>
-								<option value = "guide">Active Quest Guide</option>
-								<option value = "optimal">Suggested Optimal Route</option>
-								<option value = "none">None</option>
+						<span id = "hm_World_Inline_Controls" class = "hm_Hdr_Group" style = "display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap;">
+							<select id = "hm_World_Route_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 168px;" title = "Route overlay drawn across the World Atlas">
+								<option value = "auto" selected>Route: Auto</option>
+								<option value = "guide">Route: Active Guide</option>
+								<option value = "optimal">Route: Optimal</option>
+								<option value = "none">Route: None</option>
 							</select>
-							<span class = "option_Inline_Hint">Scope:</span>
-							<select id = "hm_World_Scope_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 175px;" title = "Controls how many upcoming route steps or hub passes are drawn across the World Atlas">
+							<select id = "hm_World_Scope_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 145px;" title = "Controls how many upcoming route steps or hub passes are drawn across the World Atlas">
 								<option value = "next_10" selected>Next 10 Steps</option>
 								<option value = "next_5">Next 5 Steps</option>
 								<option value = "next_20">Next 20 Steps</option>
-								<option value = "next_hub_exit">Until Next Hub Exit</option>
-								<option value = "cur_bracket">Current Level (±3)</option>
-								<option value = "all">All Route Steps</option>
+								<option value = "next_hub_exit">Until Hub Exit</option>
+								<option value = "cur_bracket">Level (±3)</option>
+								<option value = "all">All Steps</option>
 							</select>
-							<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_World_Show_Outer_Cb" checked onchange = "render_Hub_Map_Tab()"> Outer Zones</label>
-							<label class = "inline_Check_Label" title = "Show compact Stormreach Teleporter, Guild Airship, Spell/Item Teleport, and colored NPC Transport badges on each hub (top-right U-turn with red X = 1-way arrival)"><input type = "checkbox" id = "hm_World_Show_TP_Cb" checked onchange = "render_Hub_Map_Tab()"> Network Icons</label>
-							<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_World_Vis_Only_Cb" onchange = "render_Hub_Map_Tab()"> Table Filters Only</label>
-							<button type = "button" id = "hm_World_Jump_Start_Btn" class = "inline_Small_Button primary_Action_Btn" onclick = "jump_To_Suggested_Route_Start_Hub()" title = "Jump straight into the suggested starting hub of your active Guide or Full-Cycle Optimal Route">🎯 Start Hub</button>
+							<button type = "button" id = "hm_World_Jump_Start_Btn" class = "inline_Small_Button primary_Action_Btn" onclick = "jump_To_Suggested_Route_Start_Hub()" title = "Jump straight into the suggested starting hub of your active Guide or Full-Cycle Optimal Route">🎯 Start</button>
+							<button type = "button" id = "hm_World_Opts_Btn" class = "inline_Small_Button" onclick = "toggle_Map_Header_Drawer('hm_World_Options_Drawer', this)" title = "Show or hide World Atlas display toggles (Outer Zones, Table Filters Only)">⚙ Options ▾</button>
 						</span>
-					</div>
-					<div id = "hm_Hub_Controls" style = "display: none;">
-						<div class = "option_Row" style = "gap: 7px; flex-wrap: wrap; margin-bottom: 5px;">
-							<button type = "button" class = "inline_Small_Button" onclick = "set_Hub_Map_View_Layer('world')" title = "Zoom back out to the full DDO World Atlas">← World</button>
-							<span class = "option_Inline_Hint" style = "margin-left: 0;">Start:</span>
-							<select id = "hm_Arrival_Select" onchange = "on_Hub_Map_Arrival_Dropdown_Changed()" style = "max-width: 170px;"></select>
-							<span class = "option_Inline_Hint">Route:</span>
-							<select id = "hm_Route_Source_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 195px;">
-								<option value = "auto" selected>Auto (Guide → Optimal → W/T)</option>
+						<span id = "hm_Hub_Header_Controls" class = "hm_Hdr_Group" style = "display: none; align-items: center; gap: 5px; flex-wrap: wrap;">
+							<select id = "hm_Arrival_Select" onchange = "on_Hub_Map_Arrival_Dropdown_Changed()" style = "max-width: 155px;" title = "Sweep starting arrival point"></select>
+							<select id = "hm_Route_Source_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 165px;" title = "Hub sweep routing source">
+								<option value = "auto" selected>Route: Auto</option>
 								<option value = "guide">Active Quest Guide</option>
-								<option value = "optimal">Suggested Optimal Route</option>
-								<option value = "wt_sweep">Top Visible W/T Sweep</option>
+								<option value = "optimal">Suggested Optimal</option>
+								<option value = "wt_sweep">Top W/T Sweep</option>
 								<option value = "none">None (Pins Only)</option>
 							</select>
-							<span class = "option_Inline_Hint has_Tooltip" title = "Marks lower-value quests as 'Better to Skip' (red ✕). Extreme Challenge quests are NOT auto-skipped — they get a separate ⚠️ Difficulty Warning instead.">Skip:</span>
+							<select id = "hm_Quest_Pickup_Mode_Select" onchange = "on_Hub_Map_Pin_Filter_Changed()" style = "max-width: 158px;" title = "Optional Quest Giver NPC pickup routing: Skip (party opener / AFK sharer), Non-Shareable Only (quests that cannot be shared), or Solo (pick up sometime before each quest at lowest detour)">
+								<option value = "skip" selected>Pickups: Skip (Shared)</option>
+								<option value = "required_only">Pickups: Non-Shareable</option>
+								<option value = "solo">Pickups: Solo Bestow</option>
+							</select>
+							<button type = "button" id = "hm_Pin_Filters_Btn" class = "inline_Small_Button" onclick = "toggle_Hub_Map_Pin_Filters_Bar()" title = "Show or hide groups of pins (quests, quest givers, gates, taverns, shops, collectors, crafting, banks, patrons) and routing toggles">📌 Pins ▾</button>
+							<button type = "button" id = "hm_Trainer_Plan_Btn" class = "inline_Small_Button" onclick = "toggle_Hub_Map_Trainer_Plan_Bar()" title = "Filter individual Class Trainers by your character's planned classes and highlight/route directly to your ideal trainer">🎓 Trainers</button>
+							<button type = "button" id = "hm_Hub_Route_Opts_Btn" class = "inline_Small_Button" onclick = "toggle_Map_Header_Drawer('hm_Hub_Route_Options_Drawer', this)" title = "Show or hide Skip Rules, Min W/T, and Hub Pass Navigation controls">⚙ Route ▾</button>
+							<button type = "button" id = "hm_Clear_Hub_Skips_Btn" class = "inline_Small_Button" onclick = "clear_Skip_This_Life_In_Active_Hub()" style = "display: none;" title = "Restore all quests in this hub that were marked Skip This Life">Restore Skipped (0)</button>
+						</span>
+						<span id = "hm_Quest_Header_Controls" class = "hm_Hdr_Group" style = "display: none; align-items: center; gap: 5px; flex-wrap: wrap;">
+							<button type = "button" class = "inline_Small_Button" onclick = "exit_Quest_Interior_To_Hub()" title = "Return to parent Hub Map">← Hub</button>
+							<select id = "qm_Quest_Select" onchange = "on_Quest_Interior_Select_Changed(this.value)" style = "max-width: 215px;" title = "Select mapped Quest Interior"></select>
+							<select id = "qm_Route_Mode_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 148px;" title = "Auto includes optional bosses, chests &amp; collectables whose ΔWeight/ΔTime beats threshold; Speedrun visits mandatory objectives only; Full Clear visits every reachable goal">
+								<option value = "auto" selected>Auto (Optimal)</option>
+								<option value = "speedrun">Speedrun</option>
+								<option value = "full">Full Clear</option>
+							</select>
+							<select id = "qm_Floor_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 165px;" title = "Active dungeon floor"></select>
+							<button type = "button" id = "qm_Skills_Opts_Btn" class = "inline_Small_Button" onclick = "toggle_Map_Header_Drawer('hm_Quest_Skills_Drawer', this)" title = "Toggle Open Lock, Search, Stat Runes, Traps, Collectables &amp; Unlock Wiring">⚙ Skills ▾</button>
+							<button type = "button" id = "qm_Pit_Schematic_Btn" class = "inline_Small_Button" style = "display: none;" onclick = "toggle_Pit_Vertical_Schematic()" title = "Switch between The Pit's specialized 5-tier color-coded Vertical Elevation Schematic and its 3D Z-sliced Floor Map">📐 Schematic</button>
+							<button type = "button" id = "qm_Open_Puzzle_Solver_Btn" class = "inline_Small_Button" style = "display: none;" onclick = "open_Puzzle_Solver_Modal(active_Quest_Interior_Key)" title = "Open the Interactive Puzzle Solver &amp; Optimal Solve Guide for this quest">🧩 Puzzle</button>
+						</span>
+						<span class = "hm_Inline_Only_Actions">
+							<button type = "button" id = "hm_Dock_Height_Btn" class = "inline_Small_Button" onclick = "toggle_Inline_Map_Height()" title = "Switch inline map height between Standard and Tall">↕ Tall</button>
+							<button type = "button" class = "inline_Small_Button" onclick = "open_Hub_Map_In_Modal()" title = "Pop out the interactive map into the full-screen modal">⤢</button>
+							<button type = "button" class = "inline_Small_Button" onclick = "toggle_Inline_Hub_Map_Dock(false)" title = "Hide the inline map panel">✕</button>
+						</span>
+					</div>
+					<div id = "hm_World_Options_Drawer" class = "hm_Header_Drawer" style = "display: none;">
+						<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_World_Show_Outer_Cb" checked onchange = "render_Hub_Map_Tab()"> Outer Zones</label>
+						<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_World_Vis_Only_Cb" onchange = "render_Hub_Map_Tab()"> Table Filters Only</label>
+					</div>
+					<div id = "hm_Hub_Controls" style = "display: none;">
+						<div id = "hm_Hub_Route_Options_Drawer" class = "hm_Header_Drawer" style = "display: none;">
+							<span class = "option_Inline_Hint has_Tooltip" style = "margin-left: 0;" title = "Marks lower-value quests as 'Better to Skip' (red ✕). Extreme Challenge quests are NOT auto-skipped — they get a separate ⚠️ Difficulty Warning instead.">Skip:</span>
 							<select id = "hm_Skip_Rule_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 150px;">
 								<option value = "bottom25" selected>Bottom 25% W/T</option>
 								<option value = "below_median">Below Median W/T</option>
@@ -1400,15 +1439,28 @@
 							</select>
 							<span class = "option_Inline_Hint" style = "margin-left: 0;">Min W/T:</span>
 							<input type = "number" id = "hm_Min_WT_Input" class = "filter_Number_Input" style = "width: 50px;" value = "0" min = "0" max = "50" step = "0.1" onchange = "render_Hub_Map_Tab()" title = "Quickly filter out low W/T quests from the map route without changing global settings">
-							<button type = "button" id = "hm_Pin_Filters_Btn" class = "inline_Small_Button" onclick = "toggle_Hub_Map_Pin_Filters_Bar()" title = "Show or hide groups of pins (quests, gates, taverns, shops, collectors, crafting, banks, patrons) and routing toggles">📌 Pins &amp; Filters ▾</button>
-							<button type = "button" id = "hm_Trainer_Plan_Btn" class = "inline_Small_Button" onclick = "toggle_Hub_Map_Trainer_Plan_Bar()" title = "Filter individual Class Trainers by your character's planned classes (e.g. Monk &amp; Druid) and highlight/route directly to your ideal next-level or nearest multiclass trainer">🎓 Trainers: All</button>
-							<button type = "button" id = "hm_Clear_Hub_Skips_Btn" class = "inline_Small_Button" onclick = "clear_Skip_This_Life_In_Active_Hub()" style = "display: none;" title = "Restore all quests in this hub that were marked Skip This Life">Restore Skipped (0)</button>
+							<span id = "hm_Hub_Route_Nav_Bar" class = "hm_Hub_Route_Nav_Bar">
+								<button type = "button" id = "hm_Jump_Start_Hub_Btn" class = "inline_Small_Button primary_Action_Btn" onclick = "jump_To_Suggested_Route_Start_Hub()" title = "Jump to the suggested starting hub &amp; active pass of your planned route">🎯 Start Hub</button>
+								<button type = "button" id = "hm_Prev_Hub_Btn" class = "inline_Small_Button" onclick = "navigate_Route_Hub_Pass(-1)" title = "Jump to the previous hub pass in your planned route" disabled>◀ Prev</button>
+								<button type = "button" id = "hm_Next_Hub_Btn" class = "inline_Small_Button" onclick = "navigate_Route_Hub_Pass(1)" title = "Jump to the next hub pass in your planned route" disabled>Next ▶</button>
+								<span id = "hm_Hub_Route_Pos_Label" class = "hm_Hub_Route_Pos_Label"></span>
+								<span class = "hm_Route_Scope_Wrap">
+									<span class = "option_Inline_Hint" style = "margin-left: 0;">Show:</span>
+									<select id = "hm_Hub_Route_Scope_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 165px;" title = "Controls how many steps of this hub's planned pass are drawn on the street map">
+										<option value = "until_exit" selected>Until Hub Exit (Pass)</option>
+										<option value = "next_5">Next 5 Steps</option>
+										<option value = "next_10">Next 10 Steps</option>
+										<option value = "all_hub">All Passes in Hub</option>
+									</select>
+								</span>
+							</span>
 						</div>
 						<div id = "hm_Pin_Filters_Bar" class = "hm_Pin_Filters_Bar" style = "display: none;">
 							<div class = "hm_Pin_Filter_Group">
 								<span class = "hm_Pin_Filter_Label">Quests &amp; Route:</span>
 								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Show_Route_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Route Lines</label>
 								<label class = "inline_Check_Label" title = "Automatically use your enabled hub Teleports mid-sweep whenever teleporting to Spawn saves ≥ 1.5s over walking"><input type = "checkbox" id = "hm_Mid_Hub_TP_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Mid-Hub Teleports</label>
+								<label class = "inline_Check_Label" title = "Route return visits to Quest Giver / Chain NPCs whenever a quest must be turned in to advance to the next quest in the chain"><input type = "checkbox" id = "hm_Route_Chain_Turnins_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Chain Turn-Ins</label>
 								<label class = "inline_Check_Label" title = "When a quest is completed (live DDO Audit or on the map), automatically advance the sweep start point to its recommended exit"><input type = "checkbox" id = "hm_Auto_Advance_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Auto-Advance on ✓</label>
 								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Done_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Completed Quests</label>
 								<label class = "inline_Check_Label" title = "Show quests marked 'Skip This Life' (right-click any quest pin to toggle)"><input type = "checkbox" id = "hm_Pin_Show_Skip_Life_Cb" onchange = "on_Hub_Map_Pin_Filter_Changed()"> Skipped (This Life)</label>
@@ -1417,6 +1469,7 @@
 							</div>
 							<div class = "hm_Pin_Filter_Group">
 								<span class = "hm_Pin_Filter_Label">Pin Groups:</span>
+								<label class = "inline_Check_Label" title = "Show golden Quest Giver NPC chalice pins on hub maps"><input type = "checkbox" id = "hm_Pin_Show_Quest_Givers_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Quest Givers</label>
 								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Gates_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Hub &amp; Wilderness Gates</label>
 								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Transits_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Airship &amp; Teleporters</label>
 								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Taverns_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Taverns</label>
@@ -1445,41 +1498,11 @@
 							</div>
 							<div id = "hm_Trainer_Class_Pills" class = "hm_Class_Pills_Wrap"></div>
 						</div>
-						<div id = "hm_Hub_Route_Nav_Bar" class = "hm_Hub_Route_Nav_Bar">
-							<button type = "button" id = "hm_Jump_Start_Hub_Btn" class = "inline_Small_Button primary_Action_Btn" onclick = "jump_To_Suggested_Route_Start_Hub()" title = "Jump to the suggested starting hub &amp; active pass of your planned route">🎯 Start Hub</button>
-							<button type = "button" id = "hm_Prev_Hub_Btn" class = "inline_Small_Button" onclick = "navigate_Route_Hub_Pass(-1)" title = "Jump to the previous hub pass in your planned route" disabled>◀ Prev Hub</button>
-							<button type = "button" id = "hm_Next_Hub_Btn" class = "inline_Small_Button" onclick = "navigate_Route_Hub_Pass(1)" title = "Jump to the next hub pass in your planned route" disabled>Next Hub ▶</button>
-							<span id = "hm_Hub_Route_Pos_Label" class = "hm_Hub_Route_Pos_Label"></span>
-							<span class = "hm_Route_Scope_Wrap">
-								<span class = "option_Inline_Hint" style = "margin-left: 0;">Show:</span>
-								<select id = "hm_Hub_Route_Scope_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 175px;" title = "Controls how many steps of this hub's planned pass are drawn on the street map">
-									<option value = "until_exit" selected>Until Hub Exit (Pass)</option>
-									<option value = "next_5">Next 5 Steps</option>
-									<option value = "next_10">Next 10 Steps</option>
-									<option value = "all_hub">All Passes in Hub</option>
-								</select>
-							</span>
-						</div>
 						<div id = "hm_Hub_Pass_Bar" class = "hm_Hub_Pass_Bar" style = "display: none;"></div>
 						<div id = "hm_Route_Resource_Bar" class = "hm_Route_Resource_Bar" style = "display: none;"></div>
 					</div>
 					<div id = "hm_Quest_Controls" style = "display: none;">
-						<div class = "option_Row" style = "gap: 7px; flex-wrap: wrap; margin-bottom: 5px; align-items: center;">
-							<button type = "button" class = "inline_Small_Button" onclick = "exit_Quest_Interior_To_Hub()" title = "Return to parent Hub Map">← Parent Hub</button>
-							<span class = "option_Inline_Hint" style = "margin-left: 0;">Quest:</span>
-							<select id = "qm_Quest_Select" onchange = "on_Quest_Interior_Select_Changed(this.value)" style = "max-width: 240px;"></select>
-							<span class = "option_Inline_Hint">Route:</span>
-							<select id = "qm_Route_Mode_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 175px;" title = "Auto includes optional bosses, chests &amp; collectables whose ΔWeight/ΔTime beats the threshold; Speedrun visits mandatory objectives only; Full Clear visits every reachable goal">
-								<option value = "auto" selected>Auto (Optimal W/T)</option>
-								<option value = "speedrun">Speedrun (Objectives Only)</option>
-								<option value = "full">Full Clear (All Goals)</option>
-							</select>
-							<span class = "option_Inline_Hint">Floor:</span>
-							<select id = "qm_Floor_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 190px;"></select>
-							<button type = "button" id = "qm_Pit_Schematic_Btn" class = "inline_Small_Button" style = "display: none;" onclick = "toggle_Pit_Vertical_Schematic()" title = "Switch between The Pit's specialized 5-tier color-coded Vertical Elevation Schematic and its 3D Z-sliced Floor Map">📐 Vertical Schematic</button>
-							<button type = "button" id = "qm_Open_Puzzle_Solver_Btn" class = "inline_Small_Button" style = "display: none;" onclick = "open_Puzzle_Solver_Modal(active_Quest_Interior_Key)" title = "Open the Interactive Puzzle Solver &amp; Optimal Solve Guide for this quest">🧩 Puzzle Solver</button>
-						</div>
-						<div class = "option_Row" style = "gap: 9px; flex-wrap: wrap; margin-bottom: 5px; align-items: center;">
+						<div id = "hm_Quest_Skills_Drawer" class = "hm_Header_Drawer" style = "display: none;">
 							<label class = "inline_Check_Label" title = "Use Open Lock (~3.0s) to bypass pickable locked doors instead of detouring for keys (key-only doors still route for their key!)"><input type = "checkbox" id = "qm_Open_Lock_Cb" checked onchange = "render_Hub_Map_Tab()"> 🔓 Open Lock</label>
 							<label class = "inline_Check_Label" title = "Allow Search (~3.0s) to find secret doors directly"><input type = "checkbox" id = "qm_Search_Cb" checked onchange = "render_Hub_Map_Tab()"> 🔎 Search</label>
 							<label class = "inline_Check_Label" title = "Meet stat-rune checks (e.g. Wisdom DC 16 Rune in The Swiped Signet)"><input type = "checkbox" id = "qm_Runes_Cb" checked onchange = "render_Hub_Map_Tab()"> 🧙 Stat Runes</label>
@@ -1487,9 +1510,7 @@
 							<label class = "inline_Check_Label" title = "Include collectable nodes (~0.2s pickup) when their live Collectable Weight / detour time beats threshold"><input type = "checkbox" id = "qm_Collectables_Cb" checked onchange = "render_Hub_Map_Tab()"> 📦 Collectables</label>
 							<label class = "inline_Check_Label" title = "Show dashed dependency wiring lines connecting Keys/Levers/Crests/Encounters to the doors &amp; chests they unlock"><input type = "checkbox" id = "qm_Links_Cb" checked onchange = "render_Hub_Map_Tab()"> 🔗 Unlock Wiring</label>
 						</div>
-						<div id = "qm_Optionals_Bar" class = "qm_Optionals_Bar" style = "display: none;"></div>
 					</div>
-					<div id = "hm_Summary_Bar" class = "history_Summary_Bar" style = "margin-bottom: 6px;"></div>
 					<div id = "hm_World_Network_Strip" class = "hm_World_Network_Strip" style = "display: none;"></div>
 					<div id = "hm_World_Viewport" class = "hm_World_Viewport">
 						<div id = "hm_World_Zoom_Stage" class = "hm_Zoom_Stage">
@@ -1507,6 +1528,7 @@
 							<svg id = "hm_Overlay_SVG" class = "hm_Overlay_SVG" xmlns = "http://www.w3.org/2000/svg"></svg>
 						</div>
 						<button type = "button" id = "hm_Floating_Back_Btn" class = "inline_Small_Button hm_Floating_Back_Btn" onclick = "on_Hub_Map_Floating_Back_Click()" title = "Zoom back out to the previous map layer">← World Atlas</button>
+						<div id = "qm_Optionals_Overlay" class = "qm_Optionals_Overlay" style = "display: none;"></div>
 						<div class = "hm_Zoom_Controls" title = "Scroll wheel to zoom · Click &amp; drag to pan">
 							<button type = "button" class = "inline_Small_Button" onclick = "adjust_Hub_Map_Zoom(1.3)">+</button>
 							<button type = "button" class = "inline_Small_Button" onclick = "adjust_Hub_Map_Zoom(1 / 1.3)">−</button>
@@ -1516,7 +1538,10 @@
 					</div>
 					<div id = "hm_Route_Order_Strip" class = "hm_Route_Order_Strip" style = "display: none;"></div>
 					<div id = "hm_Selected_Pin_Bar" class = "hm_Selected_Pin_Bar" style = "display: none;"></div>
-					<div id = "hm_Legend_Strip" class = "hm_Legend_Strip"></div>
+					<div class = "hm_Bottom_Status_Row">
+						<div id = "hm_Legend_Strip" class = "hm_Legend_Strip"></div>
+						<div id = "hm_Summary_Bar" class = "hm_Compact_Summary"></div>
+					</div>
 					</div>
 				</div>
 				<div id = "pl_Panel_travel_map" class = "qg_Tab_Panel" style = "display: none;">
@@ -1709,6 +1734,8 @@
 					</div>
 				</div>
 				<div id = "pl_Panel_gear_planner" class = "qg_Tab_Panel" style = "display: none;"></div>
+				<div id = "pl_Panel_combat_calc" class = "qg_Tab_Panel" style = "display: none;"></div>
+				<div id = "pl_Panel_level_planner" class = "qg_Tab_Panel" style = "display: none;"></div>
 				<div id = "pl_Panel_past_lives" class = "qg_Tab_Panel" style = "display: none;">
 					<div id = "pl_Past_Lives_Summary" class = "history_Summary_Bar"></div>
 					<div class = "option_Row" style = "gap: 6px; margin-bottom: 6px; flex-wrap: wrap;">
@@ -1745,28 +1772,60 @@
 				<div class = "modal_Body pz_Modal_Body">
 					<div class = "qg_Tab_Bar pz_Tab_Bar">
 						<button type = "button" id = "pz_Tab_lights" class = "inline_Small_Button primary_Action_Btn" onclick = "switch_Puzzle_Solver_Tab('lights')">💡 Lights-Out / Shroud</button>
+						<button type = "button" id = "pz_Tab_pipes" class = "inline_Small_Button" onclick = "switch_Puzzle_Solver_Tab('pipes')">🔧 Pipe Tile Solver</button>
 						<button type = "button" id = "pz_Tab_reaver" class = "inline_Small_Button" onclick = "switch_Puzzle_Solver_Tab('reaver')">🌈 Reaver's Fate Runes</button>
 						<button type = "button" id = "pz_Tab_monastery" class = "inline_Small_Button" onclick = "switch_Puzzle_Solver_Tab('monastery')">🦂 Monastery Tiles</button>
-						<button type = "button" id = "pz_Tab_guides" class = "inline_Small_Button" onclick = "switch_Puzzle_Solver_Tab('guides')">📜 Static Optimal Guides</button>
+						<button type = "button" id = "pz_Tab_guides" class = "inline_Small_Button" onclick = "switch_Puzzle_Solver_Tab('guides')">📜 Static Visual Guides</button>
+						<button type = "button" id = "pz_Tab_atlas" class = "inline_Small_Button" onclick = "switch_Puzzle_Solver_Tab('atlas')">🧭 Puzzle Atlas</button>
 					</div>
 					<div id = "pz_Context_Banner" class = "pz_Context_Banner" style = "display: none;"></div>
 					<div id = "pz_Panel_lights" class = "pz_Tab_Panel"></div>
+					<div id = "pz_Panel_pipes" class = "pz_Tab_Panel" style = "display: none;"></div>
 					<div id = "pz_Panel_reaver" class = "pz_Tab_Panel" style = "display: none;"></div>
 					<div id = "pz_Panel_monastery" class = "pz_Tab_Panel" style = "display: none;"></div>
 					<div id = "pz_Panel_guides" class = "pz_Tab_Panel" style = "display: none;"></div>
+					<div id = "pz_Panel_atlas" class = "pz_Tab_Panel" style = "display: none;"></div>
 				</div>
+			</div>
+		</div>
+		<div id = "chest_Drop_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this){close_Chest_Drop_Modal();}">
+			<div class = "modal_Card modal_Card_Wide cdm_Modal_Card">
+				<div class = "modal_Header">
+					<h3 id = "cdm_Title">Chest Drop Table</h3>
+					<button type = "button" class = "inline_Small_Button" onclick = "close_Chest_Drop_Modal()" aria-label = "Close">✕</button>
+				</div>
+				<div id = "cdm_Tabs" class = "pl_Tab_Bar" style = "padding: 0 0 8px 0;">
+					<button type = "button" id = "cdm_Tab_Chest" class = "inline_Small_Button primary_Action_Btn" onclick = "switch_Chest_Drop_Modal_Tab('chest')">📦 Chest Loot Explorer</button>
+					<button type = "button" id = "cdm_Tab_Generic" class = "inline_Small_Button" onclick = "switch_Chest_Drop_Modal_Tab('generic')">🎲 Generic Chest Loot Table</button>
+				</div>
+				<div id = "cdm_Body" class = "modal_Body" style = "max-height: 74vh; overflow-y: auto; padding-right: 4px;"></div>
+			</div>
+		</div>
+		<div id = "item_Inspector_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this){close_Item_Inspector_Modal();}">
+			<div class = "modal_Card modal_Card_Wide ii_Modal_Card">
+				<div class = "modal_Header">
+					<div style = "display:flex; align-items:center; gap:8px; min-width:0;">
+						<button type = "button" id = "ii_Back_Btn" class = "inline_Small_Button" style = "display:none;" onclick = "navigate_Item_Inspector_Back()">← Back</button>
+						<h3 id = "ii_Title" style = "margin:0; overflow:hidden; text-overflow:ellipsis;">Item Inspector</h3>
+					</div>
+					<button type = "button" class = "inline_Small_Button" onclick = "close_Item_Inspector_Modal()" aria-label = "Close">✕</button>
+				</div>
+				<div id = "ii_Body" class = "modal_Body" style = "max-height: 78vh; overflow-y: auto; padding-right: 4px;"></div>
 			</div>
 		</div>
 		<div id = "hm_Context_Menu" class = "hm_Context_Menu" style = "display: none;"></div>
 		<script type = "text/javascript" src = "JavaScript/JSON_Table.js">//Creates a global variable table_Body_Array which is the starting point for the table if no local changes have been saved along with column_Properties and supporting variables
 		</script>
 		<script type = "text/javascript" src = "JavaScript/dat_Loot_Data.js"></script>
+		<script type = "text/javascript" src = "JavaScript/dat_Chest_Generic_And_Plat.js"></script>
+		<script type = "text/javascript" src = "JavaScript/dat_Area_And_Quest_Meta.js"></script>
 		<script type = "text/javascript" src = "JavaScript/difficulty_XP.js"></script>
 		<script type = "text/javascript" src = "JavaScript/monster_Manual.js"></script>
 		<script type = "text/javascript" src = "JavaScript/game_Reference.js"></script>
 		<script type = "text/javascript" src = "JavaScript/hub_Maps.js"></script>
 		<script type = "text/javascript" src = "JavaScript/hub_Maps_3D_Data.js"></script>
 		<script type = "text/javascript" src = "JavaScript/tier2_Hub_Wild_Data.js"></script>
+		<script type = "text/javascript" src = "JavaScript/dat_Quest_Givers.js"></script>
 		<script type = "text/javascript" src = "JavaScript/quest_Interior_Data.js"></script>
 		<script type = "text/javascript" src = "JavaScript/quest_Interior_Maps.js"></script>
 		<script type = "text/javascript" src = "JavaScript/quest_Meta.js"></script>
@@ -1776,6 +1835,7 @@
 		</script>
 		<script type = "text/javascript" src = "JavaScript/state.js"></script>
 		<script type = "text/javascript" src = "JavaScript/calculations.js"></script>
+		<script type = "text/javascript" src = "JavaScript/loot_Engine.js"></script>
 		<script type = "text/javascript" src = "JavaScript/filters.js"></script>
 		<script type = "text/javascript" src = "JavaScript/render.js"></script>
 		<script type = "text/javascript" src = "JavaScript/ddo_audit.js"></script>
@@ -1786,6 +1846,9 @@
 	<script type = "text/javascript" src = "JavaScript/hub_Map_UI.js"></script>
 		<script type = "text/javascript" src = "JavaScript/full_Cycle_Router.js"></script>
 		<script type = "text/javascript" src = "JavaScript/gear_Planner.js"></script>
+		<script type = "text/javascript" src = "JavaScript/combat_Calculator.js"></script>
+		<script type = "text/javascript" src = "JavaScript/level_Planner.js"></script>
+		<script type = "text/javascript" src = "JavaScript/dat_Puzzle_Atlas.js"></script>
 		<script type = "text/javascript" src = "JavaScript/puzzle_Solver.js"></script>
 		<script type = "text/javascript" src = "JavaScript/main.js"></script>
 		<script type = "text/javascript" src = "JavaScript/item_Tooltips.js" defer></script>
