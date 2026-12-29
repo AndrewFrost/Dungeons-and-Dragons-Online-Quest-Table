@@ -2633,13 +2633,11 @@ function get_Proximity_Time_Rules()
 	const def_Walk = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.walk_Extra_Min : 0.15;
 	const def_Recall_Sec = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.recall_Overhead_Sec : 6;
 	const def_TP_Sec = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.teleport_Overhead_Sec : 6;
-	const def_TP_Mishap_Pct = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.teleport_Mishap_Pct : 3;
 	const def_HoH_Sec = (typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined") ? DDO_PROXIMITY_TIME_DEFAULTS.hall_Of_Heroes_Overhead_Sec : 25;
 	let min_Per_Load = def_Load;
 	let walk_Extra_Min = def_Walk;
 	let recall_Overhead_Sec = def_Recall_Sec;
 	let teleport_Overhead_Sec = def_TP_Sec;
-	let teleport_Mishap_Pct = def_TP_Mishap_Pct;
 	let hall_Of_Heroes_Overhead_Sec = def_HoH_Sec;
 	const read_El_Num = (el, fallback) =>
 	{
@@ -2653,14 +2651,12 @@ function get_Proximity_Time_Rules()
 	if(typeof proximity_Walk_Extra_Min_Input_Box_Element !== "undefined") { walk_Extra_Min = read_El_Num(proximity_Walk_Extra_Min_Input_Box_Element, def_Walk); }
 	recall_Overhead_Sec = read_El_Num(document.getElementById("proximity_Recall_Overhead_Sec_Input"), def_Recall_Sec);
 	teleport_Overhead_Sec = read_El_Num(document.getElementById("proximity_Teleport_Overhead_Sec_Input"), def_TP_Sec);
-	teleport_Mishap_Pct = Math.max(0, Math.min(20, read_El_Num(document.getElementById("proximity_Teleport_Mishap_Pct_Input"), def_TP_Mishap_Pct)));
 	hall_Of_Heroes_Overhead_Sec = read_El_Num(document.getElementById("proximity_HoH_Overhead_Sec_Input"), def_HoH_Sec);
 	return {
 		min_Per_Load: min_Per_Load,
 		walk_Extra_Min: walk_Extra_Min,
 		recall_Overhead_Sec: recall_Overhead_Sec,
 		teleport_Overhead_Sec: teleport_Overhead_Sec,
-		teleport_Mishap_Pct: teleport_Mishap_Pct,
 		hall_Of_Heroes_Overhead_Sec: hall_Of_Heroes_Overhead_Sec
 	};
 }
@@ -2790,7 +2786,10 @@ function set_Total_Weight(adventure_Index)	//Sets the total weight in the array 
 	const base_Weight = compute_Base_Weight_Without_Proximity(row);
 	row._base_Weight_No_Proximity = base_Weight;
 	const cluster_Score = (row._hub_Cluster_Score !== undefined) ? Number(row._hub_Cluster_Score) : 0;
-	const cluster_Weight = cluster_Score * get_Cluster_Density_Weight_Multiplier();
+	// Duration-neutral cluster bonus: scale by (base_Time / 10m) so short 1–3m quests don't get 5–10x Δ(W/T) inflation over 15m quests in the same hub
+	const row_Base_T = Number((row.base_Time && row.base_Time[active_Timing_Profile_Name]) || (row.base_Time && row.base_Time.Default) || 10);
+	const dur_Scale = Math.max(0.15, Math.min(2.5, (row_Base_T > 0 ? row_Base_T : 10) / 10));
+	const cluster_Weight = cluster_Score * get_Cluster_Density_Weight_Multiplier() * dur_Scale;
 	row.total_Weight = Number((base_Weight + cluster_Weight).toFixed(3));
 	if(table_Body_Loaded === true)
 	{
@@ -2816,12 +2815,49 @@ function get_Active_Travel_Time_Mode()
 	return "hybrid";
 }
 
+let _hub_Baked_Door_Min_Map = null;
+function get_Hub_Baked_Door_Minutes(quest_Name)
+{
+	if(!quest_Name) { return null; }
+	if(_hub_Baked_Door_Min_Map === null && typeof DDO_HUB_MAP_DATA !== "undefined")
+	{
+		_hub_Baked_Door_Min_Map = new Map();
+		const hubs = Object.keys(DDO_HUB_MAP_DATA);
+		for(let h = 0; h < hubs.length; h++)
+		{
+			const hd = DDO_HUB_MAP_DATA[hubs[h]];
+			if(!hd || !Array.isArray(hd.quests)) { continue; }
+			for(let q = 0; q < hd.quests.length; q++)
+			{
+				const qObj = hd.quests[q];
+				if(qObj && qObj.name && Number.isFinite(Number(qObj.door_Min)))
+				{
+					const k = String(qObj.name).toLowerCase();
+					const dm = Number(qObj.door_Min);
+					if(!_hub_Baked_Door_Min_Map.has(k) || dm < _hub_Baked_Door_Min_Map.get(k))
+					{
+						_hub_Baked_Door_Min_Map.set(k, dm);
+					}
+				}
+			}
+		}
+	}
+	if(!_hub_Baked_Door_Min_Map) { return null; }
+	const v = _hub_Baked_Door_Min_Map.get(String(quest_Name).toLowerCase());
+	return v !== undefined ? v : null;
+}
+
 function get_Row_Hub_Door_Time(row)
 {
 	if(!row) { return 0; }
 	if(row.hub_Door_Time !== undefined && row.hub_Door_Time !== null && Number.isFinite(Number(row.hub_Door_Time)))
 	{
 		return Math.max(0, Number(row.hub_Door_Time));
+	}
+	const baked_Door = get_Hub_Baked_Door_Minutes(row.adventure_Name);
+	if(baked_Door !== null)
+	{
+		return Math.max(0, baked_Door);
 	}
 	const base = (typeof BASE_ROWS_BY_ID !== "undefined" && typeof get_Row_ID === "function") ? BASE_ROWS_BY_ID.get(get_Row_ID(row)) : null;
 	if(base && base.travel_Time && base.travel_Time.Default !== undefined)
@@ -3067,40 +3103,6 @@ function delete_Active_Timing_Profile()
 		refresh_Timing_Columns_For_All_Rows();
 		mark_State_Dirty();
 	}
-}
-
-function character_Or_Group_Level_Changed()
-{
-	const prev_Suppress = suppress_Modifier_Cascade;
-	suppress_Modifier_Cascade = true;
-	const ol_Idx = experience_Modifier_Names_To_Array_Index["Over-level Penalty"];
-	const pl_Idx = experience_Modifier_Names_To_Array_Index["Power-leveling Penalty"];
-	for(let i = 0; i < table_Body_Array.length; i++)
-	{
-		const row = table_Body_Array[i];
-		const prev_OL = row.experience_Modifiers[ol_Idx];
-		const prev_PL = row.experience_Modifiers[pl_Idx];
-		set_Delving_Bonus(i);
-		set_Tome_Of_Learning_Bonus(i);
-		set_Over_Level_Penalty(i);
-		set_Power_Leveling_Penalty(i);
-		if(table_Body_Loaded === true)
-		{
-			if(typeof refresh_Experience_Modifiers_Cell === "function") { refresh_Experience_Modifiers_Cell(i); }
-			if(prev_OL !== row.experience_Modifiers[ol_Idx] || prev_PL !== row.experience_Modifiers[pl_Idx])
-			{
-				for(let k = 0; k < row.optional_Objectives.length; k++)
-				{
-					set_Optional_Objective_Parameter(i, k, "experience");
-				}
-			}
-			set_Total_Experience(i);
-			set_Reaper_Experience(i);
-			set_Total_Weight(i);
-			set_Total_Weight_Over_Time(i);
-		}
-	}
-	suppress_Modifier_Cascade = prev_Suppress;
 }
 
 function update_Table_Columns(column_Names)

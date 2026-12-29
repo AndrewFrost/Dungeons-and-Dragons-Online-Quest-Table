@@ -614,9 +614,664 @@ const QUEST_TAG_CATALOG = [
 	{ name: "Multi-Player",      cls: "tag_Multi",      tip: "Requires multiple players, hirelings, or pets for simultaneous levers, pressure plates, or split paths" },
 	{ name: "Maze / Long",       cls: "tag_Maze",       tip: "Very Long dungeon or complex labyrinth/maze layout" },
 	{ name: "Timed",             cls: "tag_Timed",      tip: "Strict quest timer or Challenge countdown" },
-	{ name: "Darkness",          cls: "tag_Darkness",   tip: "Pitch-black or heavy darkness zones requiring light sources / torches" }
+	{ name: "Darkness",          cls: "tag_Darkness",   tip: "Pitch-black or heavy darkness zones requiring light sources / torches" },
+	{ name: "Heavy DoTs",        cls: "tag_Danger_DoT",   tip: "Heavy Damage-over-Time enemies (elemental, Light, Negative, or Bleed DoTs). Mitigate with Resist/Protection from Energy (Fire/Cold/Acid/Electric), Death Ward (halves Enervation Negative DoT), Light Resistance/MRR (Divine Punishment), Close Wounds/Heal/Panacea (classic bleeds), Ablative Armor & PRR (all physical bleeds), and Dispel Magic / Greater Dispel / Break Enchantment (removes magical DoTs except Melf's Acid Arrow)." },
+	{ name: "Heavy Stat Drain",  cls: "tag_Danger_Drain", tip: "Heavy Strength/Constitution/Exhaustion drain (Shadows, Wraiths, Ray of Enfeeblement / Symbol of Weakness casters). Mitigate with Lesser Restoration / Restoration / Greater Restoration and Death Ward (blocks Shadow/Wraith drain)." },
+	{ name: "Heavy Cursed Wounds", cls: "tag_Danger_Curse", tip: "Multiple enemies inflict Cursed Wounds or Mummy's Curse (reducing/blocking positive healing). Clear with Remove Curse potions/spells, Panacea, Break Enchantment, or Greater Dispel Magic." },
+	{ name: "Negative Levels",   cls: "tag_Danger_Neg",   tip: "Enemies inflict Negative Levels and/or Enervation/Energy Drain (which also applies a Negative DoT). Mitigate with Death Ward (blocks Negative Levels & halves Enervation Negative DoT) and Restoration / Greater Restoration." }
 ];
 const QUEST_TAG_META_BY_NAME = new Map(QUEST_TAG_CATALOG.map(t => [t.name, t]));
+
+/* ---------- Authoritative Quest Dangers & Spell/DoT Mitigation Catalog (Verified From client_gamelogic.dat) ---------- */
+const QUEST_DANGER_CATALOG = {
+	dot_elec: {
+		key: "dot_elec",
+		label: "Electric DoT",
+		short: "Elec DoT",
+		dmg_Type: "Electric",
+		cls: "qd_Elec",
+		icon_HTML: "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/elec.png\" alt = \"\" aria-hidden = \"true\">",
+		summary: "Stacking Electric Damage-over-Time (e.g., Eladar's Electric Surge — deals Electric damage every 2s).",
+		mitigation: [
+			"Resist Energy (Electric) & Protection from Energy (Electric)",
+			"Electric Absorption gear & Magical Resistance Rating (MRR)",
+			"Dispel Magic / Greater Dispel Magic / Break Enchantment removes active DoT ticks (note: stack timer persists briefly on recast)"
+		]
+	},
+	dot_cold: {
+		key: "dot_cold",
+		label: "Cold DoT",
+		short: "Cold DoT",
+		dmg_Type: "Cold",
+		cls: "qd_Cold",
+		icon_HTML: "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/cold.png\" alt = \"\" aria-hidden = \"true\">",
+		summary: "Stacking Cold Damage-over-Time (e.g., Niac's Biting Cold — deals Cold damage every 2s).",
+		mitigation: [
+			"Resist Energy (Cold) & Protection from Energy (Cold)",
+			"Cold Absorption gear & Magical Resistance Rating (MRR)",
+			"Dispel Magic / Greater Dispel Magic / Break Enchantment removes active DoT ticks (note: stack timer persists briefly on recast)"
+		]
+	},
+	dot_fire_acid: {
+		key: "dot_fire_acid",
+		label: "Fire + Acid DoT (Burning Blood)",
+		short: "Fire+Acid DoT",
+		dmg_Type: "Fire + Acid",
+		cls: "qd_AcidFire",
+		icon_HTML: "<span class = \"qd_Dual_Ico\"><img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/fire.png\" alt = \"\" aria-hidden = \"true\"><img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/acid.png\" alt = \"\" aria-hidden = \"true\"></span>",
+		summary: "Combined Fire + Acid Damage-over-Time (Burning Blood — deals both Fire and Acid damage every 2s).",
+		mitigation: [
+			"Resist Energy & Protection from Energy (Fire + Acid)",
+			"Fire & Acid Absorption gear + Magical Resistance Rating (MRR)",
+			"Dispel Magic / Greater Dispel Magic / Break Enchantment removes Burning Blood"
+		]
+	},
+	dot_acid: {
+		key: "dot_acid",
+		label: "Acid DoT",
+		short: "Acid DoT",
+		dmg_Type: "Acid",
+		cls: "qd_Acid",
+		icon_HTML: "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/acid.png\" alt = \"\" aria-hidden = \"true\">",
+		summary: "Acid Damage-over-Time (Melf's Acid Arrow, Black Dragon Bolt, Creeping Doom).",
+		mitigation: [
+			"Resist Energy (Acid) & Protection from Energy (Acid)",
+			"Acid Absorption gear & Magical Resistance Rating (MRR)",
+			"Dispel Magic / Greater Dispel / Break Enchantment clears Black Dragon Bolt & Creeping Doom — but Melf's Acid Arrow CANNOT be dispelled (Dispel=0 in engine)"
+		]
+	},
+	dot_light: {
+		key: "dot_light",
+		label: "Light DoT",
+		short: "Light DoT",
+		dmg_Type: "Light",
+		cls: "qd_Light",
+		icon_HTML: "<img class = \"mm_DR_Sprite_Icon\" src = \"Images/Icons/DR/light.png\" alt = \"\" aria-hidden = \"true\">",
+		summary: "Stacking Light Damage-over-Time (Divine Punishment — deals Light damage every 2s).",
+		mitigation: [
+			"NOT covered by Resist Energy or Protection from Energy!",
+			"Light Resistance / Light Absorption gear & Magical Resistance Rating (MRR)",
+			"Dispel Magic / Greater Dispel Magic / Break Enchantment removes active DoT ticks"
+		]
+	},
+	dot_neg: {
+		key: "dot_neg",
+		label: "Negative Levels & Negative DoT",
+		short: "Neg Lvl / DoT",
+		dmg_Type: "Negative",
+		cls: "qd_Neg",
+		icon_HTML: "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-dot-neg\"/></svg>",
+		summary: "Negative Levels and/or Enervation / Energy Drain (now also inflicts a 16s Negative Damage-over-Time tick every 2s).",
+		mitigation: [
+			"Death Ward: blocks Negative Levels completely AND halves (50% absorption) Enervation / Energy Drain Negative DoT damage",
+			"Restoration (clears 1 Negative Level) / Greater Restoration (clears all)",
+			"Negative Energy Absorption gear & MRR reduce remaining Negative DoT ticks"
+		]
+	},
+	dot_bleed: {
+		key: "dot_bleed",
+		label: "Bleed DoT (Slashing / Piercing)",
+		short: "Bleed DoT",
+		dmg_Type: "Slashing / Piercing",
+		cls: "qd_Bleed",
+		icon_HTML: "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-dot-bleed\"/></svg>",
+		summary: "Physical Bleed / Hamstring Damage-over-Time (Bleeding Wound, Slicing Blow, Hamstring, Howler Quills, etc.).",
+		mitigation: [
+			"Close Wounds, Heal, Panacea, Regenerate, or Unyielding Sovereignty clear classic Bleeds (tagged with Bleed trait 0x80000000 — standard Cure Light/Mod/Ser/Crit Wounds do NOT clear Bleeds)",
+			"Note: Some modern/champion physical DoTs omit the Bleed trait and cannot be cleared by Close Wounds/Heal",
+			"Ablative Armor (absorbs Slash/Pierce/Bludgeon/Force), Stoneskin & PRR mitigate ALL physical bleed ticks — Dispel Magic does NOT remove Bleeds"
+		]
+	},
+	stat_drain: {
+		key: "stat_drain",
+		label: "Strength / Stat Drain",
+		short: "Stat Drain",
+		dmg_Type: "Ability Drain / Penalty",
+		cls: "qd_Drain",
+		icon_HTML: "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-stat-drain\"/></svg>",
+		summary: "Strength, Constitution, or Exhaustion sapping (Shadows, Wraiths, Ray of Enfeeblement, Symbol of Weakness, Waves of Exhaustion).",
+		mitigation: [
+			"Lesser Restoration / Restoration / Greater Restoration (potions, scrolls, or spells)",
+			"Death Ward blocks negative-energy Shadow & Wraith ability drain",
+			"Dispel Magic clears magical penalties like Ray of Enfeeblement & Symbol of Weakness"
+		]
+	},
+	cursed_wounds: {
+		key: "cursed_wounds",
+		label: "Cursed Wounds / Healing Curse",
+		short: "Cursed Wounds",
+		dmg_Type: "Curse",
+		cls: "qd_Curse",
+		icon_HTML: "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-cursed-wounds\"/></svg>",
+		summary: "Healing-blocking or healing-reducing curses (Clay Golem / Hydra Cursed Wound, Mummy's Curse).",
+		mitigation: [
+			"Remove Curse (potions, wands, or spells)",
+			"Panacea (also clears Curses!), Break Enchantment, or Greater Dispel Magic",
+			"Rest shrine clears if out of consumables"
+		]
+	},
+	antimagic: {
+		key: "antimagic",
+		label: "Anti-Magic Field / Beholder",
+		short: "Anti-Magic",
+		dmg_Type: "Anti-Magic",
+		cls: "qd_AntiMagic",
+		icon_HTML: "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-antimagic\"/></svg>",
+		summary: "Beholder Anti-Magic Cone, Anti-Magic Runes, or Mordenkainen's Disjunction (suppresses/strips buffs and blocks spellcasting).",
+		mitigation: [
+			"Break line-of-sight or flank behind Beholders to stay out of the central Anti-Magic Cone",
+			"Spell Absorption items (Pale Lavender Ioun Stone, Mantle of the Worldshaper, Jeweled Cloak) absorb Beholder eye rays",
+			"Ranged/burst damage or Deathblock + high saves if caught briefly without buffs"
+		]
+	}
+};
+
+function get_Spell_Hazard_Category_Keys(spell_Or_Effect_Name)
+{
+	const s = String(spell_Or_Effect_Name || "");
+	const keys = [];
+	if(!s) { return keys; }
+	if(/Eladar/i.test(s)) { keys.push("dot_elec"); }
+	if(/Niac's\s+Biting/i.test(s)) { keys.push("dot_cold"); }
+	if(/Burning\s+Blood/i.test(s)) { keys.push("dot_fire_acid"); }
+	if(/Melf's\s+Acid|Black\s+Dragon\s+Bolt|Creeping\s+Doom/i.test(s)) { keys.push("dot_acid"); }
+	if(/Divine\s+Punishment/i.test(s)) { keys.push("dot_light"); }
+	if(/Enervation|Energy\s+Drain|Negative\s+Level/i.test(s)) { keys.push("dot_neg"); }
+	if(/Bleeding\s+Wound|^Bleeding$|Slicing\s+Blow|Hamstring|Ripped\s+Throat|Mauled|Howler\s+Quills|Bleed\s+Damage|Gaping\s+Wound|Deep\s+Rake|Shot\s+Wound|Vistani\s+Blood/i.test(s)) { keys.push("dot_bleed"); }
+	if(/Strength\s+Damage|Taint\s+of\s+Shadow|Constitution\s+Damage|Ray\s+of\s+Enfeeblement|Symbol\s+of\s+Weakness|Waves\s+of\s+Exhaustion|Ray\s+of\s+Exhaustion|Feeblemind/i.test(s)) { keys.push("stat_drain"); }
+	if(/Cursed\s+Wound|Mummy's\s+Curse/i.test(s)) { keys.push("cursed_wounds"); }
+	if(/Anti-?Magic|Antimagic|Mordenkainen's\s+Disjunction/i.test(s)) { keys.push("antimagic"); }
+	return keys;
+}
+
+function get_Spell_Hazard_Category_Key(spell_Or_Effect_Name)
+{
+	const keys = get_Spell_Hazard_Category_Keys(spell_Or_Effect_Name);
+	return keys.length > 0 ? keys[0] : "";
+}
+
+/* ---------- Player Defenses Hook & .dat-Grounded DoT / Ablative Mitigation Engine ---------- */
+const DEFAULT_PLAYER_DEFENSES = {
+	prr: 0, mrr: 0,
+	res: { Fire: 0, Cold: 0, Electric: 0, Acid: 0, Light: 0, Negative: 0 },
+	abs: { Fire: 0, Cold: 0, Electric: 0, Acid: 0, Light: 0, Negative: 0 },
+	death_Ward: false,
+	prot_Energy: false,
+	stoneskin: false,
+	greater_Stoneskin: false,
+	ablative_Armor: false,
+	scales_Dragon: false
+};
+
+function get_Player_Defenses_Profile()
+{
+	const num = (id) => Math.max(0, Number(document.getElementById(id)?.value || 0));
+	const chk = (id) => Boolean(document.getElementById(id)?.checked);
+	return {
+		prr: num("pd_PRR"),
+		mrr: num("pd_MRR"),
+		res: {
+			Fire: num("pd_Res_Fire"),
+			Cold: num("pd_Res_Cold"),
+			Electric: num("pd_Res_Elec"),
+			Acid: num("pd_Res_Acid"),
+			Light: num("pd_Res_Light"),
+			Negative: num("pd_Res_Neg")
+		},
+		abs: {
+			Fire: Math.min(100, num("pd_Abs_Fire")),
+			Cold: Math.min(100, num("pd_Abs_Cold")),
+			Electric: Math.min(100, num("pd_Abs_Elec")),
+			Acid: Math.min(100, num("pd_Abs_Acid")),
+			Light: Math.min(100, num("pd_Abs_Light")),
+			Negative: Math.min(100, num("pd_Abs_Neg"))
+		},
+		death_Ward: chk("pd_Death_Ward"),
+		prot_Energy: chk("pd_Prot_Energy"),
+		stoneskin: chk("pd_Stoneskin"),
+		greater_Stoneskin: chk("pd_Greater_Stoneskin"),
+		ablative_Armor: chk("pd_Ablative_Armor"),
+		scales_Dragon: chk("pd_Scales_Dragon")
+	};
+}
+
+function get_Player_Defenses_State_For_Save()
+{
+	return get_Player_Defenses_Profile();
+}
+
+function restore_Player_Defenses_State_From_Save(saved)
+{
+	if(!saved || typeof saved !== "object") { return; }
+	const setV = (id, v) => { const el = document.getElementById(id); if(el && v !== undefined && v !== null) { el.value = String(v); } };
+	const setC = (id, v) => { const el = document.getElementById(id); if(el && v !== undefined) { el.checked = Boolean(v); } };
+	setV("pd_PRR", saved.prr || 0);
+	setV("pd_MRR", saved.mrr || 0);
+	if(saved.res)
+	{
+		setV("pd_Res_Fire", saved.res.Fire || 0);
+		setV("pd_Res_Cold", saved.res.Cold || 0);
+		setV("pd_Res_Elec", saved.res.Electric || 0);
+		setV("pd_Res_Acid", saved.res.Acid || 0);
+		setV("pd_Res_Light", saved.res.Light || 0);
+		setV("pd_Res_Neg", saved.res.Negative || 0);
+	}
+	if(saved.abs)
+	{
+		setV("pd_Abs_Fire", saved.abs.Fire || 0);
+		setV("pd_Abs_Cold", saved.abs.Cold || 0);
+		setV("pd_Abs_Elec", saved.abs.Electric || 0);
+		setV("pd_Abs_Acid", saved.abs.Acid || 0);
+		setV("pd_Abs_Light", saved.abs.Light || 0);
+		setV("pd_Abs_Neg", saved.abs.Negative || 0);
+	}
+	setC("pd_Death_Ward", saved.death_Ward);
+	setC("pd_Prot_Energy", saved.prot_Energy);
+	setC("pd_Stoneskin", saved.stoneskin);
+	setC("pd_Greater_Stoneskin", saved.greater_Stoneskin);
+	setC("pd_Ablative_Armor", saved.ablative_Armor);
+	setC("pd_Scales_Dragon", saved.scales_Dragon);
+}
+
+function on_Player_Defenses_Changed()
+{
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function apply_Player_Defenses_Preset(mode)
+{
+	const setV = (id, v) => { const el = document.getElementById(id); if(el) { el.value = String(v); } };
+	const setC = (id, v) => { const el = document.getElementById(id); if(el) { el.checked = Boolean(v); } };
+	if(mode === "clear")
+	{
+		["pd_PRR","pd_MRR","pd_Res_Fire","pd_Res_Cold","pd_Res_Elec","pd_Res_Acid","pd_Res_Light","pd_Res_Neg","pd_Abs_Fire","pd_Abs_Cold","pd_Abs_Elec","pd_Abs_Acid","pd_Abs_Light","pd_Abs_Neg"].forEach(id => setV(id, 0));
+		["pd_Death_Ward","pd_Prot_Energy","pd_Stoneskin","pd_Greater_Stoneskin","pd_Ablative_Armor","pd_Scales_Dragon"].forEach(id => setC(id, false));
+	}
+	else if(mode === "ship")
+	{
+		const addMin = (id, add) => { const el = document.getElementById(id); if(el) { el.value = String(Math.max(Number(el.value || 0), add)); } };
+		addMin("pd_PRR", 15);
+		addMin("pd_MRR", 15);
+		["pd_Res_Fire","pd_Res_Cold","pd_Res_Elec","pd_Res_Acid"].forEach(id => addMin(id, 15));
+	}
+	else if(mode === "level")
+	{
+		const lvl = (typeof get_Effective_Level === "function") ? Math.max(1, get_Effective_Level()) : 10;
+		const typ_PRR = lvl <= 10 ? Math.round(15 + lvl * 2.5) : (lvl <= 20 ? Math.round(25 + lvl * 3.5) : Math.round(45 + lvl * 5));
+		const typ_MRR = Math.round(typ_PRR * 0.72);
+		const typ_Res = lvl < 7 ? 15 : (lvl < 11 ? 20 : (lvl < 20 ? 30 : 45));
+		const typ_Abs = lvl < 14 ? 0 : (lvl < 20 ? 15 : 25);
+		setV("pd_PRR", typ_PRR);
+		setV("pd_MRR", typ_MRR);
+		["pd_Res_Fire","pd_Res_Cold","pd_Res_Elec","pd_Res_Acid"].forEach(id => setV(id, typ_Res));
+		setV("pd_Res_Light", lvl >= 15 ? 20 : 0);
+		setV("pd_Res_Neg", lvl >= 15 ? 20 : 0);
+		["pd_Abs_Fire","pd_Abs_Cold","pd_Abs_Elec","pd_Abs_Acid"].forEach(id => setV(id, typ_Abs));
+		setC("pd_Death_Ward", lvl >= 7);
+	}
+	on_Player_Defenses_Changed();
+}
+
+function get_DoT_Base_Tick_Spec(qd_Key, spells_Arr, caster_Lvl, sp_Mult)
+{
+	const cl = Math.max(1, Number(caster_Lvl || 10));
+	const sm = Math.max(1.0, Number(sp_Mult || 1.0));
+	const names = Array.isArray(spells_Arr) ? spells_Arr : [];
+	const has = (re) => names.some(s => re.test(String(s || "")));
+
+	// All formulas verified directly from client_gamelogic.dat (1 stack, per tick!)
+	if(qd_Key === "dot_fire_acid")
+	{
+		// Burning Blood (0x790066B0): 2d4 + floor(CL/2) Fire + 2d4 + floor(CL/2) Acid every 2s (max 5 stacks, 16s = 8 ticks)
+		const eff_CL = Math.min(20, cl);
+		const raw_Half = (5.0 + Math.floor(eff_CL / 2)) * sm;
+		return {
+			spell_Label: "Burning Blood",
+			formula: "2d4 + " + Math.floor(eff_CL / 2) + " Fire + 2d4 + " + Math.floor(eff_CL / 2) + " Acid",
+			interval_Sec: 2,
+			ticks: 8,
+			max_Stacks: 5,
+			is_Physical: false,
+			can_Resist_Energy: true,
+			is_Dual_Fire_Acid: true,
+			parts: [
+				{ elem: "Fire", raw: raw_Half },
+				{ elem: "Acid", raw: raw_Half }
+			]
+		};
+	}
+	if(qd_Key === "dot_elec")
+	{
+		const eff_CL = Math.min(20, cl);
+		return {
+			spell_Label: has(/Thunderstroke/i) ? "Eladar's Electric Surge / Thunderstroke" : "Eladar's Electric Surge",
+			formula: "1d6 + " + (2 * eff_CL) + " Electric",
+			interval_Sec: 2,
+			ticks: 8,
+			max_Stacks: 5,
+			is_Physical: false,
+			can_Resist_Energy: true,
+			parts: [{ elem: "Electric", raw: (3.5 + 2 * eff_CL) * sm }]
+		};
+	}
+	if(qd_Key === "dot_cold")
+	{
+		const eff_CL = Math.min(20, cl);
+		return {
+			spell_Label: "Niac's Biting Cold",
+			formula: "1d6 + " + (2 * eff_CL) + " Cold",
+			interval_Sec: 2,
+			ticks: 8,
+			max_Stacks: 5,
+			is_Physical: false,
+			can_Resist_Energy: true,
+			parts: [{ elem: "Cold", raw: (3.5 + 2 * eff_CL) * sm }]
+		};
+	}
+	if(qd_Key === "dot_acid")
+	{
+		if(has(/Creeping\s+Doom/i))
+		{
+			const eff_CL = Math.min(20, cl);
+			const dice = 2 + Math.floor(eff_CL / 3);
+			return {
+				spell_Label: "Creeping Doom",
+				formula: dice + "d10 Acid",
+				interval_Sec: 2,
+				ticks: 8,
+				max_Stacks: 1,
+				is_Physical: false,
+				can_Resist_Energy: true,
+				parts: [{ elem: "Acid", raw: (dice * 5.5) * sm }]
+			};
+		}
+		if(has(/Black\s+Dragon\s+Bolt/i))
+		{
+			const eff_CL = Math.min(20, cl);
+			return {
+				spell_Label: "Black Dragon Bolt",
+				formula: "1d4 + " + eff_CL + " Acid",
+				interval_Sec: 2,
+				ticks: 4,
+				max_Stacks: 1,
+				is_Physical: false,
+				can_Resist_Energy: true,
+				parts: [{ elem: "Acid", raw: (2.5 + eff_CL) * sm }]
+			};
+		}
+		// Melf's Acid Arrow (0x7903AD21 / 0x790002BA): 2d4 + floor(CL/2) Acid every 2s (Dispel=0)
+		const eff_CL = Math.min(25, cl);
+		return {
+			spell_Label: "Melf's Acid Arrow",
+			formula: "2d4 + " + Math.floor(eff_CL / 2) + " Acid (undispellable)",
+			interval_Sec: 2,
+			ticks: 6,
+			max_Stacks: 1,
+			is_Physical: false,
+			can_Resist_Energy: true,
+			parts: [{ elem: "Acid", raw: (5.0 + Math.floor(eff_CL / 2)) * sm }]
+		};
+	}
+	if(qd_Key === "dot_light")
+	{
+		const eff_CL = Math.min(25, cl);
+		return {
+			spell_Label: "Divine Punishment",
+			formula: "1d6 + " + eff_CL + " Light",
+			interval_Sec: 2,
+			ticks: 8,
+			max_Stacks: 3,
+			is_Physical: false,
+			can_Resist_Energy: false,
+			parts: [{ elem: "Light", raw: (3.5 + eff_CL) * sm }]
+		};
+	}
+	if(qd_Key === "dot_neg")
+	{
+		if(!has(/Enervation|Energy\s+Drain/i)) { return null; }
+		const eff_CL = Math.min(20, cl);
+		return {
+			spell_Label: has(/Energy\s+Drain/i) ? "Energy Drain / Enervation" : "Enervation",
+			formula: "1d6 + " + (2 * eff_CL) + " Negative",
+			interval_Sec: 2,
+			ticks: 8,
+			max_Stacks: 5,
+			is_Physical: false,
+			can_Resist_Energy: false,
+			is_Negative: true,
+			parts: [{ elem: "Negative", raw: (3.5 + 2 * eff_CL) * sm }]
+		};
+	}
+	if(qd_Key === "dot_bleed")
+	{
+		if(has(/Slicing\s+Blow/i))
+		{
+			const dice = Math.min(6, 1 + Math.floor(cl / 3));
+			return {
+				spell_Label: "Slicing Blow",
+				formula: dice + "d6 Slashing",
+				interval_Sec: 2,
+				ticks: 6,
+				max_Stacks: 3,
+				is_Physical: true,
+				can_Resist_Energy: false,
+				parts: [{ elem: "Physical", raw: dice * 3.5 }]
+			};
+		}
+		if(has(/Ripped\s+Throat/i))
+		{
+			return {
+				spell_Label: "Ripped Throat",
+				formula: "1d6 Slashing",
+				interval_Sec: 3,
+				ticks: 6,
+				max_Stacks: 10,
+				is_Physical: true,
+				can_Resist_Energy: false,
+				parts: [{ elem: "Physical", raw: 3.5 }]
+			};
+		}
+		// Bleeding Wound tiers in .dat: 1d4 (low), 2d6 (mid), 3d8 (high)
+		const raw_B = cl <= 6 ? 2.5 : (cl <= 15 ? 7.0 : 13.5);
+		const f_B = cl <= 6 ? "1d4 Slashing" : (cl <= 15 ? "2d6 Slashing" : "3d8 Slashing");
+		return {
+			spell_Label: has(/Severe\s+Hamstring/i) ? "Severe Hamstring / Bleed" : "Bleeding Wound",
+			formula: f_B,
+			interval_Sec: 2,
+			ticks: 6,
+			max_Stacks: 1,
+			is_Physical: true,
+			can_Resist_Energy: false,
+			parts: [{ elem: "Physical", raw: raw_B }]
+		};
+	}
+	return null;
+}
+
+function compute_DoT_Mitigation_Report(qd_Key, spells_Arr, caster_Lvl, sp_Mult, def_Profile, quest_Lvl)
+{
+	const spec = get_DoT_Base_Tick_Spec(qd_Key, spells_Arr, caster_Lvl, sp_Mult);
+	if(!spec) { return null; }
+	const def = def_Profile || get_Player_Defenses_Profile();
+	const char_Lvl = (typeof get_Effective_Level === "function") ? Math.max(1, get_Effective_Level()) : 1;
+	const q_Est_Lvl = quest_Lvl > 0 ? Number(quest_Lvl) : Math.min(34, Math.max(1, Math.round(Number(caster_Lvl || 1) * 0.75)));
+	const p_Lvl = Math.max(char_Lvl, q_Est_Lvl);
+
+	const eval_Parts = (parts, d) =>
+	{
+		const r_Rating = spec.is_Physical ? Number(d.prr || 0) : Number(d.mrr || 0);
+		const prr_Mrr_Mult = 100 / (100 + Math.max(0, r_Rating));
+		const out = [];
+		let tot = 0;
+		for(let i = 0; i < parts.length; i++)
+		{
+			const pt = parts[i];
+			const flat_Res = spec.is_Physical ? 0 : Number((d.res && d.res[pt.elem]) || 0);
+			let abs_Pct = spec.is_Physical ? 0 : Number((d.abs && d.abs[pt.elem]) || 0);
+			if(pt.elem === "Negative" && d.death_Ward)
+			{
+				// Multiplicative 50% Death Ward Negative Absorption on top of gear Negative Abs
+				abs_Pct = Math.round((1 - (1 - abs_Pct / 100) * 0.5) * 100);
+			}
+			const after_Res = Math.max(0, pt.raw - flat_Res);
+			const after_Mrr = after_Res * prr_Mrr_Mult;
+			const final_Dmg = Math.max(0, after_Mrr * (1 - Math.min(100, abs_Pct) / 100));
+			out.push({ elem: pt.elem, dmg: final_Dmg });
+			tot += final_Dmg;
+		}
+		return { parts: out, total: tot };
+	};
+
+	const fmt_Dmg_Summary = (res) =>
+	{
+		if(spec.is_Dual_Fire_Acid && res.parts.length === 2)
+		{
+			const f = Math.round(res.parts[0].dmg * 10) / 10;
+			const a = Math.round(res.parts[1].dmg * 10) / 10;
+			const t = Math.round((f + a) * 10) / 10;
+			return f + " Fire + " + a + " Acid (" + t + " Total)";
+		}
+		const t = Math.round(res.total * 10) / 10;
+		return t + " " + (res.parts[0] ? res.parts[0].elem : "");
+	};
+
+	const zero_Def = { prr: 0, mrr: 0, res: {}, abs: {}, death_Ward: false };
+	const base_Res = eval_Parts(spec.parts, zero_Def);
+	const curr_Res = eval_Parts(spec.parts, def);
+
+	// Compute recommended accessible buff / potion setup for player's level
+	const rec_Res_Val = p_Lvl < 7 ? 10 : (p_Lvl < 11 ? 20 : 30); // Resist Energy potion (10/20) or spell (10/20/30)
+	const rec_Def = {
+		prr: def.prr,
+		mrr: def.mrr,
+		res: Object.assign({}, def.res),
+		abs: Object.assign({}, def.abs),
+		death_Ward: def.death_Ward
+	};
+	let rec_Label = "";
+	if(spec.can_Resist_Energy)
+	{
+		for(let i = 0; i < spec.parts.length; i++)
+		{
+			const el = spec.parts[i].elem;
+			rec_Def.res[el] = Math.max(Number(rec_Def.res[el] || 0), rec_Res_Val);
+		}
+		rec_Label = "Resist Energy (" + rec_Res_Val + (rec_Res_Val <= 20 ? " potion/spell" : " spell") + ")";
+	}
+	else if(spec.is_Negative)
+	{
+		rec_Def.death_Ward = true;
+		rec_Label = "Death Ward (50% Neg Abs + blocks Neg Levels)";
+	}
+	else if(spec.is_Physical)
+	{
+		rec_Label = "PRR + Ablative / Stoneskin";
+	}
+	else
+	{
+		rec_Def.abs.Light = Math.max(Number(rec_Def.abs.Light || 0), 20);
+		rec_Label = "Light Absorption gear (20%+) + MRR";
+	}
+	const rec_Res = eval_Parts(spec.parts, rec_Def);
+
+	// Compute Ablative & Absorption option cards (showing post-ablative damage/hit & exact # hits absorbed!)
+	const ablative_Rows = [];
+	const dmg_For_Abl = rec_Res.total > 0 ? rec_Res.total : curr_Res.total;
+	if(spec.is_Physical)
+	{
+		// 1. Stoneskin (0x7900BBA1: DR 10/Adamantine, 10/CL max 150)
+		const ss_Pool = Math.min(150, Math.max(70, p_Lvl * 10));
+		const ss_Blocked = Math.min(10, dmg_For_Abl);
+		const ss_Rem = Math.max(0, Math.round((dmg_For_Abl - ss_Blocked) * 10) / 10);
+		const ss_Hits = ss_Blocked > 0 ? Math.ceil(ss_Pool / ss_Blocked) : 0;
+		ablative_Rows.push({
+			name: "Stoneskin (DR 10, " + ss_Pool + " pool)",
+			active: def.stoneskin,
+			text: (dmg_For_Abl <= 0 ? "0 dmg/hit" : (ss_Rem + " dmg/tick (−" + (Math.round(ss_Blocked * 10) / 10) + "/hit · ~" + ss_Hits + " hits absorbed)"))
+		});
+		// 2. Greater Stoneskin (0x79032F0B: DR 20/Adamantine, 20/CL max 600)
+		if(p_Lvl >= 14 || def.greater_Stoneskin)
+		{
+			const gs_Pool = Math.min(600, p_Lvl * 20);
+			const gs_Blocked = Math.min(20, dmg_For_Abl);
+			const gs_Rem = Math.max(0, Math.round((dmg_For_Abl - gs_Blocked) * 10) / 10);
+			const gs_Hits = gs_Blocked > 0 ? Math.ceil(gs_Pool / gs_Blocked) : 0;
+			ablative_Rows.push({
+				name: "Greater Stoneskin (DR 20, " + gs_Pool + " pool)",
+				active: def.greater_Stoneskin,
+				text: (dmg_For_Abl <= 0 ? "0 dmg/hit" : (gs_Rem + " dmg/tick (−" + (Math.round(gs_Blocked * 10) / 10) + "/hit · ~" + gs_Hits + " hits absorbed)"))
+			});
+		}
+		// 3. Ablative Armor (0x79014A27 Heroic 5/CL max 50; 0x79039DFB Epic 20/CL max 1000 — absorbs full hit up to pool!)
+		const aa_Pool = p_Lvl >= 20 ? Math.min(1000, p_Lvl * 20) : Math.min(50, Math.max(15, p_Lvl * 5));
+		const aa_Hits = dmg_For_Abl > 0 ? Math.floor(aa_Pool / dmg_For_Abl) : 99;
+		ablative_Rows.push({
+			name: "Ablative Armor (" + aa_Pool + " pool)",
+			active: def.ablative_Armor,
+			text: (dmg_For_Abl <= 0 ? "0 dmg/hit" : ("0 dmg/tick while active (~" + aa_Hits + " full ticks absorbed)"))
+		});
+		// 4. Scales of the Dragon (Draconic Incarnation: ablative pool scales w/ Epic/Char level, ~200–600 pool)
+		if(p_Lvl >= 20 || def.scales_Dragon)
+		{
+			const sc_Pool = Math.min(600, Math.max(200, p_Lvl * 15));
+			const sc_Hits = dmg_For_Abl > 0 ? Math.floor(sc_Pool / dmg_For_Abl) : 99;
+			ablative_Rows.push({
+				name: "Scales of the Dragon (~" + sc_Pool + " ward)",
+				active: def.scales_Dragon,
+				text: (dmg_For_Abl <= 0 ? "0 dmg/hit" : ("0 dmg/tick while ward holds (~" + sc_Hits + " hits absorbed)"))
+			});
+		}
+	}
+	else if(spec.can_Resist_Energy)
+	{
+		// Protection from Energy (12/CL max 120 per element)
+		const pe_Pool = Math.min(120, Math.max(36, p_Lvl * 12));
+		const pe_Hits = dmg_For_Abl > 0 ? Math.floor(pe_Pool / (spec.is_Dual_Fire_Acid ? Math.max(0.1, rec_Res.parts[0].dmg) : dmg_For_Abl)) : 99;
+		ablative_Rows.push({
+			name: "Protection from Energy (" + pe_Pool + (spec.is_Dual_Fire_Acid ? " ea." : "") + " pool)",
+			active: def.prot_Energy,
+			text: (dmg_For_Abl <= 0 ? "0 dmg/tick (already fully resisted!)" : ("0 dmg/tick while active (~" + pe_Hits + " full ticks absorbed)"))
+		});
+		// Fire Shield (50% Cold or Fire Absorption)
+		if(qd_Key === "dot_cold" || qd_Key === "dot_fire_acid")
+		{
+			const fs_Def = { prr: rec_Def.prr, mrr: rec_Def.mrr, res: Object.assign({}, rec_Def.res), abs: Object.assign({}, rec_Def.abs), death_Ward: rec_Def.death_Ward };
+			const fs_El = qd_Key === "dot_cold" ? "Cold" : "Fire";
+			fs_Def.abs[fs_El] = Math.round((1 - (1 - (fs_Def.abs[fs_El] || 0) / 100) * 0.5) * 100);
+			const fs_Res = eval_Parts(spec.parts, fs_Def);
+			ablative_Rows.push({
+				name: "Fire Shield (50% " + fs_El + " Abs)",
+				active: false,
+				text: "→ " + fmt_Dmg_Summary(fs_Res) + " / " + spec.interval_Sec + "s"
+			});
+		}
+		// Scales of the Dragon (Epic elemental ward + resist)
+		if(p_Lvl >= 20 || def.scales_Dragon)
+		{
+			const sc_Pool = Math.min(600, Math.max(200, p_Lvl * 15));
+			const sc_Hits = dmg_For_Abl > 0 ? Math.floor(sc_Pool / dmg_For_Abl) : 99;
+			ablative_Rows.push({
+				name: "Scales of the Dragon (~" + sc_Pool + " ward)",
+				active: def.scales_Dragon,
+				text: (dmg_For_Abl <= 0 ? "0 dmg/tick" : ("0 dmg/tick while active (~" + sc_Hits + " ticks absorbed)"))
+			});
+		}
+	}
+
+	return {
+		spec: spec,
+		caster_Lvl: Math.max(1, Number(caster_Lvl || 10)),
+		sp_Mult: Math.max(1.0, Number(sp_Mult || 1.0)),
+		base_Text: fmt_Dmg_Summary(base_Res) + " / " + spec.interval_Sec + "s",
+		curr_Text: fmt_Dmg_Summary(curr_Res) + " / " + spec.interval_Sec + "s",
+		rec_Label: rec_Label,
+		rec_Text: fmt_Dmg_Summary(rec_Res) + " / " + spec.interval_Sec + "s",
+		base_Total: base_Res.total,
+		curr_Total: curr_Res.total,
+		rec_Total: rec_Res.total,
+		ablative_Rows: ablative_Rows
+	};
+}
 
 /* ---------- DDO Past Lives Reference Catalog (Heroic, Racial, Iconic, Epic) ---------- */
 const PAST_LIVES_CATALOG = {
@@ -708,7 +1363,7 @@ const DDO_TRAVEL_HUB_RULES = [
 	{ pattern: /three-barrel|smuggler's rest/i,                            hub: "Three-Barrel Cove",      realm: "Stormreach",   overhead: 0.7 },
 	{ pattern: /menechtarun|sands/i,                                       hub: "Sands of Menechtarun",   realm: "Stormreach",   overhead: 1.0 },
 	{ pattern: /tangleroot/i,                                              hub: "Tangleroot Gorge",       realm: "Stormreach",   overhead: 1.0 },
-	{ pattern: /sorrowdusk|black anvil/i,                                  hub: "Sorrowdusk Isle",        realm: "Stormreach",   overhead: 1.1 },
+	{ pattern: /sorrowdusk/i,                                              hub: "Sorrowdusk Isle",        realm: "Stormreach",   overhead: 1.1 },
 	{ pattern: /red fens/i,                                                hub: "The Red Fens",           realm: "Stormreach",   overhead: 0.9 },
 	{ pattern: /threnal/i,                                                 hub: "Ruins of Threnal",       realm: "Stormreach",   overhead: 1.1 },
 	{ pattern: /restless isles/i,                                          hub: "Restless Isles",         realm: "Stormreach",   overhead: 1.5 },
@@ -730,10 +1385,10 @@ const DDO_TRAVEL_HUB_RULES = [
 	{ pattern: /subterrane/i,                                              hub: "The Subterrane",         realm: "Stormreach",   overhead: 0.9 },
 	{ pattern: /steam tunnels|searing heights/i,                           hub: "Marketplace",            realm: "Stormreach",   overhead: 0.5 },
 	{ pattern: /cerulean hills|waterworks|harbor|leaky dinghy|wayward lobster/i, hub: "Harbor",           realm: "Stormreach",   overhead: 0.4 },
-	{ pattern: /marketplace|hall of heroes|phoenix tavern/i,               hub: "Marketplace",            realm: "Stormreach",   overhead: 0.4 },
 	{ pattern: /the twelve/i,                                              hub: "The Twelve",             realm: "Stormreach",   overhead: 0.5 },
+	{ pattern: /marketplace|hall of heroes|phoenix tavern/i,               hub: "Marketplace",            realm: "Stormreach",   overhead: 0.4 },
 	{ pattern: /house cannith|artificer workshops|manufactury|research facility/i, hub: "House Cannith",  realm: "Stormreach",   overhead: 0.5 },
-	{ pattern: /house kundarak/i,                                          hub: "House Kundarak",         realm: "Stormreach",   overhead: 0.5 },
+	{ pattern: /house kundarak|black anvil/i,                              hub: "House Kundarak",         realm: "Stormreach",   overhead: 0.5 },
 	{ pattern: /house jorasco/i,                                           hub: "House Jorasco",          realm: "Stormreach",   overhead: 0.5 },
 	{ pattern: /house phiarlan/i,                                          hub: "House Phiarlan",         realm: "Stormreach",   overhead: 0.5 },
 	{ pattern: /house deneith/i,                                           hub: "House Deneith",          realm: "Stormreach",   overhead: 0.5 }
@@ -1191,23 +1846,22 @@ function get_Travel_Nodes_For_Location(raw_Location)
 	return out;
 }
 
+// Exact engine constant verified directly from client_gamelogic.dat (Teleport_ErrorProbability 0x10002D15):
+// All 12 standard Teleport destinations + Commemorative Stormreach D12 (0x79030097 -> 0x70006067 -> 0x70006071 -> 0x70005EE8)
+// store literal int=3 (exact 3% sky-mishap chance); all 33 Greater Teleport & Expansion Teleport records store literal int=0 (0%).
+const DDO_TELEPORT_MISHAP_PROBABILITY = 0.03;
+
 const DDO_PROXIMITY_TIME_DEFAULTS = {
 	min_Per_Load: 0.15,
 	walk_Extra_Min: 0.15,
 	recall_Overhead_Sec: 6,
 	teleport_Overhead_Sec: 6,
-	teleport_Mishap_Pct: 3,
 	hall_Of_Heroes_Overhead_Sec: 25
 };
 
-function get_Teleport_Mishap_Multiplier(rules)
+function get_Teleport_Mishap_Multiplier()
 {
-	const raw = (rules && rules.teleport_Mishap_Pct !== undefined)
-		? Number(rules.teleport_Mishap_Pct)
-		: DDO_PROXIMITY_TIME_DEFAULTS.teleport_Mishap_Pct;
-	const pct = Number.isFinite(raw) ? Math.max(0, Math.min(20, raw)) : 3;
-	const p = pct / 100.0;
-	return 1.0 + (p / Math.max(0.01, 1.0 - p));
+	return 1.0 + (DDO_TELEPORT_MISHAP_PROBABILITY / (1.0 - DDO_TELEPORT_MISHAP_PROBABILITY));
 }
 
 const DDO_TRAVEL_METHOD_LABELS = {
@@ -1500,7 +2154,11 @@ function get_All_Editable_Travel_Edges(access_Cfg, time_Rules, travel_Map)
 	return rows;
 }
 
-const DDO_BASE_RUN_SPEED_MPS = 25000 / 3600; // 25 km/h = 6.9444 m/s (matches empirical ~6.915 m/s)
+// Validated by Marketplace autorun /loc tests:
+//   157% -> 33.99m / 3.107s = 10.940 m/s (implied 100% = 6.968 m/s)
+//   202% -> 36.62m / 2.585s = 14.166 m/s (implied 100% = 7.013 m/s)
+//   Combined zero-intercept fit = 6.996 m/s (~25 km/h = 6.9444 m/s within 0.7%, strictly proportional!)
+const DDO_BASE_RUN_SPEED_MPS = 25000 / 3600; // 25 km/h = 6.9444 m/s
 
 const DDO_INDOOR_NO_MOUNT_NODES = new Set([
 	"__Guild_Airship__", "Tower of the Twelve", "Hall of Heroes", "Lordsmarch Bank", "The Catacombs",
@@ -1606,6 +2264,14 @@ const DDO_MOBILITY_PRESETS = {
 //     Drop 2: oz 194.79 -> 164.79 (-30.00m) in ~1.48s free-fall (+0.17s run-off) => confirms g ~= 27.5 m/s^2 (~35 m/s terminal cap)
 //     Unmounted players hold Block during drops to fall at full gravity and release just before landing (0 fall damage);
 //     mounted players stay capped at 5.17 m/s Feather Fall since Block dismounts!
+// - Engine .dat physics controller constants (0x78000005 Combat / 0x78000007 Generic / 0x7800000A Avatar):
+//     GenericPhysicsController_StepUpHeight = 0.40 m, RampTime = 0.30 s, Agent_JumpChargeTime = 0.20 s,
+//     JumpAccel = 230, Engine Gravity = 40.0 (VelocityDamper = 0.40 -> ~27.5 m/s^2 effective free-fall).
+//     Note: 4.5 m/s in 0x78000005/07 is only the generic/fallback controller default; actual player 100% run speed
+//     is overridden via locomotion/Movement_RunForwardMoveSpeed (~6.944 m/s = 25 km/h empirically).
+const DDO_STEP_UP_HEIGHT_M = 0.40;
+const DDO_MOVE_RAMP_TIME_SEC = 0.30;
+const DDO_JUMP_CHARGE_TIME_SEC = 0.20;
 const DDO_LEDGE_GRAB_MANTLE_M = 2.05; // 3.75m jump + 2.05m mantle = neat 5.80m total at 40 Jump (measured 5.76m in-game)
 const DDO_FEATHER_FALL_DESCENT_MPS = 5.17;
 const DDO_NORMAL_FALL_GRAVITY_MPS2 = 27.5;
@@ -1673,9 +2339,18 @@ function get_Jump_Physics_Profile(mobility_Cfg, is_Mounted = false)
 	};
 }
 
-// DDO Water & Swim Physics:
-// - On foot: speed = 1 + (baseSpeed * Swim / 100), Tumble disabled, hop-out leaps + tiny Jump/FF surface hop allowed
-// - Mounts: ~150% movement speed on water (200% mount -> 150%, 180% mount -> 135%) + tiny Jump/FF surface hop
+// DDO Water, Wading & Lava Physics:
+// - Deep Water on foot: speed = 1 + (baseSpeed * Swim / 100), Tumble disabled, hop-out leaps + tiny Jump/FF surface hop allowed
+// - Deep Water mounted: ~150% movement speed on water (200% mount -> 150%, 180% mount -> 135%) + tiny Jump/FF surface hop
+// - Deep Lava (0x79006F6A): applies Speed.Swim@Agent::m_fEffectModifier = 0.5 (50% Swim speed!) plus periodic fire damage
+// - Shallow Water / Lava Wading (0x78000013 Volume_Water_Wadeing -> 0x10000A1F Player_Water_Wading): slows run speed beyond a depth threshold;
+//   Longstrider (0x790002D5) explicitly sets boolean 0x1000D141 Player_Water_Ignore_Wading = true to negate wading slowdown!
+// Validated by Marketplace ladder /loc auto-run climb tests:
+//   157% -> dz 4.71m / 2.371s = 1.9865 m/s (implied 100% = 1.265 m/s)
+//   202% -> dz 5.81m / 2.260s = 2.5708 m/s (implied 100% = 1.273 m/s)
+//   Combined zero-intercept fit = 1.270 m/s at 100% speed (strictly proportional; mounts cannot climb ladders!)
+const DDO_BASE_LADDER_CLIMB_MPS = 1.27;
+const DDO_LAVA_SWIM_MULTIPLIER = 0.50;
 function get_Water_Physics_Profile(mobility_Cfg)
 {
 	const cfg = Object.assign({}, DDO_MOBILITY_DEFAULTS, mobility_Cfg || {});
@@ -2253,9 +2928,9 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 	const tp_Over_Min = Math.max(0, Number(rules.teleport_Overhead_Sec !== undefined ? rules.teleport_Overhead_Sec : DDO_PROXIMITY_TIME_DEFAULTS.teleport_Overhead_Sec)) / 60.0;
 	const hoh_Over_Min = Math.max(0, Number(rules.hall_Of_Heroes_Overhead_Sec !== undefined ? rules.hall_Of_Heroes_Overhead_Sec : DDO_PROXIMITY_TIME_DEFAULTS.hall_Of_Heroes_Overhead_Sec)) / 60.0;
 	const std_TP_Def = Number((min_Per_Load + tp_Over_Min).toFixed(3));
-	// Standard Teleport / D12 / Royal Guard Mask / Belt of Braided Beards / Dragonmark share an adjustable sky-mishap failure chance (default 3%, range 0–20%);
-	// geometric recast recovery EV multiplies (cast + load) by 1 + p/(1-p) (~+0.46s at default 3% with 6s cast + 9s load). Greater TP & Expansion items have 0% mishap.
-	const std_TP_Mishap_Def = Number((std_TP_Def * get_Teleport_Mishap_Multiplier(rules)).toFixed(4));
+	// Standard Teleport / D12 / Royal Guard Mask / Belt of Braided Beards / Dragonmark share DDO's fixed 3% sky-mishap probability (client_gamelogic.dat);
+	// geometric recast recovery EV multiplies (cast + load) by 1 + p/(1-p) (~+0.46s at default 6s cast + 9s load). Greater TP & Expansion items = 0%.
+	const std_TP_Mishap_Def = Number((std_TP_Def * get_Teleport_Mishap_Multiplier()).toFixed(4));
 	const hoh_TP_Def = Number((min_Per_Load + hoh_Over_Min).toFixed(3));
 	const tp_Cost = get_Effective_Method_Cost("stormreach_Teleporter", min_Per_Load, travel_Map);
 	const ship_Board_Cost = get_Effective_Method_Cost("airship_Board", min_Per_Load, travel_Map);
@@ -2846,19 +3521,21 @@ const QUEST_BOSS_DR_OVERRIDES = {
 function get_Standard_DR_Note_For_Pill(bypass, kind, pct, custom_Detail)
 {
 	if(custom_Detail) { return custom_Detail; }
+	if(kind === "vuln") { return "Enemy takes extra damage from listed damage types!"; }
 	if(kind === "mantle") { return "Dispellable Mantle of Invulnerability (+25 MRR): reduces magical damage by ~20% (Untyped, Bane, and Physical spell damage bypass)"; }
 	if(kind === "absorb")
 	{
-		if(/Fire/i.test(bypass))   { return "Elemental Absorption: Fire damage HEALS this enemy!"; }
-		if(/Acid/i.test(bypass))   { return "Elemental Absorption: Acid damage HEALS this enemy!"; }
-		if(/Elec/i.test(bypass))   { return "Elemental Absorption: Electric damage HEALS this enemy!"; }
-		if(/Cold/i.test(bypass))   { return "Elemental Absorption: Cold damage HEALS this enemy!"; }
-		if(/Poison/i.test(bypass)) { return "Elemental Absorption: Poison damage HEALS this enemy!"; }
-		if(/Force/i.test(bypass))  { return "Force Absorption: Force damage HEALS this enemy!"; }
+		const pct_Txt = (pct > 0 && pct < 100) ? (" (" + pct + "% healed)") : "";
+		if(/Fire/i.test(bypass))   { return "Elemental Absorption" + pct_Txt + ": Fire damage HEALS this enemy!"; }
+		if(/Acid/i.test(bypass))   { return "Elemental Absorption" + pct_Txt + ": Acid damage HEALS this enemy!"; }
+		if(/Elec/i.test(bypass))   { return "Elemental Absorption" + pct_Txt + ": Electric damage HEALS this enemy!"; }
+		if(/Cold/i.test(bypass))   { return "Elemental Absorption" + pct_Txt + ": Cold damage HEALS this enemy!"; }
+		if(/Poison/i.test(bypass)) { return "Elemental Absorption" + pct_Txt + ": Poison damage HEALS this enemy!"; }
+		if(/Force/i.test(bypass))  { return "Force Absorption" + pct_Txt + ": Force damage HEALS this enemy!"; }
 		if(/Elem/i.test(bypass))   { return "Prismatic Elemental Absorption: healed by its active/corresponding elemental form or aura!"; }
-		return "Elemental Absorption: matching elemental damage HEALS this enemy!";
+		return "Elemental Absorption" + pct_Txt + ": matching elemental damage HEALS this enemy!";
 	}
-	if(kind === "spell") { return "Broad Energy Absorption: ~50% reduced damage from nearly all elemental/magic spells (Force, Untyped, Sonic/Rust/Disintegrate & weapons bypass)"; }
+	if(kind === "spell") { return "Broad Energy Absorption (-" + (pct || 50) + "%): reduced damage from nearly all elemental/magic spells"; }
 	if(kind === "incorp") { return "Incorporeal: 50% miss chance (bypass: Ghost Touch / Ethereal)"; }
 	if(kind === "imm")
 	{
@@ -2872,7 +3549,12 @@ function get_Standard_DR_Note_For_Pill(bypass, kind, pct, custom_Detail)
 		if(/Elec/i.test(bypass))    { return "Immune to Electric damage"; }
 		return "Immune to " + bypass.replace(/\s*(?:Imm\.|Immune|Immunity)$/, "") + " damage";
 	}
-	if(kind === "unbypass") { return "25% flat physical DR (most spells & elemental weapon damage bypass)"; }
+	if(kind === "unbypass")
+	{
+		return (pct === 20)
+			? "20% innate physical damage reduction (Slashing / Piercing / Bludgeoning)"
+			: (pct + "% flat physical DR (most spells & elemental weapon damage bypass)");
+	}
 	const epic_Suffix = /\bEpic\b/.test(bypass)
 		? "\nNote: DR/Epic is currently live (likely a developer oversight and may be changed) — currently only Calomel and Mournlode weapons bypass it."
 		: "";
@@ -2883,18 +3565,145 @@ function get_Standard_DR_Note_For_Pill(bypass, kind, pct, custom_Detail)
 	return pct + "% physical DR (bypass: " + bypass + ")" + epic_Suffix;
 }
 
+/* Canonical Affinities Ordering (shared by Affinities column AND Monsters column mini-icons):
+   Section 0: Vulnerabilities (top highlight, ordered by element sequence)
+   Section 1: Physical / Weapon / Material Bypass (General Physical DR -> Slashing/Piercing/Bludgeon -> Materials/Alignments)
+   --- dashed separator ---
+   Section 2: Magic / Elemental Defenses (General Magic DR -> Multi-Element Reductions -> Single-Element Immunities & Absorptions:
+              Acid -> Cold -> Electric -> Fire -> Sonic -> Poison -> Negative -> Light -> Positive -> Force -> Good -> Evil -> Lawful -> Chaotic -> Rust) */
+const AFFINITY_ELEMENT_ORDER = {
+	acid: 0, cold: 1, electric: 2, elec: 2, fire: 3, sonic: 4, poison: 5,
+	negative: 6, light: 7, positive: 8, force: 9,
+	good: 10, evil: 11, lawful: 12, law: 12, chaotic: 13, chaos: 13, rust: 14
+};
+const AFFINITY_PHYS_ORDER = { slashing: 0, piercing: 1, bludgeon: 2, bludgeoning: 2 };
+const AFFINITY_MAT_ORDER = {
+	adamantine: 0, silver: 1, "cold iron": 2, byeshk: 3, mithral: 4, mithril: 4,
+	crystal: 5, "flamestouched iron": 6, good: 10, evil: 11, lawful: 12, chaotic: 13, epic: 14
+};
+
+function get_Affinity_Element_Rank(raw_Name)
+{
+	const m = String(raw_Name || "").trim().toLowerCase().match(/^([a-z]+)/);
+	if(!m) { return 50; }
+	return Object.prototype.hasOwnProperty.call(AFFINITY_ELEMENT_ORDER, m[1]) ? AFFINITY_ELEMENT_ORDER[m[1]] : 50;
+}
+
+function sort_Vulnerability_Tokens(detail_Text)
+{
+	const parts = String(detail_Text || "").split(",").map(s => s.trim()).filter(Boolean);
+	if(parts.length <= 1) { return parts; }
+	return parts.sort((a, b) =>
+	{
+		const ra = get_Affinity_Element_Rank(a);
+		const rb = get_Affinity_Element_Rank(b);
+		if(ra !== rb) { return ra - rb; }
+		return a.localeCompare(b);
+	});
+}
+
+function get_Affinity_Section(bypass, kind)
+{
+	const k = String(kind || "");
+	if(k === "vuln") { return 0; }
+	if(k === "unbypass" || k === "incorp" || k === "phys" || k === "mat") { return 1; }
+	return 2;
+}
+
+function get_Affinity_Sort_Tuple(bypass, kind, pct, detail_Text)
+{
+	const b = String(bypass || "").trim();
+	const k = String(kind || "");
+	const p = Number(pct || 0);
+	const sec = get_Affinity_Section(b, k);
+	if(sec === 0)
+	{
+		const sorted_Toks = sort_Vulnerability_Tokens(detail_Text || b);
+		const lead = sorted_Toks.length > 0 ? sorted_Toks[0] : b;
+		return [0, 0, get_Affinity_Element_Rank(lead), -p, lead.toLowerCase()];
+	}
+	if(sec === 1)
+	{
+		if(k === "unbypass" || b === "DR/-" || /^Physical\s*-\d+%$/i.test(b))
+		{
+			return [1, 10, -(p || 25), 0, b.toLowerCase()];
+		}
+		if(k === "incorp")
+		{
+			return [1, 15, 0, 0, b.toLowerCase()];
+		}
+		const parts = b.split(/\s+AND\s+|\s+OR\s+|\s+\+\s+|\s*\/\s*/).map(s => s.trim().toLowerCase()).filter(Boolean);
+		const is_Combo = parts.length >= 2;
+		const is_And = is_Combo && (/\s+AND\s+/.test(b) || b.includes(" + "));
+		const combo_Tie = is_Combo ? (is_And ? 2 : 1) : 0;
+		if(k === "phys")
+		{
+			const r0 = Object.prototype.hasOwnProperty.call(AFFINITY_PHYS_ORDER, parts[0]) ? AFFINITY_PHYS_ORDER[parts[0]] : 9;
+			return [1, is_Combo ? 25 : (20 + r0), r0, combo_Tie, b.toLowerCase()];
+		}
+		// Materials & alignment/epic weapon bypasses
+		let mat_Rank = 29;
+		for(let i = 0; i < parts.length; i++)
+		{
+			if(Object.prototype.hasOwnProperty.call(AFFINITY_MAT_ORDER, parts[i]))
+			{
+				mat_Rank = AFFINITY_MAT_ORDER[parts[i]];
+				break;
+			}
+		}
+		return [1, 30 + mat_Rank, combo_Tie, -p, b.toLowerCase()];
+	}
+	// Section 2: Generalized Magic DR -> Multi-Element Reductions -> Single-Element Immunities & Absorptions
+	if(k === "mantle") { return [2, 50, -(p || 20), 0, b.toLowerCase()]; }
+	if(k === "spell")  { return [2, 51, -(p || 50), 0, b.toLowerCase()]; }
+	const low = b.toLowerCase();
+	if(/^(?:alignment|align)\b/.test(low))
+	{
+		return [2, 60, (k === "absorb" ? 0 : 1), -(p || 100), low];
+	}
+	if(/^(?:elemental|elem)\b/.test(low))
+	{
+		return [2, 61, (k === "absorb" ? 0 : 1), -(p || 100), low];
+	}
+	const el_Rank = get_Affinity_Element_Rank(b);
+	return [2, 70 + el_Rank, (k === "absorb" ? 0 : 1), -(p || 100), low];
+}
+
+function compare_Affinity_Entries(a, b)
+{
+	const ta = get_Affinity_Sort_Tuple(a.bypass, a.kind, a.pct, a.detail || a.note || "");
+	const tb = get_Affinity_Sort_Tuple(b.bypass, b.kind, b.pct, b.detail || b.note || "");
+	for(let i = 0; i < 4; i++)
+	{
+		if(ta[i] !== tb[i]) { return ta[i] - tb[i]; }
+	}
+	return String(ta[4]).localeCompare(String(tb[4]));
+}
+
 function get_Quest_Modern_DR_Entries(row)
 {
 	if(!row) { return []; }
 	const by_Bypass = new Map();
+	const normalize_Key = (entry) =>
+	{
+		let b = String(entry.bypass || "").trim();
+		if(b === "DR/-" || (entry.kind === "unbypass" && !/^Physical\s*-\d+%$/i.test(b))) { b = "Physical -" + (entry.pct || 25) + "%"; }
+		b = b.replace(/\s+\+\s+/g, " AND ")
+			.replace(/\bElec\b/g, "Electric").replace(/\bElem\b/g, "Elemental").replace(/\bAlign\b/g, "Alignment")
+			.replace(/\b(?:Absorbs|Heals)\b/g, "Absorption").replace(/\b(?:Imm\.|Immune)\b/g, "Immunity")
+			.replace(/Energy Abs\.\s*-?(\d+)%/i, "Energy Absorption -$1%");
+		return b;
+	};
 	const add_Entry = (entry, source_Name) =>
 	{
 		if(!entry || !entry.bypass) { return; }
-		let cur = by_Bypass.get(entry.bypass);
+		const norm_B = normalize_Key(entry);
+		const norm_L = entry.label ? normalize_Key({ bypass: entry.label, kind: entry.kind, pct: entry.pct }) : "";
+		let cur = by_Bypass.get(norm_B);
 		if(!cur)
 		{
-			cur = { bypass: entry.bypass, label: entry.label || "", pct: entry.pct, kind: entry.kind, sources: [], note: entry.note || "" };
-			by_Bypass.set(entry.bypass, cur);
+			cur = { bypass: norm_B, label: norm_L, pct: entry.pct, kind: entry.kind, sources: [], note: entry.note || "" };
+			by_Bypass.set(norm_B, cur);
 		}
 		else if(entry.note && cur.note && !cur.note.includes(entry.note))
 		{
@@ -2918,13 +3727,13 @@ function get_Quest_Modern_DR_Entries(row)
 	const qid = (typeof get_Row_ID === "function") ? get_Row_ID(row) : ((row.adventure_Tier || "Heroic") + "::" + (row.adventure_Name || ""));
 	const wiki_DR_List = (typeof DEFAULT_QUEST_WIKI_DR !== "undefined" && Array.isArray(DEFAULT_QUEST_WIKI_DR[qid])) ? DEFAULT_QUEST_WIKI_DR[qid] : null;
 
-	// 1. Exact stat-block-parsed DDO Wiki Bestiary DR, Magic -20% Mantle, Energy Abs., Heals & Immunities
+	// 1. Exact .dat + racial/subtype-linked & wiki DR, Magic -20% Mantle, Energy Abs., Absorptions, Immunities & Single Vulnerability Card
 	if(wiki_DR_List && wiki_DR_List.length > 0)
 	{
 		for(let i = 0; i < wiki_DR_List.length; i++)
 		{
 			const w = wiki_DR_List[i];
-			const use_Label = (w.k === "mantle" || w.k === "absorb" || w.k === "spell" || w.k === "imm") ? w.b : "";
+			const use_Label = (w.k === "mantle" || w.k === "absorb" || w.k === "spell" || w.k === "imm" || w.k === "vuln") ? w.b : "";
 			add_Entry({
 				bypass: w.b,
 				label: use_Label,
@@ -2987,14 +3796,17 @@ function get_Quest_Modern_DR_Entries(row)
 	}
 
 	// Absorption (Heals) strictly supersedes Immunity for the same element/damage type
-	const heals_Override = { "Fire Absorbs": "Fire Immune", "Acid Absorbs": "Acid Immune", "Elec Absorbs": "Elec Immune", "Cold Absorbs": "Cold Immune", "Poison Absorbs": "Poison Immune", "Force Absorbs": "Force Immune" };
+	const heals_Override = {
+		"Fire Absorbs": "Fire Immune", "Acid Absorbs": "Acid Immune", "Elec Absorbs": "Elec Immune", "Cold Absorbs": "Cold Immune", "Poison Absorbs": "Poison Immune", "Force Absorbs": "Force Immune",
+		"Fire Absorption": "Fire Immunity", "Acid Absorption": "Acid Immunity", "Electric Absorption": "Electric Immunity", "Cold Absorption": "Cold Immunity", "Sonic Absorption": "Sonic Immunity",
+		"Poison Absorption": "Poison Immunity", "Negative Absorption": "Negative Immunity", "Light Absorption": "Light Immunity", "Positive Absorption": "Positive Immunity", "Force Absorption": "Force Immunity"
+	};
 	for(const h_Key of Object.keys(heals_Override))
 	{
 		if(by_Bypass.has(h_Key)) { by_Bypass.delete(heals_Override[h_Key]); }
 	}
 
-	const order = { mantle: 0, absorb: 1, spell: 2, mat: 3, incorp: 4, imm: 5, unbypass: 6, phys: 7 };
-	return Array.from(by_Bypass.values()).sort((a, b) => (order[a.kind] ?? 9) - (order[b.kind] ?? 9) || b.pct - a.pct || a.bypass.localeCompare(b.bypass));
+	return Array.from(by_Bypass.values()).sort(compare_Affinity_Entries);
 }
 
 function get_Quest_Modern_DR_Summary_Text(row)
@@ -3004,14 +3816,24 @@ function get_Quest_Modern_DR_Summary_Text(row)
 	return list.map(e => e.label ? e.label : (e.bypass + " (" + e.pct + "%)")).join(", ");
 }
 
-/* ---------- Combat Difficulty Rating (1–5 Auto-Estimated + Per-Quest Manual Override) ---------- */
+/* ---------- Objective Peer-Normalized Combat Difficulty (0–100 Score + 1–5 Tier) ---------- */
 const COMBAT_DIFFICULTY_LEVELS = {
-	1: { rating: 1, label: "Easy",      short: "1 Easy",   cls: "cd_Lvl_1", color: "#15803d", tip: "1 / 5 Easy — Light combat & minimal hazards; very safe for solo or Hardcore." },
-	2: { rating: 2, label: "Standard",  short: "2 Std",    cls: "cd_Lvl_2", color: "#0369a1", tip: "2 / 5 Standard — Typical DDO combat pacing for its level." },
-	3: { rating: 3, label: "Tough",     short: "3 Tough",  cls: "cd_Lvl_3", color: "#b45309", tip: "3 / 5 Tough — Noticeable traps, spellcasters, high enemy density, or modern scaling; stay alert on Hardcore." },
-	4: { rating: 4, label: "Dangerous", short: "4 Danger", cls: "cd_Lvl_4", color: "#c2410c", tip: "4 / 5 Dangerous — High lethality risk (deadly traps, beholder/flayer spikes, fail mechanics, or Extreme Challenge)." },
-	5: { rating: 5, label: "Brutal",    short: "5 Brutal", cls: "cd_Lvl_5", color: "#b91c1c", tip: "5 / 5 Brutal — Extreme combat spikes, endgame raid lethality, or notorious Hardcore run-ender." }
+	1: { rating: 1, label: "Easy",      short: "1 Easy",   cls: "cd_Lvl_1", color: "#15803d", tip: "1–20 / 100 (Easy) — Light combat & minimal hazards; very safe for solo or Hardcore." },
+	2: { rating: 2, label: "Standard",  short: "2 Std",    cls: "cd_Lvl_2", color: "#0369a1", tip: "21–40 / 100 (Standard) — Typical DDO combat pacing for its level." },
+	3: { rating: 3, label: "Tough",     short: "3 Tough",  cls: "cd_Lvl_3", color: "#b45309", tip: "41–60 / 100 (Tough) — Above-average offense/defenses, traps, casters, or combat pace; stay alert on Hardcore." },
+	4: { rating: 4, label: "Dangerous", short: "4 Danger", cls: "cd_Lvl_4", color: "#c2410c", tip: "61–80 / 100 (Dangerous) — High lethality risk (deadly traps, save-or-die/CC, heavy DoTs, or peer-outlier enemies)." },
+	5: { rating: 5, label: "Brutal",    short: "5 Brutal", cls: "cd_Lvl_5", color: "#b91c1c", tip: "81–100 / 100 (Brutal) — Extreme combat spikes, endgame raid lethality, or notorious Hardcore run-ender." }
 };
+
+function score_100_To_CD_Rating(score_100)
+{
+	const s = Math.max(1, Math.min(100, Math.round(Number(score_100 || 30))));
+	if(s <= 20) { return 1; }
+	if(s <= 40) { return 2; }
+	if(s <= 60) { return 3; }
+	if(s <= 80) { return 4; }
+	return 5;
+}
 
 const _CD_CURSED_CARDS_CLIFFTOP_RE = /^(Astral Ambush|Horde of the Illithid Controller|Pilgrims' Peril|Stolen Power)$/i;
 // Community-notorious Hardcore League run-enders & at-level player-killers (Reddit r/ddo, DDO Forums, DDO Wiki)
@@ -3045,7 +3867,7 @@ function invalidate_Combat_Difficulty_Peer_Cache()
 
 function compute_Raw_Combat_Lethality_Score(row)
 {
-	if(!row) { return { raw_Score: 2.0, reasons: ["Default baseline"], is_Cursed_Cards: false, is_Very_High: false, is_Raid: false, is_Solo: false, is_Non_Combat: false }; }
+	if(!row) { return { raw_Score: 30, subs: {}, reasons: ["Default baseline"], is_Cursed_Cards: false, is_Very_High: false, is_Raid: false, is_Solo: false, is_Non_Combat: false }; }
 	const tags = Array.isArray(row.quest_Tags) ? row.quest_Tags : [];
 	const tag_Sig = tags.join("|");
 	if(row._auto_CD_Raw_Cache && row._auto_CD_Raw_Cache.sig === tag_Sig)
@@ -3053,136 +3875,121 @@ function compute_Raw_Combat_Lethality_Score(row)
 		return row._auto_CD_Raw_Cache.res;
 	}
 
-	let score = 2.0;
 	const reasons = [];
 	const name = String(row.adventure_Name || "");
 	const pack = String(row.adventure_Pack || "");
 	const adv_Type = String(row.adventure_Type || "");
 	const tier = String(row.adventure_Tier || "Heroic");
+	const qid = (typeof get_Row_ID === "function") ? get_Row_ID(row) : (tier + "::" + name);
 	const has_Tag = (re) => tags.some(t => re.test(t));
 
 	if(adv_Type === "Adventure Area" || adv_Type === "Non-Adventure")
 	{
-		const nc = { raw_Score: 2.0, reasons: [adv_Type + " (non-standard combat bracket)"], is_Cursed_Cards: false, is_Very_High: false, is_Raid: false, is_Solo: false, is_Non_Combat: true };
+		const nc = { raw_Score: 30, subs: {}, reasons: [adv_Type + " (non-standard combat bracket)"], is_Cursed_Cards: false, is_Very_High: false, is_Raid: false, is_Solo: false, is_Non_Combat: true };
 		row._auto_CD_Raw_Cache = { sig: tag_Sig, res: nc };
 		return nc;
 	}
 
+	const cm = (typeof DEFAULT_QUEST_COMBAT_METRICS !== "undefined" && DEFAULT_QUEST_COMBAT_METRICS[qid]) ? DEFAULT_QUEST_COMBAT_METRICS[qid] : null;
+	const qd_List = (typeof DEFAULT_QUEST_DANGERS !== "undefined" && Array.isArray(DEFAULT_QUEST_DANGERS[qid])) ? DEFAULT_QUEST_DANGERS[qid] : [];
+	const k_Tot = (typeof DEFAULT_QUEST_KILL_TOTALS !== "undefined" && Array.isArray(DEFAULT_QUEST_KILL_TOTALS[qid])) ? DEFAULT_QUEST_KILL_TOTALS[qid] : null;
+	const wiki_DR = (typeof DEFAULT_QUEST_WIKI_DR !== "undefined" && Array.isArray(DEFAULT_QUEST_WIKI_DR[qid])) ? DEFAULT_QUEST_WIKI_DR[qid] : null;
+
 	const is_Extreme = has_Tag(/extreme challenge/i);
-	const is_Traps = has_Tag(/heavy traps/i);
-	const is_Fail_Mech = has_Tag(/failure mechanic/i);
+	const is_Traps_Tag = has_Tag(/heavy traps/i);
+	const is_Fail_Tag = has_Tag(/failure mechanic/i);
 	const is_Raid = adv_Type === "Raid" || has_Tag(/^raid$/i);
 	const is_Solo = adv_Type === "Solo Quest";
 	const is_Cursed_Cards = _CD_CURSED_CARDS_CLIFFTOP_RE.test(name);
-
-	// 1. Top-tier unique mechanics (Sharn Clifftop Cursed Cards) & community-verified Hardcore / at-level lethality spikes
-	if(is_Cursed_Cards)
-	{
-		score += 2.80;
-		reasons.push("+2.80 Sharn Clifftop Cursed Cards mechanics (top-tier lethality)");
-	}
-	else if(is_Extreme)
-	{
-		score += 1.25;
-		reasons.push("+1.25 Extreme Challenge");
-	}
-	if(is_Traps) { score += 0.55; reasons.push("+0.55 Heavy Traps (high at-level/HC lethality)"); }
-	if(is_Fail_Mech) { score += 0.25; reasons.push("+0.25 Failure Mechanic / wipe risk"); }
-	if(is_Raid) { score += 0.75; reasons.push("+0.75 Raid encounter"); }
-	if(is_Solo) { score -= 1.00; reasons.push("-1.00 Solo Quest"); }
-
 	const is_Very_High = !is_Cursed_Cards && _CD_VERY_HIGH_SPIKE_RE.test(name);
 	const is_Mod_Spike = !is_Cursed_Cards && !is_Very_High && _CD_MOD_SPIKE_RE.test(name);
 	const is_Chill_Safe = !is_Cursed_Cards && !is_Very_High && !is_Mod_Spike && !is_Extreme && !is_Raid && _CD_CHILL_SAFE_RE.test(name);
-	if(is_Very_High) { score += 1.85; reasons.push("+1.85 Notorious at-level / Hardcore killer"); }
-	else if(is_Mod_Spike) { score += 0.85; reasons.push("+0.85 Known at-level combat / trap spike"); }
-	else if(is_Chill_Safe) { score -= 0.75; reasons.push("-0.75 Consistently safe at level"); }
 
-	if(_CD_MODERN_PACK_RE.test(pack))
+	// 1. Objective .dat Offense Score (0..22): Enemy BAB vs peer-CR P90 + Enemy Spell Power Multiplier (>1.0x)
+	let s_Offense = 0;
+	if(cm)
 	{
-		score += 0.45;
-		reasons.push("+0.45 Modern high-scaling pack");
+		if(cm.bbR > 0.65) { s_Offense += Math.min(12, Math.max(0, (cm.bbR - 0.65) * 26)); }
+		if(cm.spM > 1.05) { s_Offense += Math.min(10, Math.log2(cm.spM) * 4.5); }
 	}
+	if(_CD_MODERN_PACK_RE.test(pack)) { s_Offense += 4; }
+	s_Offense = Number(Math.min(24, s_Offense).toFixed(1));
+	if(s_Offense >= 4) { reasons.push("Offense +" + s_Offense.toFixed(0) + (cm && cm.spM > 1.05 ? (" (SpPow " + cm.spM + "×)") : "") + (cm && cm.bbR >= 0.9 ? (" (BAB " + Math.round(cm.bbR * 100) + "% P90)") : "")); }
 
-	// 2. Count-scaled dangerous bestiary analysis (Beholders, Dragons, Drow Priestesses, Flesh Renders, Iron Golems, etc.)
-	const qid = (typeof get_Row_ID === "function") ? get_Row_ID(row) : (tier + "::" + name);
-	const bestiary = (typeof DEFAULT_QUEST_BESTIARY_ENEMIES !== "undefined" && Array.isArray(DEFAULT_QUEST_BESTIARY_ENEMIES[qid]))
-		? DEFAULT_QUEST_BESTIARY_ENEMIES[qid]
-		: null;
-	let threat_Weight = 0;
-	const threat_Hits = [];
-	if(bestiary && bestiary.length > 0 && row.monster_Kills_Manual !== true)
+	// 2. Objective .dat Survivability / Defenses Score (0..20): HP, AC, Saves vs peer-CR P90 + Spell Mantle / Energy Abs / SR
+	let s_Defense = 0;
+	if(cm)
 	{
-		for(let i = 0; i < bestiary.length; i++)
-		{
-			const b = bestiary[i];
-			const g = String(b.g || "");
-			const k = Math.max(1, Number(b.k || 1));
-			const named_List = Array.isArray(b.n) ? b.n : [];
-			if(_CD_APEX_ENEMY_RE.test(g) && !/Pseudodragon|Dragonborn/i.test(g))
-			{
-				threat_Weight += k * 1.8;
-				threat_Hits.push({ label: k + " " + g, w: k * 1.8 });
-			}
-			else if(/Drow/i.test(g) && named_List.some(nm => _CD_PRIESTESS_NAME_RE.test(nm)))
-			{
-				const p_Matches = named_List.filter(nm => _CD_PRIESTESS_NAME_RE.test(nm)).length;
-				const share = Math.max(1, Math.round(k * Math.min(0.65, p_Matches / Math.max(1, named_List.length))));
-				threat_Weight += share * 1.65;
-				threat_Hits.push({ label: "~" + share + " Drow Priestess", w: share * 1.65 });
-			}
-			else if(_CD_HIGH_ENEMY_RE.test(g))
-			{
-				threat_Weight += k * 0.85;
-				threat_Hits.push({ label: k + " " + g, w: k * 0.85 });
-			}
-		}
+		if(cm.hpR > 0.55) { s_Defense += Math.min(8, (cm.hpR - 0.55) * 14); }
+		if(cm.acR > 0.72) { s_Defense += Math.min(4, (cm.acR - 0.72) * 12); }
+		if(cm.svR > 0.65) { s_Defense += Math.min(5, (cm.svR - 0.65) * 11); }
+		if(cm.hd > 0)     { s_Defense += Math.min(3, Math.log2(1 + cm.hd) * 1.4); }
 	}
-	else
+	if(wiki_DR && wiki_DR.some(w => w.k === "mantle" || w.k === "spell")) { s_Defense += 3; }
+	s_Defense = Number(Math.min(20, s_Defense).toFixed(1));
+	if(s_Defense >= 4) { reasons.push("Defenses +" + s_Defense.toFixed(0) + (cm && cm.hpR >= 0.85 ? (" (HP " + Math.round(cm.hpR * 100) + "% P90)") : "")); }
+
+	// 3. Objective .dat Spellbook & Hazard Lethality (0..28): Save-or-Die, Hard CC, Burst AoE, DoTs, Neg Lvl, Stat Drain, Cursed Wounds, Antimagic
+	let s_Hazards = 0;
+	const hz_Notes = [];
+	if(cm)
 	{
-		const mk = (typeof get_Effective_Quest_Monster_Kills === "function") ? get_Effective_Quest_Monster_Kills(row) : (row.monster_Kills || {});
-		for(const m_Name of Object.keys(mk))
-		{
-			const k = Number(mk[m_Name] || 0);
-			if(k <= 0) { continue; }
-			if(_CD_APEX_ENEMY_RE.test(m_Name) && !/Pseudodragon|Dragonborn/i.test(m_Name))
-			{
-				threat_Weight += k * 1.8;
-				threat_Hits.push({ label: k + " " + m_Name, w: k * 1.8 });
-			}
-			else if(_CD_HIGH_ENEMY_RE.test(m_Name))
-			{
-				threat_Weight += k * 0.85;
-				threat_Hits.push({ label: k + " " + m_Name, w: k * 0.85 });
-			}
-		}
+		if(cm.sd > 0) { const v = Math.min(9, 4 + Math.log2(cm.sd) * 2.5); s_Hazards += v; hz_Notes.push("Instant Death"); }
+		if(cm.cc > 0) { const v = Math.min(7, 2.5 + Math.log2(cm.cc) * 2.0); s_Hazards += v; hz_Notes.push("Hard CC"); }
+		if(cm.br > 0) { const v = Math.min(6, 2.0 + Math.log2(cm.br) * 1.6); s_Hazards += v; hz_Notes.push("Burst AoE"); }
 	}
-	if(threat_Weight > 0)
+	for(let i = 0; i < qd_List.length; i++)
 	{
-		threat_Hits.sort((a, b) => b.w - a.w);
-		const top_Summary = threat_Hits.slice(0, 3).map(h => h.label).join(", ");
-		// Diminishing-returns logarithmic curve strictly capped at +0.85 so large enemy counts never scale linearly out of control
-		const enemy_Bonus = Number(Math.min(0.85, 0.28 * Math.log2(1 + threat_Weight / 2.2)).toFixed(2));
-		score += enemy_Bonus;
-		reasons.push("+" + enemy_Bonus.toFixed(2) + " High-threat enemies (" + top_Summary + ")");
+		const d = qd_List[i];
+		const w = d.h ? 1.5 : 1.0;
+		if(d.k === "antimagic")          { s_Hazards += 6.5 * w; hz_Notes.push("Antimagic"); }
+		else if(d.k === "dot_neg")       { s_Hazards += 4.5 * w; hz_Notes.push("Neg Levels/DoT"); }
+		else if(d.k === "cursed_wounds") { s_Hazards += 4.0 * w; hz_Notes.push("Cursed Wounds"); }
+		else if(d.k === "stat_drain")    { s_Hazards += 3.0 * w; hz_Notes.push("Stat Drain"); }
+		else if(d.k.startsWith("dot_"))  { s_Hazards += 2.2 * w; }
+	}
+	s_Hazards = Number(Math.min(28, s_Hazards).toFixed(1));
+	if(s_Hazards >= 3) { reasons.push("Lethal Spells/Hazards +" + s_Hazards.toFixed(0) + (hz_Notes.length > 0 ? (" (" + hz_Notes.slice(0, 3).join(", ") + ")") : "")); }
+
+	// 4. Combat Pace (Kills / In-Quest Minute — avoids punishing single-room wave quests unfairly!) (0..12)
+	let s_Pace = 0;
+	const base_Min = Math.max(1.5, Number(row.base_Time || 8));
+	const conq_K = k_Tot && k_Tot[2] > 0 ? Number(k_Tot[2]) : (k_Tot && k_Tot[0] > 0 ? Number(k_Tot[0]) : 0);
+	const kpm = conq_K > 0 ? (conq_K / base_Min) : 0;
+	if(kpm > 1.5)
+	{
+		s_Pace = Number(Math.min(12, Math.log2(1 + kpm / 2.2) * 3.8).toFixed(1));
+		if(s_Pace >= 4) { reasons.push("Combat Pace +" + s_Pace.toFixed(0) + " (~" + kpm.toFixed(1) + " kills/min)"); }
 	}
 
-	const wiki_DR = (typeof DEFAULT_QUEST_WIKI_DR !== "undefined" && Array.isArray(DEFAULT_QUEST_WIKI_DR[qid])) ? DEFAULT_QUEST_WIKI_DR[qid] : null;
-	if(wiki_DR && wiki_DR.some(w => w.k === "mantle" || w.k === "spell"))
+	// 5. Structural & Attrition Hazards (Traps, Shrine Starvation, Env, Fail Mechanics, Raid, Extreme Challenge)
+	let s_Struct = 0;
+	const trap_Tier = is_Traps_Tag ? 2 : (cm ? Number(cm.tr || 0) : 0);
+	if(trap_Tier >= 2) { s_Struct += 8; reasons.push("Deadly/Heavy Traps +8"); }
+	else if(trap_Tier === 1) { s_Struct += 3; }
+	if(cm && cm.sh >= 0)
 	{
-		score += 0.25;
-		reasons.push("+0.25 Spell Mantle / Broad Energy Absorption");
+		const min_Per_Shrine = base_Min / (cm.sh + 1);
+		if(min_Per_Shrine >= 9) { const sv = Math.min(6, (min_Per_Shrine - 7) * 0.7); s_Struct += sv; reasons.push("Shrine Starvation +" + sv.toFixed(0) + " (" + cm.sh + " shrines / " + base_Min.toFixed(0) + "m)"); }
 	}
+	if(cm && cm.env) { s_Struct += 2.5; }
+	if(is_Fail_Tag || (cm && cm.fm)) { s_Struct += 4; reasons.push("Failure Mechanic +4"); }
+	if(is_Raid) { s_Struct += 12; reasons.push("Raid +12"); }
+	if(is_Extreme && !is_Cursed_Cards) { s_Struct += 12; reasons.push("Extreme Challenge +12"); }
+	if(is_Solo) { s_Struct -= 14; reasons.push("Solo Quest -14"); }
+	s_Struct = Number(s_Struct.toFixed(1));
 
-	// 3. Short low-hazard easing (peer normalization handles bracket-wide scaling automatically!)
-	if(String(row.adventure_Length || "") === "Short" && !is_Traps && !is_Raid && !is_Very_High && !is_Mod_Spike && !is_Extreme && threat_Weight < 4)
-	{
-		score -= 0.40;
-		reasons.push("-0.40 Short low-hazard quest");
-	}
+	// 6. Curated Scripted-Mechanics & Hardcore Lethality Anchors (only for un-modelable room gimmicks)
+	let s_Anchor = 0;
+	if(is_Cursed_Cards) { s_Anchor = 34; reasons.push("Sharn Clifftop Cursed Cards +34"); }
+	else if(is_Very_High) { s_Anchor = 18; reasons.push("Notorious Hardcore/At-Level Spike +18"); }
+	else if(is_Mod_Spike) { s_Anchor = 7; reasons.push("Known At-Level Combat/Trap Spike +7"); }
+	else if(is_Chill_Safe) { s_Anchor = -9; reasons.push("Consistently Safe At Level -9"); }
 
+	const raw_Score = Number(Math.max(5, 16 + s_Offense + s_Defense + s_Hazards + s_Pace + s_Struct + s_Anchor).toFixed(1));
 	const res = {
-		raw_Score: Number(score.toFixed(2)),
+		raw_Score: raw_Score,
+		subs: { off: s_Offense, def: s_Defense, haz: s_Hazards, pace: s_Pace, str: s_Struct, anc: s_Anchor },
 		reasons: reasons,
 		is_Cursed_Cards: is_Cursed_Cards,
 		is_Very_High: is_Very_High,
@@ -3231,8 +4038,8 @@ function get_Combat_Difficulty_Peer_Stats(tier_Group, base_Level)
 	{
 		peers = list.map(p => p.score);
 	}
-	let median = 2.0;
-	let sigma = 0.70;
+	let median = 34;
+	let sigma = 14;
 	if(peers.length > 0)
 	{
 		peers.sort((a, b) => a - b);
@@ -3242,14 +4049,14 @@ function get_Combat_Difficulty_Peer_Stats(tier_Group, base_Level)
 		const mean = peers.reduce((a, b) => a + b, 0) / peers.length;
 		for(let i = 0; i < peers.length; i++) { const d = peers[i] - mean; sum_Sq += d * d; }
 		const std = Math.sqrt(sum_Sq / peers.length);
-		sigma = Math.max(0.55, Math.min(1.15, std));
+		sigma = Math.max(9, Math.min(22, std));
 	}
 	const lo_L = Math.max(tier_Group === "Heroic" ? 1 : 20, base_Level - win);
 	const hi_L = Math.min(tier_Group === "Heroic" ? 20 : 36, base_Level + win);
 	const stat = {
 		n: peers.length,
-		median: Number(median.toFixed(2)),
-		sigma: Number(sigma.toFixed(2)),
+		median: Number(median.toFixed(1)),
+		sigma: Number(sigma.toFixed(1)),
 		label: (tier_Group === "Heroic" ? "Heroic" : "Epic/Leg") + " L" + lo_L + "–L" + hi_L
 	};
 	_CD_Peer_Bracket_Stats_Cache.stats.set(key, stat);
@@ -3258,7 +4065,7 @@ function get_Combat_Difficulty_Peer_Stats(tier_Group, base_Level)
 
 function compute_Auto_Combat_Difficulty(row)
 {
-	if(!row) { return { rating: 2, raw_Score: 2.0, peer_Z: 0, reasons: ["Default baseline"] }; }
+	if(!row) { return { rating: 2, score_100: 30, raw_Score: 30, peer_Z: 0, reasons: ["Default baseline"] }; }
 	const tags = Array.isArray(row.quest_Tags) ? row.quest_Tags : [];
 	const tag_Sig = tags.join("|");
 	if(row._auto_CD_Cache && row._auto_CD_Cache.sig === tag_Sig)
@@ -3269,7 +4076,7 @@ function compute_Auto_Combat_Difficulty(row)
 	const raw = compute_Raw_Combat_Lethality_Score(row);
 	if(raw.is_Non_Combat)
 	{
-		const res_NC = { rating: 2, raw_Score: 2.0, peer_Z: 0, reasons: raw.reasons };
+		const res_NC = { rating: 2, score_100: 30, raw_Score: 30, peer_Z: 0, reasons: raw.reasons };
 		row._auto_CD_Cache = { sig: tag_Sig, res: res_NC };
 		return res_NC;
 	}
@@ -3277,29 +4084,23 @@ function compute_Auto_Combat_Difficulty(row)
 	const tier_Group = String(row.adventure_Tier || "Heroic") === "Heroic" ? "Heroic" : "EpicLeg";
 	const lvl = Math.max(1, Number(row.level || 1));
 	const peer = get_Combat_Difficulty_Peer_Stats(tier_Group, lvl);
-	const z = (raw.raw_Score - peer.median) / Math.max(0.55, peer.sigma);
+	const z = (raw.raw_Score - peer.median) / Math.max(9, peer.sigma);
 
-	// Peer-relative mapping answering: "Does this quest kill you if you run it at level?"
-	// Target tapering distribution per bracket: ~15% Easy (1), ~42% Std (2), ~24% Tough (3), ~13% Danger (4), ~6% Brutal (5)
-	let rating = 2;
-	if(z <= -0.52) { rating = 1; }
-	else if(z <= 0.22) { rating = 2; }
-	else if(z <= 0.90) { rating = 3; }
-	else if(z <= 1.92) { rating = 4; }
-	else { rating = 5; }
+	// Map peer-normalized z-score onto clean 1..100 scale (median peer quest ≈ 35, +1σ ≈ 57, +2σ ≈ 79, +2.8σ ≈ 96)
+	let score_100 = Math.round(35 + z * 22);
+	if(raw.is_Cursed_Cards) { score_100 = Math.max(score_100, 94); }
+	else if(raw.is_Very_High) { score_100 = Math.max(score_100, z >= 1.35 ? 84 : 68); }
+	if(raw.is_Raid && !raw.is_Solo) { score_100 = Math.max(score_100, 52); }
+	if(raw.is_Solo) { score_100 = Math.min(score_100, 28); }
+	score_100 = Math.max(1, Math.min(100, score_100));
 
-	// Anchor guarantees so notorious Hardcore killers & Cursed Cards never get diluted by noisy neighbors
-	if(raw.is_Cursed_Cards) { rating = 5; }
-	else if(raw.is_Very_High) { rating = Math.max(rating, (z >= 1.62 || raw.raw_Score >= 4.45) ? 5 : 4); }
-	if(raw.is_Raid && !raw.is_Solo) { rating = Math.max(rating, 3); }
-	if(raw.is_Solo) { rating = Math.min(rating, 2); }
-
+	const rating = score_100_To_CD_Rating(score_100);
 	const meta = COMBAT_DIFFICULTY_LEVELS[rating] || COMBAT_DIFFICULTY_LEVELS[2];
 	const reasons = raw.reasons.slice();
 	const z_Sign = z >= 0 ? "+" : "";
-	reasons.push("Peer-calibrated vs " + peer.label + " (n=" + peer.n + "): raw " + raw.raw_Score.toFixed(2) + " vs median " + peer.median.toFixed(2) + " (" + z_Sign + z.toFixed(2) + "σ → " + meta.short + ")");
+	reasons.push("Peer-calibrated vs " + peer.label + " (n=" + peer.n + "): raw " + raw.raw_Score.toFixed(1) + " vs median " + peer.median.toFixed(1) + " (" + z_Sign + z.toFixed(2) + "σ → " + score_100 + "/100 " + meta.label + ")");
 
-	const res = { rating: rating, raw_Score: raw.raw_Score, peer_Z: Number(z.toFixed(2)), reasons: reasons };
+	const res = { rating: rating, score_100: score_100, raw_Score: raw.raw_Score, peer_Z: Number(z.toFixed(2)), reasons: reasons };
 	row._auto_CD_Cache = { sig: tag_Sig, res: res };
 	return res;
 }
@@ -3310,14 +4111,17 @@ function get_Effective_Combat_Difficulty(row)
 	const ov = row ? Number(row.combat_Difficulty_Override || 0) : 0;
 	const is_Manual = Number.isInteger(ov) && ov >= 1 && ov <= 5;
 	const rating = is_Manual ? ov : auto_Info.rating;
+	const score_100 = is_Manual ? (rating * 20 - 10) : auto_Info.score_100;
 	const meta = COMBAT_DIFFICULTY_LEVELS[rating] || COMBAT_DIFFICULTY_LEVELS[2];
 	return {
 		rating: rating,
+		score_100: score_100,
 		auto_Rating: auto_Info.rating,
+		auto_Score_100: auto_Info.score_100,
 		raw_Score: auto_Info.raw_Score,
 		is_Manual: is_Manual,
 		label: meta.label,
-		short: meta.short,
+		short: score_100 + " " + meta.label,
 		cls: meta.cls,
 		color: meta.color,
 		tip: meta.tip,

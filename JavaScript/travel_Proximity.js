@@ -78,7 +78,6 @@ function get_Proximity_Settings_For_Save()
 		walk_Extra_Min: rules.walk_Extra_Min,
 		recall_Overhead_Sec: rules.recall_Overhead_Sec,
 		teleport_Overhead_Sec: rules.teleport_Overhead_Sec,
-		teleport_Mishap_Pct: rules.teleport_Mishap_Pct,
 		hall_Of_Heroes_Overhead_Sec: rules.hall_Of_Heroes_Overhead_Sec,
 		amortize_Mode: amort
 	};
@@ -111,11 +110,6 @@ function restore_Proximity_Settings_From_Save(saved_Prox)
 	{
 		const tp_El = document.getElementById("proximity_Teleport_Overhead_Sec_Input");
 		if(tp_El) { tp_El.value = String(Math.max(0, Number(saved_Prox.teleport_Overhead_Sec))); }
-	}
-	if(saved_Prox.teleport_Mishap_Pct !== undefined && Number.isFinite(Number(saved_Prox.teleport_Mishap_Pct)))
-	{
-		const mh_El = document.getElementById("proximity_Teleport_Mishap_Pct_Input");
-		if(mh_El) { mh_El.value = String(Math.max(0, Math.min(20, Number(saved_Prox.teleport_Mishap_Pct)))); }
 	}
 	if(saved_Prox.hall_Of_Heroes_Overhead_Sec !== undefined && Number.isFinite(Number(saved_Prox.hall_Of_Heroes_Overhead_Sec)))
 	{
@@ -1648,12 +1642,15 @@ function rebuild_Hub_Proximity_Cache()
 		row._optimal_Route_Text = best_Route;
 		row._prox_Was_Anchored = is_Anchored;
 
-		const cluster_Wt_Added = density_Pts * cluster_Mult_Weight;
+		const row_Base_T = Number((row.base_Time && row.base_Time[active_Timing_Profile_Name]) || (row.base_Time && row.base_Time.Default) || 10);
+		const dur_Scale = Math.max(0.15, Math.min(2.5, (row_Base_T > 0 ? row_Base_T : 10) / 10));
+		const cluster_Wt_Added = density_Pts * cluster_Mult_Weight * dur_Scale;
 		row._cluster_Density_Detail = "Hub: " + info.hub + " (" + info.realm + ")\n"
 			+ (h
 				? ("Qualifying Cluster: " + h.count + " visible quests ≥ " + min_WT + " base W/T · " + format_Cluster_Density_Minutes(qual_Min) + " total quest time · Cluster W/T " + h.cluster_WT.toFixed(2) + "\n")
 				: ("Qualifying Cluster: 0 visible quests ≥ " + min_WT + " base W/T (0m)\n"))
-			+ "Cluster Weight Bonus: log₂(1 + " + qual_Min.toFixed(1) + "m / 15) = " + density_Pts.toFixed(2) + " × " + cluster_Mult_Weight + " = +" + cluster_Wt_Added.toFixed(2) + " wt";
+			+ "Duration-Neutral Cluster Bonus: log₂(1 + " + qual_Min.toFixed(1) + "m / 15) = " + density_Pts.toFixed(2)
+			+ " × " + cluster_Mult_Weight + " × (" + row_Base_T.toFixed(1) + "m / 10m) = +" + cluster_Wt_Added.toFixed(2) + " wt (uniform ΔW/T across short & long quests)";
 
 		if(is_Anchored && best_Loads !== null)
 		{

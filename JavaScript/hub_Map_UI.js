@@ -903,7 +903,15 @@ function resolve_Target_Map_For_Node(raw_Key_Or_Name)
 	}
 	if(norm === "korthos village" && DDO_HUB_MAP_DATA["Korthos"])
 	{
-		return { map_Key: "Korthos", label: DDO_HUB_MAP_DATA["Korthos"].label || "Korthos" };
+		return { map_Key: "Korthos", label: DDO_HUB_MAP_DATA["Korthos"].label || "Korthos", kind: "hub" };
+	}
+	if(typeof resolve_Quest_Interior_Key === "function")
+	{
+		const q_Key = resolve_Quest_Interior_Key(raw);
+		if(q_Key)
+		{
+			return { map_Key: q_Key, label: q_Key + " (3D Quest Map)", kind: "quest" };
+		}
 	}
 	return null;
 }
@@ -922,6 +930,10 @@ function open_Corresponding_Map_For_Node(raw_Key_Or_Name, display_Label = "", no
 			show_Toast_Message("No interactive " + kind_Txt + " is available for \"" + shown_Name + "\" yet.", 2800);
 		}
 		return false;
+	}
+	if(tgt.kind === "quest" && typeof open_Quest_Interior_Map === "function")
+	{
+		return open_Quest_Interior_Map(tgt.map_Key, active_Hub_Map_Key);
 	}
 	const prev_Hub = active_Hub_Map_Key;
 	hub_Map_User_Locked_View_Layer = true;
@@ -1479,8 +1491,30 @@ function open_Hub_Map_For(hub_Name = "", prefer_Modal = false)
 function set_Hub_Map_View_Layer(layer)
 {
 	hub_Map_User_Locked_View_Layer = true;
-	active_Hub_Map_View_Layer = (layer === "hub") ? "hub" : "world";
+	if(layer === "quest")
+	{
+		active_Hub_Map_View_Layer = "quest";
+		reset_Hub_Map_Zoom_Pan();
+	}
+	else if(layer === "hub")
+	{
+		active_Hub_Map_View_Layer = "hub";
+	}
+	else
+	{
+		active_Hub_Map_View_Layer = "world";
+	}
 	render_Hub_Map_Tab();
+}
+
+function on_Hub_Map_Floating_Back_Click()
+{
+	if(active_Hub_Map_View_Layer === "quest" && typeof exit_Quest_Interior_To_Hub === "function")
+	{
+		exit_Quest_Interior_To_Hub();
+		return;
+	}
+	set_Hub_Map_View_Layer("world");
 }
 
 function sync_Hub_Map_View_To_Player_Activity()
@@ -1880,12 +1914,6 @@ function resolve_All_Table_Rows_For_Hub_Quest(quest_Name)
 	return matches;
 }
 
-function resolve_Best_Table_Row_For_Hub_Quest(quest_Name)
-{
-	const all = resolve_All_Table_Rows_For_Hub_Quest(quest_Name);
-	return all.length > 0 ? all[0] : null;
-}
-
 function build_Hub_Map_Quest_Entries(hub_Name)
 {
 	const hub = (typeof DDO_HUB_MAP_DATA !== "undefined") ? DDO_HUB_MAP_DATA[hub_Name] : null;
@@ -2190,16 +2218,25 @@ function render_Hub_Map_Tab()
 
 	const btn_W = document.getElementById("hm_Mode_Btn_world");
 	const btn_H = document.getElementById("hm_Mode_Btn_hub");
+	const btn_Q = document.getElementById("hm_Mode_Btn_quest");
 	const w_Ctrl = document.getElementById("hm_World_Inline_Controls");
 	const h_Ctrl = document.getElementById("hm_Hub_Controls");
+	const q_Ctrl = document.getElementById("hm_Quest_Controls");
 	const w_VP = document.getElementById("hm_World_Viewport");
 	const h_VP = document.getElementById("hm_Map_Viewport");
 	const net_Strip = document.getElementById("hm_World_Network_Strip");
+	const hub_Pick_Wrap = document.getElementById("hm_Hub_Picker_Wrap");
+	const back_Btn = document.getElementById("hm_Floating_Back_Btn");
 	const is_World = active_Hub_Map_View_Layer === "world";
+	const is_Quest = active_Hub_Map_View_Layer === "quest";
+	const is_Hub = !is_World && !is_Quest;
 	if(btn_W) { btn_W.classList.toggle("primary_Action_Btn", is_World); }
-	if(btn_H) { btn_H.classList.toggle("primary_Action_Btn", !is_World); }
+	if(btn_H) { btn_H.classList.toggle("primary_Action_Btn", is_Hub); }
+	if(btn_Q) { btn_Q.classList.toggle("primary_Action_Btn", is_Quest); }
+	if(hub_Pick_Wrap) { hub_Pick_Wrap.style.display = is_Quest ? "none" : "inline-flex"; }
 	if(w_Ctrl) { w_Ctrl.style.display = is_World ? "inline-flex" : "none"; }
-	if(h_Ctrl) { h_Ctrl.style.display = is_World ? "none" : "block"; }
+	if(h_Ctrl) { h_Ctrl.style.display = is_Hub ? "block" : "none"; }
+	if(q_Ctrl) { q_Ctrl.style.display = is_Quest ? "block" : "none"; }
 	if(w_VP) { w_VP.style.display = is_World ? "block" : "none"; }
 	if(h_VP) { h_VP.style.display = is_World ? "none" : "block"; }
 	if(net_Strip) { net_Strip.style.display = is_World ? "flex" : "none"; }
@@ -2213,6 +2250,19 @@ function render_Hub_Map_Tab()
 	}
 	init_Hub_Map_Zoom_Pan_Listeners();
 	apply_Hub_Map_Zoom_Transform();
+	if(is_Quest)
+	{
+		if(typeof render_Quest_Interior_Map_View === "function")
+		{
+			render_Quest_Interior_Map_View();
+		}
+		return;
+	}
+	if(back_Btn)
+	{
+		back_Btn.textContent = "← World Atlas";
+		back_Btn.title = "Zoom back out to the full DDO World Atlas";
+	}
 
 	const hub = DDO_HUB_MAP_DATA[active_Hub_Map_Key];
 	if(!hub) { return; }
@@ -3317,14 +3367,6 @@ function quick_Set_TP_Overhead_From_Map(sec_Val)
 	on_Travel_Access_Settings_Changed();
 }
 
-function quick_Set_TP_Mishap_From_Map(pct_Val)
-{
-	const pct = Math.max(0, Math.min(20, Number(pct_Val || 0)));
-	const el = document.getElementById("proximity_Teleport_Mishap_Pct_Input");
-	if(el) { el.value = String(pct); }
-	on_Travel_Access_Settings_Changed();
-}
-
 function quick_Set_Recall_Overhead_From_Map(sec_Val)
 {
 	const sec = Math.max(0, Number(sec_Val || 0));
@@ -3345,7 +3387,6 @@ function open_Hub_Map_Portal_Context_Menu(ev, portal_Key = "")
 	const cur_Load_Sec = Math.round(Number(rules.min_Per_Load || 0.15) * 60);
 	const cur_Recall_Sec = Math.round(Number(rules.recall_Overhead_Sec !== undefined ? rules.recall_Overhead_Sec : 6));
 	const cur_TP_Sec = Math.round(Number(rules.teleport_Overhead_Sec !== undefined ? rules.teleport_Overhead_Sec : 6));
-	const cur_Mishap_Pct = Number(rules.teleport_Mishap_Pct !== undefined ? rules.teleport_Mishap_Pct : 3);
 	const allow_Mid = (document.getElementById("hm_Mid_Hub_TP_Cb") || {}).checked !== false;
 
 	const tp_Items = [
@@ -3404,13 +3445,11 @@ function open_Hub_Map_Portal_Context_Menu(ev, portal_Key = "")
 		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_Recall_Sec >= 8 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_Recall_Overhead_From_Map(8)\">8s</button>"
 		+ "<input type = \"number\" class = \"hm_Ctx_Num\" value = \"" + cur_Recall_Sec + "\" min = \"0\" max = \"60\" step = \"1\" title = \"Custom quest recall/exit seconds before load screen\" onchange = \"quick_Set_Recall_Overhead_From_Map(this.value)\"><span>s</span>"
 		+ "</div>";
-	html += "<div class = \"hm_Ctx_Section\">Teleport Cast / Menu (" + cur_TP_Sec + "s + load) · Sky Mishap (" + cur_Mishap_Pct + "%)</div>";
+	html += "<div class = \"hm_Ctx_Section\">Teleport Cast / Menu (" + cur_TP_Sec + "s + load; 3% engine mishap)</div>";
 	html += "<div class = \"hm_Ctx_Preset_Row\">"
 		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_TP_Sec <= 2 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_TP_Overhead_From_Map(2)\">2s</button>"
 		+ "<button type = \"button\" class = \"inline_Small_Button" + (cur_TP_Sec === 6 ? " primary_Action_Btn" : "") + "\" onclick = \"quick_Set_TP_Overhead_From_Map(6)\">6s Def</button>"
 		+ "<input type = \"number\" class = \"hm_Ctx_Num\" value = \"" + cur_TP_Sec + "\" min = \"0\" max = \"60\" step = \"1\" title = \"Custom teleport cast+menu overhead seconds\" onchange = \"quick_Set_TP_Overhead_From_Map(this.value)\"><span>s</span>"
-		+ "<span style = \"margin-left:4px;\">Mishap:</span>"
-		+ "<input type = \"number\" class = \"hm_Ctx_Num\" value = \"" + cur_Mishap_Pct + "\" min = \"0\" max = \"20\" step = \"0.5\" title = \"Marketplace-sky teleport mishap chance (0–20%, NOT scroll spell failure)\" onchange = \"quick_Set_TP_Mishap_From_Map(this.value)\"><span>%</span>"
 		+ "</div>";
 	html += "<div class = \"hm_Ctx_Sep\"></div>";
 	html += "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"close_Hub_Map_Context_Menu(); open_Travel_Access_Settings();\">⚙ Open Full Teleports &amp; Airship Settings</button>";
@@ -3548,8 +3587,10 @@ function show_Hub_Map_Quest_Tooltip(ev, entry_Index)
 	const kind_Lbl = e.kind === "raid_npc" ? "Raid NPC" : (e.kind === "npc" ? "NPC Teleporter" : "Quest Entrance");
 	const cd_Info = typeof get_Effective_Combat_Difficulty === "function" ? get_Effective_Combat_Difficulty(e.row) : null;
 	const cd_Pill = cd_Info ? (" <span class = \"hm_Tip_Pill " + cd_Info.cls + "\">Diff " + (cd_Info.is_Manual ? "" : "~") + cd_Info.rating + " " + escape_HTML_Attribute(cd_Info.label) + "</span>") : "";
+	const q_Map_Tgt = resolve_Target_Map_For_Node(e.name);
+	const q_Map_Pill = (q_Map_Tgt && q_Map_Tgt.kind === "quest") ? " <span class = \"hm_Tip_Pill\" style = \"background:#0c4a6e;color:#7dd3fc;\">🏰 3D Quest Map</span>" : "";
 	tip.innerHTML = "<div class = \"hm_Tip_Title\">" + (e.route_Step > 0 ? ("#" + e.route_Step + " · ") : "") + escape_HTML_Attribute(e.name) + "</div>"
-		+ "<div class = \"hm_Tip_Sub\">" + escape_HTML_Attribute(e.row.adventure_Tier) + " L" + e.row.level + " · " + kind_Lbl + " " + (status_Map[e.status] || "") + cd_Pill + (!e.visible ? " <span class = \"hm_Tip_Pill is_Filtered\">Filtered Out</span>" : "") + "</div>"
+		+ "<div class = \"hm_Tip_Sub\">" + escape_HTML_Attribute(e.row.adventure_Tier) + " L" + e.row.level + " · " + kind_Lbl + " " + (status_Map[e.status] || "") + cd_Pill + q_Map_Pill + (!e.visible ? " <span class = \"hm_Tip_Pill is_Filtered\">Filtered Out</span>" : "") + "</div>"
 		+ "<div class = \"hm_Tip_Row\"><strong>W/T:</strong> " + e.wt.toFixed(2) + " · <strong>Exp:</strong> " + Math.round(e.xp).toLocaleString() + " · <strong>Time:</strong> " + e.time.toFixed(1) + "m · <strong>Favor:</strong> " + e.favor + "</div>"
 		+ (e.wishlist_Items.length > 0 ? ("<div class = \"hm_Tip_Row\" style = \"color:#fde047;\"><strong>★ Wishlisted Items:</strong> " + escape_HTML_Attribute(e.wishlist_Items.join(", ")) + "</div>") : "")
 		+ (e.is_Extreme ? "<div class = \"hm_Tip_Warn\">⚠️ <strong>Extreme Challenge:</strong> Likely to contain more difficult and more abundant enemies and traps for its level.</div>" : "")

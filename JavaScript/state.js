@@ -524,6 +524,7 @@ function create_Empty_User_State()
 		sort: null,
 		timing: null,
 		column_Widths: {},
+		column_Order: null,
 		autocomplete: null
 	};
 }
@@ -621,6 +622,18 @@ function capture_Base_Snapshot()
 		if(!Array.isArray(row.completed_Difficulties))
 		{
 			row.completed_Difficulties = [];
+		}
+		if(!Array.isArray(row.quest_Tags))
+		{
+			row.quest_Tags = [];
+		}
+		if(typeof DEFAULT_QUEST_DANGER_TAGS !== "undefined" && Array.isArray(DEFAULT_QUEST_DANGER_TAGS[id]))
+		{
+			const d_Tags = DEFAULT_QUEST_DANGER_TAGS[id];
+			for(let dt = 0; dt < d_Tags.length; dt++)
+			{
+				if(!row.quest_Tags.includes(d_Tags[dt])) { row.quest_Tags.push(d_Tags[dt]); }
+			}
 		}
 		BASE_ROWS_BY_ID.set(id, {
 			completed: row.completed,
@@ -1134,7 +1147,6 @@ function build_Current_User_State_Payload()
 			proximity_Walk_Extra_Min: proximity_Walk_Extra_Min_Input_Box_Element ? proximity_Walk_Extra_Min_Input_Box_Element.value : "0.15",
 			proximity_Recall_Overhead_Sec: (document.getElementById("proximity_Recall_Overhead_Sec_Input") || {}).value || "6",
 			proximity_Teleport_Overhead_Sec: (document.getElementById("proximity_Teleport_Overhead_Sec_Input") || {}).value || "6",
-			proximity_Teleport_Mishap_Pct: (document.getElementById("proximity_Teleport_Mishap_Pct_Input") || {}).value || "3",
 			proximity_HoH_Overhead_Sec: (document.getElementById("proximity_HoH_Overhead_Sec_Input") || {}).value || "25",
 			proximity_Amortize_Mode: proximity_Amortize_Mode_Select_Element ? proximity_Amortize_Mode_Select_Element.value : "soft",
 			travel_Time_Mode: travel_Time_Mode_Select_Element ? travel_Time_Mode_Select_Element.value : "hybrid",
@@ -1161,6 +1173,7 @@ function build_Current_User_State_Payload()
 		},
 		sort: {
 			column: current_Sort_Selection,
+			column_Name: index_To_Column_Name_Array[current_Sort_Selection] || "level",
 			ascending_States: column_Properties.map(col => col.ascending)
 		},
 		timing: {
@@ -1168,6 +1181,7 @@ function build_Current_User_State_Payload()
 			active_Profile: active_Timing_Profile_Name
 		},
 		column_Widths: Object.assign({}, user_State.column_Widths || {}),
+		column_Order: column_Properties.map(col => col.name),
 		quest_Guides: typeof saved_Quest_Guides !== "undefined" ? {
 			saved_Guides: JSON.parse(JSON.stringify(saved_Quest_Guides || [])),
 			active_Guide_ID: active_Guide_ID || "",
@@ -1191,7 +1205,8 @@ function build_Current_User_State_Payload()
 			full_Cycle: typeof get_Full_Cycle_Settings_For_Save === "function" ? get_Full_Cycle_Settings_For_Save() : null,
 			active_Time_Log: typeof get_Active_Time_Log_For_Save === "function" ? get_Active_Time_Log_For_Save() : null,
 			trainer_Plan: typeof get_Hub_Map_Trainer_Plan_For_Save === "function" ? get_Hub_Map_Trainer_Plan_For_Save() : null,
-			pin_Filters: typeof get_Hub_Map_Pin_Filters_For_Save === "function" ? get_Hub_Map_Pin_Filters_For_Save() : null
+			pin_Filters: typeof get_Hub_Map_Pin_Filters_For_Save === "function" ? get_Hub_Map_Pin_Filters_For_Save() : null,
+			player_Defenses: typeof get_Player_Defenses_State_For_Save === "function" ? get_Player_Defenses_State_For_Save() : null
 		} : null,
 		autocomplete: {
 			character_Name: character_Name_Input_Box_Element.value,
@@ -1212,7 +1227,8 @@ function record_Column_Width(column_Index, width_Px)
 	{
 		user_State.column_Widths = {};
 	}
-	user_State.column_Widths[column_Index] = Math.round(width_Px);
+	const col_Name = (column_Properties[column_Index] && column_Properties[column_Index].name) ? column_Properties[column_Index].name : String(column_Index);
+	user_State.column_Widths[col_Name] = Math.round(width_Px);
 }
 
 function apply_User_State_To_App(state)
@@ -1312,7 +1328,6 @@ function apply_User_State_To_App(state)
 		set_Val(proximity_Walk_Extra_Min_Input_Box_Element, f.proximity_Walk_Extra_Min);
 		set_Val(document.getElementById("proximity_Recall_Overhead_Sec_Input"), f.proximity_Recall_Overhead_Sec);
 		set_Val(document.getElementById("proximity_Teleport_Overhead_Sec_Input"), f.proximity_Teleport_Overhead_Sec);
-		set_Val(document.getElementById("proximity_Teleport_Mishap_Pct_Input"), f.proximity_Teleport_Mishap_Pct);
 		set_Val(document.getElementById("proximity_HoH_Overhead_Sec_Input"), f.proximity_HoH_Overhead_Sec);
 		set_Val(proximity_Amortize_Mode_Select_Element, f.proximity_Amortize_Mode);
 		set_Val(travel_Time_Mode_Select_Element, f.travel_Time_Mode);
@@ -1459,6 +1474,11 @@ function apply_User_State_To_App(state)
 		}
 	}
 
+	if(Array.isArray(user_State.column_Order) && user_State.column_Order.length > 0 && typeof apply_Saved_Column_Order === "function")
+	{
+		apply_Saved_Column_Order(user_State.column_Order);
+	}
+
 	if(user_State.sort)
 	{
 		const states = user_State.sort.ascending_States;
@@ -1471,10 +1491,16 @@ function apply_User_State_To_App(state)
 				update_Table_Header_View(i);
 			}
 		}
-		if(typeof user_State.sort.column === "number" && table_Header_Row_Element.children[user_State.sort.column])
+		const saved_Sort_Idx = (user_State.sort.column_Name && column_Name_To_Array_Index[user_State.sort.column_Name] !== undefined)
+			? column_Name_To_Array_Index[user_State.sort.column_Name]
+			: user_State.sort.column;
+		if(typeof saved_Sort_Idx === "number" && table_Header_Row_Element.children[saved_Sort_Idx])
 		{
-			table_Header_Row_Element.children[current_Sort_Selection].classList.remove("last_Sorted_Header");
-			current_Sort_Selection = user_State.sort.column;
+			if(table_Header_Row_Element.children[current_Sort_Selection])
+			{
+				table_Header_Row_Element.children[current_Sort_Selection].classList.remove("last_Sorted_Header");
+			}
+			current_Sort_Selection = saved_Sort_Idx;
 			table_Header_Row_Element.children[current_Sort_Selection].classList.add("last_Sorted_Header");
 		}
 	}
@@ -1673,6 +1699,10 @@ function apply_User_State_To_App(state)
 		if(user_State.planners.trainer_Plan && typeof restore_Hub_Map_Trainer_Plan_From_Save === "function")
 		{
 			restore_Hub_Map_Trainer_Plan_From_Save(user_State.planners.trainer_Plan);
+		}
+		if(user_State.planners.player_Defenses && typeof restore_Player_Defenses_State_From_Save === "function")
+		{
+			restore_Player_Defenses_State_From_Save(user_State.planners.player_Defenses);
 		}
 		if(user_State.planners.pin_Filters && typeof restore_Hub_Map_Pin_Filters_From_Save === "function")
 		{

@@ -81,13 +81,35 @@ $trainerShortMap = @{
     "Ranger"="Rgr"; "Rogue"="Rog"; "Sorcerer"="Sor"; "Warlock"="Wlk"; "Wizard"="Wiz"; "Epic"="Epic"
 }
 
-function Build-POIs($pins) {
+function Build-POIs($pins, [string]$hubId = "") {
+    # Verified real in-game NPC names from client_gamelogic.dat (0x79xxxxxx)
+    $realAuctioneerByHub = @{
+        "Harbor"         = "Fenom Freshwater (Auctioneer)"
+        "House Phiarlan" = "Serif d'Phiarlan (Auctioneer)"
+        "House Deneith"  = "Thalandain d'Deneith (Auctioneer)"
+        "House Kundarak" = "Claus d'Kundarak (Auctioneer)"
+        "House Cannith"  = "Mala d'Cannith (Auctioneer)"
+        "The Twelve"     = "Nomicon of the Twelve (Auctioneer)"
+    }
+    $realBankerByHub = @{
+        "Harbor"        = "Brax Goldthumb (Banker)"
+        "House Cannith" = "Vigo Silverthumb (Banker)"
+    }
     $pois = New-Object System.Collections.ArrayList
     $seen = New-Object 'System.Collections.Generic.HashSet[string]'
+    $twelveAltarNames = @(
+        "Altar of Invasion (Green Steel Tier 1)",
+        "Altar of Subjugation (Green Steel Tier 2)",
+        "Altar of Devastation (Green Steel Tier 3)",
+        "Eldritch Crafting Device (Tower Courtyard)"
+    )
+    $twelveAltarIdx = 0
     foreach ($p in $pins) {
         $t = [uint32]$p["type"]
         $nm = [string]$p["name"]
         $cat = $null; $det = ""; $trCls = $null; $trShort = $null
+        # Korthos already has all 13 individual class trainer pins; drop redundant overlapping cluster pins
+        if ($hubId -eq "Korthos" -and $t -eq 0x1000 -and $nm -match "Trainers$") { continue }
         if ($t -eq 0x2000) { $cat = "Tavern"; $det = "Tavern - rest, food/drink, spirit binder & vendor." }
         elseif ($t -eq 0x1000 -or $nm -match "Trainer$|Fatespinner") {
             $cat = "Trainers"
@@ -97,16 +119,39 @@ function Build-POIs($pins) {
             } elseif ($nm -match "^(Alchemist|Artificer|Barbarian|Bard|Cleric|Druid|Favored Soul|Fighter|Monk|Paladin|Ranger|Rogue|Sorcerer|Warlock|Wizard)\s+Trainer") {
                 $trCls = $Matches[1]; $trShort = $trainerShortMap[$trCls]
                 $det = "$trCls Class Trainer - level up and manage enhancements."
+                # Disambiguate House Kundarak's two separate Rogue Trainers (West terrace vs South plaza)
+                if ($hubId -eq "House Kundarak" -and $trCls -eq "Rogue") {
+                    if ([double]$p["u"] -lt 350) { $nm = "Rogue Trainer (West Terrace)" }
+                    else { $nm = "Rogue Trainer (South Plaza)" }
+                }
             } else {
                 $det = "Class / Feat Trainer - level up and manage enhancements."
             }
         }
-        elseif ($t -eq 0x04000000) { $cat = "Bank"; $det = "Banker - character bank, shared bank & reincarnation cache." }
-        elseif ($t -eq 0x00200000 -or $t -eq 0x00200800) { $cat = "Auction"; $det = "Auction House & Astral Shard Exchange." }
+        elseif ($t -eq 0x04000000) {
+            $cat = "Bank"; $det = "Banker - character bank, shared bank & reincarnation cache."
+            if ($nm -eq "Banker" -and $realBankerByHub.ContainsKey($hubId)) { $nm = $realBankerByHub[$hubId] }
+        }
+        elseif ($t -eq 0x00200000 -or $t -eq 0x00200800) {
+            $cat = "Auction"; $det = "Auction House & Astral Shard Exchange."
+            if ($nm -eq "Auctioneer" -and $realAuctioneerByHub.ContainsKey($hubId)) { $nm = $realAuctioneerByHub[$hubId] }
+        }
         elseif ($t -eq 0x00100000) { $cat = "Patron"; $det = "Favor Patron representative - collect favor rewards here." }
         elseif ($t -eq 0x00080000) { $cat = "Mailbox"; $det = "Mailbox - send and receive mail & auction returns." }
         elseif ($t -eq 0x00000800 -or $t -eq 0x00040000) { $cat = "Shops"; $det = "Vendor / Shop - sell junk loot and buy supplies." }
-        elseif ($t -eq 0x00008000) { $cat = "Crafting"; $det = "Crafting Altar / Eldritch Device." }
+        elseif ($t -eq 0x00008000) {
+            $cat = "Crafting"; $det = "Crafting Altar / Eldritch Device."
+            if ($hubId -eq "The Twelve" -and $nm -eq "Crafting Devices") {
+                if ([double]$p["v"] -lt 405) {
+                    $nm = "Eldritch Crafting Device (Tower Courtyard)"
+                    $det = "Eldritch Device / Altar near the Tower of the Twelve entrance."
+                } else {
+                    $nm = $twelveAltarNames[[Math]::Min(2, $twelveAltarIdx)]
+                    $twelveAltarIdx++
+                    $det = "The Twelve Shroud / Green Steel & Epic Crafting Altar by the lava pool."
+                }
+            }
+        }
         elseif ($t -eq 0x00400000) { $cat = "Hirelings"; $det = "Hireling Vendor - purchase hireling contracts." }
         elseif ($t -eq 0x00004000 -and ($nm -match "Ryo Silverbrow|Mantakhan|Giles Goodman|Wash Pynoptis|Goldscuttle|Verisgante|Collector|Trader|Randall Lyric|Herb|Tangleroot|Tear of Dhakaan|Schism|Motes|Daily Challenge|Purple Dragon|Amaunator|Druid Trader|War Wizard|Villager Trader|Gudby|Mela")) {
             $cat = "Collector"
@@ -120,6 +165,20 @@ function Build-POIs($pins) {
         }
         if ($trCls) { $obj["trainer_Class"] = $trCls; $obj["class_Short"] = $trShort }
         [void]$pois.Add($obj)
+    }
+    # Add Jeanselme Brucetius (The Twelve Patron inside Tower of the Twelve, verified from client_gamelogic.dat)
+    if ($hubId -eq "The Twelve") {
+        $twr = Find-Pin $pins "Tower of the Twelve"
+        if ($twr) {
+            [void]$pois.Add([ordered]@{
+                name = "Jeanselme Brucetius (The Twelve Patron)"
+                category = "Patron"
+                u = [Math]::Round([double]$twr["u"] + 8.0, 1)
+                v = [Math]::Round([double]$twr["v"] - 6.0, 1)
+                r = 10
+                detail = "The Twelve Favor Patron (inside the Tower of the Twelve) - Large Ingredients Bag at 100 favor."
+            })
+        }
     }
     return $pois
 }
@@ -166,6 +225,21 @@ function Resolve-Portals($hubBaked, $hubCal, $hubPins, $locDefs) {
 }
 
 function Make-HubPayload($id, $label, $img, $orthoImg, $defArrival, $hubBaked, $portals, $pois, $quests) {
+    # Compute 3D calibrated door_Min (run time from default arrival portal to each quest door)
+    $arrP = $null
+    foreach ($pr in $portals) { if ($pr["key"] -eq $defArrival) { $arrP = $pr; break } }
+    if (-not $arrP -and $portals.Count -gt 0) { $arrP = $portals[0] }
+    $cal = $hubBaked["calibration"]
+    $ax = [Math]::Abs([double]$cal["ax"]); $ay = [Math]::Abs([double]$cal["ay"])
+    if ($arrP) {
+        foreach ($q in $quests) {
+            $dx = ([double]$q["u"] - [double]$arrP["u"]) * $ax
+            $dy = ([double]$q["v"] - [double]$arrP["v"]) * $ay
+            $distM = [Math]::Sqrt($dx * $dx + $dy * $dy) * 1.22
+            # 7.2 m/s typical buffed/mounted urban run speed + 3s entry click -> minutes
+            $q["door_Min"] = [Math]::Round([Math]::Max(0.05, ($distM / 7.2 + 3.0) / 60.0), 2)
+        }
+    }
     return [ordered]@{
         id = $id; label = $label; image = $img; ortho_Image = $orthoImg;
         width = [int]$hubBaked["width"]; height = [int]$hubBaked["height"]; crop_X = [int]$hubBaked["crop_X"]; crop_Y = 0;
@@ -244,7 +318,7 @@ $hrbQuests = Build-Quests $hrbPins @(
     @{ quest="The Spinner of Shadows";      pin="Orrex";                        kind="npc"  },
     @{ quest="Good Intentions";             pin="Orben Romblemore";             kind="npc"  }
 )
-$hubPayloads["Harbor"] = Make-HubPayload "Harbor" "The Harbor" "Images/Maps/harbor_3d_ortho.jpg" "Images/Maps/harbor_3d_ortho.jpg" "__Teleport__" $hrbB $hrbPortals (Build-POIs $hrbPins) $hrbQuests
+$hubPayloads["Harbor"] = Make-HubPayload "Harbor" "The Harbor" "Images/Maps/harbor_3d_ortho.jpg" "Images/Maps/harbor_3d_ortho.jpg" "__Teleport__" $hrbB $hrbPortals (Build-POIs $hrbPins "Harbor") $hrbQuests
 
 # --- 3. House Jorasco ---
 $jorB = $baked["House Jorasco"]; $jorC = $calByHub["House Jorasco"]; $jorPins = $jorB["pins"]
@@ -275,7 +349,7 @@ $jorQuests = Build-Quests $jorPins @(
     @{ quest="The Madness of Crowds";    pin="Dabny d'Jorasco";                        kind="npc"  },
     @{ quest="Toxic Treatment";          pin="D'naria L'roshal";                       kind="npc"  }
 )
-$hubPayloads["House Jorasco"] = Make-HubPayload "House Jorasco" "House Jorasco" "Images/Maps/house_jorasco_3d_ortho.jpg" "Images/Maps/house_jorasco_3d_ortho.jpg" "__Teleporter__" $jorB $jorPortals (Build-POIs $jorPins) $jorQuests
+$hubPayloads["House Jorasco"] = Make-HubPayload "House Jorasco" "House Jorasco" "Images/Maps/house_jorasco_3d_ortho.jpg" "Images/Maps/house_jorasco_3d_ortho.jpg" "__Teleporter__" $jorB $jorPortals (Build-POIs $jorPins "House Jorasco") $jorQuests
 
 # --- 4. The Twelve ---
 $twlB = $baked["The Twelve"]; $twlC = $calByHub["The Twelve"]; $twlPins = $twlB["pins"]
@@ -300,9 +374,11 @@ $twlQuests = Build-Quests $twlPins @(
     @{ quest="Another Man's Treasure"; pin="Bimbog Jabyt";            kind="npc"  },
     @{ quest="The Price of Freedom";   pin="Dorris";                  kind="npc"  },
     @{ quest="Kind of a Big Deal";     pin="Nymue Elethiel";          kind="npc"  },
-    @{ quest="Memory Lapse";           pin="Tara Fenwyth";            kind="npc"  }
+    @{ quest="Memory Lapse";           pin="Tara Fenwyth";            kind="npc"  },
+    @{ quest="The Lord of Eyes";       pin="Tower of the Twelve";     kind="door" },
+    @{ quest="The Lord of Stone";      pin="Tower of the Twelve";     kind="door" }
 )
-$hubPayloads["The Twelve"] = Make-HubPayload "The Twelve" "The Twelve" "Images/Maps/the_twelve_3d_ortho.jpg" "Images/Maps/the_twelve_3d_ortho.jpg" "Marketplace" $twlB $twlPortals (Build-POIs $twlPins) $twlQuests
+$hubPayloads["The Twelve"] = Make-HubPayload "The Twelve" "The Twelve" "Images/Maps/the_twelve_3d_ortho.jpg" "Images/Maps/the_twelve_3d_ortho.jpg" "Marketplace" $twlB $twlPortals (Build-POIs $twlPins "The Twelve") $twlQuests
 
 # --- 5. House Phiarlan ---
 $phiB = $baked["House Phiarlan"]; $phiC = $calByHub["House Phiarlan"]; $phiPins = $phiB["pins"]
@@ -330,7 +406,7 @@ $phiQuests = Build-Quests $phiPins @(
     @{ quest="The Tear of Dhakaan";       pin="Arzag-Khor Sewers";                     kind="door" },
     @{ quest="Under the Big Top";         pin="The Traveling Troubadours";             kind="door" }
 )
-$hubPayloads["House Phiarlan"] = Make-HubPayload "House Phiarlan" "House Phiarlan" "Images/Maps/house_phiarlan_3d_ortho.jpg" "Images/Maps/house_phiarlan_3d_ortho.jpg" "__Teleporter__" $phiB $phiPortals (Build-POIs $phiPins) $phiQuests
+$hubPayloads["House Phiarlan"] = Make-HubPayload "House Phiarlan" "House Phiarlan" "Images/Maps/house_phiarlan_3d_ortho.jpg" "Images/Maps/house_phiarlan_3d_ortho.jpg" "__Teleporter__" $phiB $phiPortals (Build-POIs $phiPins "House Phiarlan") $phiQuests
 
 # --- 6. House Deneith ---
 $denB = $baked["House Deneith"]; $denC = $calByHub["House Deneith"]; $denPins = $denB["pins"]
@@ -356,7 +432,7 @@ $denQuests = Build-Quests $denPins @(
     @{ quest="Spies in the House";     pin="The Blood Road";       kind="door" },
     @{ quest="Storm the Beaches";      pin="Planning Headquarters";kind="door" }
 )
-$hubPayloads["House Deneith"] = Make-HubPayload "House Deneith" "House Deneith" "Images/Maps/house_deneith_3d_ortho.jpg" "Images/Maps/house_deneith_3d_ortho.jpg" "__Teleporter__" $denB $denPortals (Build-POIs $denPins) $denQuests
+$hubPayloads["House Deneith"] = Make-HubPayload "House Deneith" "House Deneith" "Images/Maps/house_deneith_3d_ortho.jpg" "Images/Maps/house_deneith_3d_ortho.jpg" "__Teleporter__" $denB $denPortals (Build-POIs $denPins "House Deneith") $denQuests
 
 # --- 7. House Kundarak ---
 $kndB = $baked["House Kundarak"]; $kndC = $calByHub["House Kundarak"]; $kndPins = $kndB["pins"]
@@ -390,7 +466,7 @@ $kndQuests = Build-Quests $kndPins @(
     @{ quest="Made to Order";                pin="Black Anvil Forest";       kind="door" },
     @{ quest="A Relic of a Sovereign Past";  pin="Black Anvil Forest";       kind="door" }
 )
-$hubPayloads["House Kundarak"] = Make-HubPayload "House Kundarak" "House Kundarak" "Images/Maps/house_kundarak_3d_ortho.jpg" "Images/Maps/house_kundarak_3d_ortho.jpg" "__Guild_Airship__" $kndB $kndPortals (Build-POIs $kndPins) $kndQuests
+$hubPayloads["House Kundarak"] = Make-HubPayload "House Kundarak" "House Kundarak" "Images/Maps/house_kundarak_3d_ortho.jpg" "Images/Maps/house_kundarak_3d_ortho.jpg" "__Guild_Airship__" $kndB $kndPortals (Build-POIs $kndPins "House Kundarak") $kndQuests
 
 # --- 8. House Cannith ---
 $canB = $baked["House Cannith"]; $canC = $calByHub["House Cannith"]; $canPins = $canB["pins"]
@@ -431,7 +507,7 @@ $canQuests = Build-Quests $canPins @(
     @{ quest="Lava Caves: Time is Money";                     pin="Lava Caves: Time is Money";                 kind="challenge" },
     @{ quest="Lava Caves: Time is Money - EPIC";              pin="Lava Caves: Time is Money - EPIC";          kind="challenge" }
 )
-$hubPayloads["House Cannith"] = Make-HubPayload "House Cannith" "House Cannith" "Images/Maps/house_cannith_3d_ortho.jpg" "Images/Maps/house_cannith_3d_ortho.jpg" "Marketplace" $canB $canPortals (Build-POIs $canPins) $canQuests
+$hubPayloads["House Cannith"] = Make-HubPayload "House Cannith" "House Cannith" "Images/Maps/house_cannith_3d_ortho.jpg" "Images/Maps/house_cannith_3d_ortho.jpg" "Marketplace" $canB $canPortals (Build-POIs $canPins "House Cannith") $canQuests
 
 # --- 9. Korthos (Korthos Village) ---
 $korB = $baked["Korthos"]; $korC = $calByHub["Korthos"]; $korPins = $korB["pins"]
@@ -450,7 +526,7 @@ $korQuests = Build-Quests $korPins @(
     @{ quest="Redemption";              pin="Ursa Jernsvard";      kind="npc"  },
     @{ quest="Misery's Peak";           pin="Rinar d'Thuranni";    kind="npc"  }
 )
-$hubPayloads["Korthos"] = Make-HubPayload "Korthos" "Korthos Village" "Images/Maps/korthos_village_3d_ortho.jpg" "Images/Maps/korthos_village_3d_ortho.jpg" "Harbor" $korB $korPortals (Build-POIs $korPins) $korQuests
+$hubPayloads["Korthos"] = Make-HubPayload "Korthos" "Korthos Village" "Images/Maps/korthos_village_3d_ortho.jpg" "Images/Maps/korthos_village_3d_ortho.jpg" "Harbor" $korB $korPortals (Build-POIs $korPins "Korthos") $korQuests
 
 # --- 10. Lordsmarch Plaza ---
 $lmpB = $baked["Lordsmarch Plaza"]; $lmpC = $calByHub["Lordsmarch Plaza"]; $lmpPins = $lmpB["pins"]
@@ -474,7 +550,7 @@ $lmpQuests = Build-Quests $lmpPins @(
     @{ quest="Seizing the Dawn";       pin="Falin d'Phiarlan";          kind="npc"  },
     @{ quest="Beautiful Nightmares";   pin="Electa Poole";              kind="npc"  }
 )
-$hubPayloads["Lordsmarch Plaza"] = Make-HubPayload "Lordsmarch Plaza" "Lordsmarch Plaza" "Images/Maps/lordsmarch_3d_ortho.jpg" "Images/Maps/lordsmarch_3d_ortho.jpg" "Marketplace" $lmpB $lmpPortals (Build-POIs $lmpPins) $lmpQuests
+$hubPayloads["Lordsmarch Plaza"] = Make-HubPayload "Lordsmarch Plaza" "Lordsmarch Plaza" "Images/Maps/lordsmarch_3d_ortho.jpg" "Images/Maps/lordsmarch_3d_ortho.jpg" "Marketplace" $lmpB $lmpPortals (Build-POIs $lmpPins "Lordsmarch Plaza") $lmpQuests
 
 # --- 11. Gatekeeper's Grove ---
 $gkgB = $baked["Gatekeeper's Grove"]; $gkgC = $calByHub["Gatekeeper's Grove"]; $gkgPins = $gkgB["pins"]
@@ -498,7 +574,7 @@ $gkgQuests = Build-Quests $gkgPins @(
     @{ quest="Assault on the Aerie of the Slave Lords";pin="Against the Slave Lords";     kind="door" },
     @{ quest="Tavern Brawl";                          pin="Orinus Arundul";               kind="npc"  }
 )
-$hubPayloads["Gatekeeper's Grove"] = Make-HubPayload "Gatekeeper's Grove" "Gatekeeper's Grove" "Images/Maps/gatekeepers_grove_3d_ortho.jpg" "Images/Maps/gatekeepers_grove_3d_ortho.jpg" "__Teleporter__" $gkgB $gkgPortals (Build-POIs $gkgPins) $gkgQuests
+$hubPayloads["Gatekeeper's Grove"] = Make-HubPayload "Gatekeeper's Grove" "Gatekeeper's Grove" "Images/Maps/gatekeepers_grove_3d_ortho.jpg" "Images/Maps/gatekeepers_grove_3d_ortho.jpg" "__Teleporter__" $gkgB $gkgPortals (Build-POIs $gkgPins "Gatekeeper's Grove") $gkgQuests
 
 # --- 12. Sharn (Clifftop Tower District) ---
 $shnB = $baked["Sharn"]; $shnC = $calByHub["Sharn"]; $shnPins = $shnB["pins"]
@@ -527,7 +603,7 @@ $shnQuests = Build-Quests $shnPins @(
     @{ quest="Pilgrims' Peril";                pin="Rular Brigmore";    kind="npc" },
     @{ quest="Stolen Power";                   pin="Carronade";         kind="npc" }
 )
-$hubPayloads["Sharn"] = Make-HubPayload "Sharn" "Sharn (Clifftop)" "Images/Maps/sharn_3d_ortho.jpg" "Images/Maps/sharn_3d_ortho.jpg" "__Teleport__" $shnB $shnPortals (Build-POIs $shnPins) $shnQuests
+$hubPayloads["Sharn"] = Make-HubPayload "Sharn" "Sharn (Clifftop)" "Images/Maps/sharn_3d_ortho.jpg" "Images/Maps/sharn_3d_ortho.jpg" "__Teleport__" $shnB $shnPortals (Build-POIs $shnPins "Sharn") $shnQuests
 
 # --- 13. Eveningstar ---
 $estB = $baked["Eveningstar"]; $estC = $calByHub["Eveningstar"]; $estPins = $estB["pins"]
@@ -569,9 +645,10 @@ $estQuests = Build-Quests $estPins @(
     @{ quest="Dryad Grove: Defenseless";         pin="Dryad Grove: Defenseless";         kind="challenge" },
     @{ quest="Dryad Grove: The Great Tree";      pin="Dryad Grove: The Great Tree";      kind="challenge" },
     @{ quest="Ruined Keep: The Daybreak Ritual"; pin="Ruined Keep: The Daybreak Ritual"; kind="challenge" },
-    @{ quest="Ruined Keep: The Sunset Ritual";   pin="Ruined Keep: The Sunset Ritual";   kind="challenge" }
+    @{ quest="Ruined Keep: The Sunset Ritual";   pin="Ruined Keep: The Sunset Ritual";   kind="challenge" },
+    @{ quest="Into the Mists";                   pin="Mists of Ravenloft";               kind="door" }
 )
-$hubPayloads["Eveningstar"] = Make-HubPayload "Eveningstar" "Eveningstar" "Images/Maps/eveningstar_3d_ortho.jpg" "Images/Maps/eveningstar_3d_ortho.jpg" "__Teleport__" $estB $estPortals (Build-POIs $estPins) $estQuests
+$hubPayloads["Eveningstar"] = Make-HubPayload "Eveningstar" "Eveningstar" "Images/Maps/eveningstar_3d_ortho.jpg" "Images/Maps/eveningstar_3d_ortho.jpg" "__Teleport__" $estB $estPortals (Build-POIs $estPins "Eveningstar") $estQuests
 
 # Serialize cleanly into JavaScript/hub_Maps_3D_Data.js (UTF-8 no BOM!)
 $jsLines = New-Object System.Text.StringBuilder

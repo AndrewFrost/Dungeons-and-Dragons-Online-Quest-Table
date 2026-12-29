@@ -20,18 +20,325 @@ function populate_Timing_Profile_Dropdown_Options()
 	rename_Timing_Profile_Name_Input_Box_Element.value = active_Timing_Profile_Name;
 }
 
+let col_Drag_Source_Name = "";
+let col_Drop_Indicator_El = null;
+let col_Drop_Target_State = null;
+
+function ensure_Col_Drop_Indicator()
+{
+	if(col_Drop_Indicator_El) { return col_Drop_Indicator_El; }
+	col_Drop_Indicator_El = document.createElement("div");
+	col_Drop_Indicator_El.id = "col_Drop_Indicator";
+	col_Drop_Indicator_El.style.display = "none";
+	col_Drop_Indicator_El.innerHTML = "<div class = \"col_Drop_Caret_Top\"></div><div class = \"col_Drop_Line\"></div><div class = \"col_Drop_Caret_Bot\"></div>";
+	document.body.appendChild(col_Drop_Indicator_El);
+	return col_Drop_Indicator_El;
+}
+
+function hide_Col_Drop_Indicator()
+{
+	if(col_Drop_Indicator_El) { col_Drop_Indicator_El.style.display = "none"; }
+	col_Drop_Target_State = null;
+	if(table_Header_Row_Element)
+	{
+		for(let i = 0; i < table_Header_Row_Element.children.length; i++)
+		{
+			table_Header_Row_Element.children[i].classList.remove("is_Col_Dragging", "is_Col_Drop_Left", "is_Col_Drop_Right");
+		}
+	}
+}
+
+function position_Col_Drop_Indicator(target_TH, insert_After)
+{
+	const ind = ensure_Col_Drop_Indicator();
+	const th_Rect = target_TH.getBoundingClientRect();
+	const table_El = get_Table_Element();
+	const tbl_Rect = table_El ? table_El.getBoundingClientRect() : th_Rect;
+	const x = Math.round(insert_After ? th_Rect.right : th_Rect.left);
+	const top_Y = Math.max(0, Math.round(th_Rect.top));
+	const bot_Y = Math.min(window.innerHeight - 4, Math.round(Math.max(th_Rect.bottom + 80, tbl_Rect.bottom)));
+	const h = Math.max(44, bot_Y - top_Y);
+	ind.style.left = (x - 2) + "px";
+	ind.style.top = top_Y + "px";
+	ind.style.height = h + "px";
+	ind.style.display = "block";
+}
+
+function rebuild_Column_Index_Maps()
+{
+	column_Name_To_Array_Index = {};
+	index_To_Column_Name_Array = [];
+	for(let i = 0; i < column_Properties.length; i++)
+	{
+		column_Name_To_Array_Index[column_Properties[i].name] = i;
+		index_To_Column_Name_Array.push(column_Properties[i].name);
+	}
+}
+
+function reorder_Table_Column(from_Col_Name, to_Col_Name, insert_After, skip_Dirty = false)
+{
+	if(!from_Col_Name || !to_Col_Name || from_Col_Name === to_Col_Name) { return false; }
+	const from_Idx = column_Name_To_Array_Index[from_Col_Name];
+	const raw_To_Idx = column_Name_To_Array_Index[to_Col_Name];
+	if(from_Idx === undefined || raw_To_Idx === undefined) { return false; }
+
+	let target_Idx = insert_After ? (raw_To_Idx + 1) : raw_To_Idx;
+	if(from_Idx < target_Idx) { target_Idx--; }
+	if(target_Idx === from_Idx) { return false; }
+
+	const sort_Col_Name = index_To_Column_Name_Array[current_Sort_Selection] || "level";
+	const lazy_Names = new Set();
+	if(typeof lazy_Column_Needs_Hydration !== "undefined")
+	{
+		for(const li of lazy_Column_Needs_Hydration)
+		{
+			if(index_To_Column_Name_Array[li]) { lazy_Names.add(index_To_Column_Name_Array[li]); }
+		}
+	}
+
+	// 1. Reorder column_Properties & rebuild name<->index maps
+	const moved_Prop = column_Properties.splice(from_Idx, 1)[0];
+	column_Properties.splice(target_Idx, 0, moved_Prop);
+	rebuild_Column_Index_Maps();
+
+	// 2. Remap current_Sort_Selection & lazy hydration indices
+	if(column_Name_To_Array_Index[sort_Col_Name] !== undefined)
+	{
+		current_Sort_Selection = column_Name_To_Array_Index[sort_Col_Name];
+	}
+	if(typeof lazy_Column_Needs_Hydration !== "undefined")
+	{
+		lazy_Column_Needs_Hydration.clear();
+		for(const ln of lazy_Names)
+		{
+			if(column_Name_To_Array_Index[ln] !== undefined) { lazy_Column_Needs_Hydration.add(column_Name_To_Array_Index[ln]); }
+		}
+	}
+
+	// 3. Move <th> in header row
+	if(table_Header_Row_Element && table_Header_Row_Element.children.length === column_Properties.length)
+	{
+		const moved_TH = table_Header_Row_Element.children[from_Idx];
+		const ref_TH = table_Header_Row_Element.children[target_Idx + (from_Idx < target_Idx ? 1 : 0)] || null;
+		if(moved_TH) { table_Header_Row_Element.insertBefore(moved_TH, ref_TH); }
+	}
+
+	// 4. Move <td> in every rendered table row
+	const n_Rows = table_Row_Elements.length;
+	for(let r = 0; r < n_Rows; r++)
+	{
+		const tr = table_Row_Elements[r];
+		if(!tr || tr.children.length <= Math.max(from_Idx, target_Idx)) { continue; }
+		const moved_TD = tr.children[from_Idx];
+		const ref_TD = tr.children[target_Idx + (from_Idx < target_Idx ? 1 : 0)] || null;
+		if(moved_TD) { tr.insertBefore(moved_TD, ref_TD); }
+	}
+
+	// 5. Sync CSS visibility, widths, and Hub Map live row preview
+	if(typeof sync_Table_Column_Visibility_CSS === "function") { sync_Table_Column_Visibility_CSS(); }
+	recalculate_Table_Width();
+	if(typeof schedule_Hub_Map_Live_Row_Refresh === "function") { schedule_Hub_Map_Live_Row_Refresh(); }
+	if(typeof user_State !== "undefined" && user_State)
+	{
+		user_State.column_Order = column_Properties.map(c => c.name);
+	}
+	if(!skip_Dirty && typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	return true;
+}
+
+function apply_Saved_Column_Order(order_Names)
+{
+	if(!Array.isArray(order_Names) || order_Names.length === 0) { return; }
+	const by_Name = new Map();
+	for(let i = 0; i < column_Properties.length; i++) { by_Name.set(column_Properties[i].name, column_Properties[i]); }
+	const next_Props = [];
+	const seen = new Set();
+	for(let i = 0; i < order_Names.length; i++)
+	{
+		const nm = String(order_Names[i] || "");
+		if(by_Name.has(nm) && !seen.has(nm))
+		{
+			next_Props.push(by_Name.get(nm));
+			seen.add(nm);
+		}
+	}
+	for(let i = 0; i < column_Properties.length; i++)
+	{
+		if(!seen.has(column_Properties[i].name)) { next_Props.push(column_Properties[i]); }
+	}
+	let changed = false;
+	for(let i = 0; i < next_Props.length; i++)
+	{
+		if(next_Props[i] !== column_Properties[i]) { changed = true; break; }
+	}
+	if(!changed) { return; }
+
+	const sort_Col_Name = index_To_Column_Name_Array[current_Sort_Selection] || "level";
+	if(table_Body_Loaded === true && table_Row_Elements.length > 0)
+	{
+		const old_Idx_By_Name = Object.assign({}, column_Name_To_Array_Index);
+		column_Properties.length = 0;
+		for(let i = 0; i < next_Props.length; i++) { column_Properties.push(next_Props[i]); }
+		rebuild_Column_Index_Maps();
+		if(column_Name_To_Array_Index[sort_Col_Name] !== undefined) { current_Sort_Selection = column_Name_To_Array_Index[sort_Col_Name]; }
+		if(table_Header_Row_Element && table_Header_Row_Element.children.length === column_Properties.length)
+		{
+			const th_By_Name = new Map();
+			for(let i = 0; i < table_Header_Row_Element.children.length; i++)
+			{
+				const th = table_Header_Row_Element.children[i];
+				th_By_Name.set(th.dataset.colName, th);
+			}
+			const frag = document.createDocumentFragment();
+			for(let i = 0; i < column_Properties.length; i++)
+			{
+				const th = th_By_Name.get(column_Properties[i].name);
+				if(th) { frag.appendChild(th); }
+			}
+			table_Header_Row_Element.appendChild(frag);
+		}
+		for(let r = 0; r < table_Row_Elements.length; r++)
+		{
+			const tr = table_Row_Elements[r];
+			if(!tr || tr.children.length !== column_Properties.length) { continue; }
+			const orig_Cells = Array.from(tr.children);
+			const frag = document.createDocumentFragment();
+			for(let i = 0; i < column_Properties.length; i++)
+			{
+				const oi = old_Idx_By_Name[column_Properties[i].name];
+				if(oi !== undefined && orig_Cells[oi]) { frag.appendChild(orig_Cells[oi]); }
+			}
+			tr.appendChild(frag);
+		}
+		if(typeof sync_Table_Column_Visibility_CSS === "function") { sync_Table_Column_Visibility_CSS(); }
+		recalculate_Table_Width();
+		if(typeof schedule_Hub_Map_Live_Row_Refresh === "function") { schedule_Hub_Map_Live_Row_Refresh(); }
+	}
+	else
+	{
+		column_Properties.length = 0;
+		for(let i = 0; i < next_Props.length; i++) { column_Properties.push(next_Props[i]); }
+		rebuild_Column_Index_Maps();
+		if(column_Name_To_Array_Index[sort_Col_Name] !== undefined) { current_Sort_Selection = column_Name_To_Array_Index[sort_Col_Name]; }
+		generate_Table_Headers();
+	}
+}
+
+function reset_Column_Order_To_Default()
+{
+	if(typeof DEFAULT_COLUMN_ORDER_NAMES === "undefined" || !Array.isArray(DEFAULT_COLUMN_ORDER_NAMES)) { return; }
+	apply_Saved_Column_Order(DEFAULT_COLUMN_ORDER_NAMES);
+	if(typeof user_State !== "undefined" && user_State) { user_State.column_Order = null; }
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	if(typeof show_Toast_Message === "function") { show_Toast_Message("Column order restored to default."); }
+}
+
+function attach_Column_Drag_Handlers(header_El)
+{
+	header_El.draggable = true;
+	header_El.classList.add("is_Draggable_Header");
+	header_El.addEventListener("dragstart", function(ev)
+	{
+		if(ev.target && ev.target.classList && ev.target.classList.contains("column_Resize_Handle"))
+		{
+			ev.preventDefault();
+			return;
+		}
+		col_Drag_Source_Name = header_El.dataset.colName || "";
+		if(!col_Drag_Source_Name) { ev.preventDefault(); return; }
+		header_El.classList.add("is_Col_Dragging");
+		try
+		{
+			ev.dataTransfer.effectAllowed = "move";
+			ev.dataTransfer.setData("text/plain", col_Drag_Source_Name);
+		}
+		catch(_e) {}
+	});
+	header_El.addEventListener("dragover", function(ev)
+	{
+		if(!col_Drag_Source_Name) { return; }
+		const target_Name = header_El.dataset.colName || "";
+		if(!target_Name || target_Name === col_Drag_Source_Name)
+		{
+			if(col_Drop_Indicator_El) { col_Drop_Indicator_El.style.display = "none"; }
+			col_Drop_Target_State = null;
+			return;
+		}
+		ev.preventDefault();
+		try { ev.dataTransfer.dropEffect = "move"; } catch(_e) {}
+		const rect = header_El.getBoundingClientRect();
+		const insert_After = ev.clientX > (rect.left + rect.width * 0.5);
+		col_Drop_Target_State = { target_Name: target_Name, insert_After: insert_After };
+		for(let i = 0; i < table_Header_Row_Element.children.length; i++)
+		{
+			const sib = table_Header_Row_Element.children[i];
+			if(sib !== header_El) { sib.classList.remove("is_Col_Drop_Left", "is_Col_Drop_Right"); }
+		}
+		header_El.classList.toggle("is_Col_Drop_Left", !insert_After);
+		header_El.classList.toggle("is_Col_Drop_Right", insert_After);
+		position_Col_Drop_Indicator(header_El, insert_After);
+	});
+	header_El.addEventListener("drop", function(ev)
+	{
+		if(!col_Drag_Source_Name) { return; }
+		ev.preventDefault();
+		const src_Name = col_Drag_Source_Name;
+		const st = col_Drop_Target_State;
+		hide_Col_Drop_Indicator();
+		col_Drag_Source_Name = "";
+		if(st && st.target_Name && st.target_Name !== src_Name)
+		{
+			reorder_Table_Column(src_Name, st.target_Name, st.insert_After);
+			suppress_Next_Header_Sort = true;
+			setTimeout(function() { suppress_Next_Header_Sort = false; }, 60);
+		}
+	});
+	header_El.addEventListener("dragend", function()
+	{
+		hide_Col_Drop_Indicator();
+		col_Drag_Source_Name = "";
+	});
+}
+
 function generate_Table_Headers()
 {
 	table_Header_Row_Element.replaceChildren();	//Clear the temporary Table Headers
 	for(let i = 0; i < column_Properties.length; i++)
 	{
+		const col_Name = column_Properties[i].name;
 		let new_Header = document.createElement("TH");
-		table_Header_Row_Element.appendChild(new_Header);	//outerHTML requires the element to have a proper parent and is the simplest way to get each Table Header to have actual text for onclick and onkeydown in the element
-		new_Header.outerHTML = "<th onclick = \"if(typeof table_Body_Loaded !== 'undefined' && table_Body_Loaded === true){sort_Table(" + i + ");}else{console.warn('Table is not ready for sorting.');}\" onkeydown = \"if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' && table_Body_Loaded === true){sort_Table(" + i + ");}else{console.warn('Table is not ready for sorting.');}}\"></th>";
-		new_Header = table_Header_Row_Element.lastChild;	//Setting outerHTML removes the reference, so it's readded
+		new_Header.dataset.colName = col_Name;
 		new_Header.textContent = column_Properties[i].display_Name;
 		new_Header.dataset.text_content = new_Header.textContent;
 		new_Header.tabIndex = 0;
+		new_Header.title = (col_Name === "damage_Reduction_Information"
+			? "Affinities — Enemy Damage Reductions, Immunities, Absorptions & Vulnerabilities"
+			: column_Properties[i].display_Name) + " — click to sort · drag header to reorder columns";
+		new_Header.addEventListener("click", function()
+		{
+			if(typeof table_Body_Loaded !== "undefined" && table_Body_Loaded === true)
+			{
+				const idx = column_Name_To_Array_Index[new_Header.dataset.colName];
+				if(idx !== undefined) { sort_Table(idx); }
+			}
+			else
+			{
+				console.warn("Table is not ready for sorting.");
+			}
+		});
+		new_Header.addEventListener("keydown", function(event)
+		{
+			if(event.key === "Enter" || event.key === " ")
+			{
+				event.preventDefault();
+				if(typeof table_Body_Loaded !== "undefined" && table_Body_Loaded === true)
+				{
+					const idx = column_Name_To_Array_Index[new_Header.dataset.colName];
+					if(idx !== undefined) { sort_Table(idx); }
+				}
+			}
+		});
+		table_Header_Row_Element.appendChild(new_Header);
 
 		// Add column type class
 		if(column_Properties[i].type === "Alphabetical")
@@ -63,16 +370,21 @@ function generate_Table_Headers()
 			new_Header.classList.add("last_Sorted_Header");
 		}
 
-		if(column_Properties[i].name === "completed")
+		if(col_Name === "completed")
 		{
 			apply_Column_Width(i, 120);
 		}
-		else if(column_Properties[i].name === "optional_Objectives")
+		else if(col_Name === "optional_Objectives")
 		{
 			apply_Column_Width(i, 440);
 		}
+		else if(col_Name === "quest_Dangers")
+		{
+			apply_Column_Width(i, 124);
+		}
 
-		attach_Column_Resize_Handle(new_Header, i);
+		attach_Column_Resize_Handle(new_Header, col_Name);
+		attach_Column_Drag_Handlers(new_Header);
 		new_Header.addEventListener("mouseenter", function()
 		{
 			new_Header.classList.toggle("is_Truncated", new_Header.scrollWidth > new_Header.clientWidth + 1);
@@ -116,7 +428,7 @@ function apply_Column_Width(column_Index, width_Px)
 	th.style.width = clamped + "px";
 	th.style.minWidth = clamped + "px";
 	th.style.maxWidth = clamped + "px";
-	if(column_Index === 21 && typeof schedule_Refit_Monster_Kills_Rows === "function")
+	if(column_Index === column_Name_To_Array_Index.monster_Kills && typeof schedule_Refit_Monster_Kills_Rows === "function")
 	{
 		schedule_Refit_Monster_Kills_Rows(clamped);
 	}
@@ -171,11 +483,12 @@ function lock_Visible_Column_Widths()
 	recalculate_Table_Width();
 }
 
-function attach_Column_Resize_Handle(header_El, column_Index)
+function attach_Column_Resize_Handle(header_El, column_Name)
 {
 	const handle = document.createElement("span");
 	handle.className = "column_Resize_Handle";
 	handle.title = "Drag to resize column";
+	handle.draggable = false;
 	handle.addEventListener("click", function(event)
 	{
 		event.stopPropagation();
@@ -189,6 +502,7 @@ function attach_Column_Resize_Handle(header_El, column_Index)
 		}
 		event.stopPropagation();
 		event.preventDefault();
+		header_El.draggable = false;
 		lock_Visible_Column_Widths();
 
 		const start_X = event.clientX;
@@ -198,8 +512,10 @@ function attach_Column_Resize_Handle(header_El, column_Index)
 
 		function on_Mouse_Move(move_Event)
 		{
+			const cur_Idx = column_Name_To_Array_Index[header_El.dataset.colName || column_Name];
+			if(cur_Idx === undefined) { return; }
 			const delta = move_Event.clientX - start_X;
-			apply_Column_Width(column_Index, start_Width + delta);
+			apply_Column_Width(cur_Idx, start_Width + delta);
 			recalculate_Table_Width();
 		}
 
@@ -209,7 +525,12 @@ function attach_Column_Resize_Handle(header_El, column_Index)
 			document.removeEventListener("mouseup", on_Mouse_Up);
 			handle.classList.remove("is_Resizing");
 			document.body.style.cursor = "";
-			record_Column_Width(column_Index, parseFloat(header_El.style.width) || header_El.getBoundingClientRect().width);
+			header_El.draggable = true;
+			const cur_Idx = column_Name_To_Array_Index[header_El.dataset.colName || column_Name];
+			if(cur_Idx !== undefined)
+			{
+				record_Column_Width(cur_Idx, parseFloat(header_El.style.width) || header_El.getBoundingClientRect().width);
+			}
 			suppress_Next_Header_Sort = true;
 			setTimeout(function()
 			{
@@ -710,7 +1031,20 @@ function build_Search_Text(row)
 	const dr_Text = (row.damage_Reduction_Information && row.damage_Reduction_Information !== "-")
 		? row.damage_Reduction_Information
 		: (typeof get_Quest_Modern_DR_Summary_Text === "function" ? get_Quest_Modern_DR_Summary_Text(row) : "");
-	return (row.adventure_Name + "\n" + row.location + "\n" + row.adventure_Pack + "\n" + row.saga_Contribution + "\n" + row.notes + "\n" + dr_Text + "\n" + mk_Names + "\n" + bestiary_Text + "\n" + tag_Text + "\n" + giver_Text).toLowerCase();
+	let danger_Text = "";
+	if(typeof DEFAULT_QUEST_DANGERS !== "undefined" && Array.isArray(DEFAULT_QUEST_DANGERS[qid]))
+	{
+		const dl = DEFAULT_QUEST_DANGERS[qid];
+		const dp = [];
+		for(let i = 0; i < dl.length; i++)
+		{
+			const meta = (typeof QUEST_DANGER_CATALOG !== "undefined") ? QUEST_DANGER_CATALOG[dl[i].k] : null;
+			if(meta) { dp.push(meta.label); }
+			if(Array.isArray(dl[i].s)) { dp.push(dl[i].s.join(" ")); }
+		}
+		danger_Text = dp.join(" ");
+	}
+	return (row.adventure_Name + "\n" + row.location + "\n" + row.adventure_Pack + "\n" + row.saga_Contribution + "\n" + row.notes + "\n" + dr_Text + "\n" + mk_Names + "\n" + bestiary_Text + "\n" + tag_Text + "\n" + giver_Text + "\n" + danger_Text).toLowerCase();
 }
 
 function build_Quest_Giver_Tooltip_Text(row_Data)
@@ -757,16 +1091,16 @@ function build_Combat_Difficulty_Cell_HTML(row_Data)
 {
 	const info = (typeof get_Effective_Combat_Difficulty === "function")
 		? get_Effective_Combat_Difficulty(row_Data)
-		: { rating: 2, auto_Rating: 2, is_Manual: false, label: "Standard", short: "2 Std", cls: "cd_Lvl_2", tip: "", reasons: [] };
+		: { rating: 2, score_100: 30, auto_Rating: 2, auto_Score_100: 30, is_Manual: false, label: "Standard", short: "30 Std", cls: "cd_Lvl_2", tip: "", reasons: [] };
 	const prefix = info.is_Manual ? "" : "~";
 	const tip_Lines = [
-		"Combat Difficulty: " + info.rating + " / 5 (" + info.label + ")" + (info.is_Manual ? " [Manual Override; Auto: " + info.auto_Rating + "/5]" : " [Auto-Estimated]"),
+		"Combat Difficulty: " + info.score_100 + " / 100 (" + info.label + " · Tier " + info.rating + "/5)" + (info.is_Manual ? (" [Manual Override; Auto: " + info.auto_Score_100 + "/100]") : " [Objective Peer-Calibrated]"),
 		info.tip,
-		"Signals: " + (info.reasons || []).join(" · "),
-		"Click to override (1–5) or reset to Auto."
+		"Breakdown:\n• " + (info.reasons || []).join("\n• "),
+		"Click to override tier (1–5) or reset to Auto."
 	];
 	return "<button type = \"button\" class = \"cd_Badge " + info.cls + (info.is_Manual ? " is_Manual" : "") + "\" onclick = \"open_Combat_Difficulty_Popover(this)\" title = \"" + escape_HTML_Attribute(tip_Lines.join("\n")) + "\">"
-		+ "<span class = \"cd_Num\">" + prefix + info.rating + "</span>"
+		+ "<span class = \"cd_Num\">" + prefix + info.score_100 + "</span>"
 		+ "<span class = \"cd_Lbl\">" + escape_HTML_Attribute(info.label) + "</span>"
 		+ "</button>";
 }
@@ -825,10 +1159,10 @@ function open_Combat_Difficulty_Popover(btn_El)
 			+ "</button>";
 	}
 	pop.innerHTML = "<div class = \"cd_Pop_Header\">" + escape_HTML_Attribute(row.adventure_Name) + "</div>"
-		+ "<div class = \"cd_Pop_Reasons\">Auto (" + info.auto_Rating + "/5): " + escape_HTML_Attribute((info.reasons || []).join(" · ")) + "</div>"
+		+ "<div class = \"cd_Pop_Reasons\">Auto (" + (info.auto_Score_100 || (info.auto_Rating * 20 - 10)) + "/100): " + escape_HTML_Attribute((info.reasons || []).join(" · ")) + "</div>"
 		+ "<div class = \"cd_Pop_Grid\">" + btns + "</div>"
 		+ "<div class = \"cd_Pop_Footer\">"
-		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"set_Row_Combat_Difficulty_Override(" + row_Index + ", 0)\"" + (!info.is_Manual ? " disabled" : "") + ">Reset to Auto (~" + info.auto_Rating + ")</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"set_Row_Combat_Difficulty_Override(" + row_Index + ", 0)\"" + (!info.is_Manual ? " disabled" : "") + ">Reset to Auto (~" + (info.auto_Score_100 || info.auto_Rating) + ")</button>"
 		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"close_Combat_Difficulty_Popover()\">Close</button>"
 		+ "</div>";
 
@@ -915,12 +1249,17 @@ const DR_ICON_SVG = {
 	Incorp:     "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-incorp\"/></svg>",
 	Spell:      "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-spell\"/></svg>",
 	Mantle:     "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-mantle\"/></svg>",
-	Flat:       "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-flat\"/></svg>"
+	Flat:       "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-flat\"/></svg>",
+	Vuln:       "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-vuln\"/></svg>",
+	Negative:   "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-dot-neg\"/></svg>",
+	Positive:   "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-pos\"/></svg>",
+	Rust:       "<svg class = \"mm_DR_Wpn_Icon\" viewBox = \"0 0 16 16\" aria-hidden = \"true\"><use href = \"#dri-rust\"/></svg>"
 };
 
 function get_DR_Pill_Visual_Class(bypass, kind)
 {
 	const b = String(bypass || "");
+	if(kind === "vuln")   { return "mm_DR_Vuln"; }
 	if(kind === "mantle") { return "mm_DR_Mantle"; }
 	if(kind === "spell")  { return "mm_DR_Spell"; }
 	if(kind === "incorp") { return "mm_DR_Incorp"; }
@@ -975,6 +1314,7 @@ function get_DR_Pill_Visual_Class(bypass, kind)
 function get_DR_Primary_Icon_SVG(bypass, kind)
 {
 	const b = String(bypass || "");
+	if(kind === "vuln")     { return DR_ICON_SVG.Vuln; }
 	if(kind === "mantle")   { return DR_ICON_SVG.Mantle; }
 	if(kind === "spell")    { return DR_ICON_SVG.Spell; }
 	if(kind === "incorp")   { return DR_ICON_SVG.Incorp; }
@@ -1027,28 +1367,90 @@ function normalize_DR_Display_Label(lbl)
 		.replace(/\bFlat DR\s*-/i, "Physical -");
 }
 
-function build_DR_Pill_Inner_HTML(bypass, kind, pct, label, icon_Only_Mode)
+function get_Vuln_Elem_Pips_HTML(detail_Text, max_Pips = 3)
+{
+	const raw = String(detail_Text || "").trim();
+	if(!raw) { return ""; }
+	const parts = (typeof sort_Vulnerability_Tokens === "function")
+		? sort_Vulnerability_Tokens(raw)
+		: raw.split(",").map(s => s.trim()).filter(Boolean);
+	const pips = [];
+	for(let i = 0; i < parts.length && pips.length < max_Pips; i++)
+	{
+		const m = parts[i].match(/^([A-Za-z]+)/);
+		if(!m) { continue; }
+		const el = m[1].toLowerCase();
+		let p_Cls = "mm_Vp_Other";
+		let sym_HTML = "";
+		if(el === "fire") { p_Cls = "mm_Vp_Fire"; sym_HTML = "<img class = \"mm_Vp_Sym\" src = \"Images/Icons/DR/fire.png\" alt = \"\">"; }
+		else if(el === "cold") { p_Cls = "mm_Vp_Cold"; sym_HTML = "<img class = \"mm_Vp_Sym\" src = \"Images/Icons/DR/cold.png\" alt = \"\">"; }
+		else if(el.startsWith("elec")) { p_Cls = "mm_Vp_Elec"; sym_HTML = "<img class = \"mm_Vp_Sym\" src = \"Images/Icons/DR/elec.png\" alt = \"\">"; }
+		else if(el === "acid") { p_Cls = "mm_Vp_Acid"; sym_HTML = "<img class = \"mm_Vp_Sym\" src = \"Images/Icons/DR/acid.png\" alt = \"\">"; }
+		else if(el === "poison") { p_Cls = "mm_Vp_Poison"; sym_HTML = "<img class = \"mm_Vp_Sym\" src = \"Images/Icons/DR/poison.png\" alt = \"\">"; }
+		else if(el === "light") { p_Cls = "mm_Vp_Light"; sym_HTML = "<img class = \"mm_Vp_Sym\" src = \"Images/Icons/DR/light.png\" alt = \"\">"; }
+		else if(el === "force") { p_Cls = "mm_Vp_Force"; sym_HTML = "<img class = \"mm_Vp_Sym\" src = \"Images/Icons/DR/force.png\" alt = \"\">"; }
+		else if(el === "sonic") { p_Cls = "mm_Vp_Sonic"; sym_HTML = "<img class = \"mm_Vp_Sym\" src = \"Images/Icons/DR/sonic.png\" alt = \"\">"; }
+		else if(el === "good") { p_Cls = "mm_Vp_Good"; sym_HTML = "<img class = \"mm_Vp_Sym\" src = \"Images/Icons/DR/good.png\" alt = \"\">"; }
+		else if(el === "evil") { p_Cls = "mm_Vp_Evil"; sym_HTML = "<img class = \"mm_Vp_Sym\" src = \"Images/Icons/DR/evil.png\" alt = \"\">"; }
+		else if(el === "lawful") { p_Cls = "mm_Vp_Lawful"; sym_HTML = "<img class = \"mm_Vp_Sym\" src = \"Images/Icons/DR/lawful.png\" alt = \"\">"; }
+		else if(el === "chaotic") { p_Cls = "mm_Vp_Chaotic"; sym_HTML = "<img class = \"mm_Vp_Sym\" src = \"Images/Icons/DR/chaotic.png\" alt = \"\">"; }
+		else if(el === "negative") { p_Cls = "mm_Vp_Neg"; sym_HTML = "<svg class = \"mm_Vp_Sym\" viewBox = \"0 0 16 16\"><use href = \"#dri-dot-neg\"/></svg>"; }
+		else if(el === "positive") { p_Cls = "mm_Vp_Pos"; sym_HTML = "<svg class = \"mm_Vp_Sym\" viewBox = \"0 0 16 16\"><use href = \"#dri-pos\"/></svg>"; }
+		else if(el === "rust") { p_Cls = "mm_Vp_Rust"; sym_HTML = "<svg class = \"mm_Vp_Sym\" viewBox = \"0 0 16 16\"><use href = \"#dri-rust\"/></svg>"; }
+		pips.push("<span class = \"mm_Vuln_Pip " + p_Cls + "\">" + sym_HTML + "</span>");
+	}
+	if(pips.length === 0) { return ""; }
+	return "<span class = \"mm_Vuln_Pips\" aria-hidden = \"true\">" + pips.join("") + "</span>";
+}
+
+function build_DR_Pill_Inner_HTML(bypass, kind, pct, label, icon_Only_Mode, detail_Text)
 {
 	// Clear visual severity on BOTH micro-badges and expanded full pills (pip rendered via CSS ::after via data-pip):
-	//   No pip = Weapon/Material/Alignment DR bypass ("Use this!")
+	//   No pip = Weapon/Material/Alignment DR bypass ("Use this!") or positive purple Vulnerability ("Exploit weakness!")
 	//   − pip  = Immunity ("0 damage — don't bother using")
 	//   × pip  = Absorption ("DANGER — heals enemy, DO NOT USE!")
 	if(icon_Only_Mode)
 	{
+		if(kind === "vuln")
+		{
+			return DR_ICON_SVG.Vuln + get_Vuln_Elem_Pips_HTML(detail_Text, 3);
+		}
 		return get_DR_Primary_Icon_SVG(bypass, kind);
+	}
+	if(kind === "vuln")
+	{
+		const v_Raw = String(detail_Text || "").trim();
+		const v_Pips = get_Vuln_Elem_Pips_HTML(v_Raw, 5);
+		if(v_Raw)
+		{
+			const v_Items = v_Raw.split(",").map(s => s.trim()).filter(Boolean);
+			const v_HTML = v_Items.map((it, idx) => "<span class = \"mm_Vuln_Item_Tok\">" + escape_HTML_Attribute(it) + (idx < v_Items.length - 1 ? "," : "") + "</span>").join(" ");
+			return DR_ICON_SVG.Vuln + "<span class = \"mm_Vuln_Text\">Vulnerability: " + v_HTML + "</span>" + v_Pips;
+		}
+		return DR_ICON_SVG.Vuln + "<span class = \"mm_Vuln_Text\">Vulnerability</span>";
 	}
 	if(label)
 	{
 		const lead = get_DR_Primary_Icon_SVG(bypass, kind);
-		const norm_Lbl = normalize_DR_Display_Label(label);
+		let norm_Lbl = normalize_DR_Display_Label(label);
+		if(kind === "absorb" && pct > 0 && pct < 100 && !norm_Lbl.includes("%"))
+		{
+			norm_Lbl += " " + pct + "%";
+		}
+		else if(kind === "spell" && pct > 0 && !norm_Lbl.includes("%"))
+		{
+			norm_Lbl += " -" + pct + "%";
+		}
 		return lead + escape_HTML_Attribute(norm_Lbl);
 	}
 	const b = String(bypass || "");
-	if(kind === "unbypass" || b === "DR/-")
+	if(kind === "unbypass" || b === "DR/-" || /^Physical\s*-\d+%$/i.test(b))
 	{
 		return DR_ICON_SVG.Flat + "Physical -" + pct + "%";
 	}
-	const parts = b.split(" + ");
+	const is_Or = /\s+OR\s+|\s*\/\s*/.test(b);
+	const sep_Txt = is_Or ? " / " : " + ";
+	const parts = b.split(/\s+AND\s+|\s+OR\s+|\s+\+\s+|\s*\/\s*/);
 	let has_Wpn = false;
 	const rendered_Parts = parts.map(p =>
 	{
@@ -1059,7 +1461,7 @@ function build_DR_Pill_Inner_HTML(bypass, kind, pct, label, icon_Only_Mode)
 		}
 		return escape_HTML_Attribute(p);
 	});
-	const body = rendered_Parts.join("+");
+	const body = rendered_Parts.join(sep_Txt);
 	return has_Wpn
 		? (body + " -" + pct + "%")
 		: (get_DR_Primary_Icon_SVG(bypass, kind) + escape_HTML_Attribute(b) + " -" + pct + "%");
@@ -1103,12 +1505,19 @@ function get_DR_Single_Part_Icon(part_Name)
 	return DR_ICON_SVG.Flat;
 }
 
-function build_Single_DR_Pill_HTML(bypass, kind, pct, label, tip, icon_Only_Mode, extra_Cls = "", extra_Attrs = "")
+function build_Single_DR_Pill_HTML(bypass, kind, pct, label, tip, icon_Only_Mode, extra_Cls = "", extra_Attrs = "", detail_Text = "", source_Text = "")
 {
 	const b = String(bypass || "");
 	const cls_Suffix = extra_Cls ? (" " + extra_Cls) : "";
-	const attrs_Suffix = extra_Attrs || "";
-	const parts = (!label && b.includes(" + ")) ? b.split(" + ").map(s => s.trim()).filter(Boolean) : [];
+	let attrs_Suffix = extra_Attrs || "";
+	if(kind === "vuln" && detail_Text)
+	{
+		attrs_Suffix += " data-vuln-list = \"" + escape_HTML_Attribute(detail_Text) + "\"";
+		if(source_Text) { attrs_Suffix += " data-vuln-src = \"" + escape_HTML_Attribute(source_Text) + "\""; }
+	}
+	const is_Or = (!label && (/\s+OR\s+/.test(b) || /\s+\/\s+/.test(b)));
+	const is_And = (!label && !is_Or && (/\s+AND\s+/.test(b) || b.includes(" + ")));
+	const parts = (is_Or || is_And) ? b.split(/\s+AND\s+|\s+OR\s+|\s+\+\s+|\s+\/\s+/).map(s => s.trim()).filter(Boolean) : [];
 	if(parts.length >= 2)
 	{
 		const p1 = parts[0];
@@ -1117,32 +1526,35 @@ function build_Single_DR_Pill_HTML(bypass, kind, pct, label, tip, icon_Only_Mode
 		const cls2 = get_DR_Single_Part_Class(p2);
 		const ico1 = get_DR_Single_Part_Icon(p1);
 		const ico2 = get_DR_Single_Part_Icon(p2);
+		const op_Sym = is_Or ? "/" : "+";
+		const op_Cls = is_Or ? "mm_DR_Combo_Op is_Op_Or" : "mm_DR_Combo_Op is_Op_And";
 		if(icon_Only_Mode)
 		{
-			return "<span class = \"mm_DR_Pill mm_DR_Combo_Icon_Badge" + cls_Suffix + "\" style = \"--combo-split: 50%;\" title = \"" + escape_HTML_Attribute(tip) + "\"" + attrs_Suffix + ">"
+			return "<span class = \"mm_DR_Pill mm_DR_Combo_Icon_Badge" + (is_Or ? " is_Combo_Or" : " is_Combo_And") + cls_Suffix + "\" style = \"--combo-split: 50%;\" title = \"" + escape_HTML_Attribute(tip) + "\"" + attrs_Suffix + ">"
 				+ "<span class = \"mm_DR_Combo_Bg_Left " + cls1 + "\" aria-hidden = \"true\"></span>"
 				+ "<span class = \"mm_DR_Combo_Bg_Right " + cls2 + "\" aria-hidden = \"true\"></span>"
 				+ "<span class = \"mm_DR_Combo_Fg mm_DR_Combo_Fg_Left " + cls1 + "\">" + ico1 + "</span>"
-				+ "<span class = \"mm_DR_Combo_Plus\" aria-hidden = \"true\">+</span>"
+				+ "<span class = \"" + op_Cls + "\" aria-hidden = \"true\">" + op_Sym + "</span>"
 				+ "<span class = \"mm_DR_Combo_Fg mm_DR_Combo_Fg_Right " + cls2 + "\">" + ico2 + "</span>"
 				+ "</span>";
 		}
-		const right_Label = parts.slice(1).join(" + ") + " -" + pct + "%";
+		const right_Label = parts.slice(1).join(" " + op_Sym + " ") + " -" + pct + "%";
 		const left_Weight = p1.length + 3;
 		const right_Weight = right_Label.length + 3;
 		const split_Pct = Math.max(28, Math.min(72, Math.round((left_Weight / (left_Weight + right_Weight)) * 100)));
-		return "<span class = \"mm_DR_Pill mm_DR_Combo_Pill" + cls_Suffix + "\" style = \"--combo-split: " + split_Pct + "%;\" title = \"" + escape_HTML_Attribute(tip) + "\"" + attrs_Suffix + ">"
+		return "<span class = \"mm_DR_Pill mm_DR_Combo_Pill" + (is_Or ? " is_Combo_Or" : " is_Combo_And") + cls_Suffix + "\" style = \"--combo-split: " + split_Pct + "%;\" title = \"" + escape_HTML_Attribute(tip) + "\"" + attrs_Suffix + ">"
 			+ "<span class = \"mm_DR_Combo_Bg_Left " + cls1 + "\" aria-hidden = \"true\"></span>"
 			+ "<span class = \"mm_DR_Combo_Bg_Right " + cls2 + "\" aria-hidden = \"true\"></span>"
 			+ "<span class = \"mm_DR_Combo_Fg mm_DR_Combo_Fg_Left " + cls1 + "\">" + ico1 + "<span>" + escape_HTML_Attribute(p1) + "</span></span>"
-			+ "<span class = \"mm_DR_Combo_Plus\" aria-hidden = \"true\">+</span>"
+			+ "<span class = \"" + op_Cls + "\" aria-hidden = \"true\">" + op_Sym + "</span>"
 			+ "<span class = \"mm_DR_Combo_Fg mm_DR_Combo_Fg_Right " + cls2 + "\">" + ico2 + "<span>" + escape_HTML_Attribute(right_Label) + "</span></span>"
 			+ "</span>";
 	}
 	const p_Cls = get_DR_Pill_Visual_Class(bypass, kind) + (icon_Only_Mode ? " mm_DR_Icon_Badge" : "") + cls_Suffix;
 	const pip_Attr = (kind === "absorb") ? " data-pip = \"×\"" : ((kind === "imm") ? " data-pip = \"−\"" : "");
-	const inner = build_DR_Pill_Inner_HTML(bypass, kind, pct, label, icon_Only_Mode);
-	return "<span class = \"mm_DR_Pill " + p_Cls + "\"" + pip_Attr + " title = \"" + escape_HTML_Attribute(tip) + "\"" + attrs_Suffix + ">" + inner + "</span>";
+	const inner = build_DR_Pill_Inner_HTML(bypass, kind, pct, label, icon_Only_Mode, detail_Text);
+	const title_Attr = (kind === "vuln" && detail_Text) ? "" : (" title = \"" + escape_HTML_Attribute(tip) + "\"");
+	return "<span class = \"mm_DR_Pill " + p_Cls + "\"" + pip_Attr + title_Attr + attrs_Suffix + ">" + inner + "</span>";
 }
 
 let current_MM_Column_Content_Width = 304;
@@ -1157,9 +1569,10 @@ function sync_Cached_Monster_Kills_Width(explicit_Col_Width_Px)
 		current_MM_Column_Content_Width = Math.max(76, Math.round(explicit_Col_Width_Px - 16));
 		return current_MM_Column_Content_Width;
 	}
-	if(typeof table_Header_Row_Element !== "undefined" && table_Header_Row_Element && table_Header_Row_Element.children && table_Header_Row_Element.children[21])
+	const mk_Idx = column_Name_To_Array_Index.monster_Kills;
+	if(typeof table_Header_Row_Element !== "undefined" && table_Header_Row_Element && mk_Idx !== undefined && table_Header_Row_Element.children && table_Header_Row_Element.children[mk_Idx])
 	{
-		const th = table_Header_Row_Element.children[21];
+		const th = table_Header_Row_Element.children[mk_Idx];
 		const w = parseFloat(th.style.width) || th.getBoundingClientRect().width;
 		if(w > 40)
 		{
@@ -1240,7 +1653,8 @@ function compute_Enemy_Row_Fit(avail_Px, pfx_W, name_W, badge_Widths)
 function refit_Single_Row_Monster_Kills(tr, avail_Px)
 {
 	if(!tr) { return; }
-	const mk_Td = tr.children[21];
+	const mk_Idx = column_Name_To_Array_Index.monster_Kills;
+	const mk_Td = (mk_Idx !== undefined) ? tr.children[mk_Idx] : null;
 	const mm_Cell = mk_Td && mk_Td.firstElementChild;
 	const chips_Wrap = mm_Cell && mm_Cell.firstElementChild;
 	if(!chips_Wrap)
@@ -1378,8 +1792,9 @@ function schedule_Refit_Monster_Kills_Rows(explicit_Col_Width_Px)
 function init_Monster_Kills_Column_Observer()
 {
 	if(mm_Header_Resize_Observer || typeof ResizeObserver === "undefined") { return; }
-	if(typeof table_Header_Row_Element === "undefined" || !table_Header_Row_Element || !table_Header_Row_Element.children[21]) { return; }
-	const th = table_Header_Row_Element.children[21];
+	const mk_Idx = column_Name_To_Array_Index.monster_Kills;
+	if(typeof table_Header_Row_Element === "undefined" || !table_Header_Row_Element || mk_Idx === undefined || !table_Header_Row_Element.children[mk_Idx]) { return; }
+	const th = table_Header_Row_Element.children[mk_Idx];
 	mm_Header_Resize_Observer = new ResizeObserver(function(entries)
 	{
 		for(let i = 0; i < entries.length; i++)
@@ -1413,8 +1828,13 @@ function build_Enemy_Inline_Row_HTML(cfg, avail_Px)
 		: "";
 	const mm_State_Cls = cfg.is_MM ? (cfg.is_MM_Owned ? " is_MM_Entry" : " is_MM_Unowned") : "";
 	const mm_Vol_Attr = (cfg.is_MM && cfg.mm_Vol >= 0) ? (" data-mm-vol = \"" + cfg.mm_Vol + "\"") : "";
-	const chip_Cls = "mm_Chip" + book_Cls + mm_State_Cls + (cfg.has_Special ? " has_Special_Note" : "");
-	const chip_HTML = "<span class = \"" + chip_Cls + "\"" + mm_Vol_Attr + " title = \"" + escape_HTML_Attribute(cfg.chip_Tip) + "\">"
+	const rich_Attrs = (cfg.has_Rich_Stats && cfg.qid)
+		? (" data-qid = \"" + escape_HTML_Attribute(cfg.qid) + "\" data-mgroup = \"" + escape_HTML_Attribute(cfg.name) + "\"")
+		: "";
+	const sneak_Cls = cfg.is_Sneak_Imm ? " is_Sneak_Imm_Chip" : "";
+	const chip_Cls = "mm_Chip" + book_Cls + mm_State_Cls + sneak_Cls + (cfg.has_Special ? " has_Special_Note" : "");
+	const chip_Title_Attr = cfg.has_Rich_Stats ? "" : (" title = \"" + escape_HTML_Attribute(cfg.chip_Tip) + "\"");
+	const chip_HTML = "<span class = \"" + chip_Cls + "\"" + mm_Vol_Attr + rich_Attrs + chip_Title_Attr + ">"
 		+ count_HTML + "<span class = \"mm_Chip_Name\">" + escape_HTML_Attribute(cfg.name) + "</span></span>";
 
 	let badges_HTML = "";
@@ -1428,7 +1848,7 @@ function build_Enemy_Inline_Row_HTML(cfg, avail_Px)
 			const hide = i >= fit.visible_Badges;
 			if(hide) { hidden_Names.push(sp.short_Name); }
 			const extra_Attrs = " data-bw = \"" + sp.w + "\" data-bname = \"" + escape_HTML_Attribute(sp.short_Name) + "\"";
-			item_Parts.push(build_Single_DR_Pill_HTML(sp.bypass, sp.kind, sp.pct, sp.label, sp.tip, true, hide ? "is_Overflow_Hidden" : "", extra_Attrs));
+			item_Parts.push(build_Single_DR_Pill_HTML(sp.bypass, sp.kind, sp.pct, sp.label, sp.tip, true, hide ? "is_Overflow_Hidden" : "", extra_Attrs, sp.detail || "", cfg.name));
 		}
 		let more_HTML = "";
 		if(fit.badges_Clipped)
@@ -1446,21 +1866,84 @@ function build_Enemy_Inline_Row_HTML(cfg, avail_Px)
 function build_DR_Column_Cell_HTML(row_Data)
 {
 	const dr_Entries = (typeof get_Quest_Modern_DR_Entries === "function") ? get_Quest_Modern_DR_Entries(row_Data) : [];
-	const pills_HTML = dr_Entries.map(e =>
+	const vuln_Pills = [];
+	const phys_Pills = [];
+	const magic_Pills = [];
+	for(let i = 0; i < dr_Entries.length; i++)
 	{
+		const e = dr_Entries[i];
 		const src_Txt = e.sources.length > 0 ? ("From: " + e.sources.join(", ")) : "";
 		const clean_Lbl = e.label ? normalize_DR_Display_Label(e.label) : "";
-		const hdr_Lbl = clean_Lbl || ((e.kind === "unbypass" || e.bypass === "DR/-") ? ("Physical -" + e.pct + "%") : (e.bypass + " (-" + e.pct + "%)"));
+		const hdr_Lbl = clean_Lbl || ((e.kind === "unbypass" || e.bypass === "DR/-" || /^Physical\s*-\d+%$/i.test(e.bypass)) ? ("Physical -" + e.pct + "%") : (e.bypass + " (-" + e.pct + "%)"));
 		const tip = hdr_Lbl + (e.note ? ("\n" + e.note) : "") + (src_Txt ? ("\n" + src_Txt) : "");
-		return build_Single_DR_Pill_HTML(e.bypass, e.kind, e.pct, clean_Lbl, tip, false);
-	}).join("");
+		const sec = (typeof get_Affinity_Section === "function") ? get_Affinity_Section(e.bypass, e.kind) : (e.kind === "vuln" ? 0 : 2);
+		if(sec === 0)
+		{
+			const v_Parts = (typeof sort_Vulnerability_Tokens === "function")
+				? sort_Vulnerability_Tokens(e.note || "")
+				: String(e.note || "").split(",").map(s => s.trim()).filter(Boolean);
+			if(v_Parts.length > 0)
+			{
+				for(let v = 0; v < v_Parts.length; v++)
+				{
+					vuln_Pills.push(build_Single_DR_Pill_HTML(e.bypass, "vuln", e.pct, clean_Lbl, tip, false, "", "", v_Parts[v], e.sources.join(", ")));
+				}
+			}
+			else
+			{
+				vuln_Pills.push(build_Single_DR_Pill_HTML(e.bypass, "vuln", e.pct, clean_Lbl, tip, false, "", "", e.note, e.sources.join(", ")));
+			}
+		}
+		else if(sec === 1)
+		{
+			phys_Pills.push(build_Single_DR_Pill_HTML(e.bypass, e.kind, e.pct, clean_Lbl, tip, false, "", "", "", e.sources.join(", ")));
+		}
+		else
+		{
+			magic_Pills.push(build_Single_DR_Pill_HTML(e.bypass, e.kind, e.pct, clean_Lbl, tip, false, "", "", "", e.sources.join(", ")));
+		}
+	}
 	const custom_Note = (row_Data.damage_Reduction_Information && row_Data.damage_Reduction_Information !== "-")
 		? ("<div class = \"dr_Col_Custom_Note\">" + escape_HTML_Attribute(row_Data.damage_Reduction_Information) + "</div>")
 		: "";
-	const body = pills_HTML
-		? ("<div class = \"dr_Col_Pills_Wrap\">" + pills_HTML + "</div>")
-		: (custom_Note ? "" : "<span class = \"mm_Empty\">-</span>");
-	return "<div class = \"dr_Col_Cell\">" + body + custom_Note + "<button type = \"button\" class = \"row_Action_Btn row_Edit_DR_Note_Btn\" title = \"Add or edit custom DR note for this quest\">✎</button></div>";
+	let body = "";
+	if(vuln_Pills.length > 0 || phys_Pills.length > 0 || magic_Pills.length > 0)
+	{
+		const has_Below_Vuln = phys_Pills.length > 0 || magic_Pills.length > 0;
+		const vuln_Block = vuln_Pills.length > 0
+			? ("<div class = \"dr_Col_Group dr_Col_Vuln_Section" + (has_Below_Vuln ? " has_Divider_Below" : "") + "\">" + vuln_Pills.join("") + "</div>")
+			: "";
+		const phys_Block = phys_Pills.length > 0
+			? ("<div class = \"dr_Col_Group dr_Col_Phys_Section\">" + phys_Pills.join("") + "</div>")
+			: "";
+		const magic_Block = magic_Pills.length > 0
+			? ("<div class = \"dr_Col_Group dr_Col_Magic_Section" + (phys_Pills.length > 0 ? " has_Divider" : "") + "\">" + magic_Pills.join("") + "</div>")
+			: "";
+		body = "<div class = \"dr_Col_Pills_Wrap\">" + vuln_Block + phys_Block + magic_Block + "</div>";
+	}
+	else if(!custom_Note)
+	{
+		body = "<span class = \"mm_Empty\">-</span>";
+	}
+	return "<div class = \"dr_Col_Cell\">" + body + custom_Note + "<button type = \"button\" class = \"row_Action_Btn row_Edit_DR_Note_Btn\" title = \"Add or edit custom Affinities note for this quest\">✎</button></div>";
+}
+
+function build_Quest_Dangers_Cell_HTML(row_Data)
+{
+	const qid = (typeof get_Row_ID === "function") ? get_Row_ID(row_Data) : ((row_Data.adventure_Tier || "Heroic") + "::" + (row_Data.adventure_Name || ""));
+	const list = (typeof DEFAULT_QUEST_DANGERS !== "undefined" && Array.isArray(DEFAULT_QUEST_DANGERS[qid])) ? DEFAULT_QUEST_DANGERS[qid] : null;
+	if(!list || list.length === 0) { return "<span class = \"mm_Empty\">-</span>"; }
+	const badges = [];
+	for(let i = 0; i < list.length; i++)
+	{
+		const d = list[i];
+		const meta = (typeof QUEST_DANGER_CATALOG !== "undefined") ? QUEST_DANGER_CATALOG[d.k] : null;
+		if(!meta) { continue; }
+		const heavy_Cls = d.h ? " is_Heavy_Danger" : "";
+		badges.push("<span class = \"qd_Icon_Badge " + meta.cls + heavy_Cls + "\" data-qid = \"" + escape_HTML_Attribute(qid) + "\" data-qd-key = \"" + escape_HTML_Attribute(d.k) + "\" tabindex = \"0\">" + meta.icon_HTML + (d.h ? "<span class = \"qd_Heavy_Pip\" aria-hidden = \"true\">!</span>" : "") + "</span>");
+	}
+	if(badges.length === 0) { return "<span class = \"mm_Empty\">-</span>"; }
+	return "<div class = \"qd_Cell_Wrap\">" + badges.join("") + "</div>";
 }
 
 function build_Collectables_Cell_HTML(row_Data)
@@ -1520,7 +2003,7 @@ function get_Quest_Enemy_Display_Data(row_Data)
 		const kills = is_Confirmed
 			? raw_Kills
 			: (scale === 1 ? raw_Kills : (raw_Kills > 0 ? Math.max(1, Math.round(raw_Kills * scale)) : 0));
-		let base_U = 0, opt_U = 0, mm_Key = "", sp_Note = "", names_Arr = [], dr_Badges = [];
+		let base_U = 0, opt_U = 0, mm_Key = "", sp_Note = "", names_Arr = [], dr_Badges = [], dat_Stats = null;
 		if(b_Entry)
 		{
 			base_U = Number(b_Entry.u || 0);
@@ -1528,27 +2011,36 @@ function get_Quest_Enemy_Display_Data(row_Data)
 			mm_Key = b_Entry.mm || "";
 			sp_Note = b_Entry.nt || "";
 			names_Arr = Array.isArray(b_Entry.n) ? b_Entry.n : [];
+			dat_Stats = (b_Entry.st && typeof b_Entry.st === "object") ? b_Entry.st : null;
 			if(Array.isArray(b_Entry.dr) && b_Entry.dr.length > 0)
 			{
 				dr_Badges = b_Entry.dr.map(tup =>
 				{
-					const db = tup[0], dk = tup[1], dp = tup[2], dd = tup[3] || "";
-					const use_Lbl = (dk === "mantle" || dk === "absorb" || dk === "spell" || dk === "imm") ? normalize_DR_Display_Label(db) : "";
+					const db = tup[0], dk = tup[1], dp = tup[2];
+					const dd = (dk === "vuln" && typeof sort_Vulnerability_Tokens === "function")
+						? sort_Vulnerability_Tokens(tup[3] || "").join(", ")
+						: (tup[3] || "");
+					const use_Lbl = (dk === "mantle" || dk === "absorb" || dk === "spell" || dk === "imm" || dk === "vuln") ? normalize_DR_Display_Label(db) : "";
 					const base_Note = (typeof get_Standard_DR_Note_For_Pill === "function") ? get_Standard_DR_Note_For_Pill(db, dk, dp, dd) : dd;
 					const extra_Sp = (sp_Note && (!base_Note || !base_Note.includes(sp_Note))) ? ("\n★ " + sp_Note) : "";
-					const disp_Hdr = use_Lbl || ((dk === "unbypass" || db === "DR/-") ? ("Physical -" + dp + "%") : (db + " (-" + dp + "%)"));
+					const disp_Hdr = use_Lbl || ((dk === "unbypass" || db === "DR/-" || /^Physical\s*-\d+%$/i.test(db)) ? ("Physical -" + dp + "%") : (db + " (-" + dp + "%)"));
 					const p_Tip = disp_Hdr + (base_Note ? ("\n" + base_Note) : "") + extra_Sp + "\nEnemy: " + n;
-					const is_Combo = (!use_Lbl && String(db).includes(" + "));
+					const is_Combo = (!use_Lbl && (/\s+(?:AND|OR)\s+/.test(String(db)) || String(db).includes(" + ")));
 					return {
 						bypass: db,
 						kind: dk,
 						pct: dp,
 						label: use_Lbl,
+						detail: dd,
 						tip: p_Tip,
 						w: is_Combo ? 36 : 18,
-						short_Name: use_Lbl || ((dk === "unbypass" || db === "DR/-") ? ("Physical -" + dp + "%") : (db + " -" + dp + "%"))
+						short_Name: dk === "vuln" ? ("Vulnerability: " + dd) : (use_Lbl || ((dk === "unbypass" || db === "DR/-" || /^Physical\s*-\d+%$/i.test(db)) ? ("Physical -" + dp + "%") : (db + " -" + dp + "%")))
 					};
 				});
+				if(typeof compare_Affinity_Entries === "function" && dr_Badges.length > 1)
+				{
+					dr_Badges.sort(compare_Affinity_Entries);
+				}
 			}
 		}
 		else
@@ -1575,6 +2067,10 @@ function get_Quest_Enemy_Display_Data(row_Data)
 					short_Name: clean_Lbl || ((d.kind === "unbypass" || d.bypass === "DR/-") ? ("Physical -" + d.pct + "%") : (d.bypass + " -" + d.pct + "%"))
 				};
 			});
+			if(typeof compare_Affinity_Entries === "function" && dr_Badges.length > 1)
+			{
+				dr_Badges.sort(compare_Affinity_Entries);
+			}
 		}
 		const total_U = base_U + opt_U;
 		if(kills <= 0 && total_U <= 0 && max_K <= 0) { return; }
@@ -1596,6 +2092,8 @@ function get_Quest_Enemy_Display_Data(row_Data)
 			is_MM_Owned: is_MM_Owned,
 			sp_Note: sp_Note,
 			names_Arr: names_Arr,
+			dat_Stats: dat_Stats,
+			qid: qid,
 			badges: dr_Badges
 		});
 	};
@@ -1783,6 +2281,9 @@ function build_Monster_Kills_Cell_HTML(row_Data)
 
 		chips.push(build_Enemy_Inline_Row_HTML({
 			name: r.name,
+			qid: r.qid,
+			has_Rich_Stats: Boolean(r.dat_Stats),
+			is_Sneak_Imm: Boolean(r.dat_Stats && r.dat_Stats.si),
 			is_MM: r.is_MM,
 			is_MM_Owned: r.is_MM_Owned,
 			mm_Vol: r.is_MM && r.mm_Meta ? r.mm_Meta.vol : -1,
@@ -2150,7 +2651,7 @@ function refresh_Row_Action_Buttons(row_Index)
 	}
 }
 
-const LAZY_HEAVY_COLUMN_NAMES = new Set(["chest_Properties", "available_Items", "optional_Objectives", "monster_Kills", "damage_Reduction_Information"]);
+const LAZY_HEAVY_COLUMN_NAMES = new Set(["chest_Properties", "available_Items", "optional_Objectives", "monster_Kills", "damage_Reduction_Information", "quest_Dangers"]);
 const lazy_Column_Needs_Hydration = new Set();
 
 function build_Available_Items_Cell_HTML(row_Data)
@@ -2209,6 +2710,7 @@ function hydrate_Lazy_Column_Cells(column_Index)
 				tr._mm_Width_Ver = current_MM_Width_Version;
 			}
 			else if(prop === "damage_Reduction_Information") { td.innerHTML = build_DR_Column_Cell_HTML(row); }
+			else if(prop === "quest_Dangers") { td.innerHTML = build_Quest_Dangers_Cell_HTML(row); }
 			delete td.dataset.lazy;
 		}
 	}
@@ -2450,6 +2952,18 @@ function create_Table_Row_Element(row_Data, i)
 		else if(property === "combat_Difficulty")
 		{
 			new_Table_Data.innerHTML = build_Combat_Difficulty_Cell_HTML(row_Data);
+		}
+		else if(property === "quest_Dangers")
+		{
+			if(col_Hidden)
+			{
+				new_Table_Data.dataset.lazy = "1";
+				lazy_Column_Needs_Hydration.add(col_Index);
+			}
+			else
+			{
+				new_Table_Data.innerHTML = build_Quest_Dangers_Cell_HTML(row_Data);
+			}
 		}
 		else
 		{
@@ -2706,6 +3220,11 @@ function build_Table_Row_HTML_For_Boot(row_Data, is_Zebra)
 		{
 			inner = build_Combat_Difficulty_Cell_HTML(row_Data);
 		}
+		else if(property === "quest_Dangers")
+		{
+			if(col_Hidden) { attrs += " data-lazy = \"1\""; lazy_Column_Needs_Hydration.add(col_Index); }
+			else { inner = build_Quest_Dangers_Cell_HTML(row_Data); }
+		}
 		else
 		{
 			if(property === "custom_Weight" || property === "notes") { attrs += " contenteditable = \"true\""; }
@@ -2730,9 +3249,12 @@ function generate_Initial_Table()	//Computes all rows, sorts data first, and str
 		row_ID_To_Index_Map.set(get_Row_ID(r), i);
 		adventure_Name_To_Table_Index_Map.set((r.adventure_Tier + " " + r.adventure_Name), i);
 	}
-	if(user_State && user_State.column_Widths && user_State.column_Widths[21])
+	const mk_Col_W = user_State && user_State.column_Widths
+		? Number(user_State.column_Widths.monster_Kills || user_State.column_Widths[column_Name_To_Array_Index.monster_Kills] || user_State.column_Widths[21] || 0)
+		: 0;
+	if(mk_Col_W > 40)
 	{
-		sync_Cached_Monster_Kills_Width(Number(user_State.column_Widths[21]));
+		sync_Cached_Monster_Kills_Width(mk_Col_W);
 	}
 	else
 	{
@@ -2828,7 +3350,13 @@ function generate_Initial_Table()	//Computes all rows, sorts data first, and str
 		lock_Visible_Column_Widths();
 		for(const col_Key of Object.keys(user_State.column_Widths))
 		{
-			apply_Column_Width(Number(col_Key), Number(user_State.column_Widths[col_Key]));
+			const resolved_Idx = (column_Name_To_Array_Index[col_Key] !== undefined)
+				? column_Name_To_Array_Index[col_Key]
+				: (typeof get_Current_Column_Index_By_Orig === "function" ? get_Current_Column_Index_By_Orig(Number(col_Key)) : Number(col_Key));
+			if(resolved_Idx >= 0 && resolved_Idx < column_Properties.length)
+			{
+				apply_Column_Width(resolved_Idx, Number(user_State.column_Widths[col_Key]));
+			}
 		}
 		recalculate_Table_Width();
 	}
@@ -2929,7 +3457,16 @@ function get_Sort_Column_Value(row_Data, column_Name)
 	}
 	else if(column_Name === "combat_Difficulty")
 	{
-		return typeof get_Effective_Combat_Difficulty === "function" ? get_Effective_Combat_Difficulty(row_Data).rating : 2;
+		return typeof get_Effective_Combat_Difficulty === "function" ? get_Effective_Combat_Difficulty(row_Data).score_100 : 30;
+	}
+	else if(column_Name === "quest_Dangers")
+	{
+		const qid = (typeof get_Row_ID === "function") ? get_Row_ID(row_Data) : ((row_Data.adventure_Tier || "Heroic") + "::" + (row_Data.adventure_Name || ""));
+		const list = (typeof DEFAULT_QUEST_DANGERS !== "undefined" && Array.isArray(DEFAULT_QUEST_DANGERS[qid])) ? DEFAULT_QUEST_DANGERS[qid] : null;
+		if(!list || list.length === 0) { return 0; }
+		let score = list.length;
+		for(let i = 0; i < list.length; i++) { if(list[i].h) { score += 10; } }
+		return score;
 	}
 	else
 	{
@@ -3757,6 +4294,378 @@ function init_Shared_Item_Tooltip()
 		}
 		active_Item_El = null;
 		shared_Item_Tooltip_Element.style.display = "none";
+	});
+
+	init_Shared_Rich_Hover_Tooltip();
+}
+
+/* ---------- Rich Floating HTML Tooltip for Monster Stats, Quest Dangers & Damage Vulnerabilities ---------- */
+let shared_Rich_Tooltip_Element = null;
+
+function position_Shared_Rich_Tooltip(client_X, client_Y)
+{
+	if(!shared_Rich_Tooltip_Element) { return; }
+	const pad = 14;
+	const rect = shared_Rich_Tooltip_Element.getBoundingClientRect();
+	let left = client_X + pad;
+	let top = client_Y + pad;
+	if(left + rect.width > window.innerWidth - 10)
+	{
+		left = Math.max(10, client_X - rect.width - pad);
+	}
+	if(top + rect.height > window.innerHeight - 10)
+	{
+		top = Math.max(10, window.innerHeight - rect.height - 10);
+	}
+	shared_Rich_Tooltip_Element.style.left = left + "px";
+	shared_Rich_Tooltip_Element.style.top = top + "px";
+}
+
+function get_Element_Icon_HTML_By_Name(elem_Name)
+{
+	const e = String(elem_Name || "");
+	if(/Fire/i.test(e))    { return DR_ICON_SVG.Fire; }
+	if(/Cold/i.test(e))    { return DR_ICON_SVG.Cold; }
+	if(/Elec/i.test(e))    { return DR_ICON_SVG.Elec; }
+	if(/Acid/i.test(e))    { return DR_ICON_SVG.Acid; }
+	if(/Poison/i.test(e))  { return DR_ICON_SVG.Poison; }
+	if(/Sonic/i.test(e))   { return DR_ICON_SVG.Sonic; }
+	if(/Force/i.test(e))   { return DR_ICON_SVG.Force; }
+	if(/Light/i.test(e))   { return DR_ICON_SVG.Light; }
+	if(/\bGood\b/i.test(e)){ return DR_ICON_SVG.Good; }
+	if(/\bEvil\b/i.test(e)){ return DR_ICON_SVG.Evil; }
+	if(/Lawful/i.test(e))  { return DR_ICON_SVG.Lawful; }
+	if(/Chaotic/i.test(e)) { return DR_ICON_SVG.Chaotic; }
+	if(/Negative/i.test(e)){ return DR_ICON_SVG.Negative; }
+	if(/Positive/i.test(e)){ return DR_ICON_SVG.Positive; }
+	if(/Rust/i.test(e))    { return DR_ICON_SVG.Rust; }
+	return DR_ICON_SVG.Vuln;
+}
+
+function get_CR_P90_Bench(cr_Val)
+{
+	if(typeof DAT_CR_P90_BENCHMARKS === "undefined" || !DAT_CR_P90_BENCHMARKS) { return null; }
+	const clamped = Math.max(1, Math.min(45, Math.round(Number(cr_Val || 1))));
+	return DAT_CR_P90_BENCHMARKS[String(clamped)] || null;
+}
+
+function build_Rich_Monster_Tooltip_HTML(chip_El)
+{
+	const qid = chip_El.dataset.qid || "";
+	const grp_Name = chip_El.dataset.mgroup || "";
+	if(!qid || !grp_Name || typeof DEFAULT_QUEST_BESTIARY_ENEMIES === "undefined") { return ""; }
+	const list = DEFAULT_QUEST_BESTIARY_ENEMIES[qid];
+	if(!Array.isArray(list)) { return ""; }
+	let entry = null;
+	for(let i = 0; i < list.length; i++)
+	{
+		if(list[i].g === grp_Name) { entry = list[i]; break; }
+	}
+	if(!entry || !entry.st) { return ""; }
+	const st = entry.st;
+	const cr_Num = Number(st.cr || 0);
+	const bench = get_CR_P90_Bench(cr_Num);
+	const is_High = (val, key) => Boolean(bench && bench[key] > 0 && Number(val) >= bench[key]);
+	const fmt_Num = (n) => Number(n || 0).toLocaleString();
+	const hi_Tag = "<span class = \"rt_High_P90\" title = \"Exceptionally high for CR (top 10% / P90+)\">▲ High</span>";
+
+	const out = [];
+	const tier_Lbl = qid.split("::")[0] || "";
+	const mm_Meta = (entry.mm && typeof MONSTER_MANUAL_BY_NAME !== "undefined") ? MONSTER_MANUAL_BY_NAME.get(entry.mm) : null;
+	const mm_Owned = mm_Meta && (typeof owned_Monster_Manual_Volumes === "undefined" || owned_Monster_Manual_Volumes.has(mm_Meta.vol));
+	const mm_Badge = mm_Meta
+		? ("<span class = \"rt_MM_Pill " + (mm_Owned ? "is_Owned" : "is_Unowned") + "\">" + (mm_Meta.vol === 0 ? "MM Prologue" : ("MM Vol." + mm_Meta.vol)) + (mm_Owned ? "" : " (Unowned)") + "</span>")
+		: "<span class = \"rt_MM_Pill is_Non_MM\">Non-MM</span>";
+
+	const cr_Rng = (Array.isArray(st.crR) && st.crR.length === 2 && st.crR[1] > st.crR[0]) ? (" (" + st.crR[0] + "–" + st.crR[1] + ")") : "";
+	out.push("<div class = \"rt_Head\"><span class = \"rt_Title\">" + escape_HTML_Attribute(grp_Name) + "</span><span class = \"rt_CR_Pill\">" + escape_HTML_Attribute(tier_Lbl) + " · CR " + escape_HTML_Attribute(String(cr_Num || "?") + cr_Rng) + "</span>" + mm_Badge + "</div>");
+
+	if(Array.isArray(entry.n) && entry.n.length > 0)
+	{
+		const names_Str = entry.n.length > 8 ? (entry.n.slice(0, 8).join(", ") + " (+" + (entry.n.length - 8) + " more)") : entry.n.join(", ");
+		out.push("<div class = \"rt_Sub_List\">Types (" + entry.n.length + "): " + escape_HTML_Attribute(names_Str) + "</div>");
+	}
+
+	const fmt_Rng = (rng, unit = "") => (Array.isArray(rng) && rng.length === 2 && Number(rng[1]) > Number(rng[0]))
+		? (" <span class = \"rt_Dim\">(" + fmt_Num(rng[0]) + "–" + fmt_Num(rng[1]) + unit + ")</span>")
+		: "";
+	const fmt_Signed = (v) => (Number(v) >= 0 ? "+" : "") + Number(v);
+
+	// Core stats grid: Avg HP, AC, Fortification (incl. 0%), Sneak-Attack Immune, SR / PRR / MRR (all showing avg + [min–max] range!)
+	const stat_Cells = [];
+	if(st.hp > 0)
+	{
+		stat_Cells.push("<div class = \"rt_Stat_Box" + (is_High(st.hp, "hp") ? " is_High_Stat" : "") + "\"><span class = \"rt_Stat_K\">Avg HP</span><span class = \"rt_Stat_V\">" + fmt_Num(st.hp) + fmt_Rng(st.hr) + (is_High(st.hp, "hp") ? (" " + hi_Tag) : "") + "</span></div>");
+	}
+	if(st.ac > 0)
+	{
+		stat_Cells.push("<div class = \"rt_Stat_Box" + (is_High(st.ac, "ac") ? " is_High_Stat" : "") + "\"><span class = \"rt_Stat_K\">AC</span><span class = \"rt_Stat_V\">" + st.ac + fmt_Rng(st.aR) + (is_High(st.ac, "ac") ? (" " + hi_Tag) : "") + "</span></div>");
+	}
+	const fortif_Val = Number(st.ft || 0);
+	const fortif_High = (cr_Num < 15 && fortif_Val >= 100);
+	stat_Cells.push("<div class = \"rt_Stat_Box\"><span class = \"rt_Stat_K\">Fortification</span><span class = \"rt_Stat_V\">" + fortif_Val + "%" + fmt_Rng(st.fR, "%") + (st.si ? " <span class = \"rt_Sneak_Imm\">● Sneak-Attack Immune</span>" : "") + (fortif_High && !st.si && !st.fR ? " <span class = \"rt_Dim\">(100%)</span>" : "") + "</span></div>");
+	if(st.sr > 0)
+	{
+		const sr_Imm = st.sr >= 900;
+		const sr_Hi = !sr_Imm && is_High(st.sr, "sr");
+		stat_Cells.push("<div class = \"rt_Stat_Box" + ((sr_Imm || sr_Hi) ? " is_High_Stat" : "") + "\"><span class = \"rt_Stat_K\">Spell Res.</span><span class = \"rt_Stat_V\">" + (sr_Imm ? ("<span class = \"rt_SR_Imm\">SR Immune (" + st.sr + ")</span>") : (st.sr + fmt_Rng(st.srR) + (sr_Hi ? (" " + hi_Tag) : ""))) + "</span></div>");
+	}
+	if(st.pr > 0)
+	{
+		stat_Cells.push("<div class = \"rt_Stat_Box is_High_Stat\"><span class = \"rt_Stat_K\">PRR</span><span class = \"rt_Stat_V\">" + st.pr + fmt_Rng(st.prR) + "</span></div>");
+	}
+	if(st.mr > 0)
+	{
+		stat_Cells.push("<div class = \"rt_Stat_Box is_High_Stat\"><span class = \"rt_Stat_K\">MRR</span><span class = \"rt_Stat_V\">" + st.mr + fmt_Rng(st.mrR) + "</span></div>");
+	}
+	if(stat_Cells.length > 0)
+	{
+		out.push("<div class = \"rt_Stat_Grid\">" + stat_Cells.join("") + "</div>");
+	}
+
+	// 3 Main Saves — In-Game Colors: Fortitude (Red), Reflex (Green), Will (Blue), with avg + [min–max] range!
+	if(Array.isArray(st.sv) && st.sv.length === 3)
+	{
+		const sF = Number(st.sv[0] || 0), sR = Number(st.sv[1] || 0), sW = Number(st.sv[2] || 0);
+		const f_Hi = is_High(sF, "fort"), r_Hi = is_High(sR, "ref"), w_Hi = is_High(sW, "will");
+		const svR = Array.isArray(st.sR) && st.sR.length === 3 ? st.sR : null;
+		const fmt_Save_Rng = (pair) => (Array.isArray(pair) && pair.length === 2 && Number(pair[1]) > Number(pair[0]))
+			? ("<div class = \"rt_Save_Rng\">(" + fmt_Signed(pair[0]) + " to " + fmt_Signed(pair[1]) + ")</div>")
+			: "";
+		out.push("<div class = \"rt_Saves_Row\">"
+			+ "<span class = \"rt_Save_Chip rt_Save_Fort" + (f_Hi ? " is_High_Save" : "") + "\">Fort <b>" + fmt_Signed(sF) + "</b>" + (f_Hi ? " ▲" : "") + (svR ? fmt_Save_Rng(svR[0]) : "") + "</span>"
+			+ "<span class = \"rt_Save_Chip rt_Save_Ref" + (r_Hi ? " is_High_Save" : "") + "\">Ref <b>" + fmt_Signed(sR) + "</b>" + (r_Hi ? " ▲" : "") + (svR ? fmt_Save_Rng(svR[1]) : "") + "</span>"
+			+ "<span class = \"rt_Save_Chip rt_Save_Will" + (w_Hi ? " is_High_Save" : "") + "\">Will <b>" + fmt_Signed(sW) + "</b>" + (w_Hi ? " ▲" : "") + (svR ? fmt_Save_Rng(svR[2]) : "") + "</span>"
+			+ "</div>");
+	}
+
+	// Combat Traits: Improved Evasion (overrides Evasion), Ghost Touch, True Seeing
+	const traits_HTML = [];
+	if(st.ev === 2) { traits_HTML.push("<span class = \"rt_Trait_Pill is_Eva\">Improved Evasion</span>"); }
+	else if(st.ev === 1) { traits_HTML.push("<span class = \"rt_Trait_Pill is_Eva\">Evasion</span>"); }
+	if(st.gt) { traits_HTML.push("<span class = \"rt_Trait_Pill is_GT\">Ghost Touch</span>"); }
+	if(st.ts) { traits_HTML.push("<span class = \"rt_Trait_Pill is_TS\">True Seeing</span>"); }
+	if(traits_HTML.length > 0)
+	{
+		out.push("<div class = \"rt_Traits_Row\">" + traits_HTML.join("") + "</div>");
+	}
+
+	// Defenses & Vulnerabilities Breakdown (exact values!)
+	const def_Lines = [];
+	if(Array.isArray(entry.dr) && entry.dr.length > 0)
+	{
+		const dr_Byp = [], abs_List = [], imm_List = [], spell_List = [];
+		for(let i = 0; i < entry.dr.length; i++)
+		{
+			const t = entry.dr[i];
+			const db = t[0], dk = t[1], dp = t[2], dd = t[3] || "";
+			if(dk === "vuln") { continue; }
+			if(dk === "absorb")
+			{
+				abs_List.push(normalize_DR_Display_Label(db) + (dp > 0 && dp < 100 ? (" (" + dp + "% heals)") : " (heals)"));
+			}
+			else if(dk === "imm") { imm_List.push(normalize_DR_Display_Label(db).replace(/\s*Immunity$/i, "")); }
+			else if(dk === "spell" || dk === "mantle") { spell_List.push(normalize_DR_Display_Label(db) + (dd ? (" — " + dd) : "")); }
+			else if(dk === "incorp") { dr_Byp.push("Incorporeal (50% — Ghost Touch)"); }
+			else if(dk === "unbypass") { dr_Byp.push("Physical -" + dp + "%"); }
+			else { dr_Byp.push(db + " (-" + dp + "%)"); }
+		}
+		if(dr_Byp.length > 0) { def_Lines.push("<div><b>DR:</b> " + escape_HTML_Attribute(dr_Byp.join(" · ")) + "</div>"); }
+		if(spell_List.length > 0) { def_Lines.push("<div><b>Magic Def:</b> " + escape_HTML_Attribute(spell_List.join(" · ")) + "</div>"); }
+		if(abs_List.length > 0) { def_Lines.push("<div class = \"rt_Abs_Line\"><b>Absorbs (Heals):</b> " + escape_HTML_Attribute(abs_List.join(", ")) + "</div>"); }
+		if(imm_List.length > 0) { def_Lines.push("<div><b>Immune:</b> " + escape_HTML_Attribute(imm_List.join(", ")) + "</div>"); }
+	}
+	if(st.r5 && typeof st.r5 === "object")
+	{
+		const r_Parts = Object.keys(st.r5).map(k => k + " " + st.r5[k]);
+		if(r_Parts.length > 0) { def_Lines.push("<div><b>High Resist (50+):</b> " + escape_HTML_Attribute(r_Parts.join(", ")) + "</div>"); }
+	}
+	if(st.vu && typeof st.vu === "object")
+	{
+		const v_Parts = Object.keys(st.vu).map(k => "<span class = \"rt_Vuln_Item\">" + get_Element_Icon_HTML_By_Name(k) + escape_HTML_Attribute(k + " +" + st.vu[k] + "%") + "</span>");
+		if(v_Parts.length > 0) { def_Lines.push("<div class = \"rt_Vuln_Line\"><b>Vulnerability:</b> " + v_Parts.join(" ") + "</div>"); }
+	}
+	if(def_Lines.length > 0)
+	{
+		out.push("<div class = \"rt_Section\">" + def_Lines.join("") + "</div>");
+	}
+
+	// Dangerous Spells, DoTs, Cursed Wounds, Negative Levels, Stat Drains, Anti-Magic (with Resistance Icons & Mitigation!)
+	if(Array.isArray(st.hz) && st.hz.length > 0)
+	{
+		const by_Cat = new Map();
+		const other_Spells = [];
+		for(let i = 0; i < st.hz.length; i++)
+		{
+			const h_Name = st.hz[i];
+			const cks = (typeof get_Spell_Hazard_Category_Keys === "function")
+				? get_Spell_Hazard_Category_Keys(h_Name)
+				: ((typeof get_Spell_Hazard_Category_Key === "function" && get_Spell_Hazard_Category_Key(h_Name)) ? [get_Spell_Hazard_Category_Key(h_Name)] : []);
+			let matched_Any = false;
+			for(let c = 0; c < cks.length; c++)
+			{
+				const ck = cks[c];
+				if(ck && typeof QUEST_DANGER_CATALOG !== "undefined" && QUEST_DANGER_CATALOG[ck])
+				{
+					if(!by_Cat.has(ck)) { by_Cat.set(ck, []); }
+					if(!by_Cat.get(ck).includes(h_Name)) { by_Cat.get(ck).push(h_Name); }
+					matched_Any = true;
+				}
+			}
+			if(!matched_Any && !/^Poison Ward$/i.test(h_Name))
+			{
+				other_Spells.push(h_Name);
+			}
+		}
+		const hz_Rows = [];
+		for(const [ck, names] of by_Cat.entries())
+		{
+			const meta = QUEST_DANGER_CATALOG[ck];
+			const quick_Mit = meta.mitigation[0] + (ck === "dot_acid" && names.some(x => /Melf/i.test(x)) ? " (Melf's cannot be dispelled)" : (ck === "dot_bleed" ? " · Ablative Armor & PRR work on all bleeds" : ""));
+			let dot_Line = "";
+			if(typeof compute_DoT_Mitigation_Report === "function")
+			{
+				const rep = compute_DoT_Mitigation_Report(ck, names, Math.max(1, Math.round(cr_Num || 10)), 1.0);
+				if(rep)
+				{
+					dot_Line = "<div class = \"rt_Dot_Inline\">1-stack tick (CL " + rep.caster_Lvl + "): <b>" + escape_HTML_Attribute(rep.base_Text) + "</b> → Your Def: <b>" + escape_HTML_Attribute(rep.curr_Text) + "</b> · w/ " + escape_HTML_Attribute(rep.rec_Label) + ": <b>" + escape_HTML_Attribute(rep.rec_Text) + "</b></div>";
+				}
+			}
+			hz_Rows.push("<div class = \"rt_Hazard_Row\"><span class = \"qd_Mini_Ico " + meta.cls + "\">" + meta.icon_HTML + "</span><div class = \"rt_Hazard_Body\"><div><b>" + escape_HTML_Attribute(names.join(", ")) + "</b> <span class = \"rt_Dim\">(" + escape_HTML_Attribute(meta.dmg_Type) + ")</span></div>" + dot_Line + "<div class = \"rt_Hazard_Mit\">Counter: " + escape_HTML_Attribute(quick_Mit) + "</div></div></div>");
+		}
+		if(other_Spells.length > 0)
+		{
+			hz_Rows.push("<div class = \"rt_Other_Spells\"><b>Other Abilities:</b> " + escape_HTML_Attribute(other_Spells.slice(0, 10).join(", ")) + "</div>");
+		}
+		if(hz_Rows.length > 0)
+		{
+			out.push("<div class = \"rt_Section rt_Hazards_Section\"><div class = \"rt_Sec_Title\">Dangerous Effects &amp; Spells</div>" + hz_Rows.join("") + "</div>");
+		}
+	}
+
+	if(entry.nt)
+	{
+		out.push("<div class = \"rt_Special_Note\">★ " + escape_HTML_Attribute(entry.nt) + "</div>");
+	}
+	return out.join("");
+}
+
+function build_Rich_Quest_Danger_Tooltip_HTML(badge_El)
+{
+	const qid = badge_El.dataset.qid || "";
+	const qd_Key = badge_El.dataset.qdKey || "";
+	if(!qd_Key || typeof QUEST_DANGER_CATALOG === "undefined" || !QUEST_DANGER_CATALOG[qd_Key]) { return ""; }
+	const meta = QUEST_DANGER_CATALOG[qd_Key];
+	let rec = null;
+	if(qid && typeof DEFAULT_QUEST_DANGERS !== "undefined" && Array.isArray(DEFAULT_QUEST_DANGERS[qid]))
+	{
+		const list = DEFAULT_QUEST_DANGERS[qid];
+		for(let i = 0; i < list.length; i++)
+		{
+			if(list[i].k === qd_Key) { rec = list[i]; break; }
+		}
+	}
+	const out = [];
+	const heavy_Badge = (rec && rec.h)
+		? ("<span class = \"rt_Heavy_Tag\">HEAVY" + (rec.p ? (" · ~" + rec.p + "% enemies") : "") + "</span>")
+		: (rec && rec.p ? ("<span class = \"rt_CR_Pill\">~" + rec.p + "% enemies</span>") : "");
+	out.push("<div class = \"rt_Head\"><span class = \"qd_Mini_Ico " + meta.cls + "\">" + meta.icon_HTML + "</span><span class = \"rt_Title\">" + escape_HTML_Attribute(meta.label) + "</span>" + heavy_Badge + "</div>");
+	out.push("<div class = \"rt_Sub_List\">" + escape_HTML_Attribute(meta.summary) + "</div>");
+	if(rec)
+	{
+		const src_Lines = [];
+		if(Array.isArray(rec.s) && rec.s.length > 0) { src_Lines.push("<div><b>Effects / Spells Here:</b> " + escape_HTML_Attribute(rec.s.join(", ")) + "</div>"); }
+		if(Array.isArray(rec.e) && rec.e.length > 0) { src_Lines.push("<div><b>Inflicted By:</b> " + escape_HTML_Attribute(rec.e.join(", ")) + "</div>"); }
+		if(src_Lines.length > 0) { out.push("<div class = \"rt_Section\">" + src_Lines.join("") + "</div>"); }
+
+		// Live .dat-Verified Expected Tick Damage (1 Stack) + Player Defenses + Recommended Buffs + Ablative Hits Absorbed!
+		if(typeof compute_DoT_Mitigation_Report === "function")
+		{
+			const rep = compute_DoT_Mitigation_Report(qd_Key, rec.s || [], rec.cl || 10, rec.sm || 1.0);
+			if(rep)
+			{
+				const sm_Note = rep.sp_Mult > 1.05 ? (" × " + rep.sp_Mult + " SpPow") : "";
+				const st_Note = rep.spec.max_Stacks > 1 ? (" (1 stack; max " + rep.spec.max_Stacks + ")") : "";
+				let calc_HTML = "<div class = \"rt_Section rt_Dot_Calc_Box\">"
+					+ "<div class = \"rt_Sec_Title\">Expected Tick Damage — " + escape_HTML_Attribute(rep.spec.spell_Label) + " · CL " + rep.caster_Lvl + escape_HTML_Attribute(sm_Note + st_Note) + "</div>"
+					+ "<div class = \"rt_Dot_Row\"><span>Base Tick (" + escape_HTML_Attribute(rep.spec.formula) + "):</span><b>" + escape_HTML_Attribute(rep.base_Text) + "</b></div>"
+					+ "<div class = \"rt_Dot_Row\"><span>With Your Defenses:</span><b class = \"rt_Dot_Curr\">" + escape_HTML_Attribute(rep.curr_Text) + "</b></div>"
+					+ "<div class = \"rt_Dot_Row\"><span>w/ " + escape_HTML_Attribute(rep.rec_Label) + ":</span><b class = \"rt_Dot_Rec\">" + escape_HTML_Attribute(rep.rec_Text) + "</b></div>";
+				if(Array.isArray(rep.ablative_Rows) && rep.ablative_Rows.length > 0)
+				{
+					calc_HTML += "<div class = \"rt_Abl_Title\">Ablative &amp; Absorption Options (after resist/MRR/PRR):</div><ul class = \"rt_Abl_List\">"
+						+ rep.ablative_Rows.map(a => "<li" + (a.active ? " class = \"is_Active_Abl\"" : "") + "><b>" + escape_HTML_Attribute(a.name) + (a.active ? " [ON]" : "") + ":</b> " + escape_HTML_Attribute(a.text) + "</li>").join("")
+						+ "</ul>";
+				}
+				calc_HTML += "</div>";
+				out.push(calc_HTML);
+			}
+		}
+	}
+	if(Array.isArray(meta.mitigation) && meta.mitigation.length > 0)
+	{
+		out.push("<div class = \"rt_Section\"><div class = \"rt_Sec_Title\">How to Mitigate / Remove</div><ul class = \"rt_Mit_List\">" + meta.mitigation.map(m => "<li>" + escape_HTML_Attribute(m) + "</li>").join("") + "</ul></div>");
+	}
+	return out.join("");
+}
+
+function build_Rich_Vuln_Tooltip_HTML(vuln_El)
+{
+	const raw = vuln_El.dataset.vulnList || "";
+	if(!raw) { return ""; }
+	const src = vuln_El.dataset.vulnSrc || "";
+	const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
+	const rows = parts.map(p =>
+	{
+		const m = p.match(/^([A-Za-z]+)\s+(\+?\d+%)$/);
+		const el = m ? m[1] : p;
+		const mult = m ? (m[2].startsWith("+") ? m[2] : ("+" + m[2])) : "";
+		return "<div class = \"rt_Vuln_Row\">" + get_Element_Icon_HTML_By_Name(el) + "<b>" + escape_HTML_Attribute(el) + "</b><span class = \"rt_Vuln_Mult\">" + escape_HTML_Attribute(mult) + " extra damage</span></div>";
+	});
+	return "<div class = \"rt_Head\"><span class = \"qd_Mini_Ico mm_DR_Vuln\">" + DR_ICON_SVG.Vuln + "</span><span class = \"rt_Title\">Damage Vulnerability</span></div>"
+		+ "<div class = \"rt_Section\">" + rows.join("") + "</div>"
+		+ (src ? ("<div class = \"rt_Sub_List\">Applies to: " + escape_HTML_Attribute(src) + "</div>") : "");
+}
+
+function init_Shared_Rich_Hover_Tooltip()
+{
+	if(shared_Rich_Tooltip_Element) { return; }
+	shared_Rich_Tooltip_Element = document.createElement("div");
+	shared_Rich_Tooltip_Element.id = "shared_Rich_Tooltip";
+	shared_Rich_Tooltip_Element.style.display = "none";
+	document.body.appendChild(shared_Rich_Tooltip_Element);
+
+	let active_Rich_El = null;
+	document.addEventListener("pointerover", function(event)
+	{
+		const target = event.target && event.target.closest
+			? event.target.closest(".mm_Chip[data-qid][data-mgroup], .qd_Icon_Badge[data-qd-key], .mm_DR_Vuln[data-vuln-list]")
+			: null;
+		if(!target || target === active_Rich_El) { return; }
+		let html = "";
+		if(target.classList.contains("mm_Chip")) { html = build_Rich_Monster_Tooltip_HTML(target); }
+		else if(target.classList.contains("qd_Icon_Badge")) { html = build_Rich_Quest_Danger_Tooltip_HTML(target); }
+		else if(target.classList.contains("mm_DR_Vuln")) { html = build_Rich_Vuln_Tooltip_HTML(target); }
+		if(!html) { return; }
+		active_Rich_El = target;
+		shared_Rich_Tooltip_Element.innerHTML = html;
+		shared_Rich_Tooltip_Element.style.display = "block";
+		position_Shared_Rich_Tooltip(event.clientX, event.clientY);
+	});
+	document.addEventListener("pointermove", function(event)
+	{
+		if(active_Rich_El && shared_Rich_Tooltip_Element.style.display === "block")
+		{
+			position_Shared_Rich_Tooltip(event.clientX, event.clientY);
+		}
+	});
+	document.addEventListener("pointerout", function(event)
+	{
+		if(!active_Rich_El) { return; }
+		const related = event.relatedTarget;
+		if(related && active_Rich_El.contains(related)) { return; }
+		active_Rich_El = null;
+		shared_Rich_Tooltip_Element.style.display = "none";
 	});
 }
 

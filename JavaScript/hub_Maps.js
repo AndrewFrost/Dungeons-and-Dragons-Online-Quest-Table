@@ -85,38 +85,38 @@ const DDO_HUB_MAP_DATA = {
 			{ key: "Reaver's Refuge",     label: "Reaver's Refuge",       u: 391.2, v: 141.5, oz: 164.1, kind: "hub"        }
 		],
 		pois: [
-			{ name: "Marketplace Bank",               category: "Bank",      u: 184.0, v: 351.0, oz: 142.5, r: 11, detail: "Kundarak Bank branch, Shared Bank & Reincarnation Cache (right beside Lordsmarch Bank entrance)." },
-			{ name: "Marketplace Mailbox",            category: "Mailbox",   u: 193.0, v: 361.0, oz: 142.4, r: 9,  detail: "Mailbox — send and receive mail & Auction House returns." },
-			{ name: "Stone of Change (Crafting)",     category: "Crafting",  u: 204.0, v: 323.0, oz: 138.2, r: 10, detail: "Altar of Change — bind & attune items, Force/Adamantine rituals, and basic crafting." },
-			{ name: "Montague Goudreau (Coin Lords)", category: "Patron",    u: 191.8, v: 337.2, oz: 142.4, r: 10, detail: "Coin Lords Patron — Inventory Tab #1 (75 favor), Tab #2 prereq (150 favor), and Finishing School (+2 HP/feat at 400)." },
-			{ name: "Genecia (Argonnessen Patron)",   category: "Patron",    u: 239.0, v: 409.1, oz: 138.2, r: 9,  detail: "Agents of Argonnessen Patron representative near the Gianthold plaza." },
-			{ name: "Silver Flame Patron Agent",      category: "Patron",    u: 633.7, v: 325.3, oz: 130.2, r: 11, detail: "Silver Flame Favor rewards & vendors inside the Catacombs courtyard." },
-			{ name: "Marketplace Auctioneer",         category: "Auction",   u: 394.7, v: 241.8, oz: 134.1, r: 11, detail: "Auction House & Astral Shard Exchange right beside the Stormreach Teleporter." },
-			{ name: "Bazaar General & Scroll Vendors",category: "Shops",     u: 417.7, v: 363.7, oz: 137.1, r: 14, detail: "Potions, Arcane/Divine Scrolls (levels 1–4), Wands, Spell Components, Arrows & Repairs." },
-			{ name: "Pawn Shop Brokers",              category: "Shops",     u: 425.0, v: 465.0, oz: 127.0, r: 15, detail: "Weapons, Armor, Clothing & Jewelry Pawn Brokers — buy/sell high-value random loot." },
-			{ name: "Hireling Contract Vendors",      category: "Hirelings", u: 485.0, v: 476.0, oz: 126.7, r: 14, detail: "Contract vendors for Heroic Hirelings (L1–L20 Clerics, Fighters, Wizards, Rogues, Favored Souls, etc.)." },
-			{ name: "The Phoenix Tavern",             category: "Tavern",    u: 567.4, v: 457.8, oz: 121.5, r: 11, detail: "Rest, Tavern Food/Drink, Spirit Binder & tavern vendor on the SE plaza." },
-			{ name: "Lockania (Mark of the Dragon)",  category: "Quest NPC", u: 354.5, v: 234.9, oz: 133.8, r: 11, detail: "Special Dragonmark feat quest giver & entrance (grants access to Dragonmark feats)." },
-			{ name: "NW Collectable Traders",         category: "Traders",   u: 247.9, v: 200.6, oz: 132.1, r: 12, detail: "Collectable turn-in NPCs & specialty traders along the NW Bazaar ramp." },
-			{ name: "Bazaar North Traders",           category: "Traders",   u: 349.9, v: 169.7, oz: 135.5, r: 12, detail: "Guild/Specialty traders & quest givers north of the central Bazaar." },
-			{ name: "Heroic Hound of Xoriat Giver",   category: "Raid NPC",  u: 439.0, v: 335.0, oz: 137.1, r: 9,  detail: "Quest giver for Heroic Hound of Xoriat (L18). Actual raid entrance requires traversing deep into The Subterrane." },
-			// Individual Class Trainers (snapped to the real South Marketplace Trainers Courtyard semicircle + exact .dat Fatespinner)
-			{ name: "The Fatespinner (Epic Trainer)", category: "Trainers",  trainer_Class: "Epic",         class_Short: "Epic", u: 350.8, v: 440.6, oz: 127.6, r: 10, detail: "Epic Level Trainer (L21–L36) & Epic Destinies manager (exact .dat position)." },
-			{ name: "Fighter Trainer (Dorian Billgreave)", category: "Trainers", trainer_Class: "Fighter",  class_Short: "Ftr",  u: 373.1, v: 504.3, oz: 133.5, r: 8,  detail: "Fighter Class Trainer — level up Fighter, reset Fighter enhancements & swap feats." },
-			{ name: "Monk Trainer",                   category: "Trainers",  trainer_Class: "Monk",         class_Short: "Mnk",  u: 370.3, v: 527.1, oz: 134.0, r: 8,  detail: "Monk Class Trainer — level up Monk and manage Ki/stance enhancements." },
-			{ name: "Wizard Trainer",                 category: "Trainers",  trainer_Class: "Wizard",       class_Short: "Wiz",  u: 374.8, v: 540.8, oz: 134.2, r: 8,  detail: "Wizard Class Trainer — level up Wizard, learn bonus metamagic feats & enhancements." },
-			{ name: "Alchemist Trainer",              category: "Trainers",  trainer_Class: "Alchemist",    class_Short: "Alc",  u: 391.0, v: 508.3, oz: 133.5, r: 8,  detail: "Alchemist Class Trainer — level up Alchemist and manage Apothecary/Bombardier enhancements." },
-			{ name: "Artificer Trainer",              category: "Trainers",  trainer_Class: "Artificer",    class_Short: "Art",  u: 405.7, v: 512.3, oz: 133.5, r: 8,  detail: "Artificer Class Trainer — level up Artificer and manage Rune Arm/Iron Defender upgrades." },
-			{ name: "Bard Trainer",                   category: "Trainers",  trainer_Class: "Bard",         class_Short: "Brd",  u: 387.5, v: 546.0, oz: 134.2, r: 8,  detail: "Bard Class Trainer — level up Bard, swap spells & manage songs/enhancements." },
-			{ name: "Warlock Trainer",                category: "Trainers",  trainer_Class: "Warlock",      class_Short: "Wlk",  u: 398.5, v: 547.5, oz: 134.2, r: 8,  detail: "Warlock Class Trainer — level up Warlock, swap spells & pact enhancements." },
-			{ name: "Barbarian Trainer",              category: "Trainers",  trainer_Class: "Barbarian",    class_Short: "Brb",  u: 420.8, v: 507.4, oz: 133.5, r: 8,  detail: "Barbarian Class Trainer — level up Barbarian and manage Rage/Frenzied Berserker trees." },
-			{ name: "Druid Trainer",                  category: "Trainers",  trainer_Class: "Druid",        class_Short: "Drd",  u: 433.5, v: 511.0, oz: 133.5, r: 8,  detail: "Druid Class Trainer — level up Druid, Wild Shape forms & Nature's Warrior/Season's Herald." },
-			{ name: "Ranger Trainer",                 category: "Trainers",  trainer_Class: "Ranger",       class_Short: "Rgr",  u: 444.0, v: 517.5, oz: 133.8, r: 8,  detail: "Ranger Class Trainer — level up Ranger, Favored Enemies & Tempest/Deepwood trees." },
-			{ name: "Favored Soul Trainer",           category: "Trainers",  trainer_Class: "Favored Soul", class_Short: "FvS",  u: 445.5, v: 526.5, oz: 134.0, r: 8,  detail: "Favored Soul Class Trainer — level up Favored Soul, swap spells & Beacon/Angel trees." },
-			{ name: "Rogue Trainer",                  category: "Trainers",  trainer_Class: "Rogue",        class_Short: "Rog",  u: 442.5, v: 536.0, oz: 134.2, r: 8,  detail: "Rogue Class Trainer — level up Rogue and manage Assassin/Mechanic/Acrobat trees." },
-			{ name: "Sorcerer Trainer",               category: "Trainers",  trainer_Class: "Sorcerer",     class_Short: "Sor",  u: 439.0, v: 543.5, oz: 134.2, r: 8,  detail: "Sorcerer Class Trainer — level up Sorcerer, swap spells & Savant trees." },
-			{ name: "Cleric Trainer",                 category: "Trainers",  trainer_Class: "Cleric",       class_Short: "Clr",  u: 431.5, v: 547.5, oz: 134.2, r: 8,  detail: "Cleric Class Trainer — level up Cleric, Domains & Radiant Servant/Warpriest trees." },
-			{ name: "Paladin Trainer",                category: "Trainers",  trainer_Class: "Paladin",      class_Short: "Pal",  u: 423.0, v: 548.5, oz: 134.2, r: 8,  detail: "Paladin Class Trainer — level up Paladin and manage Knight of the Chalice/Sacred Defender." }
+			{ name: "Thyra d'Kundarak (Marketplace Bank)", category: "Bank",      u: 184.0, v: 351.0, oz: 142.5, r: 11, detail: "Kundarak Bank branch, Shared Bank & Reincarnation Cache (right beside Lordsmarch Bank entrance)." },
+			{ name: "Marketplace Mailbox",                 category: "Mailbox",   u: 193.0, v: 361.0, oz: 142.4, r: 9,  detail: "Mailbox — send and receive mail & Auction House returns." },
+			{ name: "Stone of Change (Crafting)",          category: "Crafting",  u: 204.0, v: 323.0, oz: 138.2, r: 10, detail: "Altar of Change — bind & attune items, Force/Adamantine rituals, and basic crafting." },
+			{ name: "Montague Goudreau (Coin Lords)",      category: "Patron",    u: 191.8, v: 337.2, oz: 142.4, r: 10, detail: "Coin Lords Patron — Inventory Tab #1 (75 favor), Tab #2 prereq (150 favor), and Finishing School (+2 HP/feat at 400)." },
+			{ name: "Genecia (Argonnessen Patron)",        category: "Patron",    u: 239.0, v: 409.1, oz: 138.2, r: 9,  detail: "Agents of Argonnessen Patron representative near the Gianthold plaza." },
+			{ name: "Astra Quinlin (Silver Flame Patron)", category: "Patron",    u: 633.7, v: 325.3, oz: 130.2, r: 11, detail: "Silver Flame Favor rewards & vendors inside the Catacombs courtyard." },
+			{ name: "Sigyrd Ironcarver (Auctioneer)",      category: "Auction",   u: 394.7, v: 241.8, oz: 134.1, r: 11, detail: "Auction House & Astral Shard Exchange right beside the Stormreach Teleporter." },
+			{ name: "Bazaar General & Scroll Vendors",     category: "Shops",     u: 417.7, v: 363.7, oz: 137.1, r: 14, detail: "Potions, Arcane/Divine Scrolls (levels 1–4), Wands, Spell Components, Arrows & Repairs." },
+			{ name: "Pawn Shop Brokers",                   category: "Shops",     u: 425.0, v: 465.0, oz: 127.0, r: 15, detail: "Weapons, Armor, Clothing & Jewelry Pawn Brokers — buy/sell high-value random loot." },
+			{ name: "Hireling Contract Vendors",           category: "Hirelings", u: 485.0, v: 476.0, oz: 126.7, r: 14, detail: "Contract vendors for Heroic Hirelings (L1–L20 Clerics, Fighters, Wizards, Rogues, Favored Souls, etc.)." },
+			{ name: "The Phoenix Tavern",                  category: "Tavern",    u: 567.4, v: 457.8, oz: 121.5, r: 11, detail: "Rest, Tavern Food/Drink, Spirit Binder & tavern vendor on the SE plaza." },
+			{ name: "Lockania (Mark of the Dragon)",       category: "Quest NPC", u: 354.5, v: 234.9, oz: 133.8, r: 11, detail: "Special Dragonmark feat quest giver & entrance (grants access to Dragonmark feats)." },
+			{ name: "NW Collectable Traders",              category: "Traders",   u: 247.9, v: 200.6, oz: 132.1, r: 12, detail: "Collectable turn-in NPCs & specialty traders along the NW Bazaar ramp." },
+			{ name: "Bazaar North Traders",                category: "Traders",   u: 349.9, v: 169.7, oz: 135.5, r: 12, detail: "Guild/Specialty traders & quest givers north of the central Bazaar." },
+			{ name: "Heroic Hound of Xoriat Giver",        category: "Raid NPC",  u: 439.0, v: 335.0, oz: 137.1, r: 9,  detail: "Quest giver for Heroic Hound of Xoriat (L18). Actual raid entrance requires traversing deep into The Subterrane." },
+			// Individual Class Trainers (names verified from client_gamelogic.dat 0x790032FB..3339 + exact .dat Fatespinner)
+			{ name: "The Fatespinner (Epic Trainer)",          category: "Trainers", trainer_Class: "Epic",         class_Short: "Epic", u: 350.8, v: 440.6, oz: 127.6, r: 10, detail: "Epic Level Trainer (L21–L36) & Epic Destinies manager (exact .dat position)." },
+			{ name: "Daven d'Deneith (Fighter Trainer)",       category: "Trainers", trainer_Class: "Fighter",      class_Short: "Ftr",  u: 373.1, v: 504.3, oz: 133.5, r: 8,  detail: "Fighter Class Trainer — level up Fighter, reset Fighter enhancements & swap feats." },
+			{ name: "Syahzer Swiftpalm (Monk Trainer)",        category: "Trainers", trainer_Class: "Monk",         class_Short: "Mnk",  u: 370.3, v: 527.1, oz: 134.0, r: 8,  detail: "Monk Class Trainer — level up Monk and manage Ki/stance enhancements." },
+			{ name: "Galoman Fayrwind (Wizard Trainer)",       category: "Trainers", trainer_Class: "Wizard",       class_Short: "Wiz",  u: 374.8, v: 540.8, oz: 134.2, r: 8,  detail: "Wizard Class Trainer — level up Wizard, learn bonus metamagic feats & enhancements." },
+			{ name: "Alchemist Trainer",                       category: "Trainers", trainer_Class: "Alchemist",    class_Short: "Alc",  u: 391.0, v: 508.3, oz: 133.5, r: 8,  detail: "Alchemist Class Trainer — level up Alchemist and manage Apothecary/Bombardier enhancements." },
+			{ name: "Artificer Trainer",                       category: "Trainers", trainer_Class: "Artificer",    class_Short: "Art",  u: 405.7, v: 512.3, oz: 133.5, r: 8,  detail: "Artificer Class Trainer — level up Artificer and manage Rune Arm/Iron Defender upgrades." },
+			{ name: "Forsith d'Phiarlan (Bard Trainer)",       category: "Trainers", trainer_Class: "Bard",         class_Short: "Brd",  u: 387.5, v: 546.0, oz: 134.2, r: 8,  detail: "Bard Class Trainer — level up Bard, swap spells & manage songs/enhancements." },
+			{ name: "Warlock Trainer",                         category: "Trainers", trainer_Class: "Warlock",      class_Short: "Wlk",  u: 398.5, v: 547.5, oz: 134.2, r: 8,  detail: "Warlock Class Trainer — level up Warlock, swap spells & pact enhancements." },
+			{ name: "Jandon Plainsrunner (Barbarian Trainer)", category: "Trainers", trainer_Class: "Barbarian",    class_Short: "Brb",  u: 420.8, v: 507.4, oz: 133.5, r: 8,  detail: "Barbarian Class Trainer — level up Barbarian and manage Rage/Frenzied Berserker trees." },
+			{ name: "Druid Trainer",                           category: "Trainers", trainer_Class: "Druid",        class_Short: "Drd",  u: 433.5, v: 511.0, oz: 133.5, r: 8,  detail: "Druid Class Trainer — level up Druid, Wild Shape forms & Nature's Warrior/Season's Herald." },
+			{ name: "Sergeant Recurve (Ranger Trainer)",       category: "Trainers", trainer_Class: "Ranger",       class_Short: "Rgr",  u: 444.0, v: 517.5, oz: 133.8, r: 8,  detail: "Ranger Class Trainer — level up Ranger, Favored Enemies & Tempest/Deepwood trees." },
+			{ name: "Favored Soul Trainer",                    category: "Trainers", trainer_Class: "Favored Soul", class_Short: "FvS",  u: 445.5, v: 526.5, oz: 134.0, r: 8,  detail: "Favored Soul Class Trainer — level up Favored Soul, swap spells & Beacon/Angel trees." },
+			{ name: "Anxel Billuck (Rogue Trainer)",           category: "Trainers", trainer_Class: "Rogue",        class_Short: "Rog",  u: 442.5, v: 536.0, oz: 134.2, r: 8,  detail: "Rogue Class Trainer — level up Rogue and manage Assassin/Mechanic/Acrobat trees." },
+			{ name: "Daetra ir'Fyren (Sorcerer Trainer)",      category: "Trainers", trainer_Class: "Sorcerer",     class_Short: "Sor",  u: 439.0, v: 543.5, oz: 134.2, r: 8,  detail: "Sorcerer Class Trainer — level up Sorcerer, swap spells & Savant trees." },
+			{ name: "Garoudry Wynn (Cleric Trainer)",          category: "Trainers", trainer_Class: "Cleric",       class_Short: "Clr",  u: 431.5, v: 547.5, oz: 134.2, r: 8,  detail: "Cleric Class Trainer — level up Cleric, Domains & Radiant Servant/Warpriest trees." },
+			{ name: "Mara Cullych (Paladin Trainer)",          category: "Trainers", trainer_Class: "Paladin",      class_Short: "Pal",  u: 423.0, v: 548.5, oz: 134.2, r: 8,  detail: "Paladin Class Trainer — level up Paladin and manage Knight of the Chalice/Sacred Defender." }
 		],
 		quests: [
 			{ name: "Come Out and Slay",               u: 240.4, v: 143.8, oz: 132.0, disp_U: 245.6, disp_V: 160.6, kind: "door" },
@@ -148,85 +148,8 @@ const DDO_HUB_MAP_DATA = {
 			{ name: "Black and Blue",                  u: 247.7, v: 429.4, oz: 138.2, disp_U: 261.0, disp_V: 438.5, kind: "npc" },
 			{ name: "Tower of Frost",                  u: 238.1, v: 439.6, oz: 135.5, disp_U: 251.0, disp_V: 450.0, kind: "npc" }
 		],
-		// Auto-generated multi-Z weighted terrain grid (Scripts/analyze_hub_terrain.ps1, 10px cells = ~5.1m/cell, 1,724 Z-expanded walkable/jumpable nodes)
-		// Codes: '.' blocked tall wall/perimeter, 'o' open Z=0, 'r' wall-buffer Z=0, 'w' water Z=0, 'b' raised Z=1 platform, 'u' overpass Z=1 + underpass Z=0, 's' two-way stairs Z=0<->Z=1, 'j' jumpable low roof/terrace Z=1
-		navGrid: {
-			cellSize: 10,
-			cols: 81,
-			rows: 70,
-			grid: [
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				"............................rr..rrr.r..rrr.......................................",
-				"...........................roorrooorr...ror......................................",
-				"...........................roooooooor..roor......................................",
-				"...........................rrrooorrrorroooor.....................................",
-				"..............................ror...rooooooor....................................",
-				".............................rroor..rooooooor....................................",
-				"...................rrrrrrrr....ror.roooooorrrr...................................",
-				"...................roooooor...roooroooooor.......................................",
-				"...................roooooor..rooorojoooor........................................",
-				"..................rooooooor...ror.rjjoooorrrrrr..................................",
-				"..................roooooooorr..rr..roooooor..r...................................",
-				".................jooooooooooorroorroooooooorr....................................",
-				".................joooooooooor..rooorooooooooorrrrrrr.............................",
-				".................jooooooooor.rrooor.roooosssooooooor.............................",
-				".................joorroooor..rooojorooooouuuooooooor.............................",
-				".................jjj..rojr..roooojjoooooouuuooooooor....rrr......................",
-				".................rjj.r.rjr..rojjjjjoooooouuuooooooor....roor.....................",
-				"................rr.j.rroor.rojjjjjjoooooouuuoooooooor....roor....................",
-				".................r...roooorooojrjjjoooooouuuooooooorr..rrooor....................",
-				"................r.r..roooooooor..roooooojuuujjjjoor.....rror........rrr..........",
-				"...................rroooooooooorrjoooojjjuuujjjjjoor......r......r.rorr..........",
-				"................rr...roooooojoooooooojjjosssjjjjjooorrr..ror..rrroror............",
-				".................rr.rooooooojooojjooojjjbbbbbbjjjjooooorror.rroooooor............",
-				"...................rooooooojjooooojojjjbbbbbbbbjjjooooooooorooooooor.............",
-				"...................rooooooojjooooooojjjbbbbbbbbbjjjjjoooooooooooooor.............",
-				"................rjroossuuuuuuuuuuuuuussbbbbbbbbsssooooooooooooooooor.............",
-				"................jjorossuuuuuuuuuuuuuussbbbbbbbbsssoooojjooooooooooor.............",
-				"..................r.rssooooooooooooojssbbbbbbbbsssooooooooooooooooor.............",
-				"............j.........rooooojooooooojjjbbbbbbbbjjjjoooooooooooooooor..r..........",
-				"............j..........rooojjooooooojjjjbbbbbbjjjjjooooooooooooorrrorrr..........",
-				"...........rorrrrrrrr..rooojjjjjjojjjjjjjjsssjjjjjojooojoorrroor...rooor.........",
-				"...........rooooooooorroooojjojojojjjjjjjjjuujjjjjjjooojor...rrr..rorrrr.........",
-				"...........roorrrooooooooooojjoojooojojojjjuujjjojjjoooor......r..rr.............",
-				"............rr...roooooooooojjoojoroooooooouujoooooooooor......rr................",
-				"...........rrjj..roooooooooojjooor.rooooooouuoooooojoooor........................",
-				".................roooooooooooooor..rooooooouuoooooojoooor........................",
-				".................roooooooojoooooor..roooooouuoooooooooorrr.......................",
-				".................rooooooojjooojor....rooooouuoooooooojr..........................",
-				"................rooooooooojoooooorjrroorrosssoooooooorrrrrrr.....................",
-				"................rrrooooooooooooojoooror..rsssoojjjooj..rooor.....................",
-				"...................roojoooojoojrjorj.ror..roooojrrroj..rooor.....................",
-				"..................rrrrjojjjjoor..r...roorroooor....rr..rooor.....................",
-				"..................r....roooooor..r...roooooooor....rr..rrrrr.....................",
-				".......................rrroooor..rrr.roooooooor........r.........................",
-				"..................rrrrjj..roor...rrr.rooooooooojr................................",
-				"..................rrorror.rorrr......roooooooooor................................",
-				"....................r..r.ror...r.....rooooooooor.................................",
-				"..........................r........rrrooooooorr..................................",
-				"......................................rroorrr....................................",
-				"........................................rr.......................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				".................................................................................",
-				"................................................................................."
-			]
-		}
+		// Hydrated at startup by JavaScript/hub_Maps_3D_Data.js with the full 5px 162x139 Havok 3D NavGrid
+		navGrid: null
 	}
 };
 
@@ -282,13 +205,7 @@ function get_Hub_POI_Sprite_Key(category)
 function get_Hub_Display_UV(pt)
 {
 	if(!pt) { return { u: 0, v: 0 }; }
-	// On 3D Textured Ortho, 3D Vector & Blend maps, ALWAYS render icons at exact true-3D projected (u, v)!
-	// Classic parchment disp_U/disp_V icon snapping is ONLY for legacy hand-drawn "image" parchment mode.
-	const use_Classic_Snap = (typeof active_Hub_Map_Base_Mode !== "undefined" && active_Hub_Map_Base_Mode === "image");
-	if(use_Classic_Snap && pt.disp_U !== undefined && pt.disp_U !== null && pt.disp_V !== undefined && pt.disp_V !== null)
-	{
-		return { u: Number(pt.disp_U), v: Number(pt.disp_V) };
-	}
+	// All active hub maps (3D Textured Ortho, 3D Vector & Blend) render icons at exact true-3D projected (u, v).
 	return { u: Number(pt.u || 0), v: Number(pt.v || 0) };
 }
 
@@ -746,7 +663,8 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 					if(zv_M > -500)
 					{
 						const dz = zv_M - zu_M;
-						if(dz > 0.05)
+						const step_Up_M = (typeof DDO_STEP_UP_HEIGHT_M !== "undefined") ? DDO_STEP_UP_HEIGHT_M : 0.40;
+						if(dz > step_Up_M)
 						{
 							const on_Stair_Edge = (cu === 6 || cv === 6);
 							const both_Stair = (cu === 6 && cv === 6);
@@ -1122,48 +1040,6 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 		uses_Water: uses_Water,
 		uses_Lava: uses_Lava
 	};
-}
-
-function render_Hub_NavGrid_Overlay_SVG(hub_Name, edit_Mode = false)
-{
-	const hub = DDO_HUB_MAP_DATA[hub_Name];
-	if(!hub || !hub.navGrid || !Array.isArray(hub.navGrid.grid)) { return ""; }
-	const ng = hub.navGrid;
-	const cs = Number(ng.cellSize || 10);
-	const rows = ng.grid.length;
-	const cols = ng.grid[0].length;
-	const color_Map = {
-		".": "rgba(220, 38, 38, 0.34)",
-		"o": "rgba(34, 197, 94, 0.17)",
-		"r": "rgba(134, 239, 172, 0.14)",
-		"w": "rgba(14, 165, 233, 0.42)",
-		"b": "rgba(34, 211, 238, 0.42)",
-		"u": "rgba(168, 85, 247, 0.44)",
-		"s": "rgba(250, 204, 21, 0.58)",
-		"j": "rgba(249, 115, 22, 0.36)",
-		"l": "rgba(250, 204, 21, 0.62)"
-	};
-	const parts = ["<g class = \"hm_NavGrid_Overlay" + (edit_Mode ? " is_Editable" : "") + "\">"];
-	// Horizontal run-length merge per row so SVG stays super lightweight (~450 rects instead of 5,670!)
-	for(let y = 0; y < rows; y++)
-	{
-		const line = ng.grid[y];
-		let x = 0;
-		while(x < cols)
-		{
-			const ch = line[x];
-			let x2 = x + 1;
-			while(x2 < cols && line[x2] === ch) { x2++; }
-			const fill = color_Map[ch];
-			if(fill)
-			{
-				parts.push("<rect x = \"" + (x * cs) + "\" y = \"" + (y * cs) + "\" width = \"" + ((x2 - x) * cs) + "\" height = \"" + cs + "\" fill = \"" + fill + "\"/>");
-			}
-			x = x2;
-		}
-	}
-	parts.push("</g>");
-	return parts.join("");
 }
 
 function render_Hub_Vector_3D_Cartography_SVG(hub_Name, dark_Theme = true, is_Blend_Overlay = false)
@@ -1573,47 +1449,6 @@ function render_Hub_Vector_3D_Cartography_SVG(hub_Name, dark_Theme = true, is_Bl
 	const out = parts.join("");
 	_hub_Vector_Carto_Cache.set(cache_Key, out);
 	return out;
-}
-
-const _hub_NavGrid_Default_Snapshots = new Map();
-
-function ensure_Hub_NavGrid_Snapshot(hub_Name)
-{
-	if(_hub_NavGrid_Default_Snapshots.has(hub_Name)) { return; }
-	const hub = DDO_HUB_MAP_DATA[hub_Name];
-	if(hub && hub.navGrid && Array.isArray(hub.navGrid.grid))
-	{
-		_hub_NavGrid_Default_Snapshots.set(hub_Name, hub.navGrid.grid.slice());
-	}
-}
-
-function reset_Hub_NavGrid_To_Default(hub_Name)
-{
-	const snap = _hub_NavGrid_Default_Snapshots.get(hub_Name);
-	const hub = DDO_HUB_MAP_DATA[hub_Name];
-	if(!snap || !hub || !hub.navGrid) { return false; }
-	hub.navGrid.grid = snap.slice();
-	invalidate_Hub_Obstacle_Route_Cache(hub_Name);
-	return true;
-}
-
-function paint_Hub_NavGrid_Cell(hub_Name, u, v, brush_Char)
-{
-	const hub = DDO_HUB_MAP_DATA[hub_Name];
-	if(!hub || !hub.navGrid || !Array.isArray(hub.navGrid.grid)) { return false; }
-	ensure_Hub_NavGrid_Snapshot(hub_Name);
-	const ng = hub.navGrid;
-	const cs = Number(ng.cellSize || 10);
-	const gx = Math.floor(Number(u) / cs);
-	const gy = Math.floor(Number(v) / cs);
-	if(gy < 0 || gy >= ng.grid.length || gx < 0 || gx >= ng.grid[0].length) { return false; }
-	const valid = ".orwbusjl";
-	if(!valid.includes(brush_Char)) { return false; }
-	const row_Str = ng.grid[gy];
-	if(row_Str[gx] === brush_Char) { return false; }
-	ng.grid[gy] = row_Str.slice(0, gx) + brush_Char + row_Str.slice(gx + 1);
-	invalidate_Hub_Obstacle_Route_Cache(hub_Name);
-	return true;
 }
 
 function get_Hub_Waypoint_Shortest_Matrix(hub_Name)
@@ -2171,9 +2006,9 @@ function get_Available_Mid_Hub_Teleport_Options(hub_Name, access_Cfg, time_Rules
 	const tp_Over_Min = Math.max(0, Number(rules.teleport_Overhead_Sec !== undefined ? rules.teleport_Overhead_Sec : 6)) / 60.0;
 	const hoh_Over_Min = Math.max(0, Number(rules.hall_Of_Heroes_Overhead_Sec !== undefined ? rules.hall_Of_Heroes_Overhead_Sec : 25)) / 60.0;
 	const std_TP_Def = min_Load + tp_Over_Min;
-	// Standard Teleport spell / D12 / Mask / Belt / Dragonmark share an adjustable sky-mishap chance (0–20%, default 3%)
-	// Exact geometric expected-value multiplier: 1 + p/(1-p) (Greater Teleport & Expansion teleports have 0% mishap)
-	const tp_Mishap_Mult = (typeof get_Teleport_Mishap_Multiplier === "function") ? get_Teleport_Mishap_Multiplier(rules) : (1.0 + (0.03 / 0.97));
+	// Standard Teleport spell / D12 / Mask / Belt / Dragonmark share DDO's fixed 3% sky-mishap probability (client_gamelogic.dat)
+	// Exact geometric expected-value multiplier: 1 + p/(1-p) (Greater Teleport & Expansion teleports = 0%)
+	const tp_Mishap_Mult = (typeof get_Teleport_Mishap_Multiplier === "function") ? get_Teleport_Mishap_Multiplier() : (1.0 + (0.03 / 0.97));
 	const std_TP_Mishap_Def = Number((std_TP_Def * tp_Mishap_Mult).toFixed(4));
 	const hoh_TP_Def = min_Load + hoh_Over_Min;
 	const get_Cost = (m_Key, def_Min) => (typeof get_Effective_Method_Cost === "function" ? get_Effective_Method_Cost(m_Key, def_Min, travel_Map) : def_Min);

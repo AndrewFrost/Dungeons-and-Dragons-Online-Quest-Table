@@ -110,10 +110,247 @@ if (Test-Path $msPath) {
     }
 }
 
-# 3. Load Bestiary monsters (6,473 parsed {{Monster}} entries)
+# 3. Load Bestiary monsters (6,473 parsed {{Monster}} entries) & authoritative .dat monster cache
 $bestiaryPath = Join-Path $root 'wiki_exports\bestiary_monsters.json'
 if (-not (Test-Path $bestiaryPath)) { throw "Missing $bestiaryPath" }
 $bestiary = Get-Content $bestiaryPath -Raw | ConvertFrom-Json
+
+$datCachePath = Join-Path $root 'wiki_exports\dat_monsters_cache.json'
+$datMonstersByNorm = @{}
+$datCrBenchmarks = [ordered]@{}
+if (Test-Path $datCachePath) {
+    $datCacheObj = Get-Content $datCachePath -Raw | ConvertFrom-Json
+    if ($datCacheObj.crBenchmarks) {
+        foreach ($bp in $datCacheObj.crBenchmarks.PSObject.Properties) {
+            $datCrBenchmarks[$bp.Name] = [ordered]@{
+                hp   = [int]$bp.Value.hp
+                ac   = [int]$bp.Value.ac
+                fort = [int]$bp.Value.fort
+                ref  = [int]$bp.Value.ref
+                will = [int]$bp.Value.will
+                sr   = [int]$bp.Value.sr
+                bab  = if ($bp.Value.PSObject.Properties['bab']) { [int]$bp.Value.bab } else { [int]$bp.Name }
+            }
+        }
+    }
+    if ($datCacheObj.monsters) {
+        foreach ($mp in $datCacheObj.monsters.PSObject.Properties) {
+            $datMonstersByNorm[$mp.Name.ToLowerInvariant()] = $mp.Value
+        }
+    }
+}
+
+function Normalize-DatName([string]$s) {
+    if (-not $s) { return '' }
+    $x = $s -replace '\s*\([^)]*\)\s*', ' '
+    $x = $x.Replace("'", '').Replace(([string][char]0x2019), '').Replace('-', ' ')
+    return (($x -replace '\s+', ' ').Trim().ToLowerInvariant())
+}
+
+function Parse-TargetEliteCr([string]$crStr, [string]$tier, [double]$questLvl) {
+    if ($crStr) {
+        $keys = if ($tier -eq 'Heroic') { @('elite','hard','normal','casual','solo') }
+                elseif ($tier -eq 'Legendary') { @('lelite','legendary','lhard','lnormal','eelite','epic','ehard','enormal') }
+                else { @('eelite','epic','ehard','enormal','lelite','legendary','elite','normal') }
+        foreach ($k in $keys) {
+            if ($crStr -match ('(?i)(?:^|\|)\s*' + $k + '\s*=\s*(\d+(?:\.\d+)?)')) {
+                return [double]$matches[1]
+            }
+        }
+        if ($crStr -match '^\s*(\d+(?:\.\d+)?)\s*$') { return [double]$matches[1] }
+    }
+    if ($questLvl -gt 0) {
+        return ($questLvl + $(if ($tier -eq 'Heroic') { 2.0 } else { 4.0 }))
+    }
+    return -1.0
+}
+
+function Test-SpeciesMatch([string]$datSpc, [string]$datGen, [string]$race, [string]$subrace) {
+    $want = (($subrace + ' ' + $race) -replace '[^A-Za-z0-9]+', ' ').Trim().ToLowerInvariant()
+    if (-not $want) { return $false }
+    $have = (($datSpc + ' ' + $datGen) -replace '([a-z])([A-Z])', '$1 $2' -replace '[^A-Za-z0-9]+', ' ').Trim().ToLowerInvariant()
+    if (-not $have) { return $false }
+    foreach ($tok in ($want -split '\s+')) {
+        if ($tok.Length -ge 3 -and $have.Contains($tok)) { return $true }
+    }
+    if ($want -match 'golem|warforged|construct|defender' -and $have -match 'construct|golem|warforged') { return $true }
+    if ($want -match 'skeleton|zombie|lich|wraith|spectre|vampire|undead' -and $have -match 'undead|skeleton|zombie|lich|wraith|vampire') { return $true }
+    if ($want -match 'devil|abishai|orthon|bearded|horned' -and $have -match 'devil|abishai|outsider') { return $true }
+    if ($want -match 'demon|hezrou|dretch|marilith|vrock' -and $have -match 'demon|outsider') { return $true }
+    return $false
+}
+
+function Lookup-DatMonster([string]$title, [string]$name, [string]$tier, [double]$targetCr = -1.0, [string]$race = '', [string]$subrace = '') {
+    if ($datMonstersByNorm.Count -eq 0) { return $null }
+    $bucket = $null
+    foreach ($cand in @($title, $name)) {
+        if (-not $cand) { continue }
+        $nn = Normalize-DatName $cand
+        if ($nn -and $datMonstersByNorm.ContainsKey($nn)) { $bucket = $datMonstersByNorm[$nn]; break }
+    }
+    if (-not $bucket) { return $null }
+    # Prefer exact (Species + CR)-matched template from byCr (eliminates cross-subrace & cross-level contamination!)
+    if ($bucket.PSObject.Properties['byCr'] -and $bucket.byCr -and $bucket.byCr.Count -gt 0) {
+        $cands = @($bucket.byCr)
+        if ($race -or $subrace) {
+            $spcMatched = @($cands | Where-Object {
+                $ds = if ($_.PSObject.Properties['species']) { [string]$_.species } else { '' }
+                $dg = if ($_.PSObject.Properties['genus'])   { [string]$_.genus }   else { '' }
+                Test-SpeciesMatch $ds $dg $race $subrace
+            })
+            if ($spcMatched.Count -gt 0) { $cands = $spcMatched }
+        }
+        $tierCands = if ($tier -eq 'Heroic') { @($cands | Where-Object { [double]$_.cr -le 24.0 }) }
+                     else                    { @($cands | Where-Object { [double]$_.cr -ge 18.0 }) }
+        if ($tierCands.Count -eq 0) { $tierCands = $cands }
+        if ($targetCr -gt 0) {
+            $best = $null
+            $bestDist = 1e9
+            foreach ($c in $tierCands) {
+                $dist = [Math]::Abs([double]$c.cr - $targetCr)
+                if ($dist -lt $bestDist) { $bestDist = $dist; $best = $c }
+            }
+            if ($best) { return $best }
+        } else {
+            return $tierCands[[int][Math]::Floor($tierCands.Count / 2)]
+        }
+    }
+    $wantKey = if ($tier -eq 'Heroic') { 'H' } else { 'E' }
+    if ($bucket.PSObject.Properties[$wantKey]) { return $bucket.$wantKey }
+    if ($bucket.PSObject.Properties['H']) { return $bucket.H }
+    if ($bucket.PSObject.Properties['E']) { return $bucket.E }
+    return $null
+}
+
+function Classify-DangerCategories([string[]]$spells, [string[]]$effects) {
+    $cats = @{}
+    $addCat = {
+        param([string]$cat, [string]$srcName)
+        if (-not $cats.ContainsKey($cat)) { $cats[$cat] = New-Object System.Collections.Generic.List[string] }
+        if ($srcName -and -not $cats[$cat].Contains($srcName)) { $cats[$cat].Add($srcName) }
+    }
+    foreach ($sp in $spells) {
+        if (-not $sp) { continue }
+        if ($sp -match '(?i)Eladar') { & $addCat 'dot_elec' $sp }
+        if ($sp -match '(?i)Niac''s\s+Biting') { & $addCat 'dot_cold' $sp }
+        if ($sp -match '(?i)Burning\s+Blood') { & $addCat 'dot_fire_acid' $sp }
+        if ($sp -match '(?i)Melf''s\s+Acid|Black\s+Dragon\s+Bolt|Creeping\s+Doom') { & $addCat 'dot_acid' $sp }
+        if ($sp -match '(?i)Divine\s+Punishment') { & $addCat 'dot_light' $sp }
+        if ($sp -match '(?i)Enervation|Energy\s+Drain') { & $addCat 'dot_neg' $sp }
+        if ($sp -match '(?i)Ray\s+of\s+Enfeeblement|Symbol\s+of\s+Weakness|Waves\s+of\s+Exhaustion|Ray\s+of\s+Exhaustion|Feeblemind') { & $addCat 'stat_drain' $sp }
+        if ($sp -match '(?i)Mummy''s\s+Curse|Cursed\s+Wound') { & $addCat 'cursed_wounds' $sp }
+        if ($sp -match '(?i)Anti-?Magic|Mordenkainen''s\s+Disjunction') { & $addCat 'antimagic' $sp }
+    }
+    foreach ($ef in $effects) {
+        if (-not $ef) { continue }
+        if ($ef -match '(?i)Bleeding\s+Wound|^Bleeding$|Slicing\s+Blow|Hamstring|Ripped\s+Throat|Mauled|Howler\s+Quills|Bleed\s+Damage|Gaping\s+Wound|Deep\s+Rake|Shot\s+Wound|Vistani\s+Blood') { & $addCat 'dot_bleed' $ef }
+        if ($ef -match '(?i)Negative\s+Level|Energy\s+Drain|Enervation') { & $addCat 'dot_neg' $ef }
+        if ($ef -match '(?i)Strength\s+Damage|Taint\s+of\s+Shadow|Constitution\s+Damage|Feeblemind') { & $addCat 'stat_drain' $ef }
+        if ($ef -match '(?i)Cursed\s+Wound|Mummy''s\s+Curse') { & $addCat 'cursed_wounds' $ef }
+        if ($ef -match '(?i)Anti-?Magic|Antimagic') { & $addCat 'antimagic' $ef }
+    }
+    return $cats
+}
+
+function Convert-DatMonsterToDefs($datM, [string]$specialNote) {
+    $defs = New-Object System.Collections.ArrayList
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]'
+    $addDef = {
+        param([string]$bypass, [string]$kind, [int]$pct, [string]$detail)
+        $key = "$kind|$bypass"
+        if ($seen.Add($key)) {
+            [void]$defs.Add([PSCustomObject]@{ b = $bypass; k = $kind; p = $pct; d = $detail; ts = '' })
+        }
+    }
+
+    # 1. DR (with exact capitalized AND vs OR + Physical -20% / -25%)
+    if ($datM.dr) {
+        $drProps = @($datM.dr.PSObject.Properties)
+        $comboParts = New-Object 'System.Collections.Generic.HashSet[string]'
+        foreach ($dp in $drProps) {
+            if ($dp.Name -match ' AND ') {
+                foreach ($seg in ($dp.Name -split ' AND ')) { [void]$comboParts.Add($seg.Trim()) }
+            }
+        }
+        foreach ($dp in $drProps) {
+            $lbl = [string]$dp.Name
+            $val = [int]$dp.Value
+            if ($lbl -match '^Physical\s*-(\d+)%$') {
+                $pPct = [int]$matches[1]
+                $pNote = if ($pPct -eq 20) { 'Elemental/creature innate 20% physical damage reduction (Slashing/Piercing/Bludgeoning).' } else { 'Unbypassable 25% physical damage reduction (DR/-).' }
+                & $addDef ("Physical -" + $pPct + "%") 'unbypass' $pPct $pNote
+                continue
+            }
+            # Skip redundant single part if same monster already has it inside an AND combo
+            if (($lbl -notmatch ' AND | OR ') -and $comboParts.Contains($lbl)) { continue }
+            $isMat = $false
+            foreach ($mt in $materialTokens) { if ($lbl -match ('(?i)\b' + [regex]::Escape($mt) + '\b')) { $isMat = $true; break } }
+            $dNote = ''
+            if ($lbl -match ' OR ') {
+                $dNote = "Bypassed by EITHER " + ($lbl -replace ' OR ', ' or ') + " (only one required)."
+            } elseif ($lbl -match ' AND ') {
+                $dNote = "Requires BOTH " + ($lbl -replace ' AND ', ' and ') + " simultaneously to bypass."
+            } else {
+                $dNote = "Bypass: " + $lbl + "."
+            }
+            if ($lbl -match 'Crystal') { $dNote += " Both Gem and Glass weapons count as Crystal." }
+            if ($isMat) { & $addDef $lbl 'mat' 50 $dNote }
+            else        { & $addDef $lbl 'phys' 25 $dNote }
+        }
+    }
+
+    # 2. Incorporeal / Ghost Touch
+    if ($datM.incorp -and [int]$datM.incorp -gt 0) {
+        & $addDef 'Ghost Touch' 'incorp' 50 '50% incorporeal miss chance unless bypassed with Ghost Touch or Ghostbane.'
+    }
+
+    # 3. Mantle of Invulnerability
+    if ($datM.effects) {
+        foreach ($ef in $datM.effects) {
+            if ([string]$ef -eq 'Mantle of Invulnerability') {
+                & $addDef 'Magic -20%' 'mantle' 20 'Dispellable Mantle of Invulnerability (+25 MRR -> ~20% magical damage reduction; untyped/bane bypass).'
+            }
+        }
+    }
+
+    # 4. Exact Elemental Absorptions (with real % from .dat!)
+    $absElems = New-Object 'System.Collections.Generic.HashSet[string]'
+    if ($datM.abs) {
+        foreach ($ap in $datM.abs.PSObject.Properties) {
+            $el = [string]$ap.Name
+            $pct = [int]$ap.Value
+            [void]$absElems.Add($el)
+            & $addDef ($el + ' Absorption') 'absorb' $pct ("Heals enemy for " + $pct + "% of incoming " + $el + " damage — DO NOT USE " + $el + "!")
+        }
+    }
+
+    # 5. Broad Energy Absorption (Iron/Clay Golem -65%, Arcane Ooze -50%, Flesh Golem -25%)
+    if ($datM.eAbs -and [int]$datM.eAbs -ge 25) {
+        $eaPct = [int]$datM.eAbs
+        $eaNote = "Broad spell/energy damage reduction (-" + $eaPct + "% to almost all spell & elemental damage types)."
+        if ($datM.sr -and [int]$datM.sr -ge 900) { $eaNote += " Also immune to Spell-Resistance-checked spells (SR " + [int]$datM.sr + ")." }
+        & $addDef ('Energy Absorption -' + $eaPct + '%') 'spell' $eaPct $eaNote
+    }
+
+    # 6. Exact Immunities (Absorption strictly supersedes same-element Immunity; all-4 Align collapses to Alignment Immunity)
+    if ($datM.imm) {
+        $immList = New-Object System.Collections.Generic.List[string]
+        foreach ($im in $datM.imm) {
+            $el = [string]$im
+            if (-not $absElems.Contains($el)) { $immList.Add($el) }
+        }
+        $hasAll4Align = ($immList.Contains('Good') -and $immList.Contains('Evil') -and $immList.Contains('Lawful') -and $immList.Contains('Chaotic'))
+        if ($hasAll4Align) {
+            & $addDef 'Alignment Immunity' 'imm' 100 'Immune to all four alignment damage types (Good, Evil, Lawful, Chaotic).'
+        }
+        foreach ($el in $immList) {
+            if ($hasAll4Align -and $el -in @('Good','Evil','Lawful','Chaotic')) { continue }
+            & $addDef ($el + ' Immunity') 'imm' 100 ('Immune to ' + $el + ' damage (0 damage).')
+        }
+    }
+
+    return ,$defs
+}
 
 # Helper: extract normalized DR / Mantle / Energy Abs / Heals / Immunities from a Bestiary monster
 # NOTE ON LEGACY DR/X CONVERSION: Older wiki pages using free-text "DR/..." or "{{DR|amount|type}}"
@@ -188,7 +425,8 @@ function Parse-DrTokenString([string]$rawArg, [scriptblock]$addDef, [string]$det
         # Canonical order: Material -> Physical -> Alignment -> Epic
         $rank = @{ 'Adamantine'=1; 'Mithral'=2; 'Silver'=3; 'Cold Iron'=4; 'Byeshk'=5; 'Crystal'=6; 'Bludgeon'=7; 'Slashing'=8; 'Piercing'=9; 'Good'=10; 'Evil'=11; 'Lawful'=12; 'Chaotic'=13; 'Epic'=14 }
         $ordered = @($normParts | Sort-Object { if ($rank.ContainsKey($_)) { $rank[$_] } else { 99 } })
-        $label = $ordered -join ' + '
+        $sepWord = if ($rawArg -match '\+|\band\b') { ' AND ' } elseif ($rawArg -match '/') { ' OR ' } else { ' AND ' }
+        $label = $ordered -join $sepWord
         $isMat = $false
         foreach ($op in $ordered) { if ($materialTokens -contains $op) { $isMat = $true; break } }
         $dNote = $detailNote
@@ -200,7 +438,7 @@ function Parse-DrTokenString([string]$rawArg, [scriptblock]$addDef, [string]$det
     }
     # Preserve DR/- even when combined in a dual-layer tag like Good/Silver/- or Bludgeon/-
     if ($hasUnbypass) {
-        & $addDef 'DR/-' 'unbypass' 25 $detailNote $tierScope
+        & $addDef 'Physical -25%' 'unbypass' 25 $detailNote $tierScope
     }
 }
 
@@ -343,7 +581,7 @@ function Extract-MonsterDefenses($m) {
         if ($seg -match '(?i)\bcold\b') { & $addDef 'Cold Immune' 'imm' 100 '' $tsSeg }
         if ($seg -match '(?i)\b(?:electr\w*|lightning)\b') { & $addDef 'Elec Immune' 'imm' 100 '' $tsSeg }
         if ($seg -match '(?i)\bacid\b') { & $addDef 'Acid Immune' 'imm' 100 '' $tsSeg }
-        if ($seg -match '(?i)\bpoison\b') { & $addDef 'Poison Immune' 'imm' 100 '' $tsSeg }
+        if ($seg -match '(?i)\bpoison\s+damage\b') { & $addDef 'Poison Immune' 'imm' 100 '' $tsSeg }
         if ($seg -match '(?i)\bsonic\b') { & $addDef 'Sonic Immune' 'imm' 100 '' $tsSeg }
         if ($seg -match '(?i)\bforce\b') { & $addDef 'Force Immune' 'imm' 100 $specialNote $tsSeg }
         if ($seg -match '(?i)\blight\b') { & $addDef 'Light Immune' 'imm' 100 $specialNote $tsSeg }
@@ -361,12 +599,12 @@ function Extract-MonsterDefenses($m) {
     if ($qClean -match '(?i)\bcold\s+immunit') { & $addDef 'Cold Immune' 'imm' 100 '' '' }
     if ($qClean -match '(?i)\b(?:electr\w*|lightning)\s+immunit') { & $addDef 'Elec Immune' 'imm' 100 '' '' }
     if ($qClean -match '(?i)\bacid\s+immunit') { & $addDef 'Acid Immune' 'imm' 100 '' '' }
-    if ($qClean -match '(?i)\bpoison\s+immunit') { & $addDef 'Poison Immune' 'imm' 100 '' '' }
+    if ($qClean -match '(?i)\bpoison\s+damage\s+immunit') { & $addDef 'Poison Immune' 'imm' 100 '' '' }
     if ($qClean -match '(?i)\bsonic\s+immunit') { & $addDef 'Sonic Immune' 'imm' 100 '' '' }
     if ($qClean -match '(?i)\bforce\s+immunit') { & $addDef 'Force Immune' 'imm' 100 $specialNote '' }
     if ($qClean -match '(?i)\blight\s+immunit') { & $addDef 'Light Immune' 'imm' 100 $specialNote '' }
 
-    # Well-established baseline immunities when a monster's wiki qualities omitted them
+    # Well-established baseline immunities when a monster's wiki qualities omitted them (Poison damage immunity comes strictly from .dat Poison_DamageVulnerability == 0.0!)
     if ($race -in @('Fire Elemental','Efreet','Hell Hound','Hellhound','Salamander','Red Dragon','Devil') -or $sub -in @('Fire Giant','Fire Mephit','Fire Reaver','Red Abishai','Bearded Devil','Horned Devil','Orthon','Pit Fiend','Hellcat','Forgewraith')) {
         & $addDef 'Fire Immune' 'imm' 100 '' ''
     }
@@ -378,9 +616,6 @@ function Extract-MonsterDefenses($m) {
     }
     if ($race -in @('Black Dragon','Yugoloth') -or $sub -in @('Black Abishai','Acid Mephit')) {
         & $addDef 'Acid Immune' 'imm' 100 '' ''
-    }
-    if ($typeCleanLocal -in @('Undead','Construct','Elemental','Ooze','Plant') -or $race -in @('Devil','Demon','Abishai','Yugoloth','Golem','Living Spell','Warforged','Iron Defender','Magefire Cannon','Warforged Titan','Animated Object')) {
-        & $addDef 'Poison Immune' 'imm' 100 '' ''
     }
 
     # G) Collapse all-4 alignment immunities on one monster into Align Immune, and Absorption supersedes Immunity
@@ -409,7 +644,7 @@ function Extract-MonsterDefenses($m) {
         }
         return $filtered
     }
-    return $defs
+    return ,$defs
 }
 
 # Pre-index Bestiary monsters by habitat (lower-cased) + build displayGroup -> MM map
@@ -506,13 +741,18 @@ $defaultOptUniquesById= [ordered]@{}
 $defaultBestiaryById  = [ordered]@{}
 $defaultWikiDrById    = [ordered]@{}
 $defaultKillTotalsById= [ordered]@{}
+$defaultDangersById   = [ordered]@{}
+$defaultDangerTagsById= [ordered]@{}
+$defaultCombatMetricsById = [ordered]@{}
 
 $matchedBestiaryQuests = 0
 $totalBestiaryGroups = 0
 $totalWikiDrPills = 0
 $optUniqueMapped = 0
+$totalDangerQuests = 0
 
-$drKindOrder = @{ 'mantle'=0; 'absorb'=1; 'spell'=2; 'mat'=3; 'incorp'=4; 'imm'=5; 'unbypass'=6; 'phys'=7 }
+$drKindOrder = @{ 'mantle'=0; 'absorb'=1; 'spell'=2; 'mat'=3; 'incorp'=4; 'imm'=5; 'unbypass'=6; 'phys'=7; 'vuln'=8 }
+$dangerCatOrder = @('dot_elec','dot_cold','dot_fire_acid','dot_acid','dot_light','dot_neg','dot_bleed','stat_drain','cursed_wounds','antimagic')
 
 foreach ($r in $rows) {
     if ($r.adventure_Type -in @('Non-Adventure','Adventure Area')) { continue }
@@ -601,6 +841,17 @@ foreach ($r in $rows) {
     $namedTotal = 0
     $regVariantWeightSum = 0
     $drAgg = @{}
+    $questVulnAgg = @{}       # elem -> @{ max = int; sources = List<string> }
+    $questDangerAgg = @{}     # cat -> @{ monsters = @{}; sources = List<string>; spells = List<string>; maxCl = int; maxSm = double }
+    $cmHpRatios = New-Object System.Collections.Generic.List[double]
+    $cmAcRatios = New-Object System.Collections.Generic.List[double]
+    $cmSvRatios = New-Object System.Collections.Generic.List[double]
+    $cmBabRatios = New-Object System.Collections.Generic.List[double]
+    $cmMaxSpMult = 1.0
+    $cmSaveOrDie = 0
+    $cmHardCC = 0
+    $cmBurstAoE = 0
+    $cmHighDefCount = 0
 
     foreach ($qm in $questMonsters) {
         $isOptLike = $qm.rare -or ($qm.note -match '(?i)\b(?:optional|rare)\b')
@@ -616,6 +867,9 @@ foreach ($r in $rows) {
                 specialNotes = New-Object System.Collections.Generic.List[string]
                 samples = New-Object System.Collections.Generic.List[string]
                 bossSamples = New-Object System.Collections.Generic.List[string]
+                datMatches = New-Object System.Collections.ArrayList
+                groupVulns = @{}
+                groupDangers = @{}
             }
         }
         $g = $groups[$qm.group]
@@ -636,24 +890,135 @@ foreach ($r in $rows) {
             if (-not $g.samples.Contains($qm.name)) { $g.samples.Add($qm.name) }
         }
 
-        # Aggregate exact wiki DR / Mantle / Energy Abs / Heals / Immunities (both per-group and quest-wide!)
+        # Authoritative (Species + CR)-matched .dat stat block + racial/subtype lookup for this monster & quest tier!
+        $targetCr = Parse-TargetEliteCr $qm.cr $tier ([double]$r.level)
+        $datM = Lookup-DatMonster $qm.title $qm.name $tier $targetCr $qm.race $qm.subrace
         $srcLabel = if ($isOptLike) { "Optional/Rare: $($qm.name)" } elseif ($qm.boss) { "$($qm.name) (Boss)" } else { $qm.group }
-        foreach ($d in $qm.defs) {
+        $effDefs = $qm.defs
+
+        if ($datM) {
+            [void]$g.datMatches.Add($datM)
+            $datDefs = Convert-DatMonsterToDefs $datM $qm.specialNote
+            # Keep wiki-only Mantle of Invulnerability or special boss mechanics if .dat applies them via script
+            foreach ($wd in $qm.defs) {
+                if ($wd.ts -eq 'legendary' -and $tier -ne 'Legendary') { continue }
+                if ($wd.ts -eq 'epic_plus' -and $tier -eq 'Heroic') { continue }
+                if ($wd.k -eq 'mantle' -or ($wd.b -eq 'Elem Absorbs') -or ($qm.specialNote -and $wd.k -in @('absorb','imm') -and $qm.title -in @("Xy'zzy",'Vigilant Sword',"Strahd's Animated Armor",'Crateos'))) {
+                    $dup = $false
+                    foreach ($dd in $datDefs) { if ($dd.k -eq $wd.k -and $dd.b -eq $wd.b) { $dup = $true; break } }
+                    if (-not $dup) { [void]$datDefs.Add($wd) }
+                }
+            }
+            $effDefs = $datDefs
+
+            # Aggregate exact .dat vulnerabilities (for the single Vulnerability icon & hover!)
+            if ($datM.vuln) {
+                foreach ($vp in $datM.vuln.PSObject.Properties) {
+                    $vEl = [string]$vp.Name
+                    $vPct = [int]$vp.Value
+                    if ($vPct -gt 105) {
+                        if (-not $g.groupVulns.ContainsKey($vEl) -or $vPct -gt [int]$g.groupVulns[$vEl]) { $g.groupVulns[$vEl] = $vPct }
+                        if (-not $questVulnAgg.ContainsKey($vEl)) {
+                            $questVulnAgg[$vEl] = [PSCustomObject]@{ max = $vPct; sources = New-Object System.Collections.Generic.List[string] }
+                        } elseif ($vPct -gt $questVulnAgg[$vEl].max) {
+                            $questVulnAgg[$vEl].max = $vPct
+                        }
+                        if ($questVulnAgg[$vEl].sources.Count -lt 6 -and -not $questVulnAgg[$vEl].sources.Contains($srcLabel)) {
+                            $questVulnAgg[$vEl].sources.Add($srcLabel)
+                        }
+                    }
+                }
+            }
+
+            # Aggregate objective .dat Combat Difficulty metrics vs peer-CR P90 benchmarks!
+            $crBKey = [string][Math]::Max(1, [Math]::Min(45, [int][Math]::Round([double]$datM.cr)))
+            if ($datCrBenchmarks.Contains($crBKey)) {
+                $bn = $datCrBenchmarks[$crBKey]
+                if ($bn.hp -gt 0 -and $datM.hp -and [int]$datM.hp -gt 5) { $cmHpRatios.Add([double]$datM.hp / [double]$bn.hp) }
+                if ($bn.ac -gt 0 -and $datM.ac -and [int]$datM.ac -gt 0) { $cmAcRatios.Add([double]$datM.ac / [double]$bn.ac) }
+                $bnSv = ($bn.fort + $bn.ref + $bn.will) / 3.0
+                if ($bnSv -gt 1.0) { $cmSvRatios.Add(([int]$datM.fort + [int]$datM.ref + [int]$datM.will) / (3.0 * $bnSv)) }
+                if ($bn.bab -gt 0 -and $datM.PSObject.Properties['bab'] -and [int]$datM.bab -gt 0) { $cmBabRatios.Add([double]$datM.bab / [double]$bn.bab) }
+            }
+            if ($datM.PSObject.Properties['spMult'] -and [double]$datM.spMult -gt $cmMaxSpMult) { $cmMaxSpMult = [double]$datM.spMult }
+            if (($datM.PSObject.Properties['sr'] -and [int]$datM.sr -ge 25) -or ($datM.PSObject.Properties['eAbs'] -and [int]$datM.eAbs -ge 25) -or ($datM.PSObject.Properties['prr'] -and [int]$datM.prr -ge 20)) { $cmHighDefCount++ }
+
+            # Aggregate dangerous spells & on-hit effects into Quest Dangers per ACTUAL enemy type (not broad group)!
+            $spArr = if ($datM.spells) { @($datM.spells | ForEach-Object { [string]$_ }) } else { @() }
+            $efArr = if ($datM.effects) { @($datM.effects | ForEach-Object { [string]$_ }) } else { @() }
+            foreach ($sp in $spArr) {
+                if ($sp -match '(?i)Finger of Death|Destruction|Slay Living|Wail of the Banshee|Implosion|Phantasmal Killer|Circle of Death|Trap the Soul|Power Word') { $cmSaveOrDie++; break }
+            }
+            foreach ($sp in $spArr) {
+                if ($sp -match '(?i)Hold Person|Hold Monster|Greater Command|Symbol of Stunning|Otto''s|Flesh to Stone|Earthgrab|Dominate|Web') { $cmHardCC++; break }
+            }
+            foreach ($sp in $spArr) {
+                if ($sp -match '(?i)Disintegrate|Cyclonic Blast|Blade Barrier|Cometfall|Meteor Swarm|Horrid Wilting|Polar Ray|Sunburst') { $cmBurstAoE++; break }
+            }
+            $dCats = Classify-DangerCategories $spArr $efArr
+            $monCl = if ($datM.PSObject.Properties['cl'] -and [int]$datM.cl -gt 0) { [int]$datM.cl } else { [int][Math]::Max(1, [Math]::Round([double]$datM.cr)) }
+            $monSm = if ($datM.PSObject.Properties['spMult'] -and [double]$datM.spMult -gt 1.0) { [double]$datM.spMult } else { 1.0 }
+            $cleanMonName = ($qm.name -replace '\s*\((?:Eberron|Forgotten Realms|monster|enemy)\)\s*$', '').Trim()
+            if (-not $cleanMonName) { $cleanMonName = $qm.name }
+            $monDangerLabel = if ($isOptLike) { "Optional/Rare: $cleanMonName" } elseif ($qm.boss) { "$cleanMonName (Boss)" } else { $cleanMonName }
+            $monUniqueKey = $qm.title.ToLowerInvariant()
+            foreach ($ck in $dCats.Keys) {
+                if (-not $g.groupDangers.ContainsKey($ck)) { $g.groupDangers[$ck] = New-Object System.Collections.Generic.List[string] }
+                foreach ($sn in $dCats[$ck]) { if (-not $g.groupDangers[$ck].Contains($sn)) { $g.groupDangers[$ck].Add($sn) } }
+                if (-not $questDangerAgg.ContainsKey($ck)) {
+                    $questDangerAgg[$ck] = [PSCustomObject]@{
+                        monsters = @{}
+                        sources  = New-Object System.Collections.Generic.List[string]
+                        spells   = New-Object System.Collections.Generic.List[string]
+                        maxCl    = $monCl
+                        maxSm    = $monSm
+                    }
+                } else {
+                    if ($monCl -gt $questDangerAgg[$ck].maxCl) { $questDangerAgg[$ck].maxCl = $monCl }
+                    if ($monSm -gt $questDangerAgg[$ck].maxSm) { $questDangerAgg[$ck].maxSm = $monSm }
+                }
+                if (-not $questDangerAgg[$ck].monsters.ContainsKey($monUniqueKey)) {
+                    $questDangerAgg[$ck].monsters[$monUniqueKey] = [PSCustomObject]@{
+                        group   = $qm.group
+                        isNamed = [bool]$qm.named
+                        isOpt   = [bool]$isOptLike
+                        label   = $monDangerLabel
+                    }
+                }
+                if ($questDangerAgg[$ck].sources.Count -lt 10 -and -not $questDangerAgg[$ck].sources.Contains($monDangerLabel)) {
+                    $questDangerAgg[$ck].sources.Add($monDangerLabel)
+                }
+                foreach ($sn in $dCats[$ck]) {
+                    if ($questDangerAgg[$ck].spells.Count -lt 8 -and -not $questDangerAgg[$ck].spells.Contains($sn)) {
+                        $questDangerAgg[$ck].spells.Add($sn)
+                    }
+                }
+            }
+        }
+
+        # Aggregate defenses (both per-group and quest-wide!)
+        foreach ($d in $effDefs) {
             if ($d.ts -eq 'legendary' -and $tier -ne 'Legendary') { continue }
             if ($d.ts -eq 'epic_plus' -and $tier -eq 'Heroic') { continue }
-            $dk = "$($d.k)|$($d.b)"
+            $normB = [string]$d.b
+            if ($normB -eq 'DR/-') { $normB = 'Physical -25%' }
+            $normB = $normB -replace '\bElec\b', 'Electric' -replace '\bElem\b', 'Elemental' -replace '\bAlign\b', 'Alignment'
+            $normB = $normB -replace '\bAbsorbs$', 'Absorption' -replace '\bImmune$', 'Immunity' -replace 'Energy Abs\.\s*-?50%', 'Energy Absorption -50%'
+            $dk = "$($d.k)|$normB"
             if (-not $g.groupDr.ContainsKey($dk)) {
-                $g.groupDr[$dk] = [PSCustomObject]@{ b = $d.b; k = $d.k; p = $d.p; d = $d.d }
-            } elseif ($d.d -and -not $g.groupDr[$dk].d) {
-                $g.groupDr[$dk].d = $d.d
+                $g.groupDr[$dk] = [PSCustomObject]@{ b = $normB; k = $d.k; p = [int]$d.p; d = $d.d }
+            } else {
+                if ([int]$d.p -gt $g.groupDr[$dk].p) { $g.groupDr[$dk].p = [int]$d.p }
+                if ($d.d -and -not $g.groupDr[$dk].d) { $g.groupDr[$dk].d = $d.d }
             }
             if (-not $drAgg.ContainsKey($dk)) {
                 $drAgg[$dk] = [PSCustomObject]@{
-                    b = $d.b; k = $d.k; p = $d.p; d = $d.d
+                    b = $normB; k = $d.k; p = [int]$d.p; d = $d.d
                     sources = New-Object System.Collections.Generic.List[string]
                 }
             }
             $rec = $drAgg[$dk]
+            if ([int]$d.p -gt $rec.p) { $rec.p = [int]$d.p }
             if ($d.d -and -not $rec.d) { $rec.d = $d.d }
             if ($rec.sources.Count -lt 6 -and -not $rec.sources.Contains($srcLabel)) {
                 $rec.sources.Add($srcLabel)
@@ -688,6 +1053,7 @@ foreach ($r in $rows) {
     $bestiaryList = New-Object System.Collections.ArrayList
     $mmKillMap = [ordered]@{}
     $mmUniqMap = [ordered]@{}
+    $groupKillMeta = @{}
 
     foreach ($g in $groups.Values) {
         $regKills = if ($regVariantWeightSum -gt 0 -and $g.regCount -gt 0) {
@@ -699,6 +1065,11 @@ foreach ($r in $rows) {
         } else { 0 }
         $estK = $regKills + $g.namedCount
         if ($estK -le 0 -and $g.optCount -gt 0) { $estK = 1 }
+        $groupKillMeta[$g.group] = [PSCustomObject]@{
+            regKills = [double]$regKills
+            regCount = [int][Math]::Max(1, $g.regCount)
+            estK     = [double]$estK
+        }
 
         $topMm = if ($g.mmVotes.Count -gt 0) { ($g.mmVotes.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1).Key } else { '' }
 
@@ -716,8 +1087,13 @@ foreach ($r in $rows) {
         if ($g.optCount -gt 0) { $item['o'] = $g.optCount }
         if ($sampList.Count -gt 0) { $item['n'] = @($sampList) }
         if ($g.specialNotes.Count -gt 0) { $item['nt'] = ($g.specialNotes -join ' | ') }
+        if ($g.groupVulns.Count -gt 0) {
+            $vParts = @($g.groupVulns.GetEnumerator() | Sort-Object Value -Descending | ForEach-Object { "$($_.Key) +$(([int]$_.Value) - 100)%" })
+            $vMax = ($g.groupVulns.Values | Measure-Object -Maximum).Maximum
+            $g.groupDr['vuln|Vulnerability'] = [PSCustomObject]@{ b = 'Vulnerability'; k = 'vuln'; p = ([int]$vMax - 100); d = ($vParts -join ', ') }
+        }
         if ($g.groupDr.Count -gt 0) {
-            $gHealsPairs = @{ 'Fire Absorbs'='Fire Immune'; 'Acid Absorbs'='Acid Immune'; 'Elec Absorbs'='Elec Immune'; 'Cold Absorbs'='Cold Immune'; 'Poison Absorbs'='Poison Immune'; 'Force Absorbs'='Force Immune' }
+            $gHealsPairs = @{ 'Fire Absorption'='Fire Immunity'; 'Acid Absorption'='Acid Immunity'; 'Electric Absorption'='Electric Immunity'; 'Cold Absorption'='Cold Immunity'; 'Poison Absorption'='Poison Immunity'; 'Force Absorption'='Force Immunity' }
             foreach ($hk in $gHealsPairs.Keys) {
                 if ($g.groupDr.ContainsKey("absorb|$hk")) { $g.groupDr.Remove("imm|$($gHealsPairs[$hk])") }
             }
@@ -728,6 +1104,105 @@ foreach ($r in $rows) {
                 else       { [void]$drTuples.Add(@($gd.b, $gd.k, $gd.p)) }
             }
             $item['dr'] = @($drTuples)
+        }
+        # Attach authoritative .dat stat summary with full averages + [min, max] ranges for rich Monster Hover Tooltips!
+        if ($g.datMatches.Count -gt 0) {
+            $dmList = @($g.datMatches)
+            $crVals = @($dmList | ForEach-Object { [double]$_.cr })
+            $avgCrRaw = ($crVals | Measure-Object -Average).Average
+            $avgCr = if ($avgCrRaw -lt 1.0) { [Math]::Round($avgCrRaw, 2) } else { [Math]::Round($avgCrRaw, 1) }
+            $minCr = [double]($crVals | Measure-Object -Minimum).Minimum
+            $maxCr = [double]($crVals | Measure-Object -Maximum).Maximum
+
+            $hpEntries = @($dmList | Where-Object { $_.hp -and [int]$_.hp -gt 5 })
+            $avgHp = if ($hpEntries.Count -gt 0) { [int][Math]::Round((($hpEntries | ForEach-Object { [int]$_.hp }) | Measure-Object -Average).Average) } else { 0 }
+            $minHp = if ($hpEntries.Count -gt 0) { [int](($hpEntries | ForEach-Object { if ($_.hpMin -and [int]$_.hpMin -gt 0) { [int]$_.hpMin } else { [int]$_.hp } }) | Measure-Object -Minimum).Minimum } else { 0 }
+            $maxHp = if ($hpEntries.Count -gt 0) { [int](($hpEntries | ForEach-Object { if ($_.hpMax -and [int]$_.hpMax -gt 0) { [int]$_.hpMax } else { [int]$_.hp } }) | Measure-Object -Maximum).Maximum } else { 0 }
+
+            $acVals = @($dmList | ForEach-Object { [int]$_.ac })
+            $avgAc = [int][Math]::Round(($acVals | Measure-Object -Average).Average)
+            $minAc = [int](($dmList | ForEach-Object { if ($_.PSObject.Properties['acMin']) { [int]$_.acMin } else { [int]$_.ac } }) | Measure-Object -Minimum).Minimum
+            $maxAc = [int](($dmList | ForEach-Object { if ($_.PSObject.Properties['acMax']) { [int]$_.acMax } else { [int]$_.ac } }) | Measure-Object -Maximum).Maximum
+
+            $fAvg = [int][Math]::Round((($dmList | ForEach-Object { [int]$_.fort }) | Measure-Object -Average).Average)
+            $rAvg = [int][Math]::Round((($dmList | ForEach-Object { [int]$_.ref })  | Measure-Object -Average).Average)
+            $wAvg = [int][Math]::Round((($dmList | ForEach-Object { [int]$_.will }) | Measure-Object -Average).Average)
+            $fMin = [int](($dmList | ForEach-Object { if ($_.PSObject.Properties['svMin']) { [int]$_.svMin[0] } else { [int]$_.fort } }) | Measure-Object -Minimum).Minimum
+            $fMax = [int](($dmList | ForEach-Object { if ($_.PSObject.Properties['svMax']) { [int]$_.svMax[0] } else { [int]$_.fort } }) | Measure-Object -Maximum).Maximum
+            $rMin = [int](($dmList | ForEach-Object { if ($_.PSObject.Properties['svMin']) { [int]$_.svMin[1] } else { [int]$_.ref } })  | Measure-Object -Minimum).Minimum
+            $rMax = [int](($dmList | ForEach-Object { if ($_.PSObject.Properties['svMax']) { [int]$_.svMax[1] } else { [int]$_.ref } })  | Measure-Object -Maximum).Maximum
+            $wMin = [int](($dmList | ForEach-Object { if ($_.PSObject.Properties['svMin']) { [int]$_.svMin[2] } else { [int]$_.will } }) | Measure-Object -Minimum).Minimum
+            $wMax = [int](($dmList | ForEach-Object { if ($_.PSObject.Properties['svMax']) { [int]$_.svMax[2] } else { [int]$_.will } }) | Measure-Object -Maximum).Maximum
+
+            $ftAvg = [int][Math]::Round((($dmList | ForEach-Object { [int]$_.fortif }) | Measure-Object -Average).Average)
+            $ftMin = [int](($dmList | ForEach-Object { if ($_.PSObject.Properties['ftMin']) { [int]$_.ftMin } else { [int]$_.fortif } }) | Measure-Object -Minimum).Minimum
+            $ftMax = [int](($dmList | ForEach-Object { if ($_.PSObject.Properties['ftMax']) { [int]$_.ftMax } else { [int]$_.fortif } }) | Measure-Object -Maximum).Maximum
+
+            $st = [ordered]@{
+                cr = $avgCr
+                hp = $avgHp
+                ac = $avgAc
+                sv = @($fAvg, $rAvg, $wAvg)
+                ft = $ftAvg
+            }
+            if ($maxCr -gt $minCr) { $st['crR'] = @($minCr, $maxCr) }
+            if ($maxHp -gt $minHp -and $minHp -gt 0) { $st['hr'] = @($minHp, $maxHp) }
+            if ($maxAc -gt $minAc) { $st['aR'] = @($minAc, $maxAc) }
+            if ($fMax -gt $fMin -or $rMax -gt $rMin -or $wMax -gt $wMin) {
+                $st['sR'] = @(@($fMin, $fMax), @($rMin, $rMax), @($wMin, $wMax))
+            }
+            if ($ftMax -gt $ftMin) { $st['fR'] = @($ftMin, $ftMax) }
+            if ($dmList | Where-Object { $_.sneakImm -and [int]$_.sneakImm -gt 0 }) { $st['si'] = 1 }
+
+            $srVals  = @($dmList | ForEach-Object { if ($_.sr)  { [int]$_.sr }  else { 0 } })
+            $prrVals = @($dmList | ForEach-Object { if ($_.prr) { [int]$_.prr } else { 0 } })
+            $mrrVals = @($dmList | ForEach-Object { if ($_.mrr) { [int]$_.mrr } else { 0 } })
+            $maxSr   = [int]($srVals  | Measure-Object -Maximum).Maximum
+            $minSr   = [int]($srVals  | Measure-Object -Minimum).Minimum
+            $maxPrr  = [int]($prrVals | Measure-Object -Maximum).Maximum
+            $minPrr  = [int]($prrVals | Measure-Object -Minimum).Minimum
+            $maxMrr  = [int]($mrrVals | Measure-Object -Maximum).Maximum
+            $minMrr  = [int]($mrrVals | Measure-Object -Minimum).Minimum
+            $maxEva  = [int](($dmList | ForEach-Object { if ($_.eva) { [int]$_.eva } else { 0 } } | Measure-Object -Maximum).Maximum)
+            if ($maxSr -gt 0) {
+                $st['sr'] = if ($maxSr -ge 900) { $maxSr } else { [int][Math]::Round(($srVals | Measure-Object -Average).Average) }
+                if ($maxSr -gt $minSr) { $st['srR'] = @($minSr, $maxSr) }
+            }
+            if ($maxPrr -gt 0) {
+                $st['pr'] = [int][Math]::Round(($prrVals | Measure-Object -Average).Average)
+                if ($maxPrr -gt $minPrr) { $st['prR'] = @($minPrr, $maxPrr) }
+            }
+            if ($maxMrr -gt 0) {
+                $st['mr'] = [int][Math]::Round(($mrrVals | Measure-Object -Average).Average)
+                if ($maxMrr -gt $minMrr) { $st['mrR'] = @($minMrr, $maxMrr) }
+            }
+            if ($maxEva -gt 0) { $st['ev'] = $maxEva }
+            if ($dmList | Where-Object { $_.ghostTouch -and [int]$_.ghostTouch -gt 0 }) { $st['gt'] = 1 }
+            if ($dmList | Where-Object { $_.trueSeeing -and [int]$_.trueSeeing -gt 0 }) { $st['ts'] = 1 }
+
+            $gRes50 = [ordered]@{}
+            foreach ($dm in $dmList) {
+                if ($dm.res50) {
+                    foreach ($rp in $dm.res50.PSObject.Properties) {
+                        $rv = [int]$rp.Value
+                        if (-not $gRes50.Contains($rp.Name) -or $rv -gt $gRes50[$rp.Name]) { $gRes50[$rp.Name] = $rv }
+                    }
+                }
+            }
+            if ($gRes50.Count -gt 0) { $st['r5'] = $gRes50 }
+
+            $hzList = New-Object System.Collections.Generic.List[string]
+            foreach ($dm in $dmList) {
+                if ($dm.spells) { foreach ($sp in $dm.spells) { $ss = [string]$sp; if ($ss -and -not $hzList.Contains($ss)) { $hzList.Add($ss) } } }
+                if ($dm.effects) { foreach ($ef in $dm.effects) { $es = [string]$ef; if ($es -and -not $hzList.Contains($es)) { $hzList.Add($es) } } }
+            }
+            if ($hzList.Count -gt 0) { $st['hz'] = @($hzList | Select-Object -First 16) }
+            if ($g.groupVulns.Count -gt 0) {
+                $vuOrd = [ordered]@{}
+                foreach ($kv in ($g.groupVulns.GetEnumerator() | Sort-Object Value -Descending)) { $vuOrd[$kv.Key] = ([int]$kv.Value - 100) }
+                $st['vu'] = $vuOrd
+            }
+            $item['st'] = $st
         }
         [void]$bestiaryList.Add($item)
 
@@ -796,9 +1271,20 @@ foreach ($r in $rows) {
     }
     if ($optUniques.Count -gt 0) { $defaultOptUniquesById[$qid] = $optUniques }
 
-    # Sort & store exact Wiki DR / Mantle / Energy Abs / Heals / Immunities (Heals supersedes same-element Imm.)
+    # Add single quest-wide Vulnerability summary card into DEFAULT_QUEST_WIKI_DR
+    if ($questVulnAgg.Count -gt 0) {
+        $vParts = @($questVulnAgg.GetEnumerator() | Sort-Object { $_.Value.max } -Descending | ForEach-Object { "$($_.Key) +$(([int]$_.Value.max) - 100)%" })
+        $vMax = ($questVulnAgg.Values | ForEach-Object { $_.max } | Measure-Object -Maximum).Maximum
+        $vSrcs = New-Object System.Collections.Generic.List[string]
+        foreach ($ve in $questVulnAgg.Values) {
+            foreach ($s in $ve.sources) { if ($vSrcs.Count -lt 8 -and -not $vSrcs.Contains($s)) { $vSrcs.Add($s) } }
+        }
+        $drAgg['vuln|Vulnerability'] = [PSCustomObject]@{ b = 'Vulnerability'; k = 'vuln'; p = ([int]$vMax - 100); d = ($vParts -join ', '); sources = $vSrcs }
+    }
+
+    # Sort & store exact .dat + Wiki DR / Mantle / Energy Abs / Heals / Immunities / Vulnerability
     if ($drAgg.Count -gt 0) {
-        $qHealsPairs = @{ 'Fire Absorbs'='Fire Immune'; 'Acid Absorbs'='Acid Immune'; 'Elec Absorbs'='Elec Immune'; 'Cold Absorbs'='Cold Immune'; 'Poison Absorbs'='Poison Immune'; 'Force Absorbs'='Force Immune' }
+        $qHealsPairs = @{ 'Fire Absorption'='Fire Immunity'; 'Acid Absorption'='Acid Immunity'; 'Electric Absorption'='Electric Immunity'; 'Cold Absorption'='Cold Immunity'; 'Poison Absorption'='Poison Immunity'; 'Force Absorption'='Force Immunity' }
         foreach ($hk in $qHealsPairs.Keys) {
             $immKey = "imm|$($qHealsPairs[$hk])"
             if ($drAgg.ContainsKey("absorb|$hk") -and $drAgg.ContainsKey($immKey)) {
@@ -815,24 +1301,124 @@ foreach ($r in $rows) {
         $defaultWikiDrById[$qid] = @($drOut)
         $totalWikiDrPills += $drOut.Count
     }
+
+    # Build Quest Dangers column data + Heavy-Hazard auto-tags using per-ACTUAL-monster-type kill weights!
+    if ($questDangerAgg.Count -gt 0) {
+        $getMonKillWeight = {
+            param($monRec)
+            if ($monRec.isOpt -or $monRec.isNamed) { return 1.0 }
+            if ($groupKillMeta.ContainsKey($monRec.group)) {
+                $gm = $groupKillMeta[$monRec.group]
+                if ($gm.regKills -gt 0) { return ($gm.regKills / [double]$gm.regCount) }
+                return [Math]::Min(1.0, $gm.estK)
+            }
+            return 1.0
+        }
+        $qDangersList = New-Object System.Collections.ArrayList
+        $dotCatCount = 0
+        $dotMonUnion = @{}
+        $qAutoTags = New-Object System.Collections.Generic.List[string]
+
+        foreach ($ck in $dangerCatOrder) {
+            if (-not $questDangerAgg.ContainsKey($ck)) { continue }
+            $da = $questDangerAgg[$ck]
+            $kSum = 0.0
+            $regTypeHits = 0
+            foreach ($mkv in $da.monsters.GetEnumerator()) {
+                $mRec = $mkv.Value
+                $kSum += (& $getMonKillWeight $mRec)
+                if (-not $mRec.isOpt -and -not $mRec.isNamed) { $regTypeHits++ }
+                if ($ck -like 'dot_*' -and -not $dotMonUnion.ContainsKey($mkv.Key)) {
+                    $dotMonUnion[$mkv.Key] = $mRec
+                }
+            }
+            $sharePct = if ($sumDispKills -gt 0 -and $kSum -gt 0) { [Math]::Min(100, [Math]::Max(1, [int][Math]::Round(100.0 * $kSum / [double]$sumDispKills))) } else { 0 }
+            $isHeavy = ($sharePct -ge 35) -or ($regTypeHits -ge 3 -and $sharePct -ge 25)
+            if ($ck -like 'dot_*') { $dotCatCount++ }
+            $dObj = [ordered]@{
+                k = $ck
+                s = @($da.spells)
+                e = @($da.sources)
+            }
+            if ($isHeavy) { $dObj['h'] = 1 }
+            if ($sharePct -gt 0) { $dObj['p'] = $sharePct }
+            if ($da.maxCl -gt 0) { $dObj['cl'] = [int]$da.maxCl }
+            if ($da.maxSm -gt 1.05) { $dObj['sm'] = [Math]::Round([double]$da.maxSm, 2) }
+            [void]$qDangersList.Add($dObj)
+
+            if ($ck -eq 'stat_drain' -and $isHeavy) { $qAutoTags.Add('Heavy Stat Drain') }
+            elseif ($ck -eq 'cursed_wounds' -and ($isHeavy -or $sharePct -ge 20)) { $qAutoTags.Add('Heavy Cursed Wounds') }
+            elseif ($ck -eq 'dot_neg') { $qAutoTags.Add('Negative Levels') }
+        }
+        $dotKillSum = 0.0
+        foreach ($mRec in $dotMonUnion.Values) { $dotKillSum += (& $getMonKillWeight $mRec) }
+        $dotSharePct = if ($sumDispKills -gt 0 -and $dotKillSum -gt 0) { [Math]::Min(100, [Math]::Max(1, [int][Math]::Round(100.0 * $dotKillSum / [double]$sumDispKills))) } else { 0 }
+        if (($dotSharePct -ge 35) -or ($dotCatCount -ge 3 -and $dotSharePct -ge 25)) {
+            $qAutoTags.Insert(0, 'Heavy DoTs')
+        }
+        if ($qDangersList.Count -gt 0) {
+            $defaultDangersById[$qid] = @($qDangersList)
+            $totalDangerQuests++
+        }
+        if ($qAutoTags.Count -gt 0) {
+            $defaultDangerTagsById[$qid] = @($qAutoTags | Select-Object -Unique)
+        }
+    }
+
+    # Export objective .dat + Wiki Combat Difficulty metrics for this quest!
+    $cmShrines = -1
+    $cmTraps = 0
+    $cmEnv = 0
+    $cmFail = 0
+    if ($cWiki) {
+        if ($cWiki -match '(?mi)^\s*\|\s*shrines\s*=\s*(\d+)') { $cmShrines = [int]$matches[1] }
+        elseif ($cWiki -match '(?mi)^\s*\|\s*shrines\s*=\s*none') { $cmShrines = 0 }
+        else {
+            $shMatches = [regex]::Matches($cWiki, '(?i)rest\s+shrine')
+            if ($shMatches.Count -gt 0) { $cmShrines = [Math]::Min(12, $shMatches.Count) }
+        }
+        if ($cWiki -match '(?i)unavoidable\s+trap|no\s+control\s+box|spinning\s+blade|deadly\s+trap|force\s+trap|trap\s+gauntlet') { $cmTraps = 2 }
+        elseif ($cWiki -match '(?i)disable\s+device|control\s+box|acid\s+jet|fire\s+jet|spike\s+trap|dart\s+trap|lightning\s+trap') { $cmTraps = 1 }
+        if ($cWiki -match '(?i)underwater|swim\s+through|lava\s+pit|fall\s+into\s+lava') { $cmEnv = 1 }
+        if ($cWiki -match '(?i)instant\s+fail|auto-?fail|quest\s+will\s+fail|keep\s+.{1,25}\s+alive') { $cmFail = 1 }
+    }
+    $cmObj = [ordered]@{}
+    if ($cmHpRatios.Count -gt 0)  { $cmObj['hpR'] = [Math]::Round(($cmHpRatios | Measure-Object -Average).Average, 2) }
+    if ($cmAcRatios.Count -gt 0)  { $cmObj['acR'] = [Math]::Round(($cmAcRatios | Measure-Object -Average).Average, 2) }
+    if ($cmSvRatios.Count -gt 0)  { $cmObj['svR'] = [Math]::Round(($cmSvRatios | Measure-Object -Average).Average, 2) }
+    if ($cmBabRatios.Count -gt 0) { $cmObj['bbR'] = [Math]::Round(($cmBabRatios | Measure-Object -Average).Average, 2) }
+    if ($cmMaxSpMult -gt 1.05)    { $cmObj['spM'] = [Math]::Round($cmMaxSpMult, 2) }
+    if ($cmSaveOrDie -gt 0)       { $cmObj['sd']  = $cmSaveOrDie }
+    if ($cmHardCC -gt 0)          { $cmObj['cc']  = $cmHardCC }
+    if ($cmBurstAoE -gt 0)        { $cmObj['br']  = $cmBurstAoE }
+    if ($cmHighDefCount -gt 0)    { $cmObj['hd']  = $cmHighDefCount }
+    if ($cmShrines -ge 0)         { $cmObj['sh']  = $cmShrines }
+    if ($cmTraps -gt 0)           { $cmObj['tr']  = $cmTraps }
+    if ($cmEnv -gt 0)             { $cmObj['env'] = 1 }
+    if ($cmFail -gt 0)            { $cmObj['fm']  = 1 }
+    if ($cmObj.Count -gt 0) { $defaultCombatMetricsById[$qid] = $cmObj }
 }
 
 $jsOut = New-Object System.Text.StringBuilder
-[void]$jsOut.AppendLine("/* Auto-generated from DDO Wiki Monster Manual + Category:Bestiary (6,473 monsters) via Scripts/build_monster_manual.ps1 */")
+[void]$jsOut.AppendLine("/* Auto-generated from DDO .dat monster cache + Wiki Monster Manual & Bestiary via Scripts/build_monster_manual.ps1 */")
 [void]$jsOut.AppendLine("const MONSTER_MANUAL_TYPES = " + ($sortedTypes | ConvertTo-Json -Compress -Depth 4) + ";")
 [void]$jsOut.AppendLine("const BESTIARY_SUBRACE_TO_MM = " + ($subraceToMm | ConvertTo-Json -Compress -Depth 3) + ";")
+[void]$jsOut.AppendLine("const DAT_CR_P90_BENCHMARKS = " + ($datCrBenchmarks | ConvertTo-Json -Compress -Depth 4) + ";")
 [void]$jsOut.AppendLine("const DEFAULT_QUEST_MONSTER_KILLS = " + ($defaultKillsById | ConvertTo-Json -Compress -Depth 4) + ";")
 [void]$jsOut.AppendLine("const DEFAULT_QUEST_MONSTER_UNIQUES = " + ($defaultUniquesById | ConvertTo-Json -Compress -Depth 4) + ";")
 [void]$jsOut.AppendLine("const DEFAULT_QUEST_OPTIONAL_UNIQUES = " + ($defaultOptUniquesById | ConvertTo-Json -Compress -Depth 5) + ";")
-[void]$jsOut.AppendLine("const DEFAULT_QUEST_BESTIARY_ENEMIES = " + ($defaultBestiaryById | ConvertTo-Json -Compress -Depth 5) + ";")
+[void]$jsOut.AppendLine("const DEFAULT_QUEST_BESTIARY_ENEMIES = " + ($defaultBestiaryById | ConvertTo-Json -Compress -Depth 6) + ";")
 [void]$jsOut.AppendLine("const DEFAULT_QUEST_KILL_TOTALS = " + ($defaultKillTotalsById | ConvertTo-Json -Compress -Depth 3) + ";")
 [void]$jsOut.AppendLine("const DEFAULT_QUEST_WIKI_DR = " + ($defaultWikiDrById | ConvertTo-Json -Compress -Depth 5) + ";")
+[void]$jsOut.AppendLine("const DEFAULT_QUEST_DANGERS = " + ($defaultDangersById | ConvertTo-Json -Compress -Depth 5) + ";")
+[void]$jsOut.AppendLine("const DEFAULT_QUEST_DANGER_TAGS = " + ($defaultDangerTagsById | ConvertTo-Json -Compress -Depth 4) + ";")
+[void]$jsOut.AppendLine("const DEFAULT_QUEST_COMBAT_METRICS = " + ($defaultCombatMetricsById | ConvertTo-Json -Compress -Depth 4) + ";")
 
 $outPath = Join-Path $root 'JavaScript\monster_Manual.js'
 [IO.File]::WriteAllText($outPath, $jsOut.ToString(), (New-Object System.Text.UTF8Encoding($false)))
 
 $kb = [Math]::Round((Get-Item $outPath).Length / 1KB, 1)
-Write-Host "Built JavaScript\monster_Manual.js: $($sortedTypes.Count) MM types | $monsterCountIndexed Bestiary monsters | $matchedBestiaryQuests quests | $totalBestiaryGroups enemy groups | $totalWikiDrPills DR/Immunity pills | $optUniqueMapped optional uniques | $kb KB"
+Write-Host "Built JavaScript\monster_Manual.js: $($sortedTypes.Count) MM types | $monsterCountIndexed Bestiary monsters | $matchedBestiaryQuests quests | $totalBestiaryGroups enemy groups | $totalWikiDrPills DR/Imm/Vuln pills | $totalDangerQuests danger-tagged quests | $optUniqueMapped optional uniques | $kb KB"
 foreach ($sq in @('Heroic::Stopping the Sahuagin','Heroic::Dirty Laundry','Heroic::Caged Beast','Epic::Caged Beast','Epic::Defiler of the Just','Heroic::Sealed in Amber','Heroic::Haywire Foundry','Heroic::The Lords of Dust')) {
     $be = if ($defaultBestiaryById.Contains($sq)) { ($defaultBestiaryById[$sq] | ForEach-Object { "$($_.g):~$($_.k)($($_.u)t$(if($_.mm){",MM=$($_.mm)"}))" }) -join ', ' } else { 'NONE' }
     $dr = if ($defaultWikiDrById.Contains($sq)) { ($defaultWikiDrById[$sq] | ForEach-Object { $_.b }) -join ', ' } else { 'NONE' }

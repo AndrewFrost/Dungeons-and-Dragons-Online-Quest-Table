@@ -7,8 +7,14 @@ $byTitleLower = @{}
 
 $sources = @(
     (Join-Path $root 'wiki_exports\master_quests.json'),
+    (Join-Path $root 'wiki_exports\remaining_quests.json'),
     (Join-Path $root 'wiki_exports\update_81_demogorgon.json')
 )
+
+$epicWikiTitleAliases = @{
+    "Old Grey Garl"                 = "Old Tomb, New Tenants"
+    "The Legend of Two-Toed Tobias" = "A Legend Revisited"
+}
 
 foreach ($srcPath in $sources) {
     if (-not (Test-Path $srcPath)) { continue }
@@ -46,8 +52,15 @@ foreach ($r in $rows) {
     $name = [string]$r.adventure_Name
     $tier = [string]$r.adventure_Tier
     $c = $null
-    if ($byTitle.ContainsKey($name)) { $c = $byTitle[$name] }
-    elseif ($byTitleLower.ContainsKey($name.ToLowerInvariant())) { $c = $byTitleLower[$name.ToLowerInvariant()] }
+    if ($tier -eq 'Epic') {
+        $epAlt = if ($epicWikiTitleAliases.ContainsKey($name)) { $epicWikiTitleAliases[$name] } else { "$name (epic)" }
+        if ($byTitle.ContainsKey($epAlt)) { $c = $byTitle[$epAlt] }
+        elseif ($byTitleLower.ContainsKey($epAlt.ToLowerInvariant())) { $c = $byTitleLower[$epAlt.ToLowerInvariant()] }
+    }
+    if (-not $c) {
+        if ($byTitle.ContainsKey($name)) { $c = $byTitle[$name] }
+        elseif ($byTitleLower.ContainsKey($name.ToLowerInvariant())) { $c = $byTitleLower[$name.ToLowerInvariant()] }
+    }
     if (-not $c -and $r.adventure_Link) {
         $slug = ([string]$r.adventure_Link -replace '^https://ddowiki\.com/page/', '') -replace '_', ' '
         $slug = [Uri]::UnescapeDataString($slug)

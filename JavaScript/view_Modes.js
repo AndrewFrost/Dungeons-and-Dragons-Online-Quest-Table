@@ -8,8 +8,8 @@ const VIEW_MODE_DEFINITIONS = {
 	},
 	map_mode: {
 		label: "Map Mode",
-		hint: "Prominent Interactive Map + 11 companion cols · collapses Options (click Options for side-by-side)",
-		columns: [0, 1, 4, 8, 30, 33, 34, 35, 36, 39, 40]
+		hint: "Prominent Interactive Map + 12 companion cols · collapses Options (click Options for side-by-side)",
+		columns: [0, 1, 4, 8, 30, 33, 34, 35, 36, 39, 40, 41]
 	},
 	tracker: {
 		label: "Tracker",
@@ -18,13 +18,13 @@ const VIEW_MODE_DEFINITIONS = {
 	},
 	best_now: {
 		label: "Best Quests",
-		hint: "15 cols · overrides Column Options (Full View restores default/custom)",
-		columns: [0, 1, 4, 8, 10, 15, 22, 23, 25, 30, 33, 35, 36, 39, 40]
+		hint: "16 cols · overrides Column Options (Full View restores default/custom)",
+		columns: [0, 1, 4, 8, 10, 15, 22, 23, 25, 30, 33, 35, 36, 39, 40, 41]
 	},
 	route_builder: {
 		label: "Route Builder",
-		hint: "15 cols · overrides Column Options (Full View restores default/custom)",
-		columns: [0, 1, 4, 8, 10, 15, 20, 22, 30, 33, 34, 35, 36, 38, 39]
+		hint: "16 cols · overrides Column Options (Full View restores default/custom)",
+		columns: [0, 1, 4, 8, 10, 15, 20, 22, 30, 33, 34, 35, 36, 38, 39, 41]
 	},
 	loot_finder: {
 		label: "Loot Finder",
@@ -38,8 +38,8 @@ const VIEW_MODE_DEFINITIONS = {
 	},
 	hardcore_favor: {
 		label: "Hardcore / Favor Cap",
-		hint: "11 cols · Hardcore +2/+4 entry cap, Combat Difficulty safety & live Favor milestone tracker",
-		columns: [0, 1, 4, 8, 12, 25, 35, 36, 37, 39, 40]
+		hint: "12 cols · Hardcore +2/+4 entry cap, Combat Difficulty, Quest Dangers & live Favor milestone tracker",
+		columns: [0, 1, 4, 8, 12, 25, 35, 36, 37, 39, 40, 41]
 	}
 };
 
@@ -79,18 +79,29 @@ function set_Options_Subsection_Expanded(section_ID, should_Expand)
 
 function capture_Current_Column_Visibility_Array()
 {
-	return column_Properties.map(c => Boolean(c.visible));
+	const arr = new Array(column_Properties.length).fill(false);
+	for(let i = 0; i < column_Properties.length; i++)
+	{
+		const oi = (typeof column_Properties[i].orig_Index === "number") ? column_Properties[i].orig_Index : i;
+		arr[oi] = Boolean(column_Properties[i].visible);
+	}
+	return arr;
 }
 
 function apply_Batch_Column_Visibility(visibility_Bool_Array)
 {
 	if(!Array.isArray(visibility_Bool_Array) || visibility_Bool_Array.length === 0) { return; }
-	const lim = Math.min(column_Properties.length, visibility_Bool_Array.length);
-	for(let c = 0; c < lim; c++)
+	for(let c = 0; c < column_Properties.length; c++)
 	{
-		const want = Boolean(visibility_Bool_Array[c]);
+		const oi = (typeof column_Properties[c].orig_Index === "number") ? column_Properties[c].orig_Index : c;
+		if(oi >= visibility_Bool_Array.length) { continue; }
+		const want = Boolean(visibility_Bool_Array[oi]);
 		column_Properties[c].visible = want;
-		const cb = document.getElementById("filter_Column_" + c);
+		if(want === true && typeof hydrate_Lazy_Column_Cells === "function")
+		{
+			hydrate_Lazy_Column_Cells(c);
+		}
+		const cb = document.getElementById("filter_Column_" + oi);
 		if(cb) { cb.checked = want; }
 	}
 	if(typeof sync_Table_Column_Visibility_CSS === "function")

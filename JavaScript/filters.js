@@ -1499,8 +1499,19 @@ function sync_Table_Column_Visibility_CSS()
 	table_Col_Visibility_Style_El.textContent = rules.join("\n");
 }
 
-function set_Column_Visibility(column_Index, new_Visibility)
+function get_Current_Column_Index_By_Orig(orig_Idx)
 {
+	for(let i = 0; i < column_Properties.length; i++)
+	{
+		if(column_Properties[i].orig_Index === orig_Idx) { return i; }
+	}
+	return (orig_Idx >= 0 && orig_Idx < column_Properties.length) ? orig_Idx : -1;
+}
+
+function set_Column_Visibility(orig_Column_Index, new_Visibility)
+{
+	const column_Index = get_Current_Column_Index_By_Orig(orig_Column_Index);
+	if(column_Index < 0 || !column_Properties[column_Index]) { return; }
 	if(column_Properties[column_Index].visible !== new_Visibility)
 	{
 		column_Properties[column_Index].visible = new_Visibility;
@@ -1510,7 +1521,7 @@ function set_Column_Visibility(column_Index, new_Visibility)
 		}
 		if(typeof record_Full_Mode_Column_Visibility_Change === "function")
 		{
-			record_Full_Mode_Column_Visibility_Change(column_Index, new_Visibility);
+			record_Full_Mode_Column_Visibility_Change(orig_Column_Index, new_Visibility);
 		}
 		sync_Table_Column_Visibility_CSS();
 		if(get_Table_Element() && get_Table_Element().dataset.columnsLocked === "1")

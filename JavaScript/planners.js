@@ -240,7 +240,7 @@ function build_Report_Data_Issue_URL(row = null)
 		"- **Wiki Link:** " + (row.adventure_Link || "-"),
 		"",
 		"## What Needs Fixing?",
-		"- Field (XP / Chest Drop Rate / Optionals / Timing / Monster Kills / Notes):",
+		"- Field (XP / Chest Drop Rate / Optionals / Timing / Monsters / Notes):",
 		"- Observed in-game / Wiki value:"
 	];
 	return GITHUB_ISSUES_BASE_URL + "?title=" + title + "&body=" + encodeURIComponent(body_Lines.join("\n"));
