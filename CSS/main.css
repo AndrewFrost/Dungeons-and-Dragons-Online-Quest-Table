@@ -6729,6 +6729,24 @@ body.dark_Mode .hm_Route_TP_Pill
 .hm_Portal_Pin:hover .hm_Portal_TP_Inner { fill: #e9d5ff; }
 .hm_Portal_Pin:hover .hm_Portal_Wild_Shape { fill: #fff176; }
 .hm_Portal_Pin:hover .hm_Portal_Anchor_Shape { fill: #5ef254; }
+.hm_Portal_Cluster_Badge rect
+{
+	fill: #0f172a;
+	stroke: #38bdf8;
+	stroke-width: 1.1;
+}
+.hm_Portal_Cluster_Badge text
+{
+	fill: #f0f9ff;
+	font-size: 7.4px;
+	font-weight: 800;
+	text-anchor: middle;
+}
+.hm_Portal_Pin.is_Portal_Cluster:hover .hm_Portal_Cluster_Badge rect
+{
+	fill: #0284c7;
+	stroke: #fde047;
+}
 .hm_Portal_Label
 {
 	font-size: 10.5px;
@@ -7093,6 +7111,7 @@ tr.hm_Row_Flash { animation: hm_Flash_Anim 1.8s ease-out; }
 .hm_World_Viewport.is_Panning { cursor: grabbing; }
 .hm_Atlas_Frame { fill: none; stroke: rgba(120, 92, 52, 0.32); stroke-width: 1.4; }
 .hm_Atlas_Subzone { fill: none; stroke: rgba(120, 92, 52, 0.24); stroke-width: 1.1; stroke-dasharray: 4 4; }
+.hm_Atlas_Subzone.is_Sharn { fill: rgba(180, 120, 40, 0.04); stroke: rgba(120, 92, 52, 0.34); stroke-width: 1.15; stroke-dasharray: 3 3; }
 .hm_Atlas_Xendrik_Zone { fill: rgba(180, 120, 40, 0.045); stroke: rgba(146, 94, 34, 0.34); stroke-width: 1.25; stroke-dasharray: 6 4; }
 .hm_Atlas_Subzone_Line { stroke: rgba(88, 28, 135, 0.28); stroke-width: 1.1; stroke-dasharray: 4 4; }
 .hm_Atlas_Subzone_Label { font-size: 9.8px; font-weight: 800; letter-spacing: 0.09em; fill: rgba(74, 48, 18, 0.88); paint-order: stroke; stroke: rgba(246, 238, 216, 0.92); stroke-width: 3.2px; pointer-events: none; }
@@ -7110,6 +7129,7 @@ body.dark_Mode .hm_Atlas_Shavarath_Label { fill: #fca5a5; }
 .hm_Atlas_Route_Pill text { fill: #fef3c7; font-size: 8.8px; font-weight: 800; text-anchor: middle; }
 body.dark_Mode .hm_Atlas_Frame { stroke: rgba(100, 116, 139, 0.32); }
 body.dark_Mode .hm_Atlas_Subzone { stroke: rgba(148, 163, 184, 0.20); }
+body.dark_Mode .hm_Atlas_Subzone.is_Sharn { fill: rgba(59, 130, 246, 0.045); stroke: rgba(147, 197, 253, 0.30); }
 body.dark_Mode .hm_Atlas_Xendrik_Zone { fill: rgba(59, 130, 246, 0.05); stroke: rgba(147, 197, 253, 0.28); }
 body.dark_Mode .hm_Atlas_Subzone_Line { stroke: rgba(192, 132, 252, 0.30); }
 body.dark_Mode .hm_Atlas_Subzone_Label { fill: rgba(203, 213, 225, 0.88); stroke: rgba(11, 19, 36, 0.92); }
@@ -7201,17 +7221,18 @@ body.dark_Mode .hm_Atlas_Compass text { fill: #cbd5e1; }
 }
 .hm_Atlas_Edge.is_Planar
 {
-	stroke: rgba(147, 51, 234, 0.82);
-	stroke-width: 2.0;
+	stroke: #9333ea;
+	stroke-width: 2.15;
 }
 .hm_Atlas_Edge.is_Dimmed { opacity: 0.22; }
+.hm_Atlas_Phys_Dir.is_Dimmed { opacity: 0.22; }
 body.dark_Mode .hm_Atlas_Edge { stroke: rgba(203, 213, 225, 0.56); }
 body.dark_Mode .hm_Atlas_Edge.is_Road { stroke: rgba(148, 163, 184, 0.44); }
 body.dark_Mode .hm_Atlas_Edge.is_Sea { stroke: #22d3ee; }
 body.dark_Mode .hm_Atlas_Edge.is_NPC_Airship { stroke: #ffffff; }
 body.dark_Mode .hm_Atlas_Edge.hm_Atlas_Edge_Casing { stroke: rgba(2, 6, 23, 0.85); }
 body.dark_Mode .hm_Atlas_Edge.is_Mist { stroke: rgba(192, 132, 252, 0.72); }
-body.dark_Mode .hm_Atlas_Edge.is_Planar { stroke: rgba(192, 132, 252, 0.84); }
+body.dark_Mode .hm_Atlas_Edge.is_Planar { stroke: #c084fc; }
 .hm_Atlas_Net_Arc
 {
 	fill: none;
@@ -7244,11 +7265,57 @@ body.dark_Mode .hm_Atlas_Edge.is_Planar { stroke: rgba(192, 132, 252, 0.84); }
 	opacity: 0.92;
 	pointer-events: none;
 }
+.hm_Atlas_Net_Ring.is_Airship_Focus
+{
+	stroke-width: 3.4;
+	opacity: 1.0;
+}
+.hm_Atlas_Net_Ring.is_TP_Glow
+{
+	stroke-width: 3.1;
+	opacity: 1.0;
+	filter: drop-shadow(0 0 4px rgba(168, 85, 247, 0.85));
+}
+.hm_Atlas_Net_Ring.is_TP_Muted
+{
+	stroke-width: 1.9;
+	opacity: 0.72;
+}
+.hm_Atlas_TP_Glow_Aura
+{
+	pointer-events: none;
+}
 .hm_Atlas_Net_Ring.is_Locked_Ring
 {
 	stroke-dasharray: 4 3;
 	stroke-width: 2.4;
 	opacity: 0.95;
+}
+@keyframes hm_Airship_Aura_Pulse
+{
+	0%, 100% { opacity: 0.95; stroke-width: 3.2; }
+	50% { opacity: 0.62; stroke-width: 4.4; }
+}
+.hm_Atlas_Airship_Aura_Glow
+{
+	pointer-events: none;
+}
+.hm_Atlas_Airship_Aura_Ring
+{
+	fill: rgba(249, 115, 22, 0.22);
+	stroke: #f97316;
+	stroke-width: 3.2;
+	pointer-events: none;
+	animation: hm_Airship_Aura_Pulse 2.4s ease-in-out infinite;
+}
+body.dark_Mode .hm_Atlas_Airship_Aura_Ring
+{
+	fill: rgba(251, 146, 60, 0.26);
+	stroke: #fb923c;
+}
+.hm_Atlas_Radial_Arrows
+{
+	pointer-events: none;
 }
 .hm_Atlas_Locked_Cue_Ring
 {
@@ -7266,6 +7333,7 @@ body.dark_Mode .hm_Atlas_Edge.is_Planar { stroke: rgba(192, 132, 252, 0.84); }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Hover_Focus,
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Hover_Neighbor { opacity: 1.0; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Hover_Focus .hm_Atlas_Circle { stroke: #fde047; stroke-width: 3.1; }
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Hover_Focus .hm_Atlas_Condensed_Ring { stroke: #fde047; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Edge,
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Edge.is_Dimmed { opacity: 0.09; transition: opacity 0.12s ease; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Edge.is_Hover_Edge,
@@ -7275,10 +7343,94 @@ body.dark_Mode .hm_Atlas_Edge.is_Planar { stroke: rgba(192, 132, 252, 0.84); }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Net_Arc { opacity: 0.09; transition: opacity 0.12s ease; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Net_Arc.is_Hover_Edge { opacity: 1.0; stroke-width: 3.0; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Net_Arc.hm_Atlas_Net_Arc_Casing.is_Hover_Edge { opacity: 0.92; stroke-width: 5.0; }
-.hm_World_SVG.has_Node_Hover .hm_Atlas_Dir_Arc_Group { opacity: 0.09; transition: opacity 0.12s ease; }
-.hm_World_SVG.has_Node_Hover .hm_Atlas_Dir_Arc_Group.is_Hover_Edge { opacity: 1.0; }
-.hm_Atlas_Node.is_TP_Unowned .hm_Atlas_Circle { opacity: 0.50; filter: grayscale(0.55); }
-.hm_Atlas_Node.is_TP_Lvl_Locked .hm_Atlas_Circle { opacity: 0.74; }
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Dir_Arc_Group,
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Phys_Dir.is_Dimmed { opacity: 0.09; transition: opacity 0.12s ease; }
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Dir_Arc_Group.is_Hover_Edge,
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Phys_Dir.is_Dimmed.is_Hover_Edge { opacity: 1.0; }
+/* Single-Edge Line Hover Highlight (subtle focus on ANY Atlas view — toggleable off/on!) */
+.hm_Atlas_Edge_Hit
+{
+	stroke: transparent;
+	stroke-width: 11;
+	stroke-linecap: round;
+	pointer-events: stroke;
+	cursor: pointer;
+}
+.hm_World_SVG.is_Line_Hover_Disabled .hm_Atlas_Edge_Hit
+{
+	pointer-events: none;
+	cursor: default;
+}
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Node { opacity: 0.72; transition: opacity 0.12s ease; }
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Node.is_Hover_Focus { opacity: 1.0; }
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Node.is_Hover_Focus .hm_Atlas_Circle { stroke: #fde047; stroke-width: 2.8; }
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Edge,
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Edge.is_Dimmed,
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Net_Arc,
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Dir_Arc_Group,
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Phys_Dir.is_Dimmed { opacity: 0.48; transition: opacity 0.12s ease; }
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Edge.is_Hover_Single_Edge,
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Edge.is_Dimmed.is_Hover_Single_Edge,
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Net_Arc.is_Hover_Single_Edge
+{
+	opacity: 1.0;
+	stroke-width: 3.4;
+	filter: drop-shadow(0 0 3px rgba(250, 204, 21, 0.65));
+}
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Edge_Casing.is_Hover_Single_Edge,
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Net_Arc_Casing.is_Hover_Single_Edge
+{
+	opacity: 0.94;
+	stroke-width: 5.4;
+}
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Dir_Arc_Group.is_Hover_Single_Edge,
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_Phys_Dir.is_Dimmed.is_Hover_Single_Edge
+{
+	opacity: 1.0;
+}
+.hm_Atlas_TP_Icon.is_Interactive { transition: filter 0.12s ease; }
+.hm_Atlas_TP_Icon.is_Interactive:hover { filter: drop-shadow(0 0 4px rgba(192, 132, 252, 0.95)); }
+.hm_World_SVG.has_Node_Hover .hm_Atlas_TP_Node_Group { opacity: 0.16; transition: opacity 0.12s ease; }
+.hm_World_SVG.has_Node_Hover .hm_Atlas_TP_Node_Group.is_Hover_Focus,
+.hm_World_SVG.has_Node_Hover .hm_Atlas_TP_Node_Group.is_Hover_Neighbor { opacity: 1.0; }
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_TP_Node_Group { opacity: 0.72; transition: opacity 0.12s ease; }
+.hm_World_SVG.has_Edge_Hover .hm_Atlas_TP_Node_Group.is_Hover_Focus { opacity: 1.0; }
+.hm_Net_Right_Cluster
+{
+	margin-left: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+.hm_Net_Inline_Key
+{
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 2px 8px;
+	border-radius: 6px;
+	background: rgba(15, 23, 42, 0.86);
+	border: 1px solid rgba(148, 163, 184, 0.35);
+	color: #e2e8f0;
+	font-size: 0.88em;
+	font-weight: 700;
+	white-space: nowrap;
+}
+.hm_Key_Purple { color: #c084fc; }
+.hm_Key_Cyan   { color: #22d3ee; }
+.hm_Key_Blue   { color: #60a5fa; }
+.hm_Key_Red    { color: #f87171; }
+.hm_Line_Hover_Toggle
+{
+	opacity: 0.72;
+	font-size: 0.88em;
+}
+.hm_Line_Hover_Toggle.is_On
+{
+	opacity: 1.0;
+	border-color: rgba(14, 165, 233, 0.55);
+}
 .hm_Atlas_Hover_TP_Pill rect
 {
 	fill: rgba(15, 23, 42, 0.95);
@@ -7315,6 +7467,256 @@ body.dark_Mode .hm_World_Network_Strip
 {
 	background: rgba(15, 23, 42, 0.55);
 	border-color: rgba(71, 85, 105, 0.55);
+}
+.hm_World_View_Options_Bar
+{
+	margin-bottom: 4px;
+	padding: 4px 7px;
+	border-radius: 6px;
+	background: rgba(15, 23, 42, 0.045);
+	border: 1px solid rgba(148, 163, 184, 0.34);
+	font-size: 0.76em;
+}
+body.dark_Mode .hm_World_View_Options_Bar
+{
+	background: rgba(15, 23, 42, 0.64);
+	border-color: rgba(71, 85, 105, 0.62);
+}
+.hm_View_Opt_Head,
+.hm_View_Opt_Row
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+}
+.hm_View_Opt_Row.is_Compact_TP
+{
+	flex-wrap: nowrap;
+	overflow-x: auto;
+	gap: 2px;
+	scrollbar-width: thin;
+}
+.hm_View_Opt_Row.is_Compact_TP .hm_View_Opt_Title
+{
+	font-size: 0.91em;
+	margin-right: 1px;
+}
+.hm_View_Opt_Row.is_Compact_TP .hm_View_Opt_Chip
+{
+	padding: 1px 4.5px;
+	gap: 2px;
+	font-size: 0.85em;
+}
+.hm_View_Opt_Row.is_Compact_TP .hm_View_Opt_Sep
+{
+	margin: 0 2px;
+	flex-shrink: 0;
+}
+.hm_View_Opt_Row.is_Compact_TP .hm_View_Opt_Actions
+{
+	flex-shrink: 0;
+	gap: 3px;
+}
+.hm_View_Opt_Row.is_Compact_TP .hm_View_Opt_Act_Btn
+{
+	padding: 1px 5px;
+	font-size: 0.88em;
+}
+.hm_View_Opt_Row.is_Compact_TP .hm_Opt_Tag
+{
+	padding: 0 3px;
+	font-size: 0.80em;
+	margin-left: 1px;
+}
+.hm_View_Opt_Head
+{
+	margin-bottom: 4px;
+}
+.hm_View_Opt_Chips
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 3px;
+}
+.hm_View_Opt_Title
+{
+	font-weight: 800;
+	margin-right: 3px;
+	white-space: nowrap;
+}
+.hm_View_Opt_Title.is_Purple { color: #7c3aed; }
+.hm_View_Opt_Title.is_Amber  { color: #b45309; }
+.hm_View_Opt_Title.is_Cyan   { color: #0369a1; }
+body.dark_Mode .hm_View_Opt_Title.is_Purple { color: #c4b5fd; }
+body.dark_Mode .hm_View_Opt_Title.is_Amber  { color: #fbbf24; }
+body.dark_Mode .hm_View_Opt_Title.is_Cyan   { color: #38bdf8; }
+.hm_View_Opt_Note
+{
+	font-size: 0.94em;
+	color: #475569;
+	margin-left: 4px;
+}
+body.dark_Mode .hm_View_Opt_Note { color: #94a3b8; }
+.hm_View_Opt_Sep
+{
+	display: inline-block;
+	width: 1px;
+	height: 15px;
+	margin: 0 3px;
+	background: rgba(148, 163, 184, 0.45);
+}
+.hm_View_Opt_Actions
+{
+	margin-left: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.hm_View_Opt_Act_Btn
+{
+	padding: 1px 7px;
+	border-radius: 5px;
+	border: 1px solid rgba(100, 116, 139, 0.45);
+	background: rgba(255, 255, 255, 0.82);
+	color: #1e293b;
+	font-size: 0.92em;
+	font-weight: 700;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.hm_View_Opt_Act_Btn:hover
+{
+	background: #0f172a;
+	color: #f8fafc;
+	border-color: #38bdf8;
+}
+body.dark_Mode .hm_View_Opt_Act_Btn
+{
+	background: rgba(30, 41, 59, 0.92);
+	color: #e2e8f0;
+	border-color: rgba(100, 116, 139, 0.60);
+}
+body.dark_Mode .hm_View_Opt_Act_Btn:hover
+{
+	background: rgba(14, 165, 233, 0.25);
+	color: #ffffff;
+	border-color: #38bdf8;
+}
+.hm_View_Opt_Chip
+{
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 1px 7px;
+	border-radius: 999px;
+	border: 1px solid rgba(148, 163, 184, 0.55);
+	background: rgba(255, 255, 255, 0.78);
+	color: #475569;
+	font-size: 0.94em;
+	font-weight: 600;
+	cursor: pointer;
+	white-space: nowrap;
+	transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+}
+.hm_View_Opt_Chip:hover
+{
+	border-color: #38bdf8;
+}
+.hm_View_Opt_Chip.is_Active.is_Purple
+{
+	background: rgba(124, 58, 237, 0.14);
+	border-color: #8b5cf6;
+	color: #4c1d95;
+	font-weight: 700;
+}
+.hm_View_Opt_Chip.is_Active.is_Amber
+{
+	background: rgba(245, 158, 11, 0.16);
+	border-color: #d97706;
+	color: #78350f;
+	font-weight: 700;
+}
+.hm_View_Opt_Chip.is_Active.is_Cyan
+{
+	background: rgba(14, 165, 233, 0.15);
+	border-color: #0284c7;
+	color: #0c4a6e;
+	font-weight: 700;
+}
+.hm_View_Opt_Chip.is_Lvl_Locked
+{
+	background: rgba(245, 158, 11, 0.10);
+	border: 1px dashed #d97706;
+	color: #92400e;
+}
+.hm_View_Opt_Chip.is_Off
+{
+	opacity: 0.68;
+}
+.hm_View_Opt_Chip.is_Parent_Off
+{
+	opacity: 0.44;
+	border-style: dashed;
+}
+.hm_View_Opt_Chip.is_Dep_Warn
+{
+	border-style: dashed;
+	border-color: #d97706;
+}
+body.dark_Mode .hm_View_Opt_Chip
+{
+	background: rgba(30, 41, 59, 0.80);
+	color: #94a3b8;
+	border-color: rgba(100, 116, 139, 0.50);
+}
+body.dark_Mode .hm_View_Opt_Chip.is_Active.is_Purple
+{
+	background: rgba(139, 92, 246, 0.28);
+	border-color: #c084fc;
+	color: #f3e8ff;
+}
+body.dark_Mode .hm_View_Opt_Chip.is_Active.is_Amber
+{
+	background: rgba(245, 158, 11, 0.24);
+	border-color: #fbbf24;
+	color: #fef3c7;
+}
+body.dark_Mode .hm_View_Opt_Chip.is_Active.is_Cyan
+{
+	background: rgba(56, 189, 248, 0.22);
+	border-color: #38bdf8;
+	color: #e0f2fe;
+}
+body.dark_Mode .hm_View_Opt_Chip.is_Lvl_Locked
+{
+	background: rgba(217, 119, 6, 0.18);
+	border-color: #f59e0b;
+	color: #fde68a;
+}
+.hm_Opt_Mark
+{
+	font-weight: 900;
+	font-size: 0.92em;
+}
+.hm_Opt_Tag
+{
+	padding: 0 4px;
+	border-radius: 4px;
+	font-size: 0.84em;
+	font-weight: 800;
+	margin-left: 2px;
+}
+.hm_Opt_Tag.is_Auto
+{
+	background: #6d28d9;
+	color: #f5f3ff;
+}
+.hm_Opt_Tag.is_Warn
+{
+	background: #b45309;
+	color: #fef3c7;
 }
 .hm_Net_Strip_Label
 {
@@ -7422,14 +7824,41 @@ body.dark_Mode .hm_Net_OneWay_Legend
 	stroke-width: 1.9;
 	transition: opacity 0.12s ease;
 }
-/* Node Type Color Coding: Public (Sapphire Blue), Wilderness (Emerald Green), Quest Hub (Crimson Red), Guild Airship (Orange-Gold) */
+/* Node Type Color Coding: Public (Sapphire Blue), Wilderness (Emerald Green), Condensed Multi-Zone (Deep Teal + Double Ring), Guild Airship (Orange-Gold) */
 .hm_Atlas_Node.type_Public .hm_Atlas_Circle     { fill: #2563eb; stroke: #1e3a8a; stroke-width: 2.0; }
 .hm_Atlas_Node.type_Wilderness .hm_Atlas_Circle { fill: #16a34a; stroke: #14532d; stroke-width: 2.0; }
-.hm_Atlas_Node.type_Quest .hm_Atlas_Circle      { fill: #dc2626; stroke: #7f1d1d; stroke-width: 2.0; }
+.hm_Atlas_Node.type_Condensed .hm_Atlas_Circle  { fill: #0d9488; stroke: #115e59; stroke-width: 2.0; }
+.hm_Atlas_Node.type_Quest .hm_Atlas_Circle      { fill: #0d9488; stroke: #115e59; stroke-width: 2.0; }
 .hm_Atlas_Node.type_Airship .hm_Atlas_Circle    { fill: #d97706; stroke: #fef08a; stroke-width: 2.3; }
 body.dark_Mode .hm_Atlas_Node.type_Public .hm_Atlas_Circle     { fill: #3b82f6; stroke: #bfdbfe; }
 body.dark_Mode .hm_Atlas_Node.type_Wilderness .hm_Atlas_Circle { fill: #22c55e; stroke: #bbf7d0; }
-body.dark_Mode .hm_Atlas_Node.type_Quest .hm_Atlas_Circle      { fill: #ef4444; stroke: #fecaca; }
+body.dark_Mode .hm_Atlas_Node.type_Condensed .hm_Atlas_Circle  { fill: #14b8a6; stroke: #99f6e4; }
+body.dark_Mode .hm_Atlas_Node.type_Quest .hm_Atlas_Circle      { fill: #14b8a6; stroke: #99f6e4; }
+.hm_Atlas_Condensed_Ring
+{
+	fill: none;
+	stroke: rgba(15, 118, 110, 0.90);
+	stroke-width: 2.1;
+	pointer-events: none;
+	transition: opacity 0.12s ease;
+}
+body.dark_Mode .hm_Atlas_Condensed_Ring { stroke: rgba(45, 212, 191, 0.92); }
+.hm_Atlas_SubCount_Bg
+{
+	fill: #115e59;
+	stroke: #99f6e4;
+	stroke-width: 1.1;
+	pointer-events: none;
+}
+body.dark_Mode .hm_Atlas_SubCount_Bg { fill: #0f766e; stroke: #ccfbf1; }
+.hm_Atlas_SubCount_Txt
+{
+	font-size: 7.4px;
+	font-weight: 800;
+	fill: #ffffff;
+	text-anchor: middle;
+	pointer-events: none;
+}
 .hm_Atlas_Node.tier_0 .hm_Atlas_Circle { stroke-width: 2.8; }
 .hm_Atlas_Node.has_Detail_Map .hm_Atlas_Circle { stroke: #fde047; stroke-width: 2.6; }
 .hm_Atlas_Node.is_Selected .hm_Atlas_Circle { stroke: #f97316; stroke-width: 3.3; }
@@ -7461,7 +7890,8 @@ body.dark_Mode .hm_Atlas_Node.type_Quest .hm_Atlas_Circle      { fill: #ef4444; 
 }
 .hm_Type_Dot.is_Public     { background: #2563eb; }
 .hm_Type_Dot.is_Wilderness { background: #16a34a; }
-.hm_Type_Dot.is_Quest      { background: #dc2626; }
+.hm_Type_Dot.is_Condensed  { background: #0d9488; border-color: #f0fdfa; box-shadow: 0 0 0 1.4px #0d9488; margin-right: 1px; }
+.hm_Type_Dot.is_Quest      { background: #0d9488; }
 .hm_Atlas_Current_Ring
 {
 	fill: none;
@@ -7603,6 +8033,48 @@ body.dark_Mode .hm_Ctx_Header { border-bottom-color: #334155; }
 body.dark_Mode .hm_Ctx_Item:hover { background: #1e3a8a; color: #f8fafc; }
 .hm_Ctx_Item.is_Accent { font-weight: 700; color: #b91c1c; }
 body.dark_Mode .hm_Ctx_Item.is_Accent { color: #fca5a5; }
+.hm_Ctx_Cluster_Row
+{
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 5px 7px;
+	margin: 3px 0;
+	border-radius: 6px;
+	background: rgba(148, 163, 184, 0.12);
+	border: 1px solid rgba(148, 163, 184, 0.28);
+}
+.hm_Ctx_Cluster_Row.is_Active_Start
+{
+	border-color: rgba(14, 165, 233, 0.65);
+	background: rgba(14, 165, 233, 0.10);
+}
+.hm_Ctx_Cluster_Title
+{
+	font-weight: 700;
+	font-size: 0.96em;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	flex-wrap: wrap;
+}
+.hm_Ctx_Cluster_Btns
+{
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	flex-wrap: wrap;
+}
+.hm_Ctx_Start_Pill
+{
+	display: inline-block;
+	padding: 0 5px;
+	border-radius: 4px;
+	background: #0284c7;
+	color: #ffffff;
+	font-size: 0.78em;
+	font-weight: 800;
+}
 .hm_Ctx_Check
 {
 	display: flex;

@@ -5464,7 +5464,7 @@ function record_Quest_Completion_Snapshot(row_Index, duration_Min = null)
 		total_Weight: row.total_Weight,
 		total_Time: row.total_Time,
 		total_Weight_Over_Time: row.total_Weight_Over_Time,
-		completed_At_Level: get_Effective_Level(),
+		completed_At_Level: get_Effective_Level(row),
 		duration_Min: (duration_Min !== null && duration_Min !== undefined && Number.isFinite(Number(duration_Min))) ? Number(duration_Min) : null,
 		notes: ""
 	};
@@ -6518,7 +6518,7 @@ function open_Custom_Entry_Modal(edit_Row_Index = -1)
 		save_Btn.textContent = "Add Entry";
 		document.getElementById("ce_Name").value = "";
 		document.getElementById("ce_Tier").value = "Heroic";
-		document.getElementById("ce_Level").value = get_Effective_Level();
+		document.getElementById("ce_Level").value = (typeof has_Explicit_Level_Or_Character === "function" && !has_Explicit_Level_Or_Character()) ? 1 : get_Effective_Level();
 		document.getElementById("ce_Type").value = "Standard";
 		document.getElementById("ce_Length").value = "Medium";
 		document.getElementById("ce_Location").value = "Custom";
@@ -7615,7 +7615,8 @@ function render_Goals_And_Favor_Panel()
 	// 1. XP-to-Goal Leveling Planner
 	const life_Type = Number(goal_Life_Type_Select_Element ? goal_Life_Type_Select_Element.value : 3);
 	const target_Lvl = Number(goal_Target_Level_Select_Element ? goal_Target_Level_Select_Element.value : 20);
-	const eff_Lvl = get_Effective_Level();
+	const has_Exp_Lvl = (typeof has_Explicit_Level_Or_Character === "function") ? has_Explicit_Level_Or_Character() : true;
+	const eff_Lvl = has_Exp_Lvl ? get_Effective_Level() : 1;
 	const raw_Curr_XP = goal_Current_XP_Input_Element ? goal_Current_XP_Input_Element.value.trim() : "";
 	const curr_XP = raw_Curr_XP !== "" ? Math.max(0, Number(raw_Curr_XP) || 0) : get_Cumulative_XP_For_Level(eff_Lvl, life_Type);
 	const target_XP = get_Cumulative_XP_For_Level(target_Lvl, life_Type);

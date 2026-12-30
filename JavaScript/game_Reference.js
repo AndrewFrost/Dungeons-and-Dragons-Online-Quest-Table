@@ -1093,8 +1093,11 @@ function compute_DoT_Mitigation_Report(qd_Key, spells_Arr, caster_Lvl, sp_Mult, 
 	const spec = get_DoT_Base_Tick_Spec(qd_Key, spells_Arr, caster_Lvl, sp_Mult);
 	if(!spec) { return null; }
 	const def = def_Profile || get_Player_Defenses_Profile();
-	const char_Lvl = (typeof get_Effective_Level === "function") ? Math.max(1, get_Effective_Level()) : 1;
 	const q_Est_Lvl = quest_Lvl > 0 ? Number(quest_Lvl) : Math.min(34, Math.max(1, Math.round(Number(caster_Lvl || 1) * 0.75)));
+	const has_Exp_Lvl = (typeof has_Explicit_Level_Or_Character === "function") ? has_Explicit_Level_Or_Character() : true;
+	const char_Lvl = has_Exp_Lvl
+		? ((typeof get_Effective_Level === "function") ? Math.max(1, get_Effective_Level()) : 1)
+		: Math.min(typeof MAX_CHARACTER_LEVEL !== "undefined" ? MAX_CHARACTER_LEVEL : 36, Math.max(1, Math.round(q_Est_Lvl + 2)));
 	const p_Lvl = Math.max(char_Lvl, q_Est_Lvl);
 
 	const eval_Parts = (parts, d) =>
@@ -1425,11 +1428,16 @@ function get_Location_Hub_Info(raw_Location)
 /* ---------- DDO Loading-Zone Travel Graph & Dijkstra Shortest-Path Engine ---------- */
 const DDO_TRAVEL_ACCESS_DEFAULTS = {
 	guild_Airship: true,
+	guild_Airship_Farshifter: true,
+	guild_Airship_Navigator: false,
+	guild_Airship_Planescaller: false,
 	guild_Airship_Teleporter: true,
+	guild_Airship_Beacon: false,
 	marketplace_D12: true,
 	teleport_Spell: true,
 	royal_Guard_Mask: true,
 	belt_Braided_Beards: true,
+	word_Of_Recall: true,
 	greater_Teleport: true,
 	dragonmark_Passage: false,
 	key_Eveningstar: true,
@@ -1500,10 +1508,27 @@ function get_Hub_Service_Capabilities(hub_Name)
 	}, base);
 }
 
+function is_Quest_Completed_This_Life_By_Name(quest_Name)
+{
+	if(!quest_Name || typeof table_Body_Array === "undefined" || !Array.isArray(table_Body_Array)) { return false; }
+	const target = String(quest_Name).trim().toLowerCase();
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const r = table_Body_Array[i];
+		if(!r || String(r.adventure_Name || "").trim().toLowerCase() !== target) { continue; }
+		if(r.completed === true) { return true; }
+		if(Array.isArray(r.completed_Difficulties) && r.completed_Difficulties.length > 0) { return true; }
+	}
+	return false;
+}
+
 function get_Character_Class_Teleport_Capabilities(classes_Arr)
 {
 	let wiz_Lvl = 0;
 	let sorc_Lvl = 0;
+	let cleric_Lvl = 0;
+	let druid_Lvl = 0;
+	let fvs_Lvl = 0;
 	const parts = [];
 	if(Array.isArray(classes_Arr))
 	{
@@ -1517,15 +1542,23 @@ function get_Character_Class_Teleport_Capabilities(classes_Arr)
 			parts.push(nm + " " + lv);
 			if(/^wizard$/i.test(nm)) { wiz_Lvl = Math.max(wiz_Lvl, lv); }
 			else if(/^sorcerer$/i.test(nm)) { sorc_Lvl = Math.max(sorc_Lvl, lv); }
+			else if(/^cleric$/i.test(nm)) { cleric_Lvl = Math.max(cleric_Lvl, lv); }
+			else if(/^druid$/i.test(nm)) { druid_Lvl = Math.max(druid_Lvl, lv); }
+			else if(/^favored\s*soul$/i.test(nm)) { fvs_Lvl = Math.max(fvs_Lvl, lv); }
 		}
 	}
 	const can_TP = (wiz_Lvl >= 9) || (sorc_Lvl >= 10);
 	const can_GTP = (wiz_Lvl >= 13) || (sorc_Lvl >= 14);
+	const can_WoR = (cleric_Lvl >= 11) || (druid_Lvl >= 11) || (fvs_Lvl >= 12);
 	return {
 		can_Cast_Teleport: can_TP,
 		can_Cast_Greater_Teleport: can_GTP,
+		can_Cast_Word_Of_Recall: can_WoR,
 		wizard_Level: wiz_Lvl,
 		sorcerer_Level: sorc_Lvl,
+		cleric_Level: cleric_Lvl,
+		druid_Level: druid_Lvl,
+		favored_Soul_Level: fvs_Lvl,
 		class_Summary: parts.join(" / ")
 	};
 }
@@ -1566,6 +1599,18 @@ function resolve_Effective_Travel_Access_Config(raw_Cfg, effective_Level = 1, ch
 		locked_By_Level.push("Belt of Braided Beards (L26)");
 	}
 
+	// Word of Recall (ML 11 scrolls, or native Cleric 11+ / Druid 11+ / Favored Soul 12+)
+	if(cls.can_Cast_Word_Of_Recall)
+	{
+		eff.word_Of_Recall = true;
+		auto_By_Class.push("Word of Recall");
+	}
+	else if(raw.word_Of_Recall && lvl < 11)
+	{
+		eff.word_Of_Recall = false;
+		locked_By_Level.push("Word of Recall (L11)");
+	}
+
 	// Greater Teleport (ML 11 default unlock, or native Wizard 13+ / Sorcerer 14+)
 	if(cls.can_Cast_Greater_Teleport)
 	{
@@ -1576,6 +1621,16 @@ function resolve_Effective_Travel_Access_Config(raw_Cfg, effective_Level = 1, ch
 	{
 		eff.greater_Teleport = false;
 		locked_By_Level.push("Greater Teleport (L11)");
+	}
+
+	// Guild Airship crew, hold amenities & consumable beacon require Guild Airship access
+	if(!raw.guild_Airship)
+	{
+		eff.guild_Airship_Farshifter = false;
+		eff.guild_Airship_Navigator = false;
+		eff.guild_Airship_Planescaller = false;
+		eff.guild_Airship_Teleporter = false;
+		eff.guild_Airship_Beacon = false;
 	}
 
 	eff._meta = {
@@ -1603,14 +1658,25 @@ const DDO_AIRSHIP_TOWER_DEPARTURE_NODES = [
 	"Barovia", "Blue Water Inn", "The Feywild", "Saltmarsh", "Isle of Dread", "Lamordia"
 ];
 
-// Verified Guild Airship Captain spire docks (11) + Farshifter 1-way drop-offs (7)
-const DDO_AIRSHIP_DESTINATION_NODES = [
+// Verified Guild Airship destinations split cleanly by Captain (built-in) vs Crew / Hold Amenity:
+//  - Built-in Captain: 11 two-way Spire Towers
+//  - Farshifter's Chamber OR Cargo Hold Navigator crew: 6 Eberron 1-way outer drop-offs
+//  - Farshifter's Chamber OR (Navigator + Twelve Planescaller crew): Shavarath (Amrath) interplanar 1-way drop-off
+const DDO_AIRSHIP_CAPTAIN_TOWER_DESTINATIONS = [
 	"Harbor", "Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
 	"House Deneith", "The Twelve", "Gatekeeper's Grove", "Hall of Heroes", "Sharn",
-	"Three-Barrel Cove",
-	"Gianthold", "Sands of Menechtarun", "Orchard of the Macabre", "Meridia",
-	"Restless Isles", "Reaver's Refuge", "Shavarath (Amrath)"
+	"Three-Barrel Cove"
 ];
+const DDO_AIRSHIP_NAVIGATOR_DESTINATIONS = [
+	"Gianthold", "Sands of Menechtarun", "Orchard of the Macabre", "Meridia",
+	"Restless Isles", "Reaver's Refuge"
+];
+const DDO_AIRSHIP_PLANAR_DESTINATIONS = [
+	"Shavarath (Amrath)"
+];
+const DDO_AIRSHIP_DESTINATION_NODES = DDO_AIRSHIP_CAPTAIN_TOWER_DESTINATIONS
+	.concat(DDO_AIRSHIP_NAVIGATOR_DESTINATIONS)
+	.concat(DDO_AIRSHIP_PLANAR_DESTINATIONS);
 
 const DDO_TELEPORT_SPELL_DESTINATIONS = [
 	"Harbor", "Marketplace", "House Phiarlan", "House Jorasco", "House Kundarak",
@@ -1641,6 +1707,7 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["Harbor", "Korthos"],
 	["Korthos", "Keep on the Borderlands"],
 	["Harbor", "Isle of Dread"],
+	["Harbor", "Sharn"],
 	["Harbor", "Sharn Cliffside Docks"],
 	["Korthos", "Korthos Island"],
 	["Marketplace", "Hall of Heroes"],
@@ -1678,6 +1745,7 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["House Kundarak", "Ataraxia's Haven"],
 	["House Deneith", "Sorrowdusk Isle"],
 	["House Deneith", "Searing Heights"],
+	["House Deneith", "Three-Barrel Cove"],
 	["Three-Barrel Cove", "Ataraxia's Haven"],
 	["Gatekeeper's Grove", "House Cannith"],
 	["Gatekeeper's Grove", "The Twelve"],
@@ -1713,6 +1781,8 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["Eveningstar", "The Thunder Peaks"],
 	["The Thunder Peaks", "Thunderholme"],
 	["Eveningstar", "Myth Drannor"],
+	["Eveningstar", "The Darklake"],
+	["Eveningstar", "Gravenhollow"],
 	["King's Forest", "The Underdark"],
 	["Eveningstar Cavern", "The Underdark"],
 	["Eveningstar Cavern", "The Demonweb"],
@@ -1739,18 +1809,18 @@ const DDO_TRAVEL_DIRECTED_EDGES = [
 	["Hall of Heroes",     "Harbor",            "HoH Upper Floor Portal"],
 	["Hall of Heroes",     "House Jorasco",     "HoH Upper Floor Portal"],
 	["Hall of Heroes",     "Three-Barrel Cove", "HoH Upper Floor Portal (Smuggler's Rest)"],
-	["House Deneith",      "Three-Barrel Cove", "Evi Joss (Port Agent — 1-way)"],
 	["House Deneith",      "Ataraxia's Haven",  "Evi Joss (Port Agent — 1-way)"],
 	["House Kundarak",     "Three-Barrel Cove", "Mevrin Undertow (Port Agent — 1-way)"],
-	["Harbor",             "Sharn",             "Captain Alban Dranmore (Clifftop — 1-way)"],
 	["Keep on the Borderlands", "Harbor",       "Portal of Return (1-way)"],
 	["The Feywild",        "Harbor",            "Aqal the Wanderer (1-way)"],
 	["Eveningstar Cavern", "Gatekeeper's Grove","Eberron & Demonweb Portal (1-way)"],
-	["Meridia",            "The Twelve",        "Bazbeaux (Farshifter — 1-way)"]
+	["Meridia",            "The Twelve",        "Bazbeaux (Farshifter — 1-way)"],
+	["The Portable Hole",  "Marketplace",       "Interdimensional Portal (1-way)"]
 ];
 
 const DDO_TRAVEL_NODE_RULES = [
 	{ pattern: /\b(daedalean|stormglory|windspyre|volant)\b|guild airship/i, node: "__Guild_Airship__" },
+	{ pattern: /portable\s*hole/i,                         node: "The Portable Hole" },
 	{ pattern: /aussircaex/i,                              node: "Aussircaex's Valley" },
 	{ pattern: /eerie forest/i,                            node: "Eerie Forest" },
 	{ pattern: /mount reysalon/i,                          node: "Mount Reysalon" },
@@ -1906,7 +1976,9 @@ const DDO_TRAVEL_METHOD_LABELS = {
 	royal_Guard_Mask: "Royal Guard Mask (ML 11, 1/rest)",
 	belt_Braided_Beards: "Belt of Braided Beards (ML 26, 3/rest)",
 	dragonmark_Passage: "Dragonmark of Passage (Teleport)",
+	word_Of_Recall: "Word of Recall (ML 11 · House Deneith)",
 	greater_Teleport: "Greater Teleport (ML 11)",
+	guild_Airship_Beacon: "Guild Airship Beacon (Consumable)",
 	marketplace_D12: "Marketplace D12 (ML 1)",
 	key_Eveningstar: "Key to Eveningstar",
 	hall_Of_Heroes_Passport: "Hall of Heroes Passport (Logout)",
@@ -1982,7 +2054,7 @@ function detect_Teleport_Method_For_Destination(dest_Node, access_Cfg)
 		{ key: "key_Eveningstar", nodes: ["Eveningstar"], label: "Key to Eveningstar" },
 		{ key: "hall_Of_Heroes_Passport", nodes: ["Hall of Heroes"], label: "Hall of Heroes Passport" },
 		{ key: "bottle_Of_Mist", nodes: ["Barovia"], label: "Bottle of Mist" },
-		{ key: "sharn_Boarding_Pass", nodes: ["Sharn"], label: "Sharn Boarding Pass" },
+		{ key: "sharn_Boarding_Pass", nodes: ["Sharn", "The Cogs", "Sharn Cliffside Docks"], label: "Sharn Boarding Pass" },
 		{ key: "feywild_Tuning_Fork", nodes: ["The Feywild"], label: "Feywild Tuning Fork" },
 		{ key: "saltmarsh_Teleport", nodes: ["Saltmarsh"], label: "Saltmarsh Teleport" },
 		{ key: "isle_Of_Dread_Teleport", nodes: ["Isle of Dread"], label: "Isle of Dread Teleport" },
@@ -1994,6 +2066,7 @@ function detect_Teleport_Method_For_Destination(dest_Node, access_Cfg)
 		{ key: "belt_Braided_Beards", nodes: DDO_TELEPORT_SPELL_DESTINATIONS, label: "Belt of Braided Beards" },
 		{ key: "royal_Guard_Mask", nodes: DDO_TELEPORT_SPELL_DESTINATIONS, label: "Royal Guard Mask" },
 		{ key: "dragonmark_Passage", nodes: DDO_TELEPORT_SPELL_DESTINATIONS, label: "Dragonmark Teleport" },
+		{ key: "word_Of_Recall", nodes: ["House Deneith"], label: "Word of Recall" },
 		{ key: "greater_Teleport", nodes: DDO_GREATER_TELEPORT_DESTINATIONS, label: "Greater Teleport" }
 	];
 	for(let i = 0; i < exp_Map.length; i++)
@@ -3000,7 +3073,9 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 	const belt_Tp_Cost = get_Effective_Method_Cost("belt_Braided_Beards", std_TP_Mishap_Def, travel_Map);
 	const mask_Tp_Cost = get_Effective_Method_Cost("royal_Guard_Mask", std_TP_Mishap_Def, travel_Map);
 	const dm_Tp_Cost = get_Effective_Method_Cost("dragonmark_Passage", std_TP_Mishap_Def, travel_Map);
+	const word_Of_Recall_Cost = get_Effective_Method_Cost("word_Of_Recall", std_TP_Def, travel_Map);
 	const spell_Gtp_Cost = get_Effective_Method_Cost("greater_Teleport", std_TP_Def, travel_Map);
+	const ship_Beacon_Cost = get_Effective_Method_Cost("guild_Airship_Beacon", Number((min_Per_Load + (10 / 60)).toFixed(3)), travel_Map);
 	const d12_Cost = get_Effective_Method_Cost("marketplace_D12", std_TP_Mishap_Def, travel_Map);
 	const est_Key_Cost = get_Effective_Method_Cost("key_Eveningstar", std_TP_Def, travel_Map);
 	const hoh_Cost = get_Effective_Method_Cost("hall_Of_Heroes_Passport", hoh_TP_Def, travel_Map);
@@ -3097,10 +3172,30 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 				push_Directed(dep, airship_Node, 1, ship_Board_Cost, ship_Board_Cost, "Airship Tower", false, "__Guild_Airship__", "__Default__", true);
 			}
 		}
-		for(let i = 0; i < DDO_AIRSHIP_DESTINATION_NODES.length; i++)
+		for(let i = 0; i < DDO_AIRSHIP_CAPTAIN_TOWER_DESTINATIONS.length; i++)
 		{
-			const dst = DDO_AIRSHIP_DESTINATION_NODES[i];
+			const dst = DDO_AIRSHIP_CAPTAIN_TOWER_DESTINATIONS[i];
 			push_Directed(airship_Node, dst, 1, ship_Nav_Cost, ship_Nav_Cost, "Guild Airship (Captain)", false, dst, "__Guild_Airship__", true);
+		}
+		// 6 Eberron outer 1-way drop-offs: unlocked by Farshifter's Chamber Hold Amenity OR Cargo Hold Navigator crew
+		if(cfg.guild_Airship_Farshifter || cfg.guild_Airship_Navigator)
+		{
+			const nav_Lbl = cfg.guild_Airship_Farshifter ? "Airship Farshifter" : "Airship Navigator";
+			for(let i = 0; i < DDO_AIRSHIP_NAVIGATOR_DESTINATIONS.length; i++)
+			{
+				const dst = DDO_AIRSHIP_NAVIGATOR_DESTINATIONS[i];
+				push_Directed(airship_Node, dst, 1, ship_Nav_Cost, ship_Nav_Cost, nav_Lbl, false, dst, "__Guild_Airship__", true);
+			}
+		}
+		// Interplanar 1-way drop-off (Shavarath / Amrath): unlocked by Farshifter's Chamber OR (Navigator + Twelve Planescaller crew)
+		if(cfg.guild_Airship_Farshifter || (cfg.guild_Airship_Navigator && cfg.guild_Airship_Planescaller))
+		{
+			const pl_Lbl = cfg.guild_Airship_Farshifter ? "Airship Farshifter" : "Airship Navigator + Planescaller";
+			for(let i = 0; i < DDO_AIRSHIP_PLANAR_DESTINATIONS.length; i++)
+			{
+				const dst = DDO_AIRSHIP_PLANAR_DESTINATIONS[i];
+				push_Directed(airship_Node, dst, 1, ship_Nav_Cost, ship_Nav_Cost, pl_Lbl, false, dst, "__Guild_Airship__", true);
+			}
 		}
 		// Optional outbound-only Guild Airship Stormreach Teleporter (3rd loading zone, ~10s walk; opens Gatekeeper's Grove, Lordsmarch Plaza, Hall of Heroes & Marketplace South 1-way!)
 		if(cfg.guild_Airship_Teleporter)
@@ -3140,10 +3235,12 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 	if(cfg.belt_Braided_Beards) { add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Belt of Braided Beards", belt_Tp_Cost); }
 	if(cfg.royal_Guard_Mask) { add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Royal Guard Mask", mask_Tp_Cost); }
 	if(cfg.dragonmark_Passage) { add_Global(DDO_TELEPORT_SPELL_DESTINATIONS, "Dragonmark Teleport", dm_Tp_Cost); }
+	if(cfg.word_Of_Recall) { add_Global(["House Deneith"], "Word of Recall", word_Of_Recall_Cost); }
 	if(cfg.greater_Teleport)
 	{
 		add_Global(DDO_GREATER_TELEPORT_DESTINATIONS, "Greater Teleport", spell_Gtp_Cost);
 	}
+	if(cfg.guild_Airship && cfg.guild_Airship_Beacon) { add_Global(["__Guild_Airship__"], "Guild Airship Beacon", ship_Beacon_Cost); }
 	if(cfg.marketplace_D12) { add_Global(["Marketplace"], "Marketplace D12", d12_Cost); }
 	if(cfg.key_Eveningstar) { add_Global(["Eveningstar"], "Key to Eveningstar", est_Key_Cost); }
 	if(cfg.hall_Of_Heroes_Passport)
@@ -3151,14 +3248,28 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 		add_Global(["Hall of Heroes"], "Hall of Heroes Passport (Eberron)", hoh_Cost);
 		add_Global(["Hall of Heroes (FR)"], "Hall of Heroes Passport (Forgotten Realms)", hoh_Cost);
 	}
-	if(cfg.bottle_Of_Mist) { add_Global(["Barovia"], "Bottle of Mist", exp_Cost); }
-	if(cfg.sharn_Boarding_Pass) { add_Global(["Sharn"], "Sharn Boarding Pass", exp_Cost); }
+	if(cfg.bottle_Of_Mist)
+	{
+		add_Global(["Barovia"], "Bottle of Mist", exp_Cost);
+		if(!is_Quest_Completed_This_Life_By_Name("Into the Mists"))
+		{
+			add_Global(["House Jorasco"], "Bottle of Mist (Unflagged → Jorasco)", exp_Cost);
+		}
+	}
+	if(cfg.sharn_Boarding_Pass) { add_Global(["Sharn", "The Cogs", "Sharn Cliffside Docks"], "Sharn Boarding Pass", exp_Cost); }
 	if(cfg.feywild_Tuning_Fork) { add_Global(["The Feywild"], "Feywild Tuning Fork", exp_Cost); }
 	if(cfg.saltmarsh_Teleport) { add_Global(["Saltmarsh"], "Saltmarsh Teleport", exp_Cost); }
 	if(cfg.isle_Of_Dread_Teleport) { add_Global(["Isle of Dread"], "Isle of Dread Teleport", exp_Cost); }
 	if(cfg.morgrave_Teleport) { add_Global(["Morgrave University"], "Morgrave Teleport", exp_Cost); }
 	if(cfg.myth_Drannor_Teleport) { add_Global(["Myth Drannor"], "Myth Drannor Teleport", exp_Cost); }
-	if(cfg.lamordia_Teleport) { add_Global(["Lamordia"], "Lamordia Teleport", exp_Cost); }
+	if(cfg.lamordia_Teleport)
+	{
+		add_Global(["Lamordia"], "Lamordia Teleport", exp_Cost);
+		if(!is_Quest_Completed_This_Life_By_Name("The Body Snatchers"))
+		{
+			add_Global(["House Jorasco"], "Frozen Bottle of Mist (Unflagged → Jorasco)", exp_Cost);
+		}
+	}
 	if(cfg.darklake_Teleport) { add_Global(["The Darklake"], "Darklake Teleport", exp_Cost); }
 
 	// Precompute merged portal maps & resolve leg minutes given (arr_Portal -> u -> e)

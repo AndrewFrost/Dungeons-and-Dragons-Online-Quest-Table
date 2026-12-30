@@ -505,6 +505,7 @@ let current_Life_Started_At = 0;
 let current_Sort_Selection = 1;
 let current_Character_Level = 1;
 let highest_Level_Of_Group_Members = 1;
+let has_Live_Character_Loaded = false;
 let user_State = create_Empty_User_State();
 
 function create_Empty_User_State()

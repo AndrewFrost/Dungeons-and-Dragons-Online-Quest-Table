@@ -1384,7 +1384,8 @@ function generate_Suggested_Quest_Guide_From_Form()
 	const top_Repeat_Count = Math.max(0, Math.min(50, Math.round(Number(top_Rep_Inp ? top_Rep_Inp.value : 0))));
 	const stop_At_Target = Boolean(stop_Target_Cb && stop_Target_Cb.checked);
 	const life_Type = Number(life_Sel ? life_Sel.value : 3);
-	const start_Level = Math.max(1, Math.min(MAX_CHARACTER_LEVEL, Math.round(Number(start_Lvl_Inp ? start_Lvl_Inp.value : get_Effective_Level()))));
+	const has_Exp_Lvl = (typeof has_Explicit_Level_Or_Character === "function") ? has_Explicit_Level_Or_Character() : true;
+	const start_Level = Math.max(1, Math.min(MAX_CHARACTER_LEVEL, Math.round(Number(start_Lvl_Inp ? start_Lvl_Inp.value : (has_Exp_Lvl ? get_Effective_Level() : 1)))));
 	const target_Level = Math.max(start_Level, Math.min(MAX_CHARACTER_LEVEL, Math.round(Number(target_Lvl_Inp ? target_Lvl_Inp.value : 20))));
 
 	let steps = [];

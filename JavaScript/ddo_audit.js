@@ -635,10 +635,12 @@ function failed_Location_Retrieval(error_Message, disable_Checks)
 		if(typeof update_Live_Active_Time_UI === "function") { update_Live_Active_Time_UI(); }
 	}
 	autocomplete_Adventures_Error_Message_Element.innerText = error_Message;
+	const was_Live_Loaded = Boolean(typeof has_Live_Character_Loaded !== "undefined" && has_Live_Character_Loaded);
+	has_Live_Character_Loaded = false;
 	current_Character_Name_Element.textContent = "-";
-	current_Character_Level_Element.textContent = "1";
-	highest_Level_Of_Group_Members_Element.textContent = "1";
-	if(highest_Level_Of_Group_Members !== 1 || current_Character_Level !== 1 || current_Character_Classes.length > 0)
+	current_Character_Level_Element.textContent = "-";
+	highest_Level_Of_Group_Members_Element.textContent = "-";
+	if(was_Live_Loaded || highest_Level_Of_Group_Members !== 1 || current_Character_Level !== 1 || current_Character_Classes.length > 0)
 	{
 		current_Character_Level = 1;
 		highest_Level_Of_Group_Members = 1;
@@ -796,7 +798,9 @@ async function retrieve_Character_Location()
 			const poll_Now_Ms = Date.now();
 			const server_Now_Ms = parse_DDO_Timestamp_Ms(result.data.last_update, poll_Now_Ms);
 			const prev_Character_Level = current_Character_Level;
+			const prev_Live_Loaded = Boolean(typeof has_Live_Character_Loaded !== "undefined" && has_Live_Character_Loaded);
 			const prev_Classes_Sig = JSON.stringify(current_Character_Classes || []);
+			has_Live_Character_Loaded = true;
 			current_Character_Name_Element.innerText = result.data.name;
 			current_Character_Level = result.data.total_level;
 			current_Character_Level_Element.innerText = current_Character_Level;
@@ -1521,7 +1525,7 @@ async function retrieve_Character_Location()
 			{
 				current_Character_Name_Element.innerText = current_Character_Name_Element.innerText + ". Character is currently offline or location retrieval is experiencing issues and real-time character tracking may be offline";
 			}
-			let levels_Changed = (prev_Character_Level !== current_Character_Level) || classes_Changed;
+			let levels_Changed = (!prev_Live_Loaded) || (prev_Character_Level !== current_Character_Level) || classes_Changed;
 			if(group !== null)
 			{
 				let group_Member_IDs = Object.keys(group.data);

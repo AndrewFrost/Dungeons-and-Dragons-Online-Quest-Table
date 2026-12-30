@@ -891,7 +891,10 @@ function compute_Full_Cycle_Route(opts)
 	const flag_First = opts ? Boolean(opts.flag_First) : true;
 	const cfg = read_Full_Cycle_Settings_From_UI();
 
-	const eff_Start = Math.max(1, Math.min(35, Math.round(typeof get_Effective_Level === "function" ? get_Effective_Level() : 1)));
+	const has_Exp_Lvl = (typeof has_Explicit_Level_Or_Character === "function") ? has_Explicit_Level_Or_Character() : true;
+	const eff_Start = has_Exp_Lvl
+		? Math.max(1, Math.min(35, Math.round(typeof get_Effective_Level === "function" ? get_Effective_Level() : 1)))
+		: 1;
 	let start_Level = eff_Start;
 	let target_Level = 20;
 	let cycle_Label = "Heroic TR";
@@ -944,10 +947,10 @@ function compute_Full_Cycle_Route(opts)
 			if(cb && cb.checked) { unowned_Packs.add(String(pack_Name)); }
 		});
 	}
-	const cur_Eff_Lvl_Global = Math.max(1, Math.round(typeof get_Effective_Level === "function" ? get_Effective_Level() : 1));
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
 		const r = table_Body_Array[i];
+		const cur_Eff_Lvl_Global = Math.max(1, Math.round(typeof get_Effective_Level === "function" ? get_Effective_Level(r) : 1));
 		const is_Done = r.completed === true || (typeof get_Completed_Difficulties_For_Row === "function" && get_Completed_Difficulties_For_Row(r).length > 0);
 		if(is_Done) { done_Names_Sim.add(r.adventure_Name); }
 		if(r.skip_This_Life === true) { continue; }

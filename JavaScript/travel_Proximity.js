@@ -1186,11 +1186,16 @@ function render_Travel_Map_Observations_Table()
 
 const TRAVEL_ACCESS_CHECKBOX_MAP = {
 	guild_Airship: "ta_Guild_Airship",
+	guild_Airship_Farshifter: "ta_Guild_Airship_Farshifter",
+	guild_Airship_Navigator: "ta_Guild_Airship_Navigator",
+	guild_Airship_Planescaller: "ta_Guild_Airship_Planescaller",
 	guild_Airship_Teleporter: "ta_Guild_Airship_Teleporter",
+	guild_Airship_Beacon: "ta_Guild_Airship_Beacon",
 	marketplace_D12: "ta_Marketplace_D12",
 	teleport_Spell: "ta_Teleport_Spell",
 	royal_Guard_Mask: "ta_Royal_Guard_Mask",
 	belt_Braided_Beards: "ta_Belt_Braided_Beards",
+	word_Of_Recall: "ta_Word_Of_Recall",
 	greater_Teleport: "ta_Greater_Teleport",
 	dragonmark_Passage: "ta_Dragonmark_Passage",
 	key_Eveningstar: "ta_Key_Eveningstar",
@@ -1224,7 +1229,7 @@ function get_Raw_Travel_Access_Config()
 function get_Active_Travel_Access_Config()
 {
 	const raw = get_Raw_Travel_Access_Config();
-	const eff_Lvl = (typeof get_Effective_Level === "function") ? get_Effective_Level() : 1;
+	const eff_Lvl = (typeof get_Effective_Level === "function") ? get_Effective_Level() : 36;
 	const char_Classes = (typeof current_Character_Classes !== "undefined" && Array.isArray(current_Character_Classes)) ? current_Character_Classes : [];
 	if(typeof resolve_Effective_Travel_Access_Config === "function")
 	{
@@ -1240,7 +1245,11 @@ function sync_Travel_Access_Status_Hint()
 	const eff = get_Active_Travel_Access_Config();
 	const m = eff && eff._meta ? eff._meta : null;
 	if(!m) { el.textContent = ""; return; }
-	const parts = ["Effective L" + m.effective_Level + (m.class_Cap && m.class_Cap.class_Summary ? (" (" + m.class_Cap.class_Summary + ")") : "")];
+	const has_Exp_Lvl = (typeof has_Explicit_Level_Or_Character === "function") ? has_Explicit_Level_Or_Character() : true;
+	const lvl_Label = has_Exp_Lvl
+		? ("Effective L" + m.effective_Level + (m.class_Cap && m.class_Cap.class_Summary ? (" (" + m.class_Cap.class_Summary + ")") : ""))
+		: ("Effective L" + m.effective_Level + " (Max default · quests @ base+2)");
+	const parts = [lvl_Label];
 	if(m.auto_By_Class && m.auto_By_Class.length > 0)
 	{
 		parts.push("Class-cast: " + m.auto_By_Class.join(", ") + " ✓");
@@ -1730,7 +1739,7 @@ function rebuild_Hub_Proximity_Cache()
 					const base_T = Number(row.base_Time[active_Timing_Profile_Name] || 0);
 					const travel_T = Number(row.travel_Time[active_Timing_Profile_Name] || 0);
 					const slowdown = Math.max(0, Number((underlevel_Time_Slowdown_Input_Box_Element && underlevel_Time_Slowdown_Input_Box_Element.value) || 0)) / 100;
-					const under_Lvls = Math.max(0, Number(row.level) - get_Effective_Level());
+					const under_Lvls = Math.max(0, Number(row.level) - get_Effective_Level(row));
 					tt_Td.title = build_Total_Time_Cell_Tooltip(row, base_T * (1 + (under_Lvls * slowdown)), travel_T, prox_Min);
 				}
 			}
@@ -2019,7 +2028,7 @@ function compute_Optimal_Session_Route(opts)
 		const base_T = Number((r.base_Time && r.base_Time[active_Timing_Profile_Name]) || 0);
 		const door_T = typeof get_Row_Hub_Door_Time === "function" ? get_Row_Hub_Door_Time(r) : Number((r.travel_Time && r.travel_Time[active_Timing_Profile_Name]) || 0);
 		const slowdown = Math.max(0, Number((underlevel_Time_Slowdown_Input_Box_Element && underlevel_Time_Slowdown_Input_Box_Element.value) || 0)) / 100;
-		const under_L = Math.max(0, Number(r.level) - (typeof get_Effective_Level === "function" ? get_Effective_Level() : 1));
+		const under_L = Math.max(0, Number(r.level) - (typeof get_Effective_Level === "function" ? get_Effective_Level(r) : 1));
 		const quest_Active_Min = Math.max(0.1, base_T * (1 + under_L * slowdown));
 		const local_Time = Math.max(0.1, quest_Active_Min + door_T);
 		const info = typeof get_Location_Hub_Info === "function" ? get_Location_Hub_Info(r.location) : { hub: "Other", realm: "Other", overhead: 1 };

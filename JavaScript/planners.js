@@ -1458,7 +1458,10 @@ function render_Session_Pace_Tab()
 
 	if(eta_El)
 	{
-		const cur_Lvl = typeof get_Effective_Level === "function" ? get_Effective_Level() : 1;
+		const has_Exp_Lvl = (typeof has_Explicit_Level_Or_Character === "function") ? has_Explicit_Level_Or_Character() : true;
+		const cur_Lvl = has_Exp_Lvl
+			? (typeof get_Effective_Level === "function" ? get_Effective_Level() : 1)
+			: 1;
 		const life_Type = Number((document.getElementById("goal_Life_Type_Select") || {}).value || 3);
 		const cur_Cum_XP = get_Cumulative_XP_For_Level(cur_Lvl, life_Type);
 		const milestones = [20, 30, 36].filter(t => t > cur_Lvl);

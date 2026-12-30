@@ -480,12 +480,17 @@
 						<span id = "travel_Access_Status_Hint" class = "option_Inline_Hint" style = "font-weight: 600;"></span>
 					</div>
 					<div class = "travel_Access_Grid">
-						<label class = "inline_Check_Label" title = "Guild Airship (3-zone layout: Arrival Deck w/ 3s Buff Bar + ~5s to Captain; Cargo Banker is 1 load down + 1 load back up; default ON)"><input type = "checkbox" id = "ta_Guild_Airship" onchange = "on_Travel_Access_Settings_Changed()" checked> Guild Airship</label>
-						<label class = "inline_Check_Label" title = "Guild Airship Stormreach Teleporter amenity (outbound-only in a 3rd loading zone, ~10s walk; adds Airship outbound access to House Cannith, Inspired Quarter, Gatekeeper's Grove, Hall of Heroes, and Marketplace South 1-way; default ON)"><input type = "checkbox" id = "ta_Guild_Airship_Teleporter" onchange = "on_Travel_Access_Settings_Changed()" checked> Airship Stormreach Teleporter</label>
+						<label class = "inline_Check_Label" title = "Guild Airship master access (GL 10+ for Platinum Windspyre Sparrow, or GL 1 for Astral Shard ships; built-in Captain covers 11 two-way Spire Towers + 8 boarding-only portals/exits with no per-destination Guild Level gate; destination pack/VIP &amp; min char level still apply, e.g. 3BC L3+; 3s Buff Bar on Arrival Deck; default ON)"><input type = "checkbox" id = "ta_Guild_Airship" onchange = "on_Travel_Access_Settings_Changed()" checked> Guild Airship (Captain)</label>
+						<label class = "inline_Check_Label" title = "Farshifter's Chamber (Hold Amenity Room, Guild Level 11): installs Trathimis for 1-way drop-offs to all 7 outer adventure hubs (Gianthold, Zawabi's Refuge, Orchard of the Macabre, Meridia, Restless Isles, Reaver's Refuge, &amp; interplanar Amrath / Shavarath) with NO Explorer quest prerequisites (pack/VIP &amp; min char level still apply)"><input type = "checkbox" id = "ta_Guild_Airship_Farshifter" onchange = "on_Travel_Access_Settings_Changed()" checked> Farshifter's Chamber (7 Outer Drop-Offs)</label>
+						<label class = "inline_Check_Label" title = "Legacy Cargo Hold Crew: Airship Navigator — Pawlo Mapmaker (completed Explorer quest + min char level), Artleblart (possessed/completed Explorer quest + min char level), or Xathrizopkrsis (no Explorer quest, min char level only). Unlocks 6 Eberron outer 1-way drop-offs without needing Farshifter's Chamber"><input type = "checkbox" id = "ta_Guild_Airship_Navigator" onchange = "on_Travel_Access_Settings_Changed()"> Navigator Crew (6 Eberron Drop-Offs)</label>
+						<label class = "inline_Check_Label" title = "Legacy Cargo Hold Crew: Twelve Planescaller (Maurelius Tablar / Ella of the Planes) — pairs with Cargo Hold Navigator crew to unlock interplanar drop-off to Amrath (Shavarath). Not needed with Farshifter's Chamber (GL 11)"><input type = "checkbox" id = "ta_Guild_Airship_Planescaller" onchange = "on_Travel_Access_Settings_Changed()"> Twelve Planescaller Crew (+Amrath)</label>
+						<label class = "inline_Check_Label" title = "Guild Airship Stormreach Teleporter amenity (bundled in Farshifter's Chamber at Guild Level 11 or standalone in Cargo Hold; outbound-only in a 3rd loading zone, ~10s walk; adds outbound access to Marketplace, Houses, Inspired Quarter, Hall of Heroes, &amp; Gatekeeper's Grove; default ON)"><input type = "checkbox" id = "ta_Guild_Airship_Teleporter" onchange = "on_Travel_Access_Settings_Changed()" checked> Airship Stormreach Teleporter</label>
+						<label class = "inline_Check_Label" title = "Guild Airship Beacon (consumable item, opt-in): summons a 3-minute Guild Airship portal anywhere outside raids (requires Guild Airship access)"><input type = "checkbox" id = "ta_Guild_Airship_Beacon" onchange = "on_Travel_Access_Settings_Changed()"> Guild Airship Beacon (Consumable)</label>
 						<label class = "inline_Check_Label" title = "Commemorative Stormreach D12 (ML 1): direct jump to Marketplace from anywhere (3% sky-mishap rate; ~+0.46s avg recovery at default timings)"><input type = "checkbox" id = "ta_Marketplace_D12" onchange = "on_Travel_Access_Settings_Changed()" checked> Marketplace D12 (L1+)</label>
 						<label class = "inline_Check_Label" title = "Teleport Spell / Scrolls (activates at Level 7+, or automatically for Wizard 9+ / Sorcerer 10+): Harbor, Marketplace, Houses, Twelve, Gatekeeper's Grove, Lower Necropolis, Meridia (3% sky-mishap rate; ~+0.46s avg recovery at default timings)"><input type = "checkbox" id = "ta_Teleport_Spell" onchange = "on_Travel_Access_Settings_Changed()" checked> Teleport Spell / Scrolls (L7+)</label>
 						<label class = "inline_Check_Label" title = "Royal Guard Mask (ML 11 clicky, 1/rest Teleport): activates at Level 11+ for standard Teleport destinations (recharges automatically as you teleport out of a finished quest; 3% sky-mishap rate)"><input type = "checkbox" id = "ta_Royal_Guard_Mask" onchange = "on_Travel_Access_Settings_Changed()" checked> Royal Guard Mask (L11+, 1/rest)</label>
 						<label class = "inline_Check_Label" title = "Belt of Braided Beards (ML 26 raid clicky, 3/rest Teleport): activates at Level 26+ for standard Teleport destinations with 3 charges per rest (3% sky-mishap rate)"><input type = "checkbox" id = "ta_Belt_Braided_Beards" onchange = "on_Travel_Access_Settings_Changed()" checked> Belt of Braided Beards (L26+, 3/rest)</label>
+						<label class = "inline_Check_Label" title = "Word of Recall (activates at Level 11+ via Scrolls, or automatically for Cleric 11+ / Druid 11+ / Favored Soul 12+): direct teleport to the Temple of the Sovereign Host in House Deneith (0% sky mishap)"><input type = "checkbox" id = "ta_Word_Of_Recall" onchange = "on_Travel_Access_Settings_Changed()" checked> Word of Recall (L11+ · Deneith)</label>
 						<label class = "inline_Check_Label" title = "Greater Teleport (activates at Level 11+, or automatically for Wizard 13+ / Sorcerer 14+): separate outer-hub list — Gianthold, Zawabi's Refuge (Sands), Upper Necropolis / Orchard, Restless Isles (+ Twilight Forge), Meridia, &amp; Portable Hole (0% sky mishap; does NOT cover Stormreach wards)"><input type = "checkbox" id = "ta_Greater_Teleport" onchange = "on_Travel_Access_Settings_Changed()" checked> Greater Teleport (L11+)</label>
 						<label class = "inline_Check_Label" title = "Human Dragonmark of Passage (Greater Dragonmark): manual opt-in, grants Teleport destinations from Level 1+ (3% sky-mishap rate)"><input type = "checkbox" id = "ta_Dragonmark_Passage" onchange = "on_Travel_Access_Settings_Changed()"> Dragonmark of Passage (Teleport)</label>
 						<label class = "inline_Check_Label" title = "Key to the City - Eveningstar: direct jump to Eveningstar from anywhere"><input type = "checkbox" id = "ta_Key_Eveningstar" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Key to Eveningstar</label>
@@ -639,8 +644,8 @@
 				</div>
 				<div class = "option_Subgroup autocomplete_Status_Grid">
 					<div><span>Current Character: </span><strong id = "current_Character_Name">-</strong></div>
-					<div><span>Current Level: </span><strong id = "current_Character_Level">1</strong></div>
-					<div><span>Highest Group Level: </span><strong id = "highest_Level_Of_Group_Members">1</strong></div>
+					<div><span>Current Level: </span><strong id = "current_Character_Level">-</strong></div>
+					<div><span>Highest Group Level: </span><strong id = "highest_Level_Of_Group_Members">-</strong></div>
 					<!--<div><span>Current Group Size: </span><strong id = "current_Group_Size">-</strong></div>-->
 					<div><span>Current Adventure: </span><strong id = "current_Adventure">None</strong></div>
 					<div><span>Current Location: </span><strong id = "current_Location">Unknown Location</strong></div>
@@ -1426,6 +1431,7 @@
 					<div id = "hm_World_Options_Drawer" class = "hm_Header_Drawer" style = "display: none;">
 						<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_World_Show_Outer_Cb" checked onchange = "render_Hub_Map_Tab()"> Outer Zones</label>
 						<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_World_Vis_Only_Cb" onchange = "render_Hub_Map_Tab()"> Table Filters Only</label>
+						<label class = "inline_Check_Label" title = "Highlight and inspect individual connection lines when hovering over them on the World Atlas"><input type = "checkbox" id = "hm_World_Line_Hover_Cb" checked onchange = "set_World_Atlas_Line_Hover_Enabled(this.checked)"> Line Hover Focus</label>
 					</div>
 					<div id = "hm_Hub_Controls" style = "display: none;">
 						<div id = "hm_Hub_Route_Options_Drawer" class = "hm_Header_Drawer" style = "display: none;">
@@ -1512,6 +1518,7 @@
 						</div>
 					</div>
 					<div id = "hm_World_Network_Strip" class = "hm_World_Network_Strip" style = "display: none;"></div>
+					<div id = "hm_World_View_Options_Bar" class = "hm_World_View_Options_Bar" style = "display: none;"></div>
 					<div id = "hm_World_Viewport" class = "hm_World_Viewport">
 						<div id = "hm_World_Zoom_Stage" class = "hm_Zoom_Stage">
 							<svg id = "hm_World_SVG" class = "hm_World_SVG" xmlns = "http://www.w3.org/2000/svg"></svg>

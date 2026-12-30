@@ -66,26 +66,54 @@ function get_Dat_Chest_Record(row, chest_Name)
 }
 
 // Centralized level accessors (supports Level Override & Personal-vs-Group toggle)
-function get_Effective_Level()
+// When no live character or explicit Level Override is entered:
+//   - General options (teleports, quest givers, trainers, defenses) assume MAX_CHARACTER_LEVEL (36).
+//   - Quest-specific calculations (when a quest row is passed) assume base + 2 (capped to 1..MAX_CHARACTER_LEVEL).
+function has_Explicit_Level_Or_Character()
 {
-	if(use_Level_Override_Checkbox_Element && use_Level_Override_Checkbox_Element.checked && level_Override_Input_Box_Element)
+	if(use_Level_Override_Checkbox_Element && use_Level_Override_Checkbox_Element.checked)
 	{
-		return Math.max(1, Number(level_Override_Input_Box_Element.value || 1));
+		return true;
 	}
-	return current_Character_Level;
+	return Boolean(typeof has_Live_Character_Loaded !== "undefined" && has_Live_Character_Loaded);
 }
 
-function get_Effective_Group_Level()
+function get_Default_Quest_Assumed_Level(row)
+{
+	if(!row) { return MAX_CHARACTER_LEVEL; }
+	const base_Lvl = Number(row.level || 1);
+	if(!Number.isFinite(base_Lvl) || base_Lvl <= 0) { return MAX_CHARACTER_LEVEL; }
+	return Math.max(1, Math.min(MAX_CHARACTER_LEVEL, Math.round(base_Lvl + 2)));
+}
+
+function get_Effective_Level(row = null)
 {
 	if(use_Level_Override_Checkbox_Element && use_Level_Override_Checkbox_Element.checked && level_Override_Input_Box_Element)
 	{
 		return Math.max(1, Number(level_Override_Input_Box_Element.value || 1));
 	}
-	if(use_Personal_Level_Only_Checkbox_Element && use_Personal_Level_Only_Checkbox_Element.checked)
+	if(typeof has_Live_Character_Loaded !== "undefined" && has_Live_Character_Loaded)
 	{
 		return current_Character_Level;
 	}
-	return highest_Level_Of_Group_Members;
+	return row ? get_Default_Quest_Assumed_Level(row) : MAX_CHARACTER_LEVEL;
+}
+
+function get_Effective_Group_Level(row = null)
+{
+	if(use_Level_Override_Checkbox_Element && use_Level_Override_Checkbox_Element.checked && level_Override_Input_Box_Element)
+	{
+		return Math.max(1, Number(level_Override_Input_Box_Element.value || 1));
+	}
+	if(typeof has_Live_Character_Loaded !== "undefined" && has_Live_Character_Loaded)
+	{
+		if(use_Personal_Level_Only_Checkbox_Element && use_Personal_Level_Only_Checkbox_Element.checked)
+		{
+			return current_Character_Level;
+		}
+		return highest_Level_Of_Group_Members;
+	}
+	return row ? get_Default_Quest_Assumed_Level(row) : MAX_CHARACTER_LEVEL;
 }
 
 const STANDARD_DIFFICULTY_LADDER = ["Reaper", "Elite", "Hard", "Normal", "Casual"];
@@ -183,7 +211,7 @@ function get_Effective_Challenge_Level(row)
 		return Math.max(bounds.min, Math.min(bounds.max, Math.round(row_Ov)));
 	}
 	const offset = get_Default_Challenge_Level_Offset();
-	const target = get_Effective_Level() + offset;
+	const target = get_Effective_Level(row) + offset;
 	return Math.max(bounds.min, Math.min(bounds.max, Math.round(target)));
 }
 
@@ -237,17 +265,17 @@ function can_Quest_Run_Reaper(row)
 	{
 		return false;
 	}
-	if(get_Effective_Level() >= 30 && row.adventure_Tier !== "Legendary")
+	if(get_Effective_Level(row) >= 30 && row.adventure_Tier !== "Legendary")
 	{
 		return false;
 	}
 	if(row.adventure_Tier === "Heroic")
 	{
-		if(get_Effective_Group_Level() - 4 > row.level) { return false; }
+		if(get_Effective_Group_Level(row) - 4 > row.level) { return false; }
 	}
 	else
 	{
-		if(get_Effective_Group_Level() - 6 > row.level) { return false; }
+		if(get_Effective_Group_Level(row) - 6 > row.level) { return false; }
 	}
 	return true;
 }
@@ -1203,11 +1231,13 @@ function on_Level_Settings_Changed()
 	{
 		sync_Travel_Access_Status_Hint();
 	}
-	const pl_Modal = document.getElementById("planners_Modal");
-	if(pl_Modal && pl_Modal.style.display !== "none" && typeof render_Hub_Map_Tab === "function")
+	if(typeof render_Hub_Map_Tab === "function")
 	{
-		const hm_Panel = document.getElementById("pl_Panel_hub_map");
-		if(hm_Panel && hm_Panel.style.display !== "none") { render_Hub_Map_Tab(); }
+		const hm_WS = document.getElementById("hub_Map_Workspace");
+		if(hm_WS && hm_WS.offsetParent !== null)
+		{
+			render_Hub_Map_Tab();
+		}
 	}
 }
 let experience_Modifier_Names = ["Delving Bonus","First-time Difficulty", "Tome of Learning", "Daily Bonus", "Persistence", "Flawless Victory", "Kills", "Traps", "Secret Doors", "Breakables", "Quest Ransack", "Over-level Penalty", "Power-leveling Penalty", "Reentry", "Late Entry", "Other"];
@@ -1304,7 +1334,7 @@ function set_Delving_Bonus(adventure_Index)
 	}
 	const diff = get_Effective_Difficulty(row);
 	const is_Heroic = row.adventure_Tier === "Heroic";
-	const eff_Group = get_Effective_Group_Level();
+	const eff_Group = get_Effective_Group_Level(row);
 	switch(diff)
 	{
 		case "Solo":
@@ -1378,7 +1408,7 @@ function set_Tome_Of_Learning_Bonus(adventure_Index)
 		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Tome of Learning"], 0);
 		return;
 	}
-	const eff_Lvl = get_Effective_Level();
+	const eff_Lvl = get_Effective_Level(row);
 	if(a_Type === "Challenge")
 	{
 		const chal_Lvl = get_Effective_Challenge_Level(row);
@@ -1423,7 +1453,7 @@ function set_Over_Level_Penalty(adventure_Index)
 		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Over-level Penalty"], 0);
 		return;
 	}
-	if(get_Effective_Level() >= 30 && row.adventure_Tier !== "Legendary")
+	if(get_Effective_Level(row) >= 30 && row.adventure_Tier !== "Legendary")
 	{
 		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Over-level Penalty"], -1);
 		return;
@@ -1442,21 +1472,22 @@ function set_Over_Level_Penalty(adventure_Index)
 	}
 	else
 	{
-		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Over-level Penalty"], over_Level_Penalties[Math.max(0, Math.min(7, get_Effective_Group_Level() - effective_Adventure_Level))]);
+		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Over-level Penalty"], over_Level_Penalties[Math.max(0, Math.min(7, get_Effective_Group_Level(row) - effective_Adventure_Level))]);
 		return;
 	}
 }
 
 function set_Power_Leveling_Penalty(adventure_Index)
 {
-	if(get_Effective_Level() >= 20)
+	const row = table_Body_Array[adventure_Index];
+	if(get_Effective_Level(row) >= 20)
 	{
 		set_Experience_Modifier(adventure_Index, experience_Modifier_Names_To_Array_Index["Power-leveling Penalty"], 0);
 	}
 	else
 	{
 		let current_Multiplier = 1;
-		for(let i = 3; i < get_Effective_Group_Level() - get_Effective_Level(); i++)
+		for(let i = 3; i < get_Effective_Group_Level(row) - get_Effective_Level(row); i++)
 		{
 			current_Multiplier = current_Multiplier * .5;
 		}
@@ -1773,7 +1804,7 @@ function get_Marginal_MM_Hunter_For_Type(monster_Name, est_New_Uniques)
 {
 	const empty = { xp: 0, will_Unlock: false, unlock_Tier: 0, next_Tier: 0, curr: 0, next_Cap: 0, needed: 0 };
 	const u = Number(est_New_Uniques || 0);
-	if(u <= 0 || get_Effective_Level() >= MAX_CHARACTER_LEVEL)
+	if(u <= 0 || (has_Explicit_Level_Or_Character() && get_Effective_Level() >= MAX_CHARACTER_LEVEL))
 	{
 		return empty;
 	}
@@ -1836,7 +1867,7 @@ function get_Marginal_MM_Hunter_For_Type(monster_Name, est_New_Uniques)
 function get_Marginal_MM_XP_For_Type(monster_Name, kills_Count)
 {
 	const k = Number(kills_Count || 0);
-	if(k <= 0 || get_Effective_Level() >= MAX_CHARACTER_LEVEL)
+	if(k <= 0 || (has_Explicit_Level_Or_Character() && get_Effective_Level() >= MAX_CHARACTER_LEVEL))
 	{
 		return 0;
 	}
@@ -1897,7 +1928,7 @@ function get_Effective_MM_Rolled_Kills(row)
 
 function get_Quest_Monster_Manual_Breakdown(row)
 {
-	if(!row || get_Effective_Level() >= MAX_CHARACTER_LEVEL || !include_Monster_Manual_XP_Checkbox_Element || !include_Monster_Manual_XP_Checkbox_Element.checked)
+	if(!row || (has_Explicit_Level_Or_Character() && get_Effective_Level(row) >= MAX_CHARACTER_LEVEL) || !include_Monster_Manual_XP_Checkbox_Element || !include_Monster_Manual_XP_Checkbox_Element.checked)
 	{
 		return { total_XP: 0, exterminator_XP: 0, hunter_XP: 0, unlocks_Milestone: false, total_Opt_Uniques: 0, lines: [] };
 	}
@@ -2056,8 +2087,8 @@ function get_Quest_Monster_Manual_XP(row)
 	{
 		return 0;
 	}
-	const eff_Lvl = get_Effective_Level();
-	if(eff_Lvl >= MAX_CHARACTER_LEVEL || !include_Monster_Manual_XP_Checkbox_Element || !include_Monster_Manual_XP_Checkbox_Element.checked)
+	const eff_Lvl = get_Effective_Level(row);
+	if((has_Explicit_Level_Or_Character() && eff_Lvl >= MAX_CHARACTER_LEVEL) || !include_Monster_Manual_XP_Checkbox_Element || !include_Monster_Manual_XP_Checkbox_Element.checked)
 	{
 		row._monster_Manual_XP = 0;
 		return 0;
@@ -2317,7 +2348,7 @@ function set_Total_Experience(adventure_Index)
 			refresh_Monster_Kills_Cell_XP(adventure_Index);
 		}
 	};
-	if(get_Effective_Level() >= MAX_CHARACTER_LEVEL)
+	if(has_Explicit_Level_Or_Character() && get_Effective_Level(row) >= MAX_CHARACTER_LEVEL)
 	{
 		row._static_Experience = 0;
 		row._monster_Manual_XP = 0;
@@ -3333,7 +3364,7 @@ function set_Total_Time(adventure_Index)
 	const base_T = Number(row.base_Time[active_Timing_Profile_Name] || 0);
 	const parts = get_Row_Effective_Travel_Parts(row);
 	const slowdown_Per_Level = Math.max(0, Number((underlevel_Time_Slowdown_Input_Box_Element && underlevel_Time_Slowdown_Input_Box_Element.value) || 0)) / 100;
-	const under_Levels = Math.max(0, Number(row.level) - get_Effective_Level());
+	const under_Levels = Math.max(0, Number(row.level) - get_Effective_Level(row));
 	const est_Base_T = base_T * (1 + (under_Levels * slowdown_Per_Level));
 	row._base_Time_No_Proximity = Math.max(Number((est_Base_T + parts.base_Shown).toFixed(3)), .001);
 	row.total_Time = Math.max(Number((est_Base_T + parts.effective_Travel).toFixed(3)), .001);

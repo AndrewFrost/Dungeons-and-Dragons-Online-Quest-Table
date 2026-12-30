@@ -10,6 +10,15 @@ let active_Hub_Map_Selected_Quest = "";
 let active_World_Atlas_Selected_Hub = "";
 let active_World_Atlas_Network_Key = "";
 let hover_World_Atlas_Network_Key = "";
+let world_Atlas_Line_Hover_Enabled = (function()
+{
+	try
+	{
+		const saved = localStorage.getItem("ddo_world_atlas_line_hover");
+		return saved === null ? true : (saved !== "false");
+	}
+	catch(e) { return true; }
+})();
 let hub_Map_Last_Rendered_Entries = [];
 let hub_Map_Last_Rendered_Quest_Givers = [];
 let world_Atlas_Last_Stats_Map = new Map();
@@ -536,17 +545,19 @@ function apply_World_Atlas_Zoom_Transform()
 	if(!svg) { return; }
 	if(stage && stage.style.transform) { stage.style.transform = ""; }
 	const vb = (typeof DDO_WORLD_ATLAS_VIEWBOX !== "undefined") ? DDO_WORLD_ATLAS_VIEWBOX : { width: 1480, height: 780 };
-	const s = Math.max(1, Math.min(4.0, world_Atlas_Zoom_State.scale));
+	const s = Math.max(0.75, Math.min(4.0, world_Atlas_Zoom_State.scale));
 	world_Atlas_Zoom_State.scale = s;
 	const view_W = vb.width / s;
 	const view_H = vb.height / s;
-	// Allow dragging even at 100% zoom, bounded so at least ~35% of the rendered atlas stays visible (DDO-style overscroll into shadowy border)
+	// Allow zooming out to 75% and dragging smoothly into the shadowy DDO border while keeping the map well in view
 	const pad_X = Math.min(view_W * 0.65, vb.width * 0.65);
 	const pad_Y = Math.min(view_H * 0.65, vb.height * 0.65);
 	world_Atlas_Zoom_State.vx = Math.max(-pad_X, Math.min(vb.width - view_W + pad_X, world_Atlas_Zoom_State.vx));
 	world_Atlas_Zoom_State.vy = Math.max(-pad_Y, Math.min(vb.height - view_H + pad_Y, world_Atlas_Zoom_State.vy));
 	svg.setAttribute("viewBox", world_Atlas_Zoom_State.vx.toFixed(2) + " " + world_Atlas_Zoom_State.vy.toFixed(2) + " " + view_W.toFixed(2) + " " + view_H.toFixed(2));
-	const is_Panned = (s <= 1.001) && (Math.abs(world_Atlas_Zoom_State.vx) > 2 || Math.abs(world_Atlas_Zoom_State.vy) > 2);
+	const center_VX = (vb.width - view_W) / 2;
+	const center_VY = (vb.height - view_H) / 2;
+	const is_Panned = (s <= 1.001) && (Math.abs(world_Atlas_Zoom_State.vx - center_VX) > 2 || Math.abs(world_Atlas_Zoom_State.vy - center_VY) > 2);
 	if(btn) { btn.textContent = Math.round(s * 100) + "%" + (is_Panned ? " ⌖" : ""); }
 }
 
@@ -557,7 +568,7 @@ function adjust_World_Atlas_Zoom(factor, pivot_X = null, pivot_Y = null)
 	const vb = (typeof DDO_WORLD_ATLAS_VIEWBOX !== "undefined") ? DDO_WORLD_ATLAS_VIEWBOX : { width: 1480, height: 780 };
 	const box = get_SVG_Rendered_Content_Box(svg, vb.width, vb.height);
 	const old_S = world_Atlas_Zoom_State.scale;
-	const new_S = Math.max(1, Math.min(4.0, old_S * factor));
+	const new_S = Math.max(0.75, Math.min(4.0, old_S * factor));
 	if(Math.abs(new_S - old_S) < 1e-4) { return; }
 	const frac_X = (pivot_X !== null && box.width > 0) ? Math.max(0, Math.min(1, pivot_X / box.width)) : 0.5;
 	const frac_Y = (pivot_Y !== null && box.height > 0) ? Math.max(0, Math.min(1, pivot_Y / box.height)) : 0.5;
@@ -693,11 +704,11 @@ function apply_Hub_Map_Zoom_Transform()
 	if(stage && stage.style.transform) { stage.style.transform = ""; }
 	const map_W = dim.width;
 	const map_H = dim.height;
-	const s = Math.max(1, Math.min(6.0, hub_Map_Zoom_State.scale));
+	const s = Math.max(0.75, Math.min(6.0, hub_Map_Zoom_State.scale));
 	hub_Map_Zoom_State.scale = s;
 	const view_W = map_W / s;
 	const view_H = map_H / s;
-	// Allow dragging even at 100% zoom, bounded so at least ~35% of the rendered area stays visible (DDO-style black shadow overscroll)
+	// Allow zooming out to 75% and dragging smoothly into the DDO shadowy border while keeping the map well in view
 	const pad_X = Math.min(view_W * 0.65, map_W * 0.65);
 	const pad_Y = Math.min(view_H * 0.65, map_H * 0.65);
 	hub_Map_Zoom_State.vx = Math.max(-pad_X, Math.min(map_W - view_W + pad_X, hub_Map_Zoom_State.vx));
@@ -707,7 +718,9 @@ function apply_Hub_Map_Zoom_Transform()
 	svg.style.setProperty("--hm-pin-scale", sf.pin_Scale.toFixed(3));
 	svg.style.setProperty("--hm-line-scale", sf.line_Scale.toFixed(3));
 	if(!dim.is_Quest) { sync_Hub_Map_Anchor_Triangles_For_Zoom(svg, s); }
-	const is_Panned = (s <= 1.001) && (Math.abs(hub_Map_Zoom_State.vx) > 2 || Math.abs(hub_Map_Zoom_State.vy) > 2);
+	const center_VX = (map_W - view_W) / 2;
+	const center_VY = (map_H - view_H) / 2;
+	const is_Panned = (s <= 1.001) && (Math.abs(hub_Map_Zoom_State.vx - center_VX) > 2 || Math.abs(hub_Map_Zoom_State.vy - center_VY) > 2);
 	if(btn) { btn.textContent = Math.round(s * 100) + "%" + (is_Panned ? " ⌖" : ""); }
 }
 
@@ -720,7 +733,7 @@ function adjust_Hub_Map_Zoom(factor, pivot_X = null, pivot_Y = null)
 	const map_H = dim.height;
 	const box = get_SVG_Rendered_Content_Box(svg, map_W, map_H);
 	const old_S = hub_Map_Zoom_State.scale;
-	const new_S = Math.max(1, Math.min(6.0, old_S * factor));
+	const new_S = Math.max(0.75, Math.min(6.0, old_S * factor));
 	if(Math.abs(new_S - old_S) < 1e-4) { return; }
 	const frac_X = (pivot_X !== null && box.width > 0) ? Math.max(0, Math.min(1, pivot_X / box.width)) : 0.5;
 	const frac_Y = (pivot_Y !== null && box.height > 0) ? Math.max(0, Math.min(1, pivot_Y / box.height)) : 0.5;
@@ -2230,7 +2243,8 @@ function ensure_Active_Unified_Route_For_Navigation(route_Mode)
 	// Auto-generate a Full-Cycle route on demand so "Jump to Start Hub" always works cleanly on first click!
 	if(mode !== "guide" && mode !== "none" && typeof compute_Full_Cycle_Route === "function")
 	{
-		const eff_Lvl = Math.max(1, Math.round(typeof get_Effective_Level === "function" ? get_Effective_Level() : 1));
+		const has_Exp_Lvl = (typeof has_Explicit_Level_Or_Character === "function") ? has_Explicit_Level_Or_Character() : true;
+		const eff_Lvl = has_Exp_Lvl ? Math.max(1, Math.round(typeof get_Effective_Level === "function" ? get_Effective_Level() : 1)) : 1;
 		const budget = eff_Lvl >= 20 ? "cycle_epic" : "cycle_heroic";
 		const res = compute_Full_Cycle_Route({
 			budget: budget,
@@ -3096,6 +3110,7 @@ function render_Hub_Map_Tab()
 	const w_VP = document.getElementById("hm_World_Viewport");
 	const h_VP = document.getElementById("hm_Map_Viewport");
 	const net_Strip = document.getElementById("hm_World_Network_Strip");
+	const view_Opt_Bar = document.getElementById("hm_World_View_Options_Bar");
 	const hub_Pick_Wrap = document.getElementById("hm_Hub_Picker_Wrap");
 	const back_Btn = document.getElementById("hm_Floating_Back_Btn");
 	const is_World = active_Hub_Map_View_Layer === "world";
@@ -3116,6 +3131,7 @@ function render_Hub_Map_Tab()
 	if(w_VP) { w_VP.style.display = is_World ? "block" : "none"; }
 	if(h_VP) { h_VP.style.display = is_World ? "none" : "block"; }
 	if(net_Strip) { net_Strip.style.display = is_World ? "flex" : "none"; }
+	if(view_Opt_Bar && !is_World) { view_Opt_Bar.style.display = "none"; }
 
 	if(is_World)
 	{
@@ -3433,6 +3449,7 @@ function render_Hub_Map_Tab()
 	}
 
 	// 1. Obstacle-aware uncrossed route polylines + predictive mid-hub teleport arcs + optional Quest Giver pickups & chain turn-ins
+	const sf_Hub = compute_Hub_Map_Scale_Factors(hub_Map_Zoom_State.scale, hub);
 	const qg_Exp = (show_Route && route_Info.steps.length > 0 && start_Pt)
 		? expand_Hub_Sweep_With_Quest_Givers(active_Hub_Map_Key, route_Info.steps, start_Pt, mob_Cfg, mid_TP_Options, route_Info)
 		: { steps: route_Info.steps, pickup_Count: 0, turn_In_Count: 0, npc_Warp_Count: 0, routed_NPC_Roles: new Map() };
@@ -3597,7 +3614,6 @@ function render_Hub_Map_Tab()
 		}
 
 		// Apply transit-map Parallel Two-Lane Offset across overlapping/out-and-back sweep legs (scaled to hub canvas)!
-		const sf_Hub = compute_Hub_Map_Scale_Factors(hub_Map_Zoom_State.scale, hub);
 		const offset_Polys = apply_Parallel_Lane_Offsets_To_Legs(route_Leg_Layers.map(r => r.points), 2.8 * sf_Hub.map_Base);
 		const rendered_Leg_Groups = [];
 		for(let ri = 0; ri < route_Leg_Layers.length; ri++)
@@ -3726,9 +3742,11 @@ function render_Hub_Map_Tab()
 		}
 	}
 
-	// 2. In-game style Portal Markers (filtered by Gates vs Airship/Teleporters; double-click or right-click to jump to connected map!)
+	// 2. In-game style Portal Markers with automatic overlap clustering (clicking overlapping portals opens a selection menu!)
+	hub_Map_Last_Rendered_Portal_Clusters = [];
 	if(Array.isArray(hub.portals))
 	{
+		const vis_Portals = [];
 		for(let i = 0; i < hub.portals.length; i++)
 		{
 			const p = hub.portals[i];
@@ -3742,18 +3760,86 @@ function render_Hub_Map_Tab()
 				if(is_Gate_Kind && !show_Gates) { continue; }
 				if(!is_Gate_Kind && !show_Transits) { continue; }
 			}
-			const safe_Key = escape_HTML_Attribute(p.key);
-			const safe_Lbl = escape_HTML_Attribute(p.label);
-			const marker_SVG = typeof render_Hub_Portal_Marker_SVG === "function"
-				? render_Hub_Portal_Marker_SVG(p_Kind, dp.u, dp.v, is_Start)
-				: ("<polygon points = \"" + dp.u.toFixed(1) + "," + (dp.v - 7).toFixed(1) + " " + (dp.u + 7).toFixed(1) + "," + dp.v.toFixed(1) + " " + dp.u.toFixed(1) + "," + (dp.v + 7).toFixed(1) + " " + (dp.u - 7).toFixed(1) + "," + dp.v.toFixed(1) + "\"/>");
-			const dbl_Attr = is_Gate_Kind
-				? " ondblclick = \"event.stopPropagation(); open_Corresponding_Map_For_Node(this.getAttribute('data-portal-key'), this.getAttribute('data-portal-label'), this.getAttribute('data-portal-kind'))\""
-				: "";
-			svg_Parts.push("<g class = \"hm_Portal_Pin is_Kind_" + p_Kind + (is_Start ? " is_Start_Portal" : "") + "\" style = \"transform-origin: " + dp.u.toFixed(1) + "px " + dp.v.toFixed(1) + "px;\" data-portal-key = \"" + safe_Key + "\" data-portal-label = \"" + safe_Lbl + "\" data-portal-kind = \"" + p_Kind + "\" onclick = \"select_Hub_Map_Arrival_Portal(this.getAttribute('data-portal-key'))\"" + dbl_Attr + " oncontextmenu = \"open_Hub_Map_Portal_Context_Menu(event, this.getAttribute('data-portal-key'))\" onmouseenter = \"show_Hub_Map_Portal_Tooltip(event, this.getAttribute('data-portal-label'), this.getAttribute('data-portal-kind'), this.getAttribute('data-portal-key'))" + (is_Start ? "; set_Hub_Map_Route_Focus([0])" : "") + "\" onmousemove = \"move_Hub_Map_Tooltip(event)\" onmouseleave = \"hide_Hub_Map_Tooltip()" + (is_Start ? "; clear_Hub_Map_Route_Focus()" : "") + "\">"
-				+ marker_SVG
-				+ "<text x = \"" + dp.u.toFixed(1) + "\" y = \"" + (dp.v - 11).toFixed(1) + "\" class = \"hm_Portal_Label is_Hover_Only\">" + safe_Lbl + "</text>"
-				+ "</g>");
+			vis_Portals.push({ portal: p, dp: dp, is_Start: is_Start, kind: p_Kind, is_Gate_Kind: is_Gate_Kind });
+		}
+
+		// Group portals whose display coordinates overlap or sit within click-radius (e.g. Harbor Docks 3BC + Ataraxia, Sharn Docks, etc.)
+		const cluster_Thresh = Math.max(10.5, 14.5 * sf_Hub.map_Base);
+		const visited = new Array(vis_Portals.length).fill(false);
+		for(let i = 0; i < vis_Portals.length; i++)
+		{
+			if(visited[i]) { continue; }
+			visited[i] = true;
+			const grp = [vis_Portals[i]];
+			for(let g_Idx = 0; g_Idx < grp.length; g_Idx++)
+			{
+				const cur_Item = grp[g_Idx];
+				for(let j = 0; j < vis_Portals.length; j++)
+				{
+					if(visited[j]) { continue; }
+					const cand = vis_Portals[j];
+					if(Math.hypot(cur_Item.dp.u - cand.dp.u, cur_Item.dp.v - cand.dp.v) <= cluster_Thresh)
+					{
+						visited[j] = true;
+						grp.push(cand);
+					}
+				}
+			}
+
+			if(grp.length === 1)
+			{
+				const item = grp[0];
+				const p = item.portal;
+				const dp = item.dp;
+				const is_Start = item.is_Start;
+				const p_Kind = item.kind;
+				const safe_Key = escape_HTML_Attribute(p.key);
+				const safe_Lbl = escape_HTML_Attribute(p.label);
+				const marker_SVG = typeof render_Hub_Portal_Marker_SVG === "function"
+					? render_Hub_Portal_Marker_SVG(p_Kind, dp.u, dp.v, is_Start)
+					: ("<polygon points = \"" + dp.u.toFixed(1) + "," + (dp.v - 7).toFixed(1) + " " + (dp.u + 7).toFixed(1) + "," + dp.v.toFixed(1) + " " + dp.u.toFixed(1) + "," + (dp.v + 7).toFixed(1) + " " + (dp.u - 7).toFixed(1) + "," + dp.v.toFixed(1) + "\"/>");
+				const dbl_Attr = item.is_Gate_Kind
+					? " ondblclick = \"event.stopPropagation(); open_Corresponding_Map_For_Node(this.getAttribute('data-portal-key'), this.getAttribute('data-portal-label'), this.getAttribute('data-portal-kind'))\""
+					: "";
+				svg_Parts.push("<g class = \"hm_Portal_Pin is_Kind_" + p_Kind + (is_Start ? " is_Start_Portal" : "") + "\" style = \"transform-origin: " + dp.u.toFixed(1) + "px " + dp.v.toFixed(1) + "px;\" data-portal-key = \"" + safe_Key + "\" data-portal-label = \"" + safe_Lbl + "\" data-portal-kind = \"" + p_Kind + "\" onclick = \"select_Hub_Map_Arrival_Portal(this.getAttribute('data-portal-key'))\"" + dbl_Attr + " oncontextmenu = \"open_Hub_Map_Portal_Context_Menu(event, this.getAttribute('data-portal-key'))\" onmouseenter = \"show_Hub_Map_Portal_Tooltip(event, this.getAttribute('data-portal-label'), this.getAttribute('data-portal-kind'), this.getAttribute('data-portal-key'))" + (is_Start ? "; set_Hub_Map_Route_Focus([0])" : "") + "\" onmousemove = \"move_Hub_Map_Tooltip(event)\" onmouseleave = \"hide_Hub_Map_Tooltip()" + (is_Start ? "; clear_Hub_Map_Route_Focus()" : "") + "\">"
+					+ marker_SVG
+					+ "<text x = \"" + dp.u.toFixed(1) + "\" y = \"" + (dp.v - 11).toFixed(1) + "\" class = \"hm_Portal_Label is_Hover_Only\">" + safe_Lbl + "</text>"
+					+ "</g>");
+			}
+			else
+			{
+				// Sort cluster so Hub / Wilderness travel exits appear first in selection menu, then Airship / Teleporter / Teleport
+				const kind_Prio = { hub: 0, wilderness: 1, airship: 2, teleporter: 3, teleport: 4 };
+				grp.sort((a, b) => (kind_Prio[a.kind] ?? 5) - (kind_Prio[b.kind] ?? 5));
+				let sum_U = 0, sum_V = 0;
+				let has_Start = false;
+				for(let k = 0; k < grp.length; k++)
+				{
+					sum_U += grp[k].dp.u;
+					sum_V += grp[k].dp.v;
+					if(grp[k].is_Start) { has_Start = true; }
+				}
+				const cu = sum_U / grp.length;
+				const cv = sum_V / grp.length;
+				const rep = grp.find(it => it.is_Start) || grp[0];
+				const c_Idx = hub_Map_Last_Rendered_Portal_Clusters.length;
+				hub_Map_Last_Rendered_Portal_Clusters.push({ u: cu, v: cv, has_Start: has_Start, items: grp });
+				const marker_SVG = typeof render_Hub_Portal_Marker_SVG === "function"
+					? render_Hub_Portal_Marker_SVG(rep.kind, cu, cv, has_Start)
+					: ("<polygon points = \"" + cu.toFixed(1) + "," + (cv - 7).toFixed(1) + " " + (cu + 7).toFixed(1) + "," + cv.toFixed(1) + " " + cu.toFixed(1) + "," + (cv + 7).toFixed(1) + " " + (cu - 7).toFixed(1) + "," + cv.toFixed(1) + "\"/>");
+				const bx = (cu + 8.5).toFixed(1);
+				const by = (cv - 7.5).toFixed(1);
+				const badge_SVG = "<g class = \"hm_Portal_Cluster_Badge\" pointer-events = \"none\">"
+					+ "<rect x = \"" + (cu + 2.0).toFixed(1) + "\" y = \"" + (cv - 13.0).toFixed(1) + "\" width = \"13.5\" height = \"10.5\" rx = \"5.2\"/>"
+					+ "<text x = \"" + bx + "\" y = \"" + (cv - 5.2).toFixed(1) + "\">×" + grp.length + "</text>"
+					+ "</g>";
+				const hover_Summary = grp.map(it => it.portal.label).join(" / ");
+				svg_Parts.push("<g class = \"hm_Portal_Pin is_Portal_Cluster is_Kind_" + rep.kind + (has_Start ? " is_Start_Portal" : "") + "\" style = \"transform-origin: " + cu.toFixed(1) + "px " + cv.toFixed(1) + "px;\" data-portal-cluster = \"" + c_Idx + "\" onclick = \"open_Hub_Map_Portal_Cluster_Menu(event, " + c_Idx + ", false)\" ondblclick = \"open_Hub_Map_Portal_Cluster_Menu(event, " + c_Idx + ", false)\" oncontextmenu = \"open_Hub_Map_Portal_Cluster_Menu(event, " + c_Idx + ", true)\" onmouseenter = \"show_Hub_Map_Portal_Cluster_Tooltip(event, " + c_Idx + ")" + (has_Start ? "; set_Hub_Map_Route_Focus([0])" : "") + "\" onmousemove = \"move_Hub_Map_Tooltip(event)\" onmouseleave = \"hide_Hub_Map_Tooltip()" + (has_Start ? "; clear_Hub_Map_Route_Focus()" : "") + "\">"
+					+ marker_SVG
+					+ badge_SVG
+					+ "<text x = \"" + cu.toFixed(1) + "\" y = \"" + (cv - 14.5).toFixed(1) + "\" class = \"hm_Portal_Label is_Hover_Only\">" + escape_HTML_Attribute(hover_Summary) + "</text>"
+					+ "</g>");
+			}
 		}
 	}
 
@@ -4421,6 +4507,78 @@ function quick_Toggle_Travel_Access_From_Map(key, checked)
 	}
 }
 
+function quick_Set_Multiple_Travel_Access_From_Map(updates_Obj)
+{
+	if(!updates_Obj || typeof updates_Obj !== "object") { return; }
+	let changed = false;
+	for(const key of Object.keys(updates_Obj))
+	{
+		const id = TRAVEL_ACCESS_CHECKBOX_MAP[key];
+		const el = id ? document.getElementById(id) : null;
+		if(el)
+		{
+			el.checked = Boolean(updates_Obj[key]);
+			changed = true;
+		}
+	}
+	if(changed) { on_Travel_Access_Settings_Changed(); }
+}
+
+function quick_Set_All_Personal_TP_From_Map(enabled)
+{
+	const val = Boolean(enabled);
+	quick_Set_Multiple_Travel_Access_From_Map({
+		marketplace_D12: val,
+		teleport_Spell: val,
+		royal_Guard_Mask: val,
+		belt_Braided_Beards: val,
+		dragonmark_Passage: val,
+		word_Of_Recall: val,
+		greater_Teleport: val,
+		guild_Airship_Beacon: val ? Boolean((typeof get_Raw_Travel_Access_Config === "function") && get_Raw_Travel_Access_Config().guild_Airship) : false,
+		hall_Of_Heroes_Passport: val,
+		key_Eveningstar: val,
+		bottle_Of_Mist: val,
+		sharn_Boarding_Pass: val,
+		feywild_Tuning_Fork: val,
+		saltmarsh_Teleport: val,
+		isle_Of_Dread_Teleport: val,
+		morgrave_Teleport: val,
+		myth_Drannor_Teleport: val,
+		lamordia_Teleport: val,
+		darklake_Teleport: val
+	});
+}
+
+function quick_Apply_Airship_Preset_From_Map(preset_Key)
+{
+	if(preset_Key === "full")
+	{
+		quick_Set_Multiple_Travel_Access_From_Map({
+			guild_Airship: true,
+			guild_Airship_Farshifter: true,
+			guild_Airship_Teleporter: true
+		});
+	}
+	else if(preset_Key === "basic")
+	{
+		quick_Set_Multiple_Travel_Access_From_Map({
+			guild_Airship: true,
+			guild_Airship_Farshifter: false,
+			guild_Airship_Navigator: false,
+			guild_Airship_Planescaller: false,
+			guild_Airship_Teleporter: false,
+			guild_Airship_Beacon: false
+		});
+	}
+	else if(preset_Key === "off")
+	{
+		quick_Set_Multiple_Travel_Access_From_Map({
+			guild_Airship: false
+		});
+	}
+}
+
 function quick_Set_Load_Timing_From_Map(sec_Val)
 {
 	const sec = Math.max(0, Number(sec_Val || 0));
@@ -4448,12 +4606,10 @@ function quick_Set_Recall_Overhead_From_Map(sec_Val)
 	on_Travel_Access_Settings_Changed();
 }
 
-function open_Hub_Map_Portal_Context_Menu(ev, portal_Key = "")
+let hub_Map_Last_Rendered_Portal_Clusters = [];
+
+function build_Hub_Map_Quick_Travel_Context_HTML()
 {
-	ev.preventDefault();
-	ev.stopPropagation();
-	const hub = (typeof DDO_HUB_MAP_DATA !== "undefined") ? DDO_HUB_MAP_DATA[active_Hub_Map_Key] : null;
-	const portal = (hub && portal_Key && Array.isArray(hub.portals)) ? hub.portals.find(p => p.key === portal_Key) : null;
 	const raw = get_Raw_Travel_Access_Config();
 	const eff = get_Active_Travel_Access_Config();
 	const rules = typeof get_Proximity_Time_Rules === "function" ? get_Proximity_Time_Rules() : DDO_PROXIMITY_TIME_DEFAULTS;
@@ -4467,34 +4623,18 @@ function open_Hub_Map_Portal_Context_Menu(ev, portal_Key = "")
 		{ key: "teleport_Spell", label: "Teleport Spell / Scrolls (L7+)" },
 		{ key: "royal_Guard_Mask", label: "Royal Guard Mask (L11+, 1/rest)" },
 		{ key: "belt_Braided_Beards", label: "Belt of Braided Beards (L26+, 3/rest)" },
+		{ key: "word_Of_Recall", label: "Word of Recall (L11+ · House Deneith)" },
 		{ key: "greater_Teleport", label: "Greater Teleport (L11+, outer hubs)" },
 		{ key: "dragonmark_Passage", label: "Dragonmark of Passage" },
-		{ key: "guild_Airship", label: "Guild Airship" },
-		{ key: "guild_Airship_Teleporter", label: "Airship Stormreach Teleporter (outbound)" }
+		{ key: "guild_Airship", label: "Guild Airship (Captain)" },
+		{ key: "guild_Airship_Farshifter", label: "Farshifter's Chamber (7 outer drop-offs)" },
+		{ key: "guild_Airship_Navigator", label: "Navigator Crew (6 Eberron drop-offs)" },
+		{ key: "guild_Airship_Planescaller", label: "Twelve Planescaller Crew (+Amrath)" },
+		{ key: "guild_Airship_Teleporter", label: "Airship Stormreach Teleporter (outbound)" },
+		{ key: "guild_Airship_Beacon", label: "Guild Airship Beacon (consumable)" }
 	];
 
-	let html = "<div class = \"hm_Ctx_Header\">" + escape_HTML_Attribute(portal ? portal.label : (hub ? hub.label + " — Quick Travel" : "Quick Travel Options")) + "</div>";
-	if(portal)
-	{
-		const sk = escape_HTML_Attribute(portal.key).replace(/'/g, "\\'");
-		const sl = escape_HTML_Attribute(portal.label || portal.key).replace(/'/g, "\\'");
-		const pk = portal.kind || "hub";
-		if(pk === "hub" || pk === "wilderness")
-		{
-			const dest_Map = resolve_Target_Map_For_Node(portal.key);
-			if(dest_Map)
-			{
-				html += "<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"open_Corresponding_Map_For_Node('" + sk + "', '" + sl + "', '" + pk + "')\">🗺 Go to Map: " + escape_HTML_Attribute(dest_Map.label) + " →</button>";
-			}
-			else
-			{
-				html += "<button type = \"button\" class = \"hm_Ctx_Item is_Muted\" onclick = \"open_Corresponding_Map_For_Node('" + sk + "', '" + sl + "', '" + pk + "')\">🗺 No Map Available (" + escape_HTML_Attribute(portal.label) + ")</button>";
-			}
-		}
-		html += "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"select_Hub_Map_Arrival_Portal('" + sk + "'); close_Hub_Map_Context_Menu();\">📍 Set as Sweep Starting Point</button>";
-		html += "<div class = \"hm_Ctx_Sep\"></div>";
-	}
-	html += "<div class = \"hm_Ctx_Section\">Quick Teleport Options (Active L" + (eff._meta ? eff._meta.effective_Level : 1) + ")</div>";
+	let html = "<div class = \"hm_Ctx_Section\">Quick Teleport Options (Active L" + (eff._meta ? eff._meta.effective_Level : 1) + ")</div>";
 	html += "<label class = \"hm_Ctx_Check\"><input type = \"checkbox\" " + (allow_Mid ? "checked " : "") + "onchange = \"const cb = document.getElementById('hm_Mid_Hub_TP_Cb'); if(cb){ cb.checked = this.checked; } render_Hub_Map_Tab();\"> ⚡ Allow Mid-Hub Teleports</label>";
 	for(let i = 0; i < tp_Items.length; i++)
 	{
@@ -4526,6 +4666,83 @@ function open_Hub_Map_Portal_Context_Menu(ev, portal_Key = "")
 		+ "</div>";
 	html += "<div class = \"hm_Ctx_Sep\"></div>";
 	html += "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"close_Hub_Map_Context_Menu(); open_Travel_Access_Settings();\">⚙ Open Full Teleports &amp; Airship Settings</button>";
+	return html;
+}
+
+function open_Hub_Map_Portal_Cluster_Menu(ev, cluster_Idx, include_Travel_Opts = false)
+{
+	if(!include_Travel_Opts && hub_Map_Zoom_State.moved) { return; }
+	ev.preventDefault();
+	ev.stopPropagation();
+	const cl = hub_Map_Last_Rendered_Portal_Clusters[cluster_Idx];
+	if(!cl || !Array.isArray(cl.items) || cl.items.length === 0) { return; }
+	const kind_Icons = { teleport: "◎", teleporter: "◉", airship: "⚓", wilderness: "⛶", hub: "✦" };
+	let html = "<div class = \"hm_Ctx_Header\">Choose Connection Point <span class = \"hm_Ctx_Sub\">(" + cl.items.length + " stacked here)</span></div>";
+	for(let i = 0; i < cl.items.length; i++)
+	{
+		const it = cl.items[i];
+		const p = it.portal;
+		const sk = escape_HTML_Attribute(p.key).replace(/'/g, "\\'");
+		const sl = escape_HTML_Attribute(p.label || p.key).replace(/'/g, "\\'");
+		const pk = it.kind || "hub";
+		const ico = kind_Icons[pk] || "✦";
+		const start_Tag = it.is_Start ? " <span class = \"hm_Ctx_Start_Pill\">Start ✓</span>" : "";
+		let map_Btn = "";
+		if(pk === "hub" || pk === "wilderness")
+		{
+			const dest_Map = resolve_Target_Map_For_Node(p.key);
+			if(dest_Map)
+			{
+				map_Btn = "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"open_Corresponding_Map_For_Node('" + sk + "', '" + sl + "', '" + pk + "')\" title = \"Open " + escape_HTML_Attribute(dest_Map.label) + " map\">🗺 Open Map →</button>";
+			}
+			else
+			{
+				map_Btn = "<button type = \"button\" class = \"inline_Small_Button\" style = \"opacity:0.65;\" onclick = \"open_Corresponding_Map_For_Node('" + sk + "', '" + sl + "', '" + pk + "')\" title = \"No detailed map available yet\">No Map</button>";
+			}
+		}
+		html += "<div class = \"hm_Ctx_Cluster_Row" + (it.is_Start ? " is_Active_Start" : "") + "\">"
+			+ "<div class = \"hm_Ctx_Cluster_Title\">" + ico + " " + escape_HTML_Attribute(p.label || p.key) + start_Tag + "</div>"
+			+ "<div class = \"hm_Ctx_Cluster_Btns\">"
+			+ map_Btn
+			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"select_Hub_Map_Arrival_Portal('" + sk + "'); close_Hub_Map_Context_Menu();\" title = \"Set " + escape_HTML_Attribute(p.label || p.key) + " as sweep starting point\">📍 Start Here</button>"
+			+ "</div></div>";
+	}
+	if(include_Travel_Opts)
+	{
+		html += "<div class = \"hm_Ctx_Sep\"></div>" + build_Hub_Map_Quick_Travel_Context_HTML();
+	}
+	position_And_Show_Hub_Map_Context_Menu(ev, html);
+}
+
+function open_Hub_Map_Portal_Context_Menu(ev, portal_Key = "")
+{
+	ev.preventDefault();
+	ev.stopPropagation();
+	const hub = (typeof DDO_HUB_MAP_DATA !== "undefined") ? DDO_HUB_MAP_DATA[active_Hub_Map_Key] : null;
+	const portal = (hub && portal_Key && Array.isArray(hub.portals)) ? hub.portals.find(p => p.key === portal_Key) : null;
+
+	let html = "<div class = \"hm_Ctx_Header\">" + escape_HTML_Attribute(portal ? portal.label : (hub ? hub.label + " — Quick Travel" : "Quick Travel Options")) + "</div>";
+	if(portal)
+	{
+		const sk = escape_HTML_Attribute(portal.key).replace(/'/g, "\\'");
+		const sl = escape_HTML_Attribute(portal.label || portal.key).replace(/'/g, "\\'");
+		const pk = portal.kind || "hub";
+		if(pk === "hub" || pk === "wilderness")
+		{
+			const dest_Map = resolve_Target_Map_For_Node(portal.key);
+			if(dest_Map)
+			{
+				html += "<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"open_Corresponding_Map_For_Node('" + sk + "', '" + sl + "', '" + pk + "')\">🗺 Go to Map: " + escape_HTML_Attribute(dest_Map.label) + " →</button>";
+			}
+			else
+			{
+				html += "<button type = \"button\" class = \"hm_Ctx_Item is_Muted\" onclick = \"open_Corresponding_Map_For_Node('" + sk + "', '" + sl + "', '" + pk + "')\">🗺 No Map Available (" + escape_HTML_Attribute(portal.label) + ")</button>";
+			}
+		}
+		html += "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"select_Hub_Map_Arrival_Portal('" + sk + "'); close_Hub_Map_Context_Menu();\">📍 Set as Sweep Starting Point</button>";
+		html += "<div class = \"hm_Ctx_Sep\"></div>";
+	}
+	html += build_Hub_Map_Quick_Travel_Context_HTML();
 	position_And_Show_Hub_Map_Context_Menu(ev, html);
 }
 
@@ -4660,6 +4877,28 @@ function show_Hub_Map_Quest_Giver_Tooltip(ev, qg_Index)
 		+ (ti_Lines.length > 0 ? ("<div class = \"hm_Tip_Row\" style = \"margin-top:3px; color:#fde68a;\"><strong>Chain Turn-In:</strong><br>" + ti_Lines.join("<br>") + "</div>") : "")
 		+ dist_Line
 		+ "<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; opacity:0.8;\">Click to start route from this NPC · Toggle Pickups in header bar</div>";
+	tip.style.display = "block";
+	move_Hub_Map_Tooltip(ev);
+}
+
+function show_Hub_Map_Portal_Cluster_Tooltip(ev, cluster_Idx)
+{
+	const tip = document.getElementById("hm_Hover_Tooltip");
+	const cl = hub_Map_Last_Rendered_Portal_Clusters[cluster_Idx];
+	if(!tip || !cl || !Array.isArray(cl.items) || cl.items.length === 0) { return; }
+	const kind_Icons = { teleport: "◎", teleporter: "◉", airship: "⚓", wilderness: "⛶", hub: "✦" };
+	const rows = cl.items.map(it =>
+	{
+		const p = it.portal;
+		const ico = kind_Icons[it.kind] || "✦";
+		const dest_Map = (it.kind === "hub" || it.kind === "wilderness") ? resolve_Target_Map_For_Node(p.key || p.label) : null;
+		const map_Tag = dest_Map ? " <span class = \"hm_Tip_Pill is_Rec\">Map ✓</span>" : "";
+		const start_Tag = it.is_Start ? " <span class = \"hm_Tip_Pill\" style = \"background:#0284c7;color:#fff;\">Start</span>" : "";
+		return "<div class = \"hm_Tip_Row\" style = \"margin-top:2px;\">" + ico + " <strong>" + escape_HTML_Attribute(p.label || p.key) + "</strong>" + map_Tag + start_Tag + "</div>";
+	}).join("");
+	tip.innerHTML = "<div class = \"hm_Tip_Title\">✦ Multiple Connections (" + cl.items.length + ")</div>"
+		+ rows
+		+ "<div class = \"hm_Tip_Sub\" style = \"margin-top:4px;\">Click to choose destination or starting point · Right-click for travel options</div>";
 	tip.style.display = "block";
 	move_Hub_Map_Tooltip(ev);
 }
@@ -4824,18 +5063,32 @@ function build_World_Atlas_Hub_Stats()
 	const wl_Set = new Set(Array.isArray(wishlisted_Item_Keys) ? wishlisted_Item_Keys : []);
 
 	// Compute live shortest travel paths from active current hub
-	const cur_Hub = typeof get_Active_Current_Hub_Node === "function" ? get_Active_Current_Hub_Node() : "";
+	const raw_Cur_Hub = typeof get_Active_Current_Hub_Node === "function" ? get_Active_Current_Hub_Node() : "";
+	const cur_Atlas_Hub = (typeof resolve_World_Atlas_Node_ID === "function" ? resolve_World_Atlas_Node_ID(raw_Cur_Hub) : "") || raw_Cur_Hub;
 	let travel_Paths = new Map();
-	if(cur_Hub && typeof compute_Shortest_Travel_Paths_From === "function")
+	if(raw_Cur_Hub && typeof compute_Shortest_Travel_Paths_From === "function")
 	{
 		const time_Rules = typeof get_Proximity_Time_Rules === "function" ? get_Proximity_Time_Rules() : DDO_PROXIMITY_TIME_DEFAULTS;
 		const mob_Cfg = (travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS;
-		travel_Paths = compute_Shortest_Travel_Paths_From([cur_Hub], get_Active_Travel_Access_Config(), time_Rules, travel_Map_State, mob_Cfg);
+		travel_Paths = compute_Shortest_Travel_Paths_From([raw_Cur_Hub], get_Active_Travel_Access_Config(), time_Rules, travel_Map_State, mob_Cfg);
 	}
 
 	for(let i = 0; i < DDO_WORLD_ATLAS_NODES.length; i++)
 	{
 		const n = DDO_WORLD_ATLAS_NODES[i];
+		const sub_List = Array.isArray(n.sub_Zones) ? n.sub_Zones : [n.id];
+		const mapped_Subs = (typeof DDO_HUB_MAP_DATA !== "undefined")
+			? sub_List.filter(sz => Boolean(DDO_HUB_MAP_DATA[sz]))
+			: [];
+		const def_Map = (typeof DDO_HUB_MAP_DATA !== "undefined")
+			? ((n.default_Map_ID && DDO_HUB_MAP_DATA[n.default_Map_ID]) ? n.default_Map_ID : (DDO_HUB_MAP_DATA[n.id] ? n.id : (mapped_Subs[0] || "")))
+			: "";
+		let best_Transit = travel_Paths.get(n.id) || null;
+		for(let s = 0; s < sub_List.length; s++)
+		{
+			const tr = travel_Paths.get(sub_List[s]);
+			if(tr && (!best_Transit || tr.minutes < best_Transit.minutes)) { best_Transit = tr; }
+		}
 		stats.set(n.id, {
 			node: n,
 			total_Quests: 0,
@@ -4848,10 +5101,12 @@ function build_World_Atlas_Hub_Stats()
 			wl_Seen: new Set(),
 			extreme_Count: 0,
 			max_Combat_Diff: 0,
-			has_Detailed_Map: Boolean(typeof DDO_HUB_MAP_DATA !== "undefined" && DDO_HUB_MAP_DATA[n.id]),
-			has_NavGrid_Ready: Boolean(typeof DDO_NAVGRID_READY_HUBS !== "undefined" && DDO_NAVGRID_READY_HUBS.has(n.id)),
-			is_Current: cur_Hub === n.id,
-			transit: travel_Paths.get(n.id) || null,
+			default_Map_ID: def_Map,
+			mapped_Sub_Zones: mapped_Subs,
+			has_Detailed_Map: Boolean(def_Map),
+			has_NavGrid_Ready: Boolean(typeof DDO_NAVGRID_READY_HUBS !== "undefined" && sub_List.some(sz => DDO_NAVGRID_READY_HUBS.has(sz))),
+			is_Current: cur_Atlas_Hub === n.id,
+			transit: best_Transit,
 			route_Order: 0
 		});
 	}
@@ -4862,11 +5117,13 @@ function build_World_Atlas_Hub_Stats()
 		const is_Vis = Boolean(table_Row_Elements[i] && !table_Row_Elements[i].classList.contains("is_Filtered"));
 		if(vis_Only && !is_Vis) { continue; }
 		const raw_Nodes = typeof get_Travel_Nodes_For_Location === "function" ? get_Travel_Nodes_For_Location(r.location) : [];
-		const nodes = raw_Nodes.slice();
-		// Also bind Oerth pack portals reached through Gatekeeper's Grove onto their dedicated Oerth Atlas nodes
-		const pk_Str = String(r.adventure_Pack || "");
-		if(pk_Str === "Against the Slave Lords" && !nodes.includes("Against the Slave Lords")) { nodes.push("Against the Slave Lords"); }
-		else if(/^White Plume Mountain$/i.test(String(r.adventure_Name || "")) && !nodes.includes("White Plume Mountain")) { nodes.push("White Plume Mountain"); }
+		const resolved_Set = new Set();
+		for(let k = 0; k < raw_Nodes.length; k++)
+		{
+			const rid = typeof resolve_World_Atlas_Node_ID === "function" ? resolve_World_Atlas_Node_ID(raw_Nodes[k]) : raw_Nodes[k];
+			if(rid) { resolved_Set.add(rid); }
+		}
+		const nodes = Array.from(resolved_Set);
 		const lfm = typeof get_Live_LFM_For_Row === "function" ? get_Live_LFM_For_Row(r) : null;
 		const tags = Array.isArray(r.quest_Tags) ? r.quest_Tags : [];
 		const is_Extreme = tags.some(t => /extreme challenge/i.test(t));
@@ -4943,10 +5200,13 @@ function build_World_Atlas_Active_Route(route_Mode)
 		return { label: fallback_Msg, hubs: [], passes: [] };
 	}
 
-	const eff_Lvl = Math.max(1, Math.round(typeof get_Effective_Level === "function" ? get_Effective_Level() : 1));
+	const has_Exp_Lvl = (typeof has_Explicit_Level_Or_Character === "function") ? has_Explicit_Level_Or_Character() : true;
 	const all_Passes = unified.passes;
 	const first_Inc_Idx = all_Passes.findIndex(p => !p.all_Done);
 	const start_Idx = first_Inc_Idx >= 0 ? first_Inc_Idx : 0;
+	const eff_Lvl = has_Exp_Lvl
+		? Math.max(1, Math.round(typeof get_Effective_Level === "function" ? get_Effective_Level() : 1))
+		: Math.max(1, Math.round(Number((all_Passes[start_Idx] && all_Passes[start_Idx].level_Start) || 1)));
 
 	let scoped_Passes = [];
 	if(scope === "all")
@@ -4980,7 +5240,17 @@ function build_World_Atlas_Active_Route(route_Mode)
 	{
 		const sp = scoped_Passes[i];
 		const nodes = typeof get_Travel_Nodes_For_Location === "function" ? get_Travel_Nodes_For_Location(sp.hub) : [sp.hub];
-		const h_ID = nodes.find(nid => DDO_WORLD_ATLAS_NODE_BY_ID.has(nid)) || (DDO_WORLD_ATLAS_NODE_BY_ID.has(sp.hub) ? sp.hub : "");
+		let h_ID = "";
+		for(let ni = 0; ni < nodes.length; ni++)
+		{
+			const rid = typeof resolve_World_Atlas_Node_ID === "function" ? resolve_World_Atlas_Node_ID(nodes[ni]) : nodes[ni];
+			if(rid && DDO_WORLD_ATLAS_NODE_BY_ID.has(rid)) { h_ID = rid; break; }
+		}
+		if(!h_ID)
+		{
+			const sp_Rid = typeof resolve_World_Atlas_Node_ID === "function" ? resolve_World_Atlas_Node_ID(sp.hub) : sp.hub;
+			if(sp_Rid && DDO_WORLD_ATLAS_NODE_BY_ID.has(sp_Rid)) { h_ID = sp_Rid; }
+		}
 		if(!h_ID) { continue; }
 		mapped_Passes.push(Object.assign({ atlas_ID: h_ID }, sp));
 		if(hubs.length === 0 || hubs[hubs.length - 1] !== h_ID)
@@ -5015,11 +5285,31 @@ function hover_World_Atlas_Network_Filter(net_Key)
 	render_World_Atlas_View();
 }
 
+function set_World_Atlas_Line_Hover_Enabled(enabled)
+{
+	world_Atlas_Line_Hover_Enabled = Boolean(enabled);
+	try { localStorage.setItem("ddo_world_atlas_line_hover", world_Atlas_Line_Hover_Enabled ? "true" : "false"); } catch(e) {}
+	const cb = document.getElementById("hm_World_Line_Hover_Cb");
+	if(cb && cb.checked !== world_Atlas_Line_Hover_Enabled) { cb.checked = world_Atlas_Line_Hover_Enabled; }
+	const svg_El = document.getElementById("hm_World_SVG");
+	if(svg_El)
+	{
+		svg_El.classList.toggle("is_Line_Hover_Disabled", !world_Atlas_Line_Hover_Enabled);
+		if(!world_Atlas_Line_Hover_Enabled && svg_El.classList.contains("has_Edge_Hover"))
+		{
+			hide_World_Atlas_Tooltip();
+		}
+	}
+	render_World_Atlas_Network_Strip();
+}
+
 function render_World_Atlas_Network_Strip()
 {
 	const strip = document.getElementById("hm_World_Network_Strip");
 	if(!strip || typeof DDO_WORLD_ATLAS_NETWORKS === "undefined") { return; }
 	const focus_Key = hover_World_Atlas_Network_Key || active_World_Atlas_Network_Key;
+	const cb = document.getElementById("hm_World_Line_Hover_Cb");
+	if(cb && cb.checked !== world_Atlas_Line_Hover_Enabled) { cb.checked = world_Atlas_Line_Hover_Enabled; }
 	const icon_Wrap = (kind, col, one_Way) =>
 		"<svg class = \"hm_Net_Pill_SVG\" viewBox = \"-8 -9 17 17\" width = \"15\" height = \"15\">"
 		+ (typeof render_World_Atlas_Network_Badge_SVG === "function" ? render_World_Atlas_Network_Badge_SVG(kind, col, 0, 0, one_Way, 1.0) : "")
@@ -5036,7 +5326,159 @@ function render_World_Atlas_Network_Strip()
 		html += "<button type = \"button\" class = \"hm_Net_Pill" + (is_Act ? " is_Active" : "") + (is_Hov ? " is_Focused" : "") + "\" style = \"--hm-net-col:" + net.color + ";\" onclick = \"toggle_World_Atlas_Network_Filter('" + safe_K + "')\" onmouseenter = \"hover_World_Atlas_Network_Filter('" + safe_K + "')\" onmouseleave = \"hover_World_Atlas_Network_Filter('')\" title = \"" + escape_HTML_Attribute(net.desc) + "\">"
 			+ icon_Wrap(net.kind, net.color, false) + "<span>" + escape_HTML_Attribute(net.short) + "</span></button>";
 	}
+	let right_Meta = "";
+	if(focus_Key === "teleporter")
+	{
+		right_Meta += "<span class = \"hm_Net_Inline_Key\"><span class = \"hm_Key_Purple\">↗ Outbound</span> · <span class = \"hm_Key_Cyan\">↙ Inbound</span> · <span>⇄ 2-Way</span></span>";
+	}
+	else if(focus_Key === "airship")
+	{
+		right_Meta += "<span class = \"hm_Net_Inline_Key\"><span class = \"hm_Key_Blue\">↗ Pick-Up</span> · <span class = \"hm_Key_Red\">↙ Drop-Off</span> · <span>⇄ 2-Way</span></span>";
+	}
+	else if(focus_Key === "spell_tp" || focus_Key === "group_tp")
+	{
+		right_Meta += "<span class = \"hm_Net_Inline_Key\"><span class = \"hm_Key_Purple\">✦ Glow = Ready</span> · <span class = \"hm_Key_Red\">⊘ = Unavailable</span></span>";
+	}
+	right_Meta += "<button type = \"button\" class = \"hm_Net_Pill hm_Line_Hover_Toggle" + (world_Atlas_Line_Hover_Enabled ? " is_On" : "") + "\" onclick = \"set_World_Atlas_Line_Hover_Enabled(" + (!world_Atlas_Line_Hover_Enabled ? "true" : "false") + ")\" title = \"Toggle connection line hover highlighting & tooltips on the World Atlas\">Line Hover: " + (world_Atlas_Line_Hover_Enabled ? "On" : "Off") + "</button>";
+	html += "<span class = \"hm_Net_Right_Cluster\">" + right_Meta + "</span>";
 	strip.innerHTML = html;
+	render_World_Atlas_View_Options_Bar();
+}
+
+function render_World_Atlas_View_Options_Bar()
+{
+	const bar = document.getElementById("hm_World_View_Options_Bar");
+	if(!bar) { return; }
+	const act = active_World_Atlas_Network_Key;
+	if(act !== "spell_tp" && act !== "group_tp" && act !== "airship" && act !== "teleporter")
+	{
+		bar.style.display = "none";
+		bar.innerHTML = "";
+		return;
+	}
+	const raw = (typeof get_Raw_Travel_Access_Config === "function") ? get_Raw_Travel_Access_Config() : (typeof DDO_TRAVEL_ACCESS_DEFAULTS !== "undefined" ? DDO_TRAVEL_ACCESS_DEFAULTS : {});
+	const eff = (typeof get_Active_Travel_Access_Config === "function") ? get_Active_Travel_Access_Config() : raw;
+	const has_Exp_Lvl = (typeof has_Explicit_Level_Or_Character === "function") ? has_Explicit_Level_Or_Character() : true;
+	const meta = (eff && eff._meta) ? eff._meta : { effective_Level: 36, class_Cap: {} };
+	const cur_Lvl = Number(meta.effective_Level || 36);
+	const lvl_Tag = has_Exp_Lvl ? ("L" + cur_Lvl) : "Max";
+
+	const make_Chip = (key, label, opts) =>
+	{
+		const o = opts || {};
+		const is_Checked = Boolean(raw[key]);
+		const is_Eff = Boolean(eff[key]);
+		const is_Class_Auto = Boolean(o.class_Auto);
+		const is_Sub_Disabled = Boolean(o.parent_Off);
+		const is_Lvl_Locked = Boolean(!is_Sub_Disabled && is_Checked && !is_Eff && o.min_Lvl && cur_Lvl < o.min_Lvl);
+		const is_Needs_Dep = Boolean(!is_Sub_Disabled && is_Checked && o.needs_Dep_Hint);
+		let cls = "hm_View_Opt_Chip";
+		if(o.theme) { cls += " is_" + o.theme; }
+		if(is_Sub_Disabled) { cls += " is_Parent_Off"; }
+		else if(is_Eff || is_Class_Auto) { cls += " is_Active"; }
+		else if(is_Lvl_Locked) { cls += " is_Lvl_Locked"; }
+		else { cls += " is_Off"; }
+		if(is_Needs_Dep) { cls += " is_Dep_Warn"; }
+		const next_Val = !is_Checked;
+		const safe_K = escape_HTML_Attribute(key).replace(/'/g, "\\'");
+		let badge = "";
+		if(is_Class_Auto) { badge = "<span class = \"hm_Opt_Tag is_Auto\">" + (o.compact ? "Cls" : "Class ✓") + "</span>"; }
+		else if(is_Lvl_Locked) { badge = "<span class = \"hm_Opt_Tag is_Warn\">L" + o.min_Lvl + "+</span>"; }
+		else if(is_Needs_Dep) { badge = "<span class = \"hm_Opt_Tag is_Warn\">" + escape_HTML_Attribute(o.needs_Dep_Hint) + "</span>"; }
+		const icon_Mark = is_Sub_Disabled ? "−" : ((is_Eff || is_Class_Auto) ? "✓" : (is_Lvl_Locked ? "⏳" : "⊘"));
+		return "<button type = \"button\" class = \"" + cls + "\" onclick = \"quick_Toggle_Travel_Access_From_Map('" + safe_K + "', " + (next_Val ? "true" : "false") + ")\" title = \"" + escape_HTML_Attribute(o.title || label) + "\">"
+			+ "<span class = \"hm_Opt_Mark\">" + icon_Mark + "</span>"
+			+ "<span>" + escape_HTML_Attribute(label) + "</span>"
+			+ badge
+			+ "</button>";
+	};
+
+	let html = "";
+	if(act === "spell_tp")
+	{
+		const ship_Off_TP = !raw.guild_Airship;
+		const core_Opts = [
+			{ key: "marketplace_D12",         label: "D12",        min_Lvl: 1,  title: "Commemorative Stormreach D12 (ML 1): Marketplace" },
+			{ key: "teleport_Spell",          label: "Teleport",   min_Lvl: 7,  class_Auto: Boolean(meta.class_Cap && meta.class_Cap.can_Cast_Teleport), title: "Teleport Spell / Scrolls (L7+, or Wizard 9+ / Sorcerer 10+): Stormreach Wards, Twelve, Grove, Lower Necropolis, Meridia, Portable Hole" },
+			{ key: "royal_Guard_Mask",        label: "Mask",       min_Lvl: 11, title: "Royal Guard Mask (ML 11, 1/rest): counts as regular Teleport" },
+			{ key: "belt_Braided_Beards",     label: "Belt",       min_Lvl: 26, title: "Belt of Braided Beards (ML 26, 3/rest): counts as regular Teleport" },
+			{ key: "dragonmark_Passage",      label: "Mark",       min_Lvl: 1,  title: "Human Greater Dragonmark of Passage (ML 1+): counts as regular Teleport" },
+			{ key: "word_Of_Recall",          label: "Recall",     min_Lvl: 11, class_Auto: Boolean(meta.class_Cap && meta.class_Cap.can_Cast_Word_Of_Recall), title: "Word of Recall (Cleric 11+ / Druid 11+ / Favored Soul 12+ or ML 11 Scrolls): Temple of the Sovereign Host in House Deneith (0% mishap)" },
+			{ key: "greater_Teleport",        label: "Greater",    min_Lvl: 11, class_Auto: Boolean(meta.class_Cap && meta.class_Cap.can_Cast_Greater_Teleport), title: "Greater Teleport (L11+, or Wizard 13+ / Sorcerer 14+): Gianthold, Sands, Upper Necropolis/Orchard, Meridia, Restless Isles, Portable Hole" },
+			{ key: "guild_Airship_Beacon",    label: "Beacon",     min_Lvl: 1,  parent_Off: ship_Off_TP, title: "Guild Airship Beacon (consumable, opt-in): summons a 3-minute Guild Airship portal anywhere outside raids (requires Guild Airship)" },
+			{ key: "hall_Of_Heroes_Passport", label: "HoH",        min_Lvl: 1,  title: "Hall of Heroes Passport / VIP: Character Select transport to Eberron or Forgotten Realms Hall of Heroes" },
+			{ key: "key_Eveningstar",         label: "Estar",      min_Lvl: 1,  title: "Key to the City - Eveningstar" }
+		];
+		const exp_Opts = [
+			{ key: "bottle_Of_Mist",          label: "Barovia",    title: "Bottle of Mist (Mists of Ravenloft — Blood on the Vine Tavern, or House Jorasco before Into the Mists)" },
+			{ key: "sharn_Boarding_Pass",     label: "Sharn",      title: "Boarding Pass: Sharn (Sharn Clifftop, Sharn Docks & Alcorin's Forge in The Cogs)" },
+			{ key: "feywild_Tuning_Fork",     label: "Fey",        title: "Feywild Tuning Fork (Wynwood Hall & Hut from Beyond)" },
+			{ key: "saltmarsh_Teleport",      label: "Salt",       title: "Saltmarsh Compass" },
+			{ key: "isle_Of_Dread_Teleport",  label: "Dread",      title: "Isle of Dread Treasure Map" },
+			{ key: "morgrave_Teleport",       label: "Morgrave",   title: "Morgrave / Vecna Teleport" },
+			{ key: "myth_Drannor_Teleport",   label: "Myth D.",    title: "Book of Legends: Myth Drannor" },
+			{ key: "lamordia_Teleport",       label: "Lamordia",   title: "Frozen Bottle of Mist (The Chill of Ravenloft — Ludendorf City Hall, or House Jorasco before The Body Snatchers)" },
+			{ key: "darklake_Teleport",       label: "Darklake",   title: "Chaos Stained Ritual Tome (Terror of Demogorgon)" }
+		];
+		const all_List = core_Opts.concat(exp_Opts);
+		const active_Cnt = all_List.filter(o => Boolean(eff[o.key] || o.class_Auto)).length;
+		const head_Title = "Personal Teleports (" + (has_Exp_Lvl ? ("L" + cur_Lvl) : "Max L36 default") + " · " + active_Cnt + "/" + all_List.length + " active)";
+		html = "<div class = \"hm_View_Opt_Row is_Compact_TP\">"
+			+ "<span class = \"hm_View_Opt_Title is_Purple\" title = \"" + escape_HTML_Attribute(head_Title) + "\">⚡ TP (" + lvl_Tag + "):</span>"
+			+ core_Opts.map(o => make_Chip(o.key, o.label, { theme: "Purple", compact: true, min_Lvl: o.min_Lvl, class_Auto: o.class_Auto, parent_Off: o.parent_Off, title: o.title })).join("")
+			+ "<span class = \"hm_View_Opt_Sep\"></span>"
+			+ exp_Opts.map(o => make_Chip(o.key, o.label, { theme: "Purple", compact: true, min_Lvl: 1, title: o.title })).join("")
+			+ "<span class = \"hm_View_Opt_Actions\">"
+			+ "<button type = \"button\" class = \"hm_View_Opt_Act_Btn\" onclick = \"quick_Set_All_Personal_TP_From_Map(true)\" title = \"Enable all Personal Teleport options\">All</button>"
+			+ "<button type = \"button\" class = \"hm_View_Opt_Act_Btn\" onclick = \"quick_Set_All_Personal_TP_From_Map(false)\" title = \"Disable all Personal Teleport options\">Off</button>"
+			+ "</span></div>";
+	}
+	else if(act === "group_tp")
+	{
+		const is_Class_GTP = Boolean(meta.class_Cap && meta.class_Cap.can_Cast_Greater_Teleport);
+		html = "<div class = \"hm_View_Opt_Row\">"
+			+ "<span class = \"hm_View_Opt_Title is_Purple\">✦ Group Teleportation (" + lvl_Tag + "):</span>"
+			+ make_Chip("greater_Teleport", "Greater Teleport (L11+)", { theme: "Purple", min_Lvl: 11, class_Auto: is_Class_GTP, title: "Greater Teleport spell (Wizard 13+ / Sorcerer 14+) or Scrolls (ML 11+): teleports you and nearby party members to 6 outer hubs." })
+			+ "<span class = \"hm_View_Opt_Note\">Moves you &amp; nearby party members to 6 outer hubs: Gianthold, Zawabi's Refuge, Upper Necropolis, Meridia, Restless Isles, &amp; The Portable Hole.</span>"
+			+ "</div>";
+	}
+	else if(act === "airship")
+	{
+		const ship_Off = !raw.guild_Airship;
+		const nav_Or_Far = Boolean(raw.guild_Airship_Farshifter || raw.guild_Airship_Navigator);
+		const planes_Needs_Nav = Boolean(!ship_Off && !raw.guild_Airship_Farshifter && !raw.guild_Airship_Navigator && raw.guild_Airship_Planescaller);
+		const active_Drops = !ship_Off
+			? (raw.guild_Airship_Farshifter ? 7 : (raw.guild_Airship_Navigator ? (raw.guild_Airship_Planescaller ? 7 : 6) : 0))
+			: 0;
+		html = "<div class = \"hm_View_Opt_Row\">"
+			+ "<span class = \"hm_View_Opt_Title is_Amber\">⛵ Guild Airship Crew &amp; Amenities" + (ship_Off ? " (Disabled)" : (" (11 Towers · 8 Exits · " + active_Drops + "/7 Outer Drop-Offs)")) + ":</span>"
+			+ make_Chip("guild_Airship", "Guild Airship (Captain)", { theme: "Amber", title: "Master toggle for Guild Airship access (GL 10+ for Platinum Windspyre Sparrow, or GL 1 for Astral Shard ships). Built-in Captain covers all 11 two-way Spire Towers + 8 boarding-only portals/NPCs/exits with no per-destination Guild Level gate (destination pack/VIP & char min level still apply, e.g. 3BC L3+)." })
+			+ "<span class = \"hm_View_Opt_Sep\"></span>"
+			+ make_Chip("guild_Airship_Farshifter", "Farshifter's Chamber", { theme: "Amber", parent_Off: ship_Off, title: "Hold Amenity Room (Guild Level 11): Trathimis grants 1-way drop-offs to all 7 outer hubs (Gianthold, Zawabi's, Orchard, Meridia, Restless Isles, Reaver's Refuge, & interplanar Amrath) with NO Explorer quest prerequisites (pack/VIP & char min level still apply). Also bundles an outbound Stormreach Teleporter (controlled to the right)." })
+			+ make_Chip("guild_Airship_Navigator", "Navigator Crew", { theme: "Amber", parent_Off: ship_Off, title: "Legacy Cargo Hold Crew: Pawlo Mapmaker (requires completed Explorer quest + char min level), Artleblart (possessed/completed Explorer quest + char min level), or Xathrizopkrsis (no Explorer quest, char min level only). Unlocks 6 Eberron outer 1-way drop-offs without needing Farshifter's Chamber." })
+			+ make_Chip("guild_Airship_Planescaller", "Twelve Planescaller", { theme: "Amber", parent_Off: ship_Off, needs_Dep_Hint: planes_Needs_Nav ? "Needs Nav" : "", title: "Legacy Cargo Hold Crew (Maurelius Tablar / Ella of the Planes): pairs with Legacy Navigator Crew to unlock interplanar drop-off to Amrath (Shavarath). Not needed if Farshifter's Chamber (GL 11) is installed." })
+			+ "<span class = \"hm_View_Opt_Sep\"></span>"
+			+ make_Chip("guild_Airship_Teleporter", "Airship Teleporter", { theme: "Cyan", parent_Off: ship_Off, title: "Outbound-only Airship Stormreach Teleporter (included inside Farshifter's Chamber at GL 11 or standalone Cargo Hold amenity; 3rd loading zone). Toggling this also updates the Airship node on Stormreach Teleporter view." })
+			+ make_Chip("guild_Airship_Beacon", "Beacon", { theme: "Amber", parent_Off: ship_Off, title: "Guild Airship Beacon (consumable, opt-in): summons a 3-minute Guild Airship portal anywhere outside raids (also synced to Personal Teleportation view)." })
+			+ "<span class = \"hm_View_Opt_Actions\">"
+			+ "<button type = \"button\" class = \"hm_View_Opt_Act_Btn\" onclick = \"quick_Apply_Airship_Preset_From_Map('full')\" title = \"Enable Guild Airship + Farshifter's Chamber + Airship Teleporter\">Full Ship</button>"
+			+ "<button type = \"button\" class = \"hm_View_Opt_Act_Btn\" onclick = \"quick_Apply_Airship_Preset_From_Map('basic')\" title = \"Enable built-in Captain Towers & boarding exits only (no Farshifter/Navigator/Teleporter)\">Captain Only</button>"
+			+ "<button type = \"button\" class = \"hm_View_Opt_Act_Btn\" onclick = \"quick_Apply_Airship_Preset_From_Map('off')\" title = \"Disable Guild Airship travel completely\">Disable</button>"
+			+ "</span></div>";
+	}
+	else if(act === "teleporter")
+	{
+		const ship_Off = !raw.guild_Airship;
+		html = "<div class = \"hm_View_Opt_Row\">"
+			+ "<span class = \"hm_View_Opt_Title is_Cyan\">🌀 Stormreach Teleporter Options:</span>"
+			+ make_Chip("guild_Airship", "Guild Airship", { theme: "Amber", title: "Master toggle for Guild Airship access (required to use the outbound Airship Stormreach Teleporter)." })
+			+ make_Chip("guild_Airship_Teleporter", "Airship Stormreach Teleporter (Outbound)", { theme: "Cyan", parent_Off: ship_Off, title: "Outbound-only Stormreach Teleporter aboard your Guild Airship (bundled in Farshifter's Chamber or Cargo Hold amenity)." })
+			+ "<span class = \"hm_View_Opt_Note\">All 9 Stormreach hub teleporters are always public &amp; free (2-way; Marketplace also has 1-way South Harbor Gate arrival).</span>"
+			+ "</div>";
+	}
+
+	bar.innerHTML = html;
+	bar.style.display = html ? "block" : "none";
 }
 
 function render_World_Atlas_Directional_Arrows_SVG(a, b, cx, cy, orig_R, dest_R, fill_Color)
@@ -5229,6 +5671,18 @@ function render_World_Atlas_View()
 	const parts = [];
 	parts.push("<defs>"
 		+ atlas_Canvas_Grad
+		+ "<radialGradient id = \"hm_atlas_airship_aura\" cx = \"50%\" cy = \"50%\" r = \"50%\">"
+		+ "<stop offset = \"0%\" stop-color = \"#f97316\" stop-opacity = \"0.80\"/>"
+		+ "<stop offset = \"48%\" stop-color = \"#f59e0b\" stop-opacity = \"0.48\"/>"
+		+ "<stop offset = \"80%\" stop-color = \"#fb923c\" stop-opacity = \"0.18\"/>"
+		+ "<stop offset = \"100%\" stop-color = \"#f97316\" stop-opacity = \"0\"/>"
+		+ "</radialGradient>"
+		+ "<radialGradient id = \"hm_atlas_tp_glow\" cx = \"50%\" cy = \"50%\" r = \"50%\">"
+		+ "<stop offset = \"0%\" stop-color = \"#a855f7\" stop-opacity = \"0.82\"/>"
+		+ "<stop offset = \"54%\" stop-color = \"#6366f1\" stop-opacity = \"0.50\"/>"
+		+ "<stop offset = \"82%\" stop-color = \"#8b5cf6\" stop-opacity = \"0.20\"/>"
+		+ "<stop offset = \"100%\" stop-color = \"#8b5cf6\" stop-opacity = \"0\"/>"
+		+ "</radialGradient>"
 		+ atlas_Void.defs
 		+ "<marker id = \"hm_World_Arrow\" viewBox = \"0 0 10 10\" refX = \"8\" refY = \"5\" markerWidth = \"6\" markerHeight = \"6\" orient = \"auto-start-reverse\">"
 		+ "<path d = \"M 0 1 L 10 5 L 0 9 z\" fill = \"#f59e0b\"/>"
@@ -5251,8 +5705,8 @@ function render_World_Atlas_View()
 	{
 		parts.push(render_World_Atlas_Cartography_Backdrop_SVG());
 	}
-	// 8-point DDO-style compass rose in Stormreach's open northern sky (Marketplace North = UP)
-	parts.push("<g class = \"hm_Atlas_Compass\" transform = \"translate(566, 152)\">"
+	// 8-point DDO-style compass rose in Eberron's open northeast sky (Marketplace North = UP)
+	parts.push("<g class = \"hm_Atlas_Compass\" transform = \"translate(1038, 66)\">"
 		+ "<circle cx = \"0\" cy = \"0\" r = \"16\"/>"
 		+ "<polygon points = \"0,-14 2.8,-2.5 0,-4 -2.8,-2.5\" class = \"hm_Compass_N\"/>"
 		+ "<polygon points = \"0,14 2.8,2.5 0,4 -2.8,2.5\"/>"
@@ -5265,7 +5719,16 @@ function render_World_Atlas_View()
 		+ "<text x = \"0\" y = \"-18\">N</text>"
 		+ "</g>");
 
-	// 2. Clean solid lines for physical walk-through gates (black), roads (black), sea travel (solid blue), NPC airships (white w/ dark casing), Mists & planar gates
+	const get_Atlas_Node_R = (nd) =>
+	{
+		if(typeof get_World_Atlas_Node_Radius === "function") { return get_World_Atlas_Node_Radius(nd); }
+		const s = stats_Map.get(nd.id);
+		return nd.major ? (s && s.has_Detailed_Map ? 17.5 : 14.5) : 11.2;
+	};
+
+	// 2. Clean solid lines for physical walk-through gates (black), roads (black), sea travel (ocean blue), NPC airships (white w/ dark casing) & planar portals (solid purple)
+	const phys_Arrow_Parts = [];
+	const edge_Hit_Parts = [];
 	const phys_Edges = (typeof DDO_WORLD_ATLAS_PHYSICAL_EDGES !== "undefined") ? DDO_WORLD_ATLAS_PHYSICAL_EDGES : [];
 	for(let i = 0; i < phys_Edges.length; i++)
 	{
@@ -5282,42 +5745,51 @@ function render_World_Atlas_View()
 			: (e.kind === "planar" ? " is_Planar" : " is_Gate"))));
 		const safe_A = escape_HTML_Attribute(e.a);
 		const safe_B = escape_HTML_Attribute(e.b);
+		const js_A = safe_A.replace(/'/g, "\\'");
+		const js_B = safe_B.replace(/'/g, "\\'");
+		const uid = "p_" + i;
 		const dim_Cls = focus_Net ? " is_Dimmed" : "";
+		let cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+		const hit_Ev = " onmouseenter = \"show_World_Atlas_Edge_Tooltip(event, '" + uid + "', '" + js_A + "', '" + js_B + "', '" + escape_HTML_Attribute(e.kind || "gate") + "', " + (e.one_Way ? "true" : "false") + ", false)\" onmousemove = \"move_World_Atlas_Tooltip(event)\" onmouseleave = \"hide_World_Atlas_Tooltip()\"";
 		if(e.curve)
 		{
-			const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
 			const dx = b.x - a.x, dy = b.y - a.y;
 			const len = Math.max(1, Math.hypot(dx, dy));
-			const cx = mx - (dy / len) * e.curve, cy = my + (dx / len) * e.curve;
+			cx = cx - (dy / len) * e.curve;
+			cy = cy + (dx / len) * e.curve;
 			const d_Path = "M " + a.x + "," + a.y + " Q " + cx.toFixed(1) + "," + cy.toFixed(1) + " " + b.x + "," + b.y;
 			if(is_Air_NPC)
 			{
-				parts.push("<path class = \"hm_Atlas_Edge hm_Atlas_Edge_Casing" + dim_Cls + "\" data-edge-a = \"" + safe_A + "\" data-edge-b = \"" + safe_B + "\" d = \"" + d_Path + "\" fill = \"none\"/>");
+				parts.push("<path class = \"hm_Atlas_Edge hm_Atlas_Edge_Casing" + dim_Cls + "\" data-edge-uid = \"" + uid + "\" data-edge-a = \"" + safe_A + "\" data-edge-b = \"" + safe_B + "\" d = \"" + d_Path + "\" fill = \"none\"/>");
 			}
-			parts.push("<path class = \"hm_Atlas_Edge" + k_Cls + dim_Cls + "\" data-edge-a = \"" + safe_A + "\" data-edge-b = \"" + safe_B + "\" d = \"" + d_Path + "\" fill = \"none\"/>");
+			parts.push("<path class = \"hm_Atlas_Edge" + k_Cls + dim_Cls + "\" data-edge-uid = \"" + uid + "\" data-edge-a = \"" + safe_A + "\" data-edge-b = \"" + safe_B + "\" d = \"" + d_Path + "\" fill = \"none\"/>");
+			edge_Hit_Parts.push("<path class = \"hm_Atlas_Edge_Hit\" d = \"" + d_Path + "\" fill = \"none\"" + hit_Ev + "/>");
 		}
 		else
 		{
 			if(is_Air_NPC)
 			{
-				parts.push("<line class = \"hm_Atlas_Edge hm_Atlas_Edge_Casing" + dim_Cls + "\" data-edge-a = \"" + safe_A + "\" data-edge-b = \"" + safe_B + "\" x1 = \"" + a.x + "\" y1 = \"" + a.y + "\" x2 = \"" + b.x + "\" y2 = \"" + b.y + "\"/>");
+				parts.push("<line class = \"hm_Atlas_Edge hm_Atlas_Edge_Casing" + dim_Cls + "\" data-edge-uid = \"" + uid + "\" data-edge-a = \"" + safe_A + "\" data-edge-b = \"" + safe_B + "\" x1 = \"" + a.x + "\" y1 = \"" + a.y + "\" x2 = \"" + b.x + "\" y2 = \"" + b.y + "\"/>");
 			}
-			parts.push("<line class = \"hm_Atlas_Edge" + k_Cls + dim_Cls + "\" data-edge-a = \"" + safe_A + "\" data-edge-b = \"" + safe_B + "\" x1 = \"" + a.x + "\" y1 = \"" + a.y + "\" x2 = \"" + b.x + "\" y2 = \"" + b.y + "\"/>");
+			parts.push("<line class = \"hm_Atlas_Edge" + k_Cls + dim_Cls + "\" data-edge-uid = \"" + uid + "\" data-edge-a = \"" + safe_A + "\" data-edge-b = \"" + safe_B + "\" x1 = \"" + a.x + "\" y1 = \"" + a.y + "\" x2 = \"" + b.x + "\" y2 = \"" + b.y + "\"/>");
+			edge_Hit_Parts.push("<line class = \"hm_Atlas_Edge_Hit\" x1 = \"" + a.x + "\" y1 = \"" + a.y + "\" x2 = \"" + b.x + "\" y2 = \"" + b.y + "\"" + hit_Ev + "/>");
+		}
+		if(e.one_Way)
+		{
+			const arr_Col = e.kind === "planar" ? (is_Dark_Atlas ? "#c084fc" : "#9333ea") : (e.kind === "sea" ? (is_Dark_Atlas ? "#22d3ee" : "#0093b8") : (is_Dark_Atlas ? "#e2e8f0" : "#111827"));
+			const r_A = get_Atlas_Node_R(a) + (a.node_Type === "condensed" ? 4.2 : 1.0);
+			const r_B = get_Atlas_Node_R(b) + (b.node_Type === "condensed" ? 4.2 : 1.0);
+			const arrows = render_World_Atlas_Directional_Arrows_SVG(a, b, cx, cy, r_A, r_B, arr_Col);
+			if(arrows) { phys_Arrow_Parts.push("<g class = \"hm_Atlas_Dir_Arc_Group hm_Atlas_Phys_Dir" + dim_Cls + "\" data-edge-uid = \"" + uid + "\" data-edge-a = \"" + safe_A + "\" data-edge-b = \"" + safe_B + "\">" + arrows + "</g>"); }
 		}
 	}
 
 	// 3. Focused Teleport / NPC Network Overlay Arcs (skipped for Airship so towers & pack icons stay clean without spoke clutter!)
 	// One-way arcs render as SOLID lines with Priority 1 (End) → Priority 2 (Start) → Priority 3 (Periodic) directional arrows!
 	const net_Arrow_Parts = [];
-	const get_Atlas_Node_R = (nd) =>
-	{
-		if(typeof get_World_Atlas_Node_Radius === "function") { return get_World_Atlas_Node_Radius(nd); }
-		const s = stats_Map.get(nd.id);
-		return nd.major ? (s && s.has_Detailed_Map ? 17.5 : 14.5) : 11.2;
-	};
 	if(focus_Net && !focus_Net.no_Arcs)
 	{
-		const draw_Net_Arc = (a_ID, b_ID, is_One_Way, mode) =>
+		const draw_Net_Arc = (a_ID, b_ID, is_One_Way, mode, link_Idx) =>
 		{
 			if(!visible_Set.has(a_ID) || !visible_Set.has(b_ID)) { return; }
 			const a = DDO_WORLD_ATLAS_NODE_BY_ID.get(a_ID);
@@ -5331,27 +5803,35 @@ function render_World_Atlas_View()
 			const d_Attr = "M " + a.x + "," + a.y + " Q " + cx.toFixed(1) + "," + cy.toFixed(1) + " " + b.x + "," + b.y;
 			const s_A = escape_HTML_Attribute(a_ID);
 			const s_B = escape_HTML_Attribute(b_ID);
+			const js_A = s_A.replace(/'/g, "\\'");
+			const js_B = s_B.replace(/'/g, "\\'");
+			const uid = "n_" + link_Idx;
 			const st_Info = get_World_Atlas_Shortcut_Stroke_Info(mode, net_Col, is_Dark_Atlas);
 			if(st_Info.needs_Casing)
 			{
-				parts.push("<path class = \"hm_Atlas_Net_Arc hm_Atlas_Net_Arc_Casing\" data-edge-a = \"" + s_A + "\" data-edge-b = \"" + s_B + "\" d = \"" + d_Attr + "\"/>");
+				parts.push("<path class = \"hm_Atlas_Net_Arc hm_Atlas_Net_Arc_Casing\" data-edge-uid = \"" + uid + "\" data-edge-a = \"" + s_A + "\" data-edge-b = \"" + s_B + "\" d = \"" + d_Attr + "\"/>");
 			}
-			parts.push("<path class = \"hm_Atlas_Net_Arc" + (is_One_Way ? " is_One_Way" : "") + st_Info.cls + "\" data-edge-a = \"" + s_A + "\" data-edge-b = \"" + s_B + "\" d = \"" + d_Attr + "\" stroke = \"" + st_Info.color + "\"/>");
+			parts.push("<path class = \"hm_Atlas_Net_Arc" + (is_One_Way ? " is_One_Way" : "") + st_Info.cls + "\" data-edge-uid = \"" + uid + "\" data-edge-a = \"" + s_A + "\" data-edge-b = \"" + s_B + "\" d = \"" + d_Attr + "\" stroke = \"" + st_Info.color + "\"/>");
+			edge_Hit_Parts.push("<path class = \"hm_Atlas_Edge_Hit\" d = \"" + d_Attr + "\" fill = \"none\" onmouseenter = \"show_World_Atlas_Edge_Tooltip(event, '" + uid + "', '" + js_A + "', '" + js_B + "', '" + escape_HTML_Attribute(mode || "teleport") + "', " + (is_One_Way ? "true" : "false") + ", true)\" onmousemove = \"move_World_Atlas_Tooltip(event)\" onmouseleave = \"hide_World_Atlas_Tooltip()\"/>");
 			if(is_One_Way)
 			{
 				const r_A = get_Atlas_Node_R(a) + (focus_Members.has(a_ID) ? 5.5 : 1.0);
 				const r_B = get_Atlas_Node_R(b) + (focus_Members.has(b_ID) ? 5.5 : 1.0);
 				const arrows = render_World_Atlas_Directional_Arrows_SVG(a, b, cx, cy, r_A, r_B, st_Info.color);
-				if(arrows) { net_Arrow_Parts.push("<g class = \"hm_Atlas_Dir_Arc_Group\" data-edge-a = \"" + s_A + "\" data-edge-b = \"" + s_B + "\">" + arrows + "</g>"); }
+				if(arrows) { net_Arrow_Parts.push("<g class = \"hm_Atlas_Dir_Arc_Group\" data-edge-uid = \"" + uid + "\" data-edge-a = \"" + s_A + "\" data-edge-b = \"" + s_B + "\">" + arrows + "</g>"); }
 			}
 		};
 		if(Array.isArray(focus_Net.links) && focus_Net.links.length > 0)
 		{
 			for(let i = 0; i < focus_Net.links.length; i++)
 			{
-				draw_Net_Arc(focus_Net.links[i].a, focus_Net.links[i].b, Boolean(focus_Net.links[i].one_Way), focus_Net.links[i].mode || "");
+				draw_Net_Arc(focus_Net.links[i].a, focus_Net.links[i].b, Boolean(focus_Net.links[i].one_Way), focus_Net.links[i].mode || "", i);
 			}
 		}
+	}
+	if(edge_Hit_Parts.length > 0)
+	{
+		parts.push("<g class = \"hm_Atlas_Edge_Hit_Layer\">" + edge_Hit_Parts.join("") + "</g>");
 	}
 
 	// 3b. Dedicated hover-revealed Hidden Connections arc layer (populated dynamically on node hover when not already in Hidden Connections mode)
@@ -5410,10 +5890,12 @@ function render_World_Atlas_View()
 		}
 	}
 
-	// 5. Hub Nodes with Landmark SVG Emblems, Live LFM/Wishlist Badges & Clean Teleport/NPC Network Icon Strip!
+	// 5. Hub Nodes with Landmark SVG Emblems, Live LFM/Wishlist Badges & Clean Teleport/NPC Network Indicators!
 	let hot_Hubs = 0;
 	let lfm_Hubs = 0;
 	let mapped_Count = 0;
+	const tp_Icon_Layer_Parts = [];
+	const is_TP_Mode_Actively_Clicked = Boolean(!hover_World_Atlas_Network_Key && (active_World_Atlas_Network_Key === "spell_tp" || active_World_Atlas_Network_Key === "group_tp"));
 	for(let i = 0; i < visible_Nodes.length; i++)
 	{
 		const n = visible_Nodes[i];
@@ -5428,44 +5910,103 @@ function render_World_Atlas_View()
 		else if(st.qualifying_Count >= 1 || st.incomplete_Quests.length > 0) { heat_Cls = "is_Warm"; }
 
 		const n_Type = n.node_Type || (n.id === "__Guild_Airship__" ? "airship" : "public");
+		const is_Condensed = (n_Type === "condensed");
+		const sub_Count = Number(n.sub_Count || (Array.isArray(n.sub_Zones) ? n.sub_Zones.length : 1));
 		const type_Cls = n_Type === "wilderness" ? "type_Wilderness"
+			: (is_Condensed ? "type_Condensed"
 			: (n_Type === "quest" ? "type_Quest"
-			: (n_Type === "airship" ? "type_Airship" : "type_Public"));
+			: (n_Type === "airship" ? "type_Airship" : "type_Public")));
 		const size_Tier = (typeof n.size_Tier === "number") ? n.size_Tier : 2;
 		const r = get_Atlas_Node_R(n);
 		const is_Sel = active_World_Atlas_Selected_Hub === n.id;
 		const in_Focus_Net = focus_Net ? focus_Members.has(n.id) : false;
-		const tp_St = (typeof get_World_Atlas_Hub_TP_Status === "function") ? get_World_Atlas_Hub_TP_Status(n.id, eff_Access, raw_Access) : null;
-		const is_Airship_Unowned = (focus_Net && focus_Net.key === "airship" && in_Focus_Net && !eff_Access.guild_Airship);
-		const is_TP_Unowned = Boolean((focus_Net && focus_Net.key === "spell_tp" && tp_St && tp_St.status === "unowned") || is_Airship_Unowned);
-		const is_TP_Lvl_Locked = Boolean(focus_Net && focus_Net.key === "spell_tp" && tp_St && tp_St.status === "level_locked");
-		const has_Locked_TP_Cue = Boolean(!focus_Net && tp_St && tp_St.status !== "available");
+		const is_TP_View = Boolean(focus_Net && (focus_Net.key === "spell_tp" || focus_Net.key === "group_tp"));
+		const is_Group_TP_View = Boolean(focus_Net && focus_Net.key === "group_tp");
+		const tp_St = (typeof get_World_Atlas_Hub_TP_Status === "function") ? get_World_Atlas_Hub_TP_Status(n.id, eff_Access, raw_Access, is_Group_TP_View) : null;
+		const is_TP_Avail = Boolean(is_TP_View && in_Focus_Net && tp_St && tp_St.status === "available");
+		const is_TP_Unavail = Boolean(is_TP_View && in_Focus_Net && (!tp_St || tp_St.status !== "available"));
+		const is_Airship_Owned = Boolean(eff_Access.guild_Airship);
+		const mem_Obj_Pre = in_Focus_Net ? focus_Members.get(n.id) : null;
+		const air_St = (focus_Net && (focus_Net.key === "airship" || (focus_Net.key === "teleporter" && mem_Obj_Pre && mem_Obj_Pre.req === "airship_tp")) && mem_Obj_Pre && typeof get_World_Atlas_Airship_Member_Status === "function")
+			? get_World_Atlas_Airship_Member_Status(mem_Obj_Pre, eff_Access)
+			: null;
 		const net_Focus_Cls = focus_Net
-			? (in_Focus_Net
-				? (is_TP_Unowned ? " is_Net_Highlight is_TP_Unowned" : (is_TP_Lvl_Locked ? " is_Net_Highlight is_TP_Lvl_Locked" : " is_Net_Highlight"))
-				: " is_Net_Dimmed")
-			: (has_Locked_TP_Cue ? " has_Locked_TP_Cue" : "");
+			? (in_Focus_Net ? " is_Net_Highlight" : " is_Net_Dimmed")
+			: "";
 		const safe_ID = escape_HTML_Attribute(n.id).replace(/'/g, "\\'");
 
 		let g = "<g class = \"hm_Atlas_Node " + type_Cls + " tier_" + size_Tier + " " + heat_Cls + net_Focus_Cls + (st.has_Detailed_Map ? " has_Detail_Map" : (st.has_NavGrid_Ready ? " has_Terrain_Ready" : "")) + (st.is_Current ? " is_Current_Hub" : "") + (is_Sel ? " is_Selected" : "") + "\" data-atlas-id = \"" + escape_HTML_Attribute(n.id) + "\" onclick = \"on_World_Atlas_Node_Clicked('" + safe_ID + "')\" onmouseenter = \"show_World_Atlas_Node_Tooltip(event, '" + safe_ID + "')\" onmousemove = \"move_World_Atlas_Tooltip(event)\" onmouseleave = \"hide_World_Atlas_Tooltip()\">";
 
+		const net_Ring_R = r + (is_Condensed ? 7.4 : 5.5);
+		let radial_Arrow_Mode = "";
+		let radial_Out_Col = "";
+		let radial_In_Col = "";
+		const is_Airship_Hero_Aura = Boolean(focus_Net && focus_Net.key === "airship" && n.id === "__Guild_Airship__" && is_Airship_Owned);
+
+		if(is_Airship_Hero_Aura)
+		{
+			// Prominent multi-layered glowing orange aura on the Guild Airship node itself!
+			g += "<circle class = \"hm_Atlas_Airship_Aura_Glow\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + (r + 27.0).toFixed(1) + "\" fill = \"url(#hm_atlas_airship_aura)\"/>";
+			g += "<circle class = \"hm_Atlas_Airship_Aura_Ring\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + (r + 12.5).toFixed(1) + "\"/>";
+		}
+
+		if(is_TP_Avail)
+		{
+			// Luminous purple/indigo glow aura behind currently available Teleportation hubs (matches purple teleport lines!)
+			g += "<circle class = \"hm_Atlas_TP_Glow_Aura\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + (net_Ring_R + 13.5).toFixed(1) + "\" fill = \"url(#hm_atlas_tp_glow)\"/>";
+		}
+
 		if(in_Focus_Net)
 		{
-			const mem_Obj = focus_Members.get(n.id);
-			let ring_Col = is_TP_Unowned ? "#ef4444" : (is_TP_Lvl_Locked ? "#f59e0b" : net_Col);
-			if(focus_Net.key === "airship" && !is_Airship_Unowned && mem_Obj)
+			const mem_Obj = mem_Obj_Pre;
+			let ring_Col = net_Col;
+			let ring_Cls = "hm_Atlas_Net_Ring";
+			if(is_TP_View)
 			{
-				if(mem_Obj.role === "board_only") { ring_Col = "#06b6d4"; }
-				else if(mem_Obj.role === "dropoff") { ring_Col = "#a855f7"; }
-				else { ring_Col = "#f59e0b"; }
+				if(is_TP_Avail)
+				{
+					ring_Col = is_Dark_Atlas ? "#c084fc" : "#8b5cf6";
+					ring_Cls = "hm_Atlas_Net_Ring is_TP_Glow";
+				}
+				else
+				{
+					ring_Col = is_Dark_Atlas ? "rgba(148, 163, 184, 0.58)" : "rgba(100, 116, 139, 0.62)";
+					ring_Cls = "hm_Atlas_Net_Ring is_TP_Muted";
+				}
 			}
-			const ring_Cls = (is_TP_Unowned || is_TP_Lvl_Locked) ? "hm_Atlas_Net_Ring is_Locked_Ring" : "hm_Atlas_Net_Ring";
-			g += "<circle class = \"" + ring_Cls + "\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + (r + 5.5) + "\" stroke = \"" + ring_Col + "\"/>";
-		}
-		else if(has_Locked_TP_Cue)
-		{
-			const cue_Col = tp_St.status === "level_locked" ? "#f59e0b" : "#94a3b8";
-			g += "<circle class = \"hm_Atlas_Locked_Cue_Ring\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + (r + 3.4) + "\" stroke = \"" + cue_Col + "\"/>";
+			else if(focus_Net.key === "teleporter" && mem_Obj)
+			{
+				const is_Ship_TP_Avail = !air_St || air_St.available;
+				const purp_Out = is_Ship_TP_Avail ? (is_Dark_Atlas ? "#c084fc" : "#9333ea") : "rgba(148, 163, 184, 0.58)";
+				const cyan_In  = is_Dark_Atlas ? "#22d3ee" : "#06b6d4";
+				ring_Col = is_Ship_TP_Avail
+					? ((mem_Obj.role === "outbound") ? purp_Out : (mem_Obj.role === "inbound" ? cyan_In : "#38bdf8"))
+					: (is_Dark_Atlas ? "rgba(148, 163, 184, 0.55)" : "rgba(100, 116, 139, 0.60)");
+				ring_Cls = is_Ship_TP_Avail ? "hm_Atlas_Net_Ring" : "hm_Atlas_Net_Ring is_TP_Muted";
+				radial_Out_Col = purp_Out;
+				radial_In_Col  = cyan_In;
+				radial_Arrow_Mode = (mem_Obj.role === "outbound") ? "out" : (mem_Obj.role === "inbound" ? "in" : "both");
+			}
+			else if(focus_Net.key === "airship" && mem_Obj)
+			{
+				const is_Node_Avail = Boolean(air_St ? air_St.available : is_Airship_Owned);
+				const orange_Border = is_Dark_Atlas ? "#fb923c" : "#f97316";
+				const blue_Pick     = is_Dark_Atlas ? "#60a5fa" : "#2563eb";
+				const red_Drop      = is_Dark_Atlas ? "#f87171" : "#dc2626";
+				const muted_Col     = is_Dark_Atlas ? "rgba(148, 163, 184, 0.55)" : "rgba(100, 116, 139, 0.62)";
+				ring_Col = is_Node_Avail ? orange_Border : muted_Col;
+				ring_Cls = is_Airship_Hero_Aura ? "hm_Atlas_Net_Ring is_Airship_Focus" : (is_Node_Avail ? "hm_Atlas_Net_Ring" : "hm_Atlas_Net_Ring is_TP_Muted");
+				radial_Out_Col = is_Node_Avail ? blue_Pick : muted_Col;
+				radial_In_Col  = is_Node_Avail ? red_Drop : muted_Col;
+				if(mem_Obj.role === "board_only") { radial_Arrow_Mode = "out"; }
+				else if(mem_Obj.role === "dropoff") { radial_Arrow_Mode = "in"; }
+				else if(mem_Obj.role === "tower") { radial_Arrow_Mode = "both"; }
+			}
+			g += "<circle class = \"" + ring_Cls + "\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + net_Ring_R.toFixed(1) + "\" stroke = \"" + ring_Col + "\"/>";
+			if(radial_Arrow_Mode && typeof render_World_Atlas_Radial_Arrows_SVG === "function")
+			{
+				g += render_World_Atlas_Radial_Arrows_SVG(n.x, n.y, net_Ring_R - 0.8, radial_Arrow_Mode, radial_Out_Col, radial_In_Col);
+			}
 		}
 		if(heat_Cls === "is_Hot" && (st.qualifying_Count >= 10 || st.best_WT >= 4.0))
 		{
@@ -5474,11 +6015,16 @@ function render_World_Atlas_View()
 		}
 		if(st.is_Current)
 		{
-			g += "<circle class = \"hm_Atlas_Current_Ring\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + (r + 7) + "\"/>";
+			g += "<circle class = \"hm_Atlas_Current_Ring\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + (r + (is_Condensed ? 9.0 : 7.0)) + "\"/>";
 		}
 		if(st.lfm_List.length > 0)
 		{
-			g += "<circle class = \"hm_Atlas_LFM_Ring\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + (r + 4) + "\"/>";
+			g += "<circle class = \"hm_Atlas_LFM_Ring\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + (r + (is_Condensed ? 6.5 : 4.0)) + "\"/>";
+		}
+		// Distinct Deep Teal concentric double-ring on Condensed Multi-Zone clusters!
+		if(is_Condensed)
+		{
+			g += "<circle class = \"hm_Atlas_Condensed_Ring\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + (r + 4.1).toFixed(1) + "\"/>";
 		}
 		g += "<circle class = \"hm_Atlas_Circle\" cx = \"" + n.x + "\" cy = \"" + n.y + "\" r = \"" + r + "\"/>";
 		g += render_World_Atlas_Landmark_SVG(n.icon, n.x, n.y, n.id, r);
@@ -5503,11 +6049,19 @@ function render_World_Atlas_View()
 				g += "<text class = \"hm_Atlas_Step_Txt\" x = \"" + rx.toFixed(1) + "\" y = \"" + (ry + 3.2).toFixed(1) + "\">" + p_Nums + "</text>";
 			}
 		}
-		// Live LFM count badge (top-right)
+		// Compact Condensed sub-zone count pill (×N, top-right outside center)
+		if(is_Condensed && sub_Count > 1)
+		{
+			const sx = n.x + r * 0.94 + 2.8;
+			const sy = n.y - r * 0.90 - 1.4;
+			g += "<rect class = \"hm_Atlas_SubCount_Bg\" x = \"" + (sx - 10.0).toFixed(1) + "\" y = \"" + (sy - 6.5).toFixed(1) + "\" width = \"20.0\" height = \"13.0\" rx = \"6.5\"/>";
+			g += "<text class = \"hm_Atlas_SubCount_Txt\" x = \"" + sx.toFixed(1) + "\" y = \"" + (sy + 2.7).toFixed(1) + "\">×" + sub_Count + "</text>";
+		}
+		// Live LFM count badge (top-right, nudged cleanly if Condensed ×N badge occupies top-right)
 		if(st.lfm_List.length > 0)
 		{
-			const lx = n.x + r * 0.85;
-			const ly = n.y - r * 0.75;
+			const lx = n.x + r * 0.88 + (is_Condensed ? 4.0 : 0);
+			const ly = is_Condensed ? (n.y + r * 0.12) : (n.y - r * 0.75);
 			g += "<circle class = \"hm_Atlas_LFM_Badge\" cx = \"" + lx.toFixed(1) + "\" cy = \"" + ly.toFixed(1) + "\" r = \"7.5\"/>";
 			g += "<text class = \"hm_Atlas_Badge_Txt\" x = \"" + lx.toFixed(1) + "\" y = \"" + (ly + 3.1).toFixed(1) + "\">" + st.lfm_List.length + "</text>";
 		}
@@ -5515,50 +6069,67 @@ function render_World_Atlas_View()
 		if(st.wishlist_Items.length > 0)
 		{
 			const wx = n.x + r * 0.82;
-			const wy = n.y + r * 0.72;
+			const wy = n.y + r * 0.76;
 			g += "<circle class = \"hm_Atlas_WL_Badge\" cx = \"" + wx.toFixed(1) + "\" cy = \"" + wy.toFixed(1) + "\" r = \"6.5\"/>";
 			g += "<text class = \"hm_Atlas_Badge_Txt_Dark\" x = \"" + wx.toFixed(1) + "\" y = \"" + (wy + 3.0).toFixed(1) + "\">★</text>";
 		}
-		// Hub Label directly beneath circle (scaled cleanly by BFS distance tier)
-		g += "<text class = \"hm_Atlas_Label is_Tier_" + size_Tier + "\" x = \"" + n.x + "\" y = \"" + (n.y + r + (size_Tier <= 1 ? 11.5 : 10.2)).toFixed(1) + "\">" + escape_HTML_Attribute(n.short || n.label) + "</text>";
-
-		// Only show role-specific icons beneath labels when Airship or Spell/Item TP filter is actively focused!
-		if(focus_Net && (focus_Net.key === "airship" || focus_Net.key === "spell_tp") && in_Focus_Net && typeof DDO_WORLD_ATLAS_HUB_NETWORKS !== "undefined" && typeof render_World_Atlas_Network_Badge_SVG === "function")
+		// Multi-line Expanded Hub Label directly beneath circle (shifted cleanly below radial arrows / Airship aura when active)
+		const lbl_Lines = String(n.short || n.label).split("\n");
+		const base_LY = radial_Arrow_Mode
+			? (n.y + net_Ring_R + 17.6)
+			: (is_Airship_Hero_Aura
+				? (n.y + r + 19.5)
+				: (n.y + r + (is_Condensed ? 13.0 : (size_Tier <= 1 ? 11.4 : 10.2))));
+		if(lbl_Lines.length === 1)
 		{
-			const hub_Nets = DDO_WORLD_ATLAS_HUB_NETWORKS.get(n.id) || [];
-			const bn = hub_Nets.find(hn => hn.key === focus_Net.key);
-			if(bn)
+			g += "<text class = \"hm_Atlas_Label is_Tier_" + size_Tier + "\" x = \"" + n.x + "\" y = \"" + base_LY.toFixed(1) + "\">" + escape_HTML_Attribute(lbl_Lines[0]) + "</text>";
+		}
+		else
+		{
+			g += "<text class = \"hm_Atlas_Label is_Tier_" + size_Tier + "\" x = \"" + n.x + "\" y = \"" + base_LY.toFixed(1) + "\">"
+				+ lbl_Lines.map((ln, idx) => "<tspan x = \"" + n.x + "\"" + (idx > 0 ? " dy = \"10.8\"" : "") + ">" + escape_HTML_Attribute(ln) + "</tspan>").join("")
+				+ "</text>";
+		}
+
+		// Personal Teleportation: render an icon underneath for EACH teleport option!
+		// Group Teleportation: render ONLY the single Greater Teleport (Group) destination icon!
+		// When the view is actively clicked, each icon gets interactive hover tooltips!
+		if(is_TP_View && in_Focus_Net && tp_St && Array.isArray(tp_St.entries) && tp_St.entries.length > 0 && typeof render_World_Atlas_Spell_Item_Icon_SVG === "function")
+		{
+			const entries = tp_St.entries;
+			const cnt = entries.length;
+			const extra_Line_Pad = (lbl_Lines.length - 1) * 10.8;
+			const ico_Scale = is_Group_TP_View ? 1.68 : (cnt === 1 ? 1.62 : (cnt === 2 ? 1.44 : (cnt === 3 ? 1.32 : 1.18)));
+			const ico_Step = cnt <= 1 ? 0 : (cnt === 2 ? 20.0 : (cnt === 3 ? 18.0 : 16.0));
+			const badge_Y = base_LY + (cnt >= 4 ? 12.2 : 14.0) + extra_Line_Pad;
+			const start_X = n.x - ((cnt - 1) * ico_Step) / 2;
+			let node_TP_Icons = "";
+			for(let ei = 0; ei < cnt; ei++)
 			{
-				const badge_Y = n.y + r + (focus_Net.key === "airship" ? 23.0 : 22.0);
-				if(bn.key === "spell_tp" && tp_St && typeof render_World_Atlas_Spell_Item_Icon_SVG === "function")
-				{
-					g += render_World_Atlas_Spell_Item_Icon_SVG(tp_St.primary.icon, n.x, badge_Y, tp_St.status, 1.12);
-				}
-				else if(bn.key === "airship")
-				{
-					let b_Col = "#f59e0b";
-					if(bn.role === "board_only") { b_Col = "#06b6d4"; }
-					else if(bn.role === "dropoff") { b_Col = "#a855f7"; }
-					const b_Opts = {
-						role: bn.role || "",
-						pack_Icon: bn.pack_Icon || "",
-						tp_Status: !eff_Access.guild_Airship ? "unowned" : "available"
-					};
-					g += render_World_Atlas_Network_Badge_SVG(bn.kind, b_Col, n.x, badge_Y, bn.one_Way, 1.32, b_Opts);
-				}
+				const ent = entries[ei];
+				const bx = start_X + ei * ico_Step;
+				const safe_Key = escape_HTML_Attribute(ent.key).replace(/'/g, "\\'");
+				const inter_Attrs = is_TP_Mode_Actively_Clicked
+					? ("pointer-events = \"all\" style = \"cursor:help;\" data-tp-node = \"" + escape_HTML_Attribute(n.id) + "\" onmouseenter = \"show_World_Atlas_TP_Option_Tooltip(event, '" + safe_ID + "', '" + safe_Key + "', " + (is_Group_TP_View ? "true" : "false") + ")\" onmousemove = \"move_World_Atlas_Tooltip(event)\" onmouseleave = \"hide_World_Atlas_Tooltip()\" onclick = \"event.stopPropagation();\"")
+					: "";
+				node_TP_Icons += render_World_Atlas_Spell_Item_Icon_SVG(ent.icon, bx, badge_Y, ent.status, ico_Scale, inter_Attrs);
 			}
+			tp_Icon_Layer_Parts.push("<g class = \"hm_Atlas_TP_Node_Group\" data-tp-node = \"" + escape_HTML_Attribute(n.id) + "\">" + node_TP_Icons + "</g>");
 		}
 
 		g += "</g>";
 		parts.push(g);
 	}
+	if(phys_Arrow_Parts.length > 0) { parts.push("<g class = \"hm_Atlas_Phys_Arrows_Layer\" pointer-events = \"none\">" + phys_Arrow_Parts.join("") + "</g>"); }
 	if(net_Arrow_Parts.length > 0) { parts.push("<g class = \"hm_Atlas_Net_Arrows_Layer\" pointer-events = \"none\">" + net_Arrow_Parts.join("") + "</g>"); }
+	if(tp_Icon_Layer_Parts.length > 0) { parts.push("<g class = \"hm_Atlas_TP_Icons_Layer\">" + tp_Icon_Layer_Parts.join("") + "</g>"); }
 	parts.push("<g id = \"hm_Atlas_Hover_Arrows_Layer\" pointer-events = \"none\"></g>");
 	if(route_Pill_Parts.length > 0) { parts.push(route_Pill_Parts.join("")); }
 	// Dedicated top-most hover layer for active Spell/Item Teleport icon badges (zero-lag dynamic update on mouseenter/leave)
 	parts.push("<g id = \"hm_Atlas_Hover_Overlay\" pointer-events = \"none\"></g>");
 
-	svg_El.classList.remove("has_Node_Hover");
+	svg_El.classList.remove("has_Node_Hover", "has_Edge_Hover");
+	svg_El.classList.toggle("is_Line_Hover_Disabled", !world_Atlas_Line_Hover_Enabled);
 	svg_El.innerHTML = parts.join("");
 	apply_World_Atlas_Zoom_Transform();
 
@@ -5606,7 +6177,7 @@ function render_World_Atlas_View()
 		sum_El.innerHTML = "<span><strong>World Atlas:</strong> " + visible_Nodes.length + " hubs · "
 			+ "<span class = \"hm_Atlas_Type_Key\"><i class = \"hm_Type_Dot is_Public\"></i>Public</span> "
 			+ "<span class = \"hm_Atlas_Type_Key\"><i class = \"hm_Type_Dot is_Wilderness\"></i>Wilderness</span> "
-			+ "<span class = \"hm_Atlas_Type_Key\"><i class = \"hm_Type_Dot is_Quest\"></i>Quest Hub</span>"
+			+ "<span class = \"hm_Atlas_Type_Key\"><i class = \"hm_Type_Dot is_Condensed\"></i>Condensed ×N</span>"
 			+ " · <strong>" + lfm_Hubs + "</strong> LFM · <strong>" + mapped_Count + "</strong> 3D maps</span>"
 			+ "<span><strong>Here:</strong> " + escape_HTML_Attribute(cur_Hub || "Atlas View") + (focus_Net ? (" · <strong>Net:</strong> " + escape_HTML_Attribute(focus_Net.short)) : "") + "</span>";
 	}
@@ -5621,9 +6192,17 @@ function render_World_Atlas_View()
 function on_World_Atlas_Node_Clicked(node_ID)
 {
 	if(world_Atlas_Zoom_State.moved) { return; }
-	if(typeof DDO_HUB_MAP_DATA !== "undefined" && DDO_HUB_MAP_DATA[node_ID])
+	const node = (typeof DDO_WORLD_ATLAS_NODE_BY_ID !== "undefined") ? DDO_WORLD_ATLAS_NODE_BY_ID.get(node_ID) : null;
+	const target_Map_ID = (typeof DDO_HUB_MAP_DATA !== "undefined")
+		? ((node && node.default_Map_ID && DDO_HUB_MAP_DATA[node.default_Map_ID])
+			? node.default_Map_ID
+			: (DDO_HUB_MAP_DATA[node_ID]
+				? node_ID
+				: (node && Array.isArray(node.sub_Zones) ? (node.sub_Zones.find(sz => Boolean(DDO_HUB_MAP_DATA[sz])) || "") : "")))
+		: "";
+	if(target_Map_ID)
 	{
-		active_Hub_Map_Key = node_ID;
+		active_Hub_Map_Key = target_Map_ID;
 		active_Hub_Map_View_Layer = "hub";
 		active_Hub_Map_Custom_Start_Pt = null;
 		active_Hub_Map_Selected_Quest = "";
@@ -5646,17 +6225,27 @@ function render_World_Atlas_Selected_Hub_Bar()
 	}
 	const safe_ID = escape_HTML_Attribute(st.node.id).replace(/'/g, "\\'");
 	const top_Names = st.incomplete_Quests.slice(0, 3).map(q => escape_HTML_Attribute(q.name) + " (" + q.wt.toFixed(2) + ")").join(", ");
+	const sub_Txt = (st.node.node_Type === "condensed" && Array.isArray(st.node.sub_Zones) && st.node.sub_Zones.length > 1)
+		? (" · Includes (" + st.node.sub_Zones.length + "): " + escape_HTML_Attribute(st.node.sub_Zones.join(", ")))
+		: "";
+	const extra_Map_Btns = Array.isArray(st.mapped_Sub_Zones)
+		? st.mapped_Sub_Zones.map(mz =>
+		{
+			const safe_M = escape_HTML_Attribute(mz).replace(/'/g, "\\'");
+			return "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"active_Hub_Map_Key='" + safe_M + "';active_Hub_Map_View_Layer='hub';render_Hub_Map_Tab();\">Open " + escape_HTML_Attribute(mz) + "</button>";
+		}).join("")
+		: "";
 	bar.style.display = "flex";
-	const parent_Gate_Hub = (st.node.id === "Against the Slave Lords" || st.node.id === "White Plume Mountain") ? "Gatekeeper's Grove" : "";
 	bar.innerHTML = "<div class = \"hm_Sel_Header_Row\"><div class = \"hm_Sel_Info\">"
 		+ "<strong>" + escape_HTML_Attribute(st.node.label) + "</strong> · "
 		+ st.qualifying_Count + " qualifying / " + st.incomplete_Quests.length + " incomplete quests"
+		+ sub_Txt
 		+ (st.transit ? (" · Transit: <strong>" + st.transit.minutes.toFixed(2) + "m</strong> (" + escape_HTML_Attribute(st.transit.route) + ")") : "")
 		+ (top_Names ? (" · Top: " + top_Names) : "")
 		+ "</div>"
 		+ "<div class = \"hm_Sel_Actions\">"
-		+ (st.has_Detailed_Map ? ("<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"on_World_Atlas_Node_Clicked('" + safe_ID + "')\">Zoom Into Hub Map</button>") : (parent_Gate_Hub ? ("<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"on_World_Atlas_Node_Clicked('Gatekeeper\\'s Grove')\">Zoom Into Gatekeeper's Grove</button>") : ""))
-		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"set_World_Atlas_Current_Hub('" + (parent_Gate_Hub ? "Gatekeeper\\'s Grove" : safe_ID) + "')\">Set as Current Hub</button>"
+		+ extra_Map_Btns
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"set_World_Atlas_Current_Hub('" + safe_ID + "')\">Set as Current Hub</button>"
 		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"filter_Table_To_World_Atlas_Hub('" + safe_ID + "')\">Filter Table to Hub</button>"
 		+ "</div></div>";
 }
@@ -5736,9 +6325,17 @@ function apply_World_Atlas_Hover_Highlight(node_ID)
 		el.classList.toggle("is_Hover_Focus", id === node_ID);
 		el.classList.toggle("is_Hover_Neighbor", id !== node_ID && combined_Neighbors.has(id));
 	}
+	const tp_Grp_Els = svg_El.querySelectorAll(".hm_Atlas_TP_Node_Group[data-tp-node]");
+	for(let i = 0; i < tp_Grp_Els.length; i++)
+	{
+		const el = tp_Grp_Els[i];
+		const id = el.getAttribute("data-tp-node");
+		el.classList.toggle("is_Hover_Focus", id === node_ID);
+		el.classList.toggle("is_Hover_Neighbor", id !== node_ID && combined_Neighbors.has(id));
+	}
 
-	// Always highlight directly connected Clean Gates (main) edges in ALL modes (Clean Gates, Hidden Connections, Teleporter, Airship, Spell/Item TP)
-	const main_Edge_Els = svg_El.querySelectorAll(".hm_Atlas_Edge[data-edge-a]");
+	// Always highlight directly connected Clean Gates (main) edges & 1-way physical arrows in ALL modes
+	const main_Edge_Els = svg_El.querySelectorAll(".hm_Atlas_Edge[data-edge-a], .hm_Atlas_Phys_Dir[data-edge-a]");
 	for(let i = 0; i < main_Edge_Els.length; i++)
 	{
 		const el = main_Edge_Els[i];
@@ -5807,7 +6404,7 @@ function apply_World_Atlas_Hover_Highlight(node_ID)
 				}
 			}
 		}
-		// On the Airship view, also draw a single clean orange-gold arc between a hovered Airship-connected hub & Guild Airship (with 1-way arrows when board-only or drop-off!)
+		// On the Airship view, also draw a single clean orange-gold arc between a hovered Airship-connected hub & Guild Airship (muted if crew/amenity is unavailable!)
 		if(focus_Net_Key === "airship" && node_ID !== "__Guild_Airship__" && visible_Set.has("__Guild_Airship__") && visible_Set.has(node_ID))
 		{
 			const ship_Net = (typeof DDO_WORLD_ATLAS_NETWORK_BY_KEY !== "undefined") ? DDO_WORLD_ATLAS_NETWORK_BY_KEY.get("airship") : null;
@@ -5816,6 +6413,8 @@ function apply_World_Atlas_Hover_Highlight(node_ID)
 			const hub_Node = DDO_WORLD_ATLAS_NODE_BY_ID.get(node_ID);
 			if(ship_Mem && ship_Node && hub_Node)
 			{
+				const eff_H = (typeof get_Active_Travel_Access_Config === "function") ? get_Active_Travel_Access_Config() : (typeof DDO_TRAVEL_ACCESS_DEFAULTS !== "undefined" ? DDO_TRAVEL_ACCESS_DEFAULTS : {});
+				const ship_St = (typeof get_World_Atlas_Airship_Member_Status === "function") ? get_World_Atlas_Airship_Member_Status(ship_Mem, eff_H) : { available: Boolean(eff_H.guild_Airship) };
 				const is_One_Way = (ship_Mem.role === "board_only" || ship_Mem.role === "dropoff");
 				const orig = (ship_Mem.role === "dropoff") ? ship_Node : hub_Node;
 				const dest = (ship_Mem.role === "dropoff") ? hub_Node : ship_Node;
@@ -5825,12 +6424,13 @@ function apply_World_Atlas_Hover_Highlight(node_ID)
 				const curve = Math.min(48, len * 0.14);
 				const cx = mx - (dy / len) * curve, cy = my + (dx / len) * curve;
 				const d_Attr = "M " + orig.x + "," + orig.y + " Q " + cx.toFixed(1) + "," + cy.toFixed(1) + " " + dest.x + "," + dest.y;
-				const ship_Col = "#f59e0b";
-				arc_HTML.push("<path class = \"hm_Atlas_Net_Arc is_Hover_Edge" + (is_One_Way ? " is_One_Way" : "") + "\" d = \"" + d_Attr + "\" stroke = \"" + ship_Col + "\"/>");
+				const ship_Col = ship_St.available ? "#f59e0b" : "#94a3b8";
+				const dash_S = ship_St.available ? "" : " stroke-dasharray = \"5 4\"";
+				arc_HTML.push("<path class = \"hm_Atlas_Net_Arc is_Hover_Edge" + (is_One_Way ? " is_One_Way" : "") + "\" d = \"" + d_Attr + "\" stroke = \"" + ship_Col + "\"" + dash_S + "/>");
 				if(is_One_Way)
 				{
-					const r_O = ((typeof get_World_Atlas_Node_Radius === "function") ? get_World_Atlas_Node_Radius(orig) : 13.5) + 5.5;
-					const r_D = ((typeof get_World_Atlas_Node_Radius === "function") ? get_World_Atlas_Node_Radius(dest) : 13.5) + 5.5;
+					const r_O = ((typeof get_World_Atlas_Node_Radius === "function") ? get_World_Atlas_Node_Radius(orig) : 17.5) + 4.5;
+					const r_D = ((typeof get_World_Atlas_Node_Radius === "function") ? get_World_Atlas_Node_Radius(dest) : 17.5) + 4.5;
 					const arrows = render_World_Atlas_Directional_Arrows_SVG(orig, dest, cx, cy, r_O, r_D, ship_Col);
 					if(arrows) { arr_HTML.push("<g class = \"hm_Atlas_Dir_Arc_Group is_Hover_Edge\">" + arrows + "</g>"); }
 				}
@@ -5845,16 +6445,122 @@ function clear_World_Atlas_Hover_Highlight()
 {
 	const svg_El = document.getElementById("hm_World_SVG");
 	if(!svg_El) { return; }
-	svg_El.classList.remove("has_Node_Hover");
-	const els = svg_El.querySelectorAll(".is_Hover_Focus, .is_Hover_Neighbor, .is_Hover_Edge");
+	svg_El.classList.remove("has_Node_Hover", "has_Edge_Hover");
+	const els = svg_El.querySelectorAll(".is_Hover_Focus, .is_Hover_Neighbor, .is_Hover_Edge, .is_Hover_Single_Edge");
 	for(let i = 0; i < els.length; i++)
 	{
-		els[i].classList.remove("is_Hover_Focus", "is_Hover_Neighbor", "is_Hover_Edge");
+		els[i].classList.remove("is_Hover_Focus", "is_Hover_Neighbor", "is_Hover_Edge", "is_Hover_Single_Edge");
 	}
 	const hover_Hid_Layer = document.getElementById("hm_Atlas_Hover_Hidden_Layer");
 	if(hover_Hid_Layer) { hover_Hid_Layer.innerHTML = ""; }
 	const hover_Arr_Layer = document.getElementById("hm_Atlas_Hover_Arrows_Layer");
 	if(hover_Arr_Layer) { hover_Arr_Layer.innerHTML = ""; }
+}
+
+function show_World_Atlas_Edge_Tooltip(ev, edge_UID, a_ID, b_ID, mode_Kind, is_One_Way, is_Shortcut)
+{
+	if(!world_Atlas_Line_Hover_Enabled) { return; }
+	const svg_El = document.getElementById("hm_World_SVG");
+	const tip = document.getElementById("hm_World_Hover_Tooltip");
+	if(!svg_El || !tip) { return; }
+	clear_World_Atlas_Hover_Highlight();
+	const hover_Ov = document.getElementById("hm_Atlas_Hover_Overlay");
+	if(hover_Ov) { hover_Ov.innerHTML = ""; }
+
+	svg_El.classList.add("has_Edge_Hover");
+	const target_Els = svg_El.querySelectorAll("[data-edge-uid=\"" + edge_UID.replace(/"/g, "") + "\"]");
+	for(let i = 0; i < target_Els.length; i++) { target_Els[i].classList.add("is_Hover_Single_Edge"); }
+	const node_Els = svg_El.querySelectorAll(".hm_Atlas_Node[data-atlas-id]");
+	for(let i = 0; i < node_Els.length; i++)
+	{
+		const id = node_Els[i].getAttribute("data-atlas-id");
+		if(id === a_ID || id === b_ID) { node_Els[i].classList.add("is_Hover_Focus"); }
+	}
+	const tp_Grp_Els = svg_El.querySelectorAll(".hm_Atlas_TP_Node_Group[data-tp-node]");
+	for(let i = 0; i < tp_Grp_Els.length; i++)
+	{
+		const id = tp_Grp_Els[i].getAttribute("data-tp-node");
+		if(id === a_ID || id === b_ID) { tp_Grp_Els[i].classList.add("is_Hover_Focus"); }
+	}
+
+	const a_Node = (typeof DDO_WORLD_ATLAS_NODE_BY_ID !== "undefined") ? DDO_WORLD_ATLAS_NODE_BY_ID.get(a_ID) : null;
+	const b_Node = (typeof DDO_WORLD_ATLAS_NODE_BY_ID !== "undefined") ? DDO_WORLD_ATLAS_NODE_BY_ID.get(b_ID) : null;
+	const a_Name = a_Node ? a_Node.label : a_ID;
+	const b_Name = b_Node ? b_Node.label : b_ID;
+	const mode_Meta = {
+		gate:        { label: "City Gate / Direct Entrance", color: "#475569" },
+		road:        { label: "Overland Road / Trail",       color: "#475569" },
+		sea:         { label: "Sea Ship / Ferry",            color: "#0093b8" },
+		npc_airship: { label: "NPC Airship Passage",         color: "#64748b" },
+		planar:      { label: "Magical / Planar Portal",     color: "#9333ea" },
+		mist:        { label: "Mists Passage",               color: "#9333ea" },
+		teleport:    { label: "Teleport / Portal Shortcut",  color: "#9333ea" }
+	};
+	const mm = mode_Meta[mode_Kind] || { label: "Connection", color: "#475569" };
+	const dir_Glyph = is_One_Way ? " → " : " ↔ ";
+	const dir_Pill = is_One_Way
+		? " <span class = \"hm_Tip_Pill\" style = \"background:#b91c1c;color:#ffffff;\">1-Way</span>"
+		: " <span class = \"hm_Tip_Pill\" style = \"background:#0f766e;color:#ffffff;\">2-Way</span>";
+	const sc_Pill = is_Shortcut
+		? " <span class = \"hm_Tip_Pill\" style = \"background:#7e22ce;color:#ffffff;\">Shortcut</span>"
+		: "";
+	tip.innerHTML = "<div class = \"hm_Tip_Title\">" + escape_HTML_Attribute(a_Name) + dir_Glyph + escape_HTML_Attribute(b_Name) + "</div>"
+		+ "<div class = \"hm_Tip_Row\"><span class = \"hm_Tip_Pill\" style = \"background:" + mm.color + ";color:#ffffff;\">" + escape_HTML_Attribute(mm.label) + "</span>" + dir_Pill + sc_Pill + "</div>";
+	tip.style.display = "block";
+	move_World_Atlas_Tooltip(ev);
+}
+
+function show_World_Atlas_TP_Option_Tooltip(ev, node_ID, opt_Key, is_Group_Mode)
+{
+	if(ev && typeof ev.stopPropagation === "function") { ev.stopPropagation(); }
+	const tip = document.getElementById("hm_World_Hover_Tooltip");
+	const st = world_Atlas_Last_Stats_Map.get(node_ID);
+	if(!tip || !st) { return; }
+	clear_World_Atlas_Hover_Highlight();
+	const hover_Ov = document.getElementById("hm_Atlas_Hover_Overlay");
+	if(hover_Ov) { hover_Ov.innerHTML = ""; }
+
+	const eff_Access = (typeof get_Active_Travel_Access_Config === "function") ? get_Active_Travel_Access_Config() : (typeof DDO_TRAVEL_ACCESS_DEFAULTS !== "undefined" ? DDO_TRAVEL_ACCESS_DEFAULTS : {});
+	const raw_Access = (typeof get_Raw_Travel_Access_Config === "function") ? get_Raw_Travel_Access_Config() : eff_Access;
+	const tp_St = (typeof get_World_Atlas_Hub_TP_Status === "function") ? get_World_Atlas_Hub_TP_Status(node_ID, eff_Access, raw_Access, Boolean(is_Group_Mode)) : null;
+	const ent = (tp_St && Array.isArray(tp_St.entries)) ? tp_St.entries.find(e => e.key === opt_Key) : null;
+	if(!ent) { return; }
+
+	const ico_SVG = (typeof render_World_Atlas_Spell_Item_Icon_SVG === "function")
+		? ("<svg viewBox = \"-8 -8 17 17\" width = \"18\" height = \"18\" style = \"vertical-align:-4px;margin-right:5px;\">" + render_World_Atlas_Spell_Item_Icon_SVG(ent.icon, 0, 0, ent.status, 1.05) + "</svg>")
+		: "";
+	let st_Pill = "";
+	let st_Note = "";
+	const via_Arr = Array.isArray(ent.via_Labels) ? ent.via_Labels : [];
+	if(ent.status === "available")
+	{
+		st_Pill = " <span class = \"hm_Tip_Pill\" style = \"background:#7c3aed;color:#ffffff;\">Available ✓</span>";
+		if(via_Arr.length > 0)
+		{
+			st_Note = "<div class = \"hm_Tip_Row\" style = \"color:#c4b5fd;\">✓ Active via: <strong>" + escape_HTML_Attribute(via_Arr.join(", ")) + "</strong></div>";
+		}
+	}
+	else if(ent.status === "level_locked")
+	{
+		const cur_Lvl = (eff_Access._meta && eff_Access._meta.effective_Level) ? eff_Access._meta.effective_Level : 1;
+		st_Pill = " <span class = \"hm_Tip_Pill\" style = \"background:#d97706;color:#ffffff;\">Unavailable (L" + ent.min_Lvl + "+)</span>";
+		st_Note = via_Arr.length > 0
+			? ("<div class = \"hm_Tip_Row\" style = \"color:#fde68a;\">⏳ Enabled via " + escape_HTML_Attribute(via_Arr.join(", ")) + " (currently Level " + cur_Lvl + ").</div>")
+			: ("<div class = \"hm_Tip_Row\" style = \"color:#fde68a;\">⏳ Enabled, but requires Level " + ent.min_Lvl + "+ (currently Level " + cur_Lvl + ").</div>");
+	}
+	else
+	{
+		st_Pill = " <span class = \"hm_Tip_Pill\" style = \"background:#dc2626;color:#ffffff;\">Unavailable ⊘</span>";
+		st_Note = "<div class = \"hm_Tip_Row\" style = \"color:#fca5a5;\">⊘ Currently disabled or unowned in Travel Access settings.</div>";
+	}
+	const title_Txt = is_Group_Mode ? (ent.label + " (Group)") : ent.label;
+	tip.innerHTML = "<div class = \"hm_Tip_Title\">" + ico_SVG + escape_HTML_Attribute(title_Txt) + st_Pill + "</div>"
+		+ "<div class = \"hm_Tip_Sub\">Destination: <strong>" + escape_HTML_Attribute(st.node.label) + "</strong></div>"
+		+ (ent.dest_Note ? ("<div class = \"hm_Tip_Row\">📍 " + escape_HTML_Attribute(ent.dest_Note) + "</div>") : "")
+		+ (ent.detail ? ("<div class = \"hm_Tip_Row\" style = \"opacity:0.9;\">" + escape_HTML_Attribute(ent.detail) + "</div>") : "")
+		+ st_Note;
+	tip.style.display = "block";
+	move_World_Atlas_Tooltip(ev);
 }
 
 function show_World_Atlas_Node_Tooltip(ev, node_ID)
@@ -5899,7 +6605,8 @@ function show_World_Atlas_Node_Tooltip(ev, node_ID)
 
 	const eff_Access = (typeof get_Active_Travel_Access_Config === "function") ? get_Active_Travel_Access_Config() : (typeof DDO_TRAVEL_ACCESS_DEFAULTS !== "undefined" ? DDO_TRAVEL_ACCESS_DEFAULTS : {});
 	const raw_Access = (typeof get_Raw_Travel_Access_Config === "function") ? get_Raw_Travel_Access_Config() : eff_Access;
-	const tp_St = (typeof get_World_Atlas_Hub_TP_Status === "function") ? get_World_Atlas_Hub_TP_Status(node_ID, eff_Access, raw_Access) : null;
+	const active_Net_Key = hover_World_Atlas_Network_Key || active_World_Atlas_Network_Key;
+	const tp_St = (typeof get_World_Atlas_Hub_TP_Status === "function") ? get_World_Atlas_Hub_TP_Status(node_ID, eff_Access, raw_Access, active_Net_Key === "group_tp") : null;
 
 	// Render active floating Spell / Item Teleport Icon Pill directly over the hovered node on the World Atlas SVG!
 	const hover_Ov = document.getElementById("hm_Atlas_Hover_Overlay");
@@ -5912,9 +6619,9 @@ function show_World_Atlas_Node_Tooltip(ev, node_ID)
 				+ (tp_St.status === "level_locked" ? (" (L" + tp_St.primary.min_Lvl + "+)") : (tp_St.status === "unowned" ? " (Locked)" : ""));
 			const pw = Math.max(66, 26 + pill_Lbl.length * 5.6);
 			const ph = 20;
-			const vb = (typeof DDO_WORLD_ATLAS_VIEWBOX !== "undefined") ? DDO_WORLD_ATLAS_VIEWBOX : { width: 1920, height: 1060 };
+			const vb = (typeof DDO_WORLD_ATLAS_VIEWBOX !== "undefined") ? DDO_WORLD_ATLAS_VIEWBOX : { width: 1600, height: 896 };
 			const px = Math.max(pw / 2 + 8, Math.min(vb.width - pw / 2 - 8, st.node.x));
-			const py = (st.node.y - r_Node - 17 < 20) ? (st.node.y + r_Node + 36) : (st.node.y - r_Node - 16);
+			const py = (st.node.y - r_Node - 17 < 20) ? (st.node.y + r_Node + 42) : (st.node.y - r_Node - 18);
 			const st_Cls = tp_St.status === "available" ? "is_Owned" : (tp_St.status === "level_locked" ? "is_Lvl_Locked" : "is_Unowned");
 			hover_Ov.innerHTML = "<g class = \"hm_Atlas_Hover_TP_Pill " + st_Cls + "\">"
 				+ "<rect x = \"" + (px - pw / 2).toFixed(1) + "\" y = \"" + (py - ph / 2).toFixed(1) + "\" width = \"" + pw.toFixed(1) + "\" height = \"" + ph + "\" rx = \"10\"/>"
@@ -5936,12 +6643,12 @@ function show_World_Atlas_Node_Tooltip(ev, node_ID)
 				: "";
 			if(tp_St.status === "available")
 			{
-				const names = tp_St.available.map(s => escape_HTML_Attribute(s.label)).join(", ");
+				const names = tp_St.available.map(s => escape_HTML_Attribute(s.label) + (Array.isArray(s.via_Labels) && s.via_Labels.length > 0 ? (" (" + escape_HTML_Attribute(s.via_Labels.join(", ")) + ")") : "")).join(", ");
 				return "<div class = \"hm_Tip_Row\" style = \"color:#bae6fd;\">" + ico_SVG + "<strong>Direct Teleport ✓:</strong> " + names + "</div>";
 			}
 			if(tp_St.status === "level_locked")
 			{
-				const names = tp_St.level_Locked.map(s => escape_HTML_Attribute(s.label) + " (L" + s.min_Lvl + "+)").join(", ");
+				const names = tp_St.level_Locked.map(s => escape_HTML_Attribute(s.label) + (Array.isArray(s.via_Labels) && s.via_Labels.length > 0 ? (" (" + escape_HTML_Attribute(s.via_Labels.join(", ")) + ")") : (" (L" + s.min_Lvl + "+)"))).join(", ");
 				return "<div class = \"hm_Tip_Row\" style = \"color:#fde68a;\">" + ico_SVG + "<strong>Teleport Level-Locked ⏳:</strong> " + names + "</div>";
 			}
 			const names = tp_St.unowned.map(s => escape_HTML_Attribute(s.label)).join(" / ");
@@ -5953,25 +6660,51 @@ function show_World_Atlas_Node_Tooltip(ev, node_ID)
 	const nets_HTML = hub_Nets.length > 0
 		? ("<div class = \"hm_Tip_Row\"><strong>Transport Networks:</strong><br>"
 			+ hub_Nets.map(hn =>
-				"<span style = \"display:inline-block;width:7px;height:7px;border-radius:50%;background:" + hn.color + ";margin-right:4px;\"></span>"
-				+ "<strong>" + escape_HTML_Attribute(hn.short) + "</strong>"
-				+ (hn.one_Way ? " <span style = \"color:#fca5a5;font-weight:700;\">[1-Way · No Return]</span>" : (hn.role === "board_only" ? " <span style = \"color:#86efac;font-weight:700;\">[Board Only]</span>" : ""))
-				+ (hn.note ? (" — " + escape_HTML_Attribute(hn.note)) : "")
-			).join("<br>") + "</div>")
+			{
+				let avail_Tag = "";
+				if((hn.key === "airship" || (hn.key === "teleporter" && hn.req === "airship_tp")) && typeof get_World_Atlas_Airship_Member_Status === "function")
+				{
+					const a_St = get_World_Atlas_Airship_Member_Status(hn, eff_Access);
+					avail_Tag = a_St.available
+						? (" <span style = \"color:#86efac;font-weight:700;\">[✓ " + escape_HTML_Attribute(a_St.via) + "]</span>")
+						: (" <span style = \"color:#fca5a5;font-weight:700;\">[⊘ " + escape_HTML_Attribute(a_St.missing_Reason) + "]</span>");
+				}
+				return "<span style = \"display:inline-block;width:7px;height:7px;border-radius:50%;background:" + hn.color + ";margin-right:4px;\"></span>"
+					+ "<strong>" + escape_HTML_Attribute(hn.short) + "</strong>"
+					+ (hn.role === "outbound"
+						? " <span style = \"color:#d8b4fe;font-weight:700;\">[1-Way Outbound]</span>"
+						: (hn.role === "dropoff"
+							? " <span style = \"color:#fdba74;font-weight:700;\">[1-Way Drop-Off]</span>"
+							: (hn.one_Way
+								? " <span style = \"color:#fca5a5;font-weight:700;\">[1-Way · No Return]</span>"
+								: (hn.role === "board_only" ? " <span style = \"color:#fdba74;font-weight:700;\">[Board Only]</span>" : ""))))
+					+ avail_Tag
+					+ (hn.note ? (" — " + escape_HTML_Attribute(hn.note)) : "");
+			}).join("<br>") + "</div>")
 		: "";
 
 	const map_Pill = st.has_Detailed_Map
 		? " <span class = \"hm_Tip_Pill is_Rec\">3D Street Map ✓</span>"
 		: (st.has_NavGrid_Ready ? " <span class = \"hm_Tip_Pill\" style = \"background:#0c4a6e;color:#bae6fd;\">Terrain Grid Ready</span>" : "");
-	const n_Type_Lbl = st.node.node_Type === "wilderness" ? "Wilderness" : (st.node.node_Type === "quest" ? "Quest Hub" : (st.node.node_Type === "airship" ? "Guild Airship" : "Public Hub"));
-	const n_Type_Col = st.node.node_Type === "wilderness" ? "#22c55e" : (st.node.node_Type === "quest" ? "#ef4444" : (st.node.node_Type === "airship" ? "#f59e0b" : "#3b82f6"));
+	const is_Cond = (st.node.node_Type === "condensed");
+	const sub_Cnt = Number(st.node.sub_Count || (Array.isArray(st.node.sub_Zones) ? st.node.sub_Zones.length : 1));
+	const n_Type_Lbl = st.node.node_Type === "wilderness" ? "Wilderness"
+		: (is_Cond ? ("Condensed ×" + sub_Cnt)
+		: (st.node.node_Type === "airship" ? "Guild Airship" : "Public Hub"));
+	const n_Type_Col = st.node.node_Type === "wilderness" ? "#22c55e"
+		: (is_Cond ? "#0d9488"
+		: (st.node.node_Type === "airship" ? "#f59e0b" : "#3b82f6"));
 	const dist_Txt = (typeof st.node.bfs_Raw_Depth === "number")
 		? (st.node.bfs_Raw_Depth === 0 ? "Source Hub" : (st.node.bfs_Raw_Depth + " hop" + (st.node.bfs_Raw_Depth === 1 ? "" : "s") + " from " + st.node.bfs_Source + (st.node.plane_Bumped ? " (+1 plane/continent)" : "")))
+		: "";
+	const sub_Zones_HTML = (is_Cond && Array.isArray(st.node.sub_Zones) && st.node.sub_Zones.length > 1)
+		? ("<div class = \"hm_Tip_Row\" style = \"color:#99f6e4;\"><strong>Condensed Zones (" + st.node.sub_Zones.length + "):</strong> " + escape_HTML_Attribute(st.node.sub_Zones.join(" · ")) + "</div>")
 		: "";
 	const type_Pill = " <span class = \"hm_Tip_Pill\" style = \"background:" + n_Type_Col + ";color:#ffffff;\">" + n_Type_Lbl + "</span>";
 	const max_CD_Txt = st.max_Combat_Diff >= 4 ? (" · Peak Diff: " + st.max_Combat_Diff + "/5") : "";
 	tip.innerHTML = "<div class = \"hm_Tip_Title\">" + escape_HTML_Attribute(st.node.label) + type_Pill + map_Pill + "</div>"
 		+ (dist_Txt ? ("<div class = \"hm_Tip_Sub\" style = \"opacity:0.9;\">" + escape_HTML_Attribute(dist_Txt) + "</div>") : "")
+		+ sub_Zones_HTML
 		+ "<div class = \"hm_Tip_Sub\">" + st.qualifying_Count + " high-W/T · " + st.incomplete_Quests.length + " incomplete / " + st.total_Quests + " total" + max_CD_Txt + (st.extreme_Count > 0 ? (" · " + st.extreme_Count + " ⚠️ Extreme") : "") + "</div>"
 		+ transit_HTML
 		+ tp_HTML
@@ -5980,7 +6713,7 @@ function show_World_Atlas_Node_Tooltip(ev, node_ID)
 		+ top_HTML
 		+ lfm_HTML
 		+ wl_HTML
-		+ "<div class = \"hm_Tip_Sub\" style = \"margin-top:4px; opacity:0.85;\">" + (st.has_Detailed_Map ? "Click to zoom into 3D Textured Hub Map →" : "Click to set Current Hub or filter table") + "</div>";
+		+ "<div class = \"hm_Tip_Sub\" style = \"margin-top:4px; opacity:0.85;\">" + (st.has_Detailed_Map ? ("Click to open " + escape_HTML_Attribute(st.default_Map_ID || st.node.id) + " 3D Map →") : "Click to set Current Hub or filter table") + "</div>";
 	tip.style.display = "block";
 	move_World_Atlas_Tooltip(ev);
 }
