@@ -132,6 +132,7 @@ let travel_Map_State = {
 	edge_Overrides: {},
 	turn_Overrides: {},
 	portal_Coords: {},
+	gianthold_Farshifts: { stormeye: "auto", stormfist: "auto", stormheart: "auto" },
 	custom_Edges: [],
 	recent_Observations: []
 };
@@ -147,6 +148,7 @@ function get_Travel_Map_State_For_Save()
 		edge_Overrides: JSON.parse(JSON.stringify(travel_Map_State.edge_Overrides || {})),
 		turn_Overrides: JSON.parse(JSON.stringify(travel_Map_State.turn_Overrides || {})),
 		portal_Coords: JSON.parse(JSON.stringify(travel_Map_State.portal_Coords || {})),
+		gianthold_Farshifts: Object.assign({ stormeye: "auto", stormfist: "auto", stormheart: "auto" }, travel_Map_State.gianthold_Farshifts || {}),
 		custom_Edges: JSON.parse(JSON.stringify(travel_Map_State.custom_Edges || [])),
 		recent_Observations: (travel_Map_State.recent_Observations || []).slice(0, 30)
 	};
@@ -156,6 +158,8 @@ function restore_Travel_Map_State_From_Save(saved_Map)
 {
 	if(!saved_Map || typeof saved_Map !== "object") { return; }
 	const base_Mob = typeof DDO_MOBILITY_DEFAULTS !== "undefined" ? DDO_MOBILITY_DEFAULTS : {};
+	const norm_GH_State = (v) => (v === "unlocked" || v === "locked") ? v : "auto";
+	const raw_GH = (saved_Map.gianthold_Farshifts && typeof saved_Map.gianthold_Farshifts === "object") ? saved_Map.gianthold_Farshifts : {};
 	travel_Map_State = {
 		auto_Learn_Mode: ["smart_avg", "faster_only", "overwrite", "off"].includes(saved_Map.auto_Learn_Mode) ? saved_Map.auto_Learn_Mode : "smart_avg",
 		max_Learn_Min: (Number.isFinite(Number(saved_Map.max_Learn_Min)) && Number(saved_Map.max_Learn_Min) > 0) ? Number(saved_Map.max_Learn_Min) : 3.5,
@@ -165,6 +169,11 @@ function restore_Travel_Map_State_From_Save(saved_Map)
 		edge_Overrides: (saved_Map.edge_Overrides && typeof saved_Map.edge_Overrides === "object") ? JSON.parse(JSON.stringify(saved_Map.edge_Overrides)) : {},
 		turn_Overrides: (saved_Map.turn_Overrides && typeof saved_Map.turn_Overrides === "object") ? JSON.parse(JSON.stringify(saved_Map.turn_Overrides)) : {},
 		portal_Coords: (saved_Map.portal_Coords && typeof saved_Map.portal_Coords === "object") ? JSON.parse(JSON.stringify(saved_Map.portal_Coords)) : {},
+		gianthold_Farshifts: {
+			stormeye: norm_GH_State(raw_GH.stormeye),
+			stormfist: norm_GH_State(raw_GH.stormfist),
+			stormheart: norm_GH_State(raw_GH.stormheart)
+		},
 		custom_Edges: Array.isArray(saved_Map.custom_Edges) ? JSON.parse(JSON.stringify(saved_Map.custom_Edges)) : [],
 		recent_Observations: Array.isArray(saved_Map.recent_Observations) ? saved_Map.recent_Observations.slice(0, 30) : []
 	};
@@ -457,7 +466,7 @@ function render_Portal_Coords_Preview()
 	]);
 	if(all_Zones.size === 0)
 	{
-		wrap.innerHTML = "<div class = \"option_Inline_Hint\" style = \"margin-left:0;\">No hub portal /loc coordinates loaded yet. Paste raw DDO /loc lines above (or run Scripts/import_portal_locs.ps1) to unlock exact meter-based A → B → C hub routing!</div>";
+		wrap.innerHTML = "<div class = \"option_Inline_Hint\" style = \"margin-left:0;\">No hub portal /loc coordinates loaded yet. Paste DDO /loc lines above to unlock exact meter-based A → B → C hub routing!</div>";
 		return;
 	}
 	const mob = travel_Map_State.mobility || DDO_MOBILITY_DEFAULTS;
@@ -1241,28 +1250,62 @@ function get_Active_Travel_Access_Config()
 function sync_Travel_Access_Status_Hint()
 {
 	const el = document.getElementById("travel_Access_Status_Hint");
-	if(!el) { return; }
 	const eff = get_Active_Travel_Access_Config();
+	const raw = get_Raw_Travel_Access_Config();
 	const m = eff && eff._meta ? eff._meta : null;
-	if(!m) { el.textContent = ""; return; }
 	const has_Exp_Lvl = (typeof has_Explicit_Level_Or_Character === "function") ? has_Explicit_Level_Or_Character() : true;
-	const lvl_Label = has_Exp_Lvl
-		? ("Effective L" + m.effective_Level + (m.class_Cap && m.class_Cap.class_Summary ? (" (" + m.class_Cap.class_Summary + ")") : ""))
-		: ("Effective L" + m.effective_Level + " (Max default · quests @ base+2)");
-	const parts = [lvl_Label];
-	if(m.auto_By_Class && m.auto_By_Class.length > 0)
+	const lvl_Label = m
+		? (has_Exp_Lvl
+			? ("Effective L" + m.effective_Level + (m.class_Cap && m.class_Cap.class_Summary ? (" (" + m.class_Cap.class_Summary + ")") : ""))
+			: ("Effective L" + m.effective_Level + " (Max default · quests @ base+2)"))
+		: "";
+	if(el)
 	{
-		parts.push("Class-cast: " + m.auto_By_Class.join(", ") + " ✓");
+		if(!m) { el.textContent = ""; }
+		else
+		{
+			const parts = [lvl_Label];
+			if(m.auto_By_Class && m.auto_By_Class.length > 0)
+			{
+				parts.push("Class-cast: " + m.auto_By_Class.join(", ") + " ✓");
+			}
+			if(m.locked_By_Level && m.locked_By_Level.length > 0)
+			{
+				parts.push("Awaiting ML: " + m.locked_By_Level.join(", "));
+			}
+			else
+			{
+				parts.push("All checked teleports active");
+			}
+			el.textContent = parts.join(" · ");
+		}
 	}
-	if(m.locked_By_Level && m.locked_By_Level.length > 0)
+	const pill = document.getElementById("ta_Modal_Level_Pill");
+	if(pill && m)
 	{
-		parts.push("Awaiting ML: " + m.locked_By_Level.join(", "));
+		pill.textContent = "L" + m.effective_Level + (m.locked_By_Level && m.locked_By_Level.length > 0 ? (" · " + m.locked_By_Level.length + " awaiting ML") : " · All checked ready");
 	}
-	else
+	const compact = document.getElementById("travel_Access_Compact_Summary");
+	if(compact)
 	{
-		parts.push("All checked teleports active");
+		const exp_Keys = ["sharn_Boarding_Pass", "morgrave_Teleport", "bottle_Of_Mist", "lamordia_Teleport", "myth_Drannor_Teleport", "darklake_Teleport", "feywild_Tuning_Fork", "isle_Of_Dread_Teleport", "saltmarsh_Teleport"];
+		const exp_On = exp_Keys.filter(k => Boolean(raw[k])).length;
+		const spell_Bits = [];
+		if(eff.teleport_Spell || eff.royal_Guard_Mask || eff.belt_Braided_Beards || eff.dragonmark_Passage) { spell_Bits.push("Teleport"); }
+		if(eff.greater_Teleport) { spell_Bits.push("Greater TP"); }
+		if(eff.word_Of_Recall) { spell_Bits.push("Recall"); }
+		const key_Bits = [];
+		if(eff.marketplace_D12) { key_Bits.push("D12"); }
+		if(eff.key_Eveningstar) { key_Bits.push("Est. Key"); }
+		if(eff.hall_Of_Heroes_Passport) { key_Bits.push("HoH Pass"); }
+		const ship_Txt = raw.guild_Airship
+			? ("Airship" + (raw.guild_Airship_Farshifter ? " + Farshifter" : (raw.guild_Airship_Navigator ? " + Nav" : "")) + (raw.guild_Airship_Teleporter ? " + TP" : "") + (raw.guild_Airship_Beacon ? " + Beacon" : ""))
+			: "Airship Off";
+		compact.innerHTML = "<span class = \"ta_Sum_Pill" + (raw.guild_Airship ? " is_On" : " is_Off") + "\">⛵ " + ship_Txt + "</span>"
+			+ "<span class = \"ta_Sum_Pill" + (spell_Bits.length > 0 ? " is_On" : " is_Off") + "\">🔮 " + (spell_Bits.length > 0 ? spell_Bits.join(" · ") : "No Spell TP") + "</span>"
+			+ "<span class = \"ta_Sum_Pill" + (key_Bits.length > 0 ? " is_On" : " is_Off") + "\">🗝 " + (key_Bits.length > 0 ? key_Bits.join(" · ") : "No Keys/Pass") + "</span>"
+			+ "<span class = \"ta_Sum_Pill" + (exp_On > 0 ? " is_On" : " is_Off") + "\">✨ " + exp_On + "/" + exp_Keys.length + " Expansion Items</span>";
 	}
-	el.textContent = parts.join(" · ");
 }
 
 function get_Travel_Access_State_For_Save()
@@ -1320,31 +1363,26 @@ function set_All_Expansion_Teleports(enabled)
 
 function open_Travel_Access_Settings()
 {
-	close_Planners_Modal();
-	const ensure_Expanded = (section_ID) =>
+	if(typeof close_Hub_Map_Context_Menu === "function") { close_Hub_Map_Context_Menu(); }
+	const modal = document.getElementById("hm_Travel_Access_Modal");
+	if(modal)
 	{
-		const sec = document.getElementById(section_ID);
-		if(!sec || sec.classList.contains("expanded_Element")) { return; }
-		sec.classList.add("expanded_Element");
-		const btns = document.querySelectorAll("button.collapse_Toggle_Button");
-		for(let i = 0; i < btns.length; i++)
-		{
-			const oc = btns[i].getAttribute("onclick") || "";
-			if(oc.includes(section_ID) && btns[i].textContent.startsWith("Show"))
-			{
-				btns[i].textContent = "Hide" + btns[i].textContent.slice(4);
-			}
-		}
-	};
-	ensure_Expanded("table_Options_Section");
-	ensure_Expanded("global_Modifiers_Section");
+		sync_Travel_Access_Status_Hint();
+		modal.style.display = "flex";
+		return;
+	}
+	close_Planners_Modal();
 	const sub = document.getElementById("travel_Access_Subgroup");
 	if(sub)
 	{
 		sub.scrollIntoView({ behavior: "smooth", block: "center" });
-		sub.style.outline = "2px solid #2b6cb0";
-		setTimeout(function() { sub.style.outline = ""; }, 1800);
 	}
+}
+
+function close_Travel_Access_Modal()
+{
+	const modal = document.getElementById("hm_Travel_Access_Modal");
+	if(modal) { modal.style.display = "none"; }
 }
 
 function format_Short_Travel_Via_Label(via_Label)
@@ -1700,6 +1738,12 @@ function rebuild_Hub_Proximity_Cache()
 		if(table_Body_Loaded === true && table_Row_Elements[i] && (first_Render || cluster_Changed || prox_Changed))
 		{
 			const tr = table_Row_Elements[i];
+			// Skip expensive DOM writes on currently hidden rows; mark unrendered so they hydrate instantly when un-filtered!
+			if(tr.classList.contains("is_Filtered"))
+			{
+				row._prox_DOM_Rendered = false;
+				continue;
+			}
 			row._prox_DOM_Rendered = true;
 			if((first_Render || cluster_Changed) && cluster_Col !== undefined && tr.children[cluster_Col])
 			{
@@ -1734,22 +1778,15 @@ function rebuild_Hub_Proximity_Cache()
 			{
 				const tt_Td = tr.children[tt_Col];
 				tt_Td.textContent = row.total_Time;
-				if(typeof build_Total_Time_Cell_Tooltip === "function")
-				{
-					const base_T = Number(row.base_Time[active_Timing_Profile_Name] || 0);
-					const travel_T = Number(row.travel_Time[active_Timing_Profile_Name] || 0);
-					const slowdown = Math.max(0, Number((underlevel_Time_Slowdown_Input_Box_Element && underlevel_Time_Slowdown_Input_Box_Element.value) || 0)) / 100;
-					const under_Lvls = Math.max(0, Number(row.level) - get_Effective_Level(row));
-					tt_Td.title = build_Total_Time_Cell_Tooltip(row, base_T * (1 + (under_Lvls * slowdown)), travel_T, prox_Min);
-				}
+				tt_Td.dataset.lazyTip = "total_Time";
+				if(tt_Td.title) { tt_Td.title = ""; }
 			}
 			if((cluster_Changed || prox_Changed) && wt_Col !== undefined && tr.children[wt_Col])
 			{
-				tr.children[wt_Col].textContent = row.total_Weight_Over_Time;
-				if(typeof build_Weight_Over_Time_Tooltip === "function")
-				{
-					tr.children[wt_Col].title = build_Weight_Over_Time_Tooltip(row);
-				}
+				const wt_Td = tr.children[wt_Col];
+				wt_Td.textContent = row.total_Weight_Over_Time;
+				wt_Td.dataset.lazyTip = "wt";
+				if(wt_Td.title) { wt_Td.title = ""; }
 			}
 		}
 	}
@@ -1851,7 +1888,10 @@ function clear_Hub_Filter()
 
 function sort_Table_By_Proximity_Score()
 {
-	rebuild_Hub_Proximity_Cache();
+	if(!hub_Proximity_Cache || hub_Proximity_Cache.size === 0)
+	{
+		rebuild_Hub_Proximity_Cache();
+	}
 	const cur = get_Effective_Current_Hub_Info();
 	if(cur.hub)
 	{
@@ -1884,7 +1924,10 @@ function render_Hub_Proximity_Tab()
 	if(sel) { sel.value = proximity_Current_Hub; }
 	if(min_Inp) { min_Inp.value = String(proximity_Min_WT_Cutoff); }
 
-	rebuild_Hub_Proximity_Cache();
+	if(!hub_Proximity_Cache || hub_Proximity_Cache.size === 0)
+	{
+		rebuild_Hub_Proximity_Cache();
+	}
 	const cur = get_Effective_Current_Hub_Info();
 	const list = Array.from(hub_Proximity_Cache.values()).sort((a, b) => b.density_Score - a.density_Score);
 	const access_Cfg = get_Active_Travel_Access_Config();
@@ -1969,6 +2012,7 @@ function compute_Optimal_Session_Route(opts)
 	const skip_Raids = opts ? Boolean(opts.skip_Raids) : true;
 	const skip_Ransack = opts ? Boolean(opts.skip_Ransack) : true;
 	const flag_First = opts ? Boolean(opts.flag_First) : true;
+	const opener_Bypass = opts ? Boolean(opts.opener_Bypass) : false;
 
 	let max_Time_Min = Infinity;
 	let max_Quests = 25;
@@ -2080,13 +2124,14 @@ function compute_Optimal_Session_Route(opts)
 
 	const is_Blocked_By_Flagging = (cand) =>
 	{
-		if(!flag_First || typeof QUEST_CHAINS_BY_TARGET === "undefined") { return false; }
-		const chains = QUEST_CHAINS_BY_TARGET.get(cand.row.adventure_Name);
-		if(!chains || chains.length === 0) { return false; }
-		const ch = chains[0];
-		for(let i = 0; i < ch.prereqs.length; i++)
+		if(!flag_First) { return false; }
+		const prereqs = (typeof get_Effective_Flagging_Prereqs_For_Quest === "function")
+			? get_Effective_Flagging_Prereqs_For_Quest(cand.row.adventure_Name, opener_Bypass)
+			: null;
+		if(!prereqs || prereqs.length === 0) { return false; }
+		for(let i = 0; i < prereqs.length; i++)
 		{
-			if(!done_Names_Sim.has(ch.prereqs[i])) { return true; }
+			if(!done_Names_Sim.has(prereqs[i])) { return true; }
 		}
 		return false;
 	};
@@ -2306,25 +2351,35 @@ function compute_Optimal_Session_Route(opts)
 			while(run_End + 1 < steps.length && steps[run_End + 1].hub === h_Name) { run_End++; }
 			const run_Len = run_End - run_Start + 1;
 			const h_Data = DDO_HUB_MAP_DATA[h_Name];
-			if(run_Len >= 3 && h_Data && Array.isArray(h_Data.quests))
+			const uv_Stub = (!h_Data && typeof DDO_HUB_MAP_MANIFEST !== "undefined" && DDO_HUB_MAP_MANIFEST && DDO_HUB_MAP_MANIFEST.uv_Stubs)
+				? DDO_HUB_MAP_MANIFEST.uv_Stubs[h_Name]
+				: null;
+			if(run_Len >= 3 && ((h_Data && Array.isArray(h_Data.quests)) || (uv_Stub && uv_Stub.quests)))
 			{
-				const q_Map = new Map(h_Data.quests.map(q => [q.name.toLowerCase(), q]));
+				const q_Map = h_Data
+					? new Map(h_Data.quests.map(q => [q.name.toLowerCase(), q]))
+					: new Map(Object.keys(uv_Stub.quests).map(k => [k.toLowerCase(), { u: uv_Stub.quests[k][0], v: uv_Stub.quests[k][1] }]));
 				const sub = steps.slice(run_Start, run_End + 1);
 				// Only reorder if no step in this sub-run depends on another step in this sub-run via flagging
 				const sub_Names = new Set(sub.map(s => s.row.adventure_Name));
 				let has_Internal_Flag = false;
-				if(flag_First && typeof QUEST_CHAINS_BY_TARGET !== "undefined")
+				if(flag_First && typeof get_Effective_Flagging_Prereqs_For_Quest === "function")
 				{
 					for(let k = 0; k < sub.length; k++)
 					{
-						const chs = QUEST_CHAINS_BY_TARGET.get(sub[k].row.adventure_Name);
-						if(chs && chs[0] && chs[0].prereqs.some(pr => sub_Names.has(pr))) { has_Internal_Flag = true; break; }
+						const prs = get_Effective_Flagging_Prereqs_For_Quest(sub[k].row.adventure_Name, opener_Bypass);
+						if(prs && prs.some(pr => sub_Names.has(pr))) { has_Internal_Flag = true; break; }
 					}
 				}
 				const pts = sub.map(s => q_Map.get(String(s.row.adventure_Name || "").toLowerCase()) || null);
 				if(!has_Internal_Flag && pts.every(Boolean))
 				{
-					const arr_P = get_Hub_Map_Portal_UV(h_Name, h_Data.default_Arrival || "__Teleport__");
+					const stub_Arr = uv_Stub
+						? (Array.isArray(uv_Stub.arrival) ? uv_Stub.arrival : (uv_Stub.portals && uv_Stub.portals[uv_Stub.default_Arrival || "__Teleport__"]))
+						: null;
+					const arr_P = h_Data
+						? get_Hub_Map_Portal_UV(h_Name, h_Data.default_Arrival || "__Teleport__")
+						: (Array.isArray(stub_Arr) ? { u: stub_Arr[0], v: stub_Arr[1] } : null);
 					const origin = arr_P || pts[0];
 					const allow_Mid_TP_El = document.getElementById("hm_Mid_Hub_TP_Cb");
 					const allow_Mid_TP = allow_Mid_TP_El ? Boolean(allow_Mid_TP_El.checked) : true;
@@ -2388,63 +2443,77 @@ function order_Hub_Points_With_2Opt(hub_Name, origin_Pt, point_Items, mob_Cfg = 
 	if(!Array.isArray(point_Items) || point_Items.length <= 1) { return point_Items || []; }
 	const eff_Mob = mob_Cfg || ((travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS);
 	const use_Time = Array.isArray(mid_TP_Options) && mid_TP_Options.length > 0 && typeof compute_Hub_Optimal_Leg === "function";
-	const dist_Cache = new Map();
-	const leg_Cost = (pA, pB, from_Quest) =>
+	const origin = origin_Pt || point_Items[0];
+	const N = point_Items.length;
+	const M = N + 1; // index 0 = origin, 1..N = point_Items[0..N-1]
+	const pts = new Array(M);
+	pts[0] = origin;
+	for(let i = 0; i < N; i++) { pts[i + 1] = point_Items[i]; }
+
+	// Flat (N+1)x(N+1) typed-array cost matrix computed lazily on demand — zero string keys or array slices in 2-Opt!
+	const cost_Mat = new Float64Array(M * M);
+	cost_Mat.fill(-1);
+	const get_Cost = (ia, ib) =>
 	{
-		const k = (from_Quest ? "Q:" : "P:") + pA.u.toFixed(1) + "," + pA.v.toFixed(1) + "->" + pB.u.toFixed(1) + "," + pB.v.toFixed(1);
-		if(dist_Cache.has(k)) { return dist_Cache.get(k); }
+		if(ia === ib) { return 0; }
+		const cell = ia * M + ib;
+		const cached = cost_Mat[cell];
+		if(cached >= 0) { return cached; }
+		const from_Quest = (ia === 0) ? Boolean(origin_Is_Quest) : true;
 		const c = use_Time
-			? compute_Hub_Optimal_Leg(hub_Name, pA, pB, eff_Mob, mid_TP_Options, from_Quest).seconds
-			: compute_Hub_Obstacle_Route(hub_Name, pA, pB).meters;
-		dist_Cache.set(k, c);
+			? compute_Hub_Optimal_Leg(hub_Name, pts[ia], pts[ib], eff_Mob, mid_TP_Options, from_Quest).seconds
+			: compute_Hub_Obstacle_Route(hub_Name, pts[ia], pts[ib]).meters;
+		cost_Mat[cell] = c;
 		return c;
 	};
-	const origin = origin_Pt || point_Items[0];
-	const remaining = point_Items.slice();
-	const seq = [];
-	let cur = origin;
-	let cur_Is_Quest = Boolean(origin_Is_Quest);
-	while(remaining.length > 0)
+
+	// Nearest-neighbor seed using integer indices 1..N
+	const used = new Uint8Array(M);
+	const order = new Int32Array(N);
+	let cur_Idx = 0;
+	for(let step = 0; step < N; step++)
 	{
-		let best_Idx = 0;
+		let best_I = -1;
 		let best_C = Infinity;
-		for(let i = 0; i < remaining.length; i++)
+		for(let i = 1; i < M; i++)
 		{
-			const c = leg_Cost(cur, remaining[i], cur_Is_Quest);
-			if(c < best_C) { best_C = c; best_Idx = i; }
+			if(used[i]) { continue; }
+			const c = get_Cost(cur_Idx, i);
+			if(c < best_C) { best_C = c; best_I = i; }
 		}
-		const chosen = remaining.splice(best_Idx, 1)[0];
-		seq.push(chosen);
-		cur = chosen;
-		cur_Is_Quest = true;
+		used[best_I] = 1;
+		order[step] = best_I;
+		cur_Idx = best_I;
 	}
-	const tour_Cost = (arr) =>
-	{
-		if(arr.length === 0) { return 0; }
-		let tot = leg_Cost(origin, arr[0], Boolean(origin_Is_Quest));
-		for(let i = 0; i < arr.length - 1; i++) { tot += leg_Cost(arr[i], arr[i + 1], true); }
-		return tot;
-	};
-	let best_Total = tour_Cost(seq);
+
+	// In-place O(N^2) delta 2-Opt (supports both symmetric & asymmetric teleport/drop leg costs with zero heap allocations!)
 	for(let pass = 0; pass < 14; pass++)
 	{
 		let improved = false;
-		for(let i = 0; i < seq.length - 1; i++)
+		for(let i = 0; i < N - 1; i++)
 		{
-			for(let j = i + 1; j < seq.length; j++)
+			const prev_Node = (i === 0) ? 0 : order[i - 1];
+			let fwd_Inner = 0;
+			let rev_Inner = 0;
+			for(let j = i + 1; j < N; j++)
 			{
-				const cand = seq.slice(0, i).concat(seq.slice(i, j + 1).reverse(), seq.slice(j + 1));
-				const c_Val = tour_Cost(cand);
-				if(c_Val < best_Total - 0.25)
+				fwd_Inner += get_Cost(order[j - 1], order[j]);
+				rev_Inner += get_Cost(order[j], order[j - 1]);
+				const old_Span = get_Cost(prev_Node, order[i]) + fwd_Inner + (j + 1 < N ? get_Cost(order[j], order[j + 1]) : 0);
+				const new_Span = get_Cost(prev_Node, order[j]) + rev_Inner + (j + 1 < N ? get_Cost(order[i], order[j + 1]) : 0);
+				if(new_Span < old_Span - 0.25)
 				{
-					for(let k = 0; k < seq.length; k++) { seq[k] = cand[k]; }
-					best_Total = c_Val;
+					let lo = i, hi = j;
+					while(lo < hi) { const tmp = order[lo]; order[lo] = order[hi]; order[hi] = tmp; lo++; hi--; }
 					improved = true;
+					break;
 				}
 			}
 		}
 		if(!improved) { break; }
 	}
+	const seq = new Array(N);
+	for(let i = 0; i < N; i++) { seq[i] = pts[order[i]]; }
 	return seq;
 }
 
@@ -2455,13 +2524,15 @@ function generate_And_Render_Optimal_Route()
 	const skip_Raids_Cb = document.getElementById("opt_Route_Skip_Raids_Cb");
 	const skip_Rk_Cb = document.getElementById("opt_Route_Skip_Ransack_Cb");
 	const flag_Cb = document.getElementById("opt_Route_Flag_First_Cb");
+	const opener_Cb = document.getElementById("opt_Route_Opener_Bypass_Cb");
 	const budget_Val = budget_Sel ? budget_Sel.value : "60m";
 	const route_Opts = {
 		budget: budget_Val,
 		skip_Done: skip_Done_Cb ? skip_Done_Cb.checked : true,
 		skip_Raids: skip_Raids_Cb ? skip_Raids_Cb.checked : true,
 		skip_Ransack: skip_Rk_Cb ? skip_Rk_Cb.checked : true,
-		flag_First: flag_Cb ? flag_Cb.checked : true
+		flag_First: flag_Cb ? flag_Cb.checked : true,
+		opener_Bypass: opener_Cb ? opener_Cb.checked : false
 	};
 	const is_Cycle = typeof is_Full_Cycle_Budget === "function" && is_Full_Cycle_Budget(budget_Val);
 	const res = (is_Cycle && typeof compute_Full_Cycle_Route === "function")

@@ -669,6 +669,11 @@ button:active
 }
 
 
+#main_Quest_Table
+{
+	table-layout: fixed;
+}
+
 /*Table and descendent styles*/
 table
 {
@@ -921,15 +926,11 @@ table tbody tr td
 	border-right: 1px solid rgba(15, 23, 42, 0.08);
 	border-bottom: 1px solid rgba(15, 23, 42, 0.16);
 }
-table tbody tr td:has(.dr_Col_Cell)
+td.dr_Col_Td
 {
 	vertical-align: top;
 	padding-top: 5px;
 	padding-bottom: 5px;
-}
-body.dark_Mode table tbody tr td
-{
-	border-bottom-color: rgba(148, 163, 184, 0.22);
 }
 
 table tbody tr td:first-child
@@ -2687,8 +2688,7 @@ body.dark_Mode .mm_DR_More_Pill
 .mm_Chip.has_Book_Slot.is_MM_Unowned::before
 {
 	content: "📖";
-	opacity: 0.4;
-	filter: grayscale(0.9);
+	opacity: 0.35;
 }
 
 .mm_Chip_Count
@@ -3592,6 +3592,13 @@ body.dark_Mode .filter_Title_Expandable.is_Truncated:focus-within .filter_Title_
 	color: #166534;
 }
 
+.chain_Flag_Badge.is_Walk_Up
+{
+	background-color: #e0f2fe;
+	border-color: #38bdf8;
+	color: #0369a1;
+}
+
 .chain_Flag_Badge.is_Chain_Member
 {
 	background-color: #eef2ff;
@@ -3913,6 +3920,13 @@ body.dark_Mode .chain_Flag_Badge.is_Flagged
 	background-color: #14532d;
 	border-color: #22c55e;
 	color: #bbf7d0;
+}
+
+body.dark_Mode .chain_Flag_Badge.is_Walk_Up
+{
+	background-color: #0c4a6e;
+	border-color: #38bdf8;
+	color: #bae6fd;
 }
 
 body.dark_Mode .chain_Flag_Badge.is_Chain_Member
@@ -4949,82 +4963,7 @@ html
 	min-width: 0;
 	overflow-wrap: break-word;
 }
-table:not(.columns_Resized) #table_Header_Row th:nth-child(1),
-table:not(.columns_Resized) #table_Body td:nth-child(1) { width: 120px; min-width: 120px; max-width: 120px; } /* Completed */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(2),
-table:not(.columns_Resized) #table_Body td:nth-child(2) { width: 68px; min-width: 68px; max-width: 68px; } /* Level */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(5),
-table:not(.columns_Resized) #table_Body td:nth-child(5) { width: 265px; min-width: 265px; max-width: 265px; } /* Adventure Name */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(9),
-table:not(.columns_Resized) #table_Body td:nth-child(9) { width: 175px; min-width: 175px; max-width: 175px; } /* Location */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(11),
-table:not(.columns_Resized) #table_Body td:nth-child(11) { width: 185px; min-width: 185px; max-width: 185px; } /* Adventure Pack */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(13),
-table:not(.columns_Resized) #table_Body td:nth-child(13) { width: 160px; min-width: 160px; max-width: 160px; } /* Patron */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(14),
-table:not(.columns_Resized) #table_Body td:nth-child(14) { width: 260px; min-width: 260px; max-width: 260px; } /* Chest Properties */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(15),
-table:not(.columns_Resized) #table_Body td:nth-child(15) { width: 265px; min-width: 265px; max-width: 265px; } /* Available Items */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(16),
-table:not(.columns_Resized) #table_Body td:nth-child(16) { width: 185px; min-width: 185px; max-width: 185px; } /* Saga */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(20),
-table:not(.columns_Resized) #table_Body td:nth-child(20) { width: 220px; min-width: 220px; max-width: 220px; } /* Experience Modifiers */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(21),
-table:not(.columns_Resized) #table_Body td:nth-child(21) { width: 440px; min-width: 440px; max-width: 440px; } /* Optionals */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(22),
-table:not(.columns_Resized) #table_Body td:nth-child(22) { width: 320px; min-width: 320px; max-width: 320px; } /* Monster Kills */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(23),
-table:not(.columns_Resized) #table_Body td:nth-child(23) { width: 118px; min-width: 118px; max-width: 118px; } /* Total Experience */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(24),
-table:not(.columns_Resized) #table_Body td:nth-child(24) { width: 82px; min-width: 82px; max-width: 82px; } /* Reaper Experience */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(26),
-table:not(.columns_Resized) #table_Body td:nth-child(26) { width: 74px; min-width: 74px; max-width: 74px; } /* Available Favor */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(27),
-table:not(.columns_Resized) #table_Body td:nth-child(27) { width: 74px; min-width: 74px; max-width: 74px; } /* Collectables */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(28),
-table:not(.columns_Resized) #table_Body td:nth-child(28) { width: 78px; min-width: 78px; max-width: 78px; } /* Sentient Experience */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(29),
-table:not(.columns_Resized) #table_Body td:nth-child(29) { width: 78px; min-width: 78px; max-width: 78px; } /* Reaper Fragments */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(30),
-table:not(.columns_Resized) #table_Body td:nth-child(30) { width: 74px; min-width: 74px; max-width: 74px; } /* Custom Weight */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(31),
-table:not(.columns_Resized) #table_Body td:nth-child(31) { width: 76px; min-width: 76px; max-width: 76px; } /* Cluster Density */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(32),
-table:not(.columns_Resized) #table_Body td:nth-child(32) { width: 74px; min-width: 74px; max-width: 74px; } /* Total Weight */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(33),
-table:not(.columns_Resized) #table_Body td:nth-child(33) { width: 74px; min-width: 74px; max-width: 74px; } /* Base Time */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(34),
-table:not(.columns_Resized) #table_Body td:nth-child(34) { width: 74px; min-width: 74px; max-width: 74px; } /* Proximity */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(35),
-table:not(.columns_Resized) #table_Body td:nth-child(35) { width: 74px; min-width: 74px; max-width: 74px; } /* Travel Time */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(36),
-table:not(.columns_Resized) #table_Body td:nth-child(36) { width: 74px; min-width: 74px; max-width: 74px; } /* Total Time */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(37),
-table:not(.columns_Resized) #table_Body td:nth-child(37) { width: 78px; min-width: 78px; max-width: 78px; } /* Weight / Time */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(38),
-table:not(.columns_Resized) #table_Body td:nth-child(38) { width: 236px; min-width: 236px; max-width: 236px; } /* Affinities */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(39),
-table:not(.columns_Resized) #table_Body td:nth-child(39) { width: 220px; min-width: 220px; max-width: 220px; } /* Notes */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(40),
-table:not(.columns_Resized) #table_Body td:nth-child(40) { width: 175px; min-width: 175px; max-width: 175px; } /* Tags */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(41),
-table:not(.columns_Resized) #table_Body td:nth-child(41) { width: 144px; min-width: 144px; max-width: 144px; } /* Combat Difficulty */
-
-/* Widths for optionally visible columns (used by Favor & Reaper / Column Options) */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(3),
-table:not(.columns_Resized) #table_Body td:nth-child(3) { width: 82px; min-width: 82px; max-width: 82px; } /* Tier */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(4),
-table:not(.columns_Resized) #table_Body td:nth-child(4) { width: 130px; min-width: 130px; max-width: 130px; } /* Available Tiers */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(7),
-table:not(.columns_Resized) #table_Body td:nth-child(7) { width: 115px; min-width: 115px; max-width: 115px; } /* Type */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(8),
-table:not(.columns_Resized) #table_Body td:nth-child(8) { width: 88px; min-width: 88px; max-width: 88px; } /* Length */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(18),
-table:not(.columns_Resized) #table_Body td:nth-child(18) { width: 90px; min-width: 90px; max-width: 90px; } /* Saga Experience */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(19),
-table:not(.columns_Resized) #table_Body td:nth-child(19) { width: 90px; min-width: 90px; max-width: 90px; } /* Base Experience */
-table:not(.columns_Resized) #table_Header_Row th:nth-child(25),
-table:not(.columns_Resized) #table_Body td:nth-child(25) { width: 74px; min-width: 74px; max-width: 74px; } /* Total Favor */
+/* Default column widths are applied directly via <colgroup id="table_Col_Group"> + table-layout: fixed for O(1) first-paint layout */
 
 /* Hover tooltip affordance for complicated options */
 .has_Tooltip
@@ -6201,22 +6140,212 @@ body.dark_Mode .tm_Tumble_Badge.is_Tumble_Flip { background: #14532d; color: #bb
 	align-items: center;
 	justify-content: center;
 }
-.hm_Floating_Back_Btn
+.hm_Viewport_TopLeft_Bar
 {
 	position: absolute;
 	top: 8px;
 	left: 8px;
-	z-index: 20;
-	background: rgba(15, 23, 42, 0.86) !important;
+	z-index: 25;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	max-width: calc(100% - 140px);
+	pointer-events: none;
+}
+.hm_Viewport_TopLeft_Bar.is_Vertical_Stack
+{
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 5px;
+}
+.hm_TopLeft_Nav_Row
+{
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	max-width: 100%;
+	pointer-events: none;
+}
+.hm_Viewport_TopLeft_Bar > button,
+.hm_TopLeft_Nav_Row > button,
+.hm_TopLeft_Nav_Row > .hm_Area_Search_Wrap,
+.hm_Viewport_Route_Dur_Badge,
+.qm_Optionals_Overlay.is_TopLeft_Dock
+{
+	pointer-events: auto;
+}
+.hm_Hist_Back_Btn
+{
+	width: auto !important;
+	min-width: 28px !important;
+	padding: 3px 8px !important;
+	font-size: 0.92em;
+}
+.hm_Hist_Back_Btn:disabled
+{
+	opacity: 0.44;
+	cursor: default;
+}
+.hm_Area_Search_Wrap
+{
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+.hm_Area_Search_Input
+{
+	width: 168px;
+	padding: 3.5px 9px;
+	border-radius: 7px;
+	border: 1px solid rgba(148, 163, 184, 0.52);
+	background: rgba(15, 23, 42, 0.90);
+	color: #f8fafc;
+	font-size: 0.80em;
+	font-weight: 600;
+	outline: none;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+	transition: width 0.16s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+.hm_Area_Search_Input::placeholder
+{
+	color: #94a3b8;
+	font-weight: 500;
+}
+.hm_Area_Search_Input:focus
+{
+	width: 224px;
+	border-color: #38bdf8;
+	background: rgba(15, 23, 42, 0.98);
+}
+.hm_Area_Search_Dropdown
+{
+	position: absolute;
+	top: calc(100% + 4px);
+	left: 0;
+	z-index: 60;
+	width: 276px;
+	max-height: 280px;
+	overflow-y: auto;
+	background: rgba(11, 17, 32, 0.97);
+	border: 1px solid rgba(56, 189, 248, 0.55);
+	border-radius: 8px;
+	box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+	padding: 4px;
+}
+.hm_Area_Search_Item
+{
+	width: 100%;
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	padding: 5px 7px;
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	color: #e2e8f0;
+	text-align: left;
+	cursor: pointer;
+	font-size: 11.5px;
+}
+.hm_Area_Search_Item:hover,
+.hm_Area_Search_Item.is_Selected
+{
+	background: rgba(56, 189, 248, 0.22);
+	color: #ffffff;
+}
+.hm_AS_Ico
+{
+	font-size: 13px;
+	flex-shrink: 0;
+}
+.hm_AS_Txt
+{
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.hm_AS_Txt strong
+{
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.hm_AS_Txt small
+{
+	font-size: 10px;
+	color: #94a3b8;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.hm_Area_Search_Empty
+{
+	padding: 8px 10px;
+	font-size: 11.5px;
+	color: #94a3b8;
+	text-align: center;
+}
+.hm_Viewport_Route_Dur_Badge
+{
+	flex-shrink: 0;
+	padding: 3px 9px;
+	border-radius: 7px;
+	background: rgba(15, 23, 42, 0.94);
+	color: #7dd3fc;
+	border: 1px solid rgba(56, 189, 248, 0.45);
+	font-size: 0.82em;
+	font-weight: 700;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.36);
+	white-space: nowrap;
+	cursor: help;
+	font-variant-numeric: tabular-nums;
+}
+.hm_Viewport_Route_Dur_Badge .hm_Dur_Sub
+{
+	font-weight: 600;
+	color: #cbd5e1;
+	font-size: 0.92em;
+}
+.hm_Floating_Back_Btn
+{
+	flex-shrink: 0;
+	background: rgba(15, 23, 42, 0.88) !important;
 	color: #f8fafc !important;
 	border: 1px solid rgba(148, 163, 184, 0.55) !important;
 	font-weight: 700;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+	white-space: nowrap;
 }
 .hm_Floating_Back_Btn:hover
 {
 	background: rgba(30, 58, 138, 0.92) !important;
 	border-color: #60a5fa !important;
+}
+.hm_Viewport_Title_Badge
+{
+	display: block;
+	min-width: 0;
+	max-width: 100%;
+	padding: 3px 10px;
+	border-radius: 7px;
+	background: rgba(15, 23, 42, 0.94);
+	color: #f8fafc;
+	border: 1px solid rgba(56, 189, 248, 0.45);
+	font-size: 0.86em;
+	font-weight: 700;
+	letter-spacing: 0.01em;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	pointer-events: none;
+}
+.hm_Viewport_Title_Badge .hm_Title_Sub
+{
+	font-weight: 500;
+	font-size: 0.88em;
+	color: #94a3b8;
 }
 .hm_Zoom_Controls
 {
@@ -6531,32 +6660,77 @@ body.dark_Mode .hm_Class_Pill.is_Selected
 .hm_Mini_Raid_Frame { fill: #facc15; stroke: #000000; stroke-width: 1.0; pointer-events: none; }
 .hm_Mini_Raid_Panel { fill: #dc2626; stroke: #7f1d1d; stroke-width: 0.4; pointer-events: none; }
 
-/* Mid-Hub Predictive Teleport Arc & Route Pill */
+/* Mid-Hub Predictive Teleport Arc & Route Pill (thin solid hoverable arcs with start+end rim arrows) */
+.hm_TP_Arc_Group
+{
+	transition: opacity 0.14s ease, filter 0.14s ease;
+}
+.hm_TP_Arc_Hit
+{
+	fill: none;
+	stroke: transparent;
+	stroke-width: calc(11.5px * var(--hm-line-scale, 1));
+	stroke-linecap: round;
+	pointer-events: stroke;
+	cursor: pointer;
+}
 .hm_TP_Arc_Halo
 {
 	fill: none;
-	stroke: rgba(15, 23, 42, 0.85);
-	stroke-width: 5.0;
+	stroke: rgba(15, 23, 42, 0.88);
+	stroke-width: calc(3.2px * var(--hm-line-scale, 1));
 	stroke-linecap: round;
+	pointer-events: none;
 }
 .hm_TP_Arc_Line
 {
 	fill: none;
 	stroke: #c084fc;
-	stroke-width: 2.6;
+	stroke-width: calc(1.7px * var(--hm-line-scale, 1));
 	stroke-linecap: round;
-	stroke-dasharray: 6 4;
+	opacity: 0.94;
+	pointer-events: none;
+	transition: stroke 0.12s ease, stroke-width 0.12s ease;
+}
+.hm_TP_Arc_Group.is_NPC_Warp .hm_TP_Arc_Line
+{
+	stroke: #a78bfa;
 }
 .hm_TP_Arc_Label
 {
-	font-size: 9.5px;
+	font-size: 8.6px;
 	font-weight: 800;
 	fill: #e9d5ff;
 	text-anchor: middle;
 	paint-order: stroke;
 	stroke: rgba(15, 23, 42, 0.95);
-	stroke-width: 3px;
+	stroke-width: 2.8px;
 	pointer-events: none;
+	opacity: 0.88;
+}
+.hm_Overlay_SVG.has_Route_Focus .hm_TP_Arc_Group
+{
+	opacity: 0.28;
+}
+.hm_Overlay_SVG.has_Route_Focus .hm_TP_Arc_Group.is_Route_Highlighted
+{
+	opacity: 1.0;
+	filter: drop-shadow(0 0 3px rgba(192, 132, 252, 0.85));
+}
+.hm_Overlay_SVG.has_Route_Focus .hm_TP_Arc_Group.is_Route_Highlighted .hm_TP_Arc_Line
+{
+	stroke: #f3e8ff;
+	stroke-width: calc(2.55px * var(--hm-line-scale, 1));
+	opacity: 1.0;
+}
+.hm_Overlay_SVG.has_Route_Focus .hm_TP_Arc_Group.is_Route_Highlighted .hm_TP_Arc_Label
+{
+	opacity: 1.0;
+	fill: #ffffff;
+}
+.hm_Overlay_SVG.has_Route_Focus .hm_TP_Arc_Group.is_Route_Highlighted .hm_Flow_Chevron path
+{
+	fill: #f3e8ff;
 }
 .hm_Route_TP_Pill
 {
@@ -6620,7 +6794,7 @@ body.dark_Mode .hm_Route_TP_Pill
 	height: 100%;
 }
 .hm_SVG_Base_Image { pointer-events: none; }
-.hm_SVG_Base_Image.is_Blend { opacity: 0.96; filter: saturate(0.96) contrast(1.03); }
+.hm_SVG_Base_Image.is_Blend { opacity: 0.96; }
 .hm_Quest_Pin, .hm_Portal_Pin, .hm_POI_Hotspot, .hm_Quest_Giver_Pin
 {
 	transform: scale(var(--hm-pin-scale, 1));
@@ -7086,15 +7260,6 @@ body.dark_Mode .hm_Compact_Summary { color: #94a3b8; }
 tr.hm_Row_Flash { animation: hm_Flash_Anim 1.8s ease-out; }
 
 /* Zoomed-Out World Atlas SVG Map (Parchment Light Mode & Cartography Dark Mode) */
-.hm_Layer_Switch_Group
-{
-	display: inline-flex;
-	gap: 4px;
-	padding: 2px;
-	border-radius: 7px;
-	background: rgba(148, 163, 184, 0.16);
-	border: 1px solid rgba(148, 163, 184, 0.35);
-}
 .hm_World_Viewport
 {
 	position: relative;
@@ -7270,20 +7435,37 @@ body.dark_Mode .hm_Atlas_Edge.is_Planar { stroke: #c084fc; }
 	stroke-width: 3.4;
 	opacity: 1.0;
 }
-.hm_Atlas_Net_Ring.is_TP_Glow
+.hm_Atlas_Net_Ring.is_TP_Glow,
+.hm_Atlas_Net_Ring.is_Avail_Ring
 {
-	stroke-width: 3.1;
+	stroke-width: 3.0;
 	opacity: 1.0;
-	filter: drop-shadow(0 0 4px rgba(168, 85, 247, 0.85));
 }
-.hm_Atlas_Net_Ring.is_TP_Muted
+.hm_Atlas_Net_Ring.is_TP_Muted,
+.hm_Atlas_Net_Ring.is_Unavail_Ring
 {
-	stroke-width: 1.9;
-	opacity: 0.72;
+	stroke-width: 2.3;
+	stroke-dasharray: 4 3;
+	opacity: 0.90;
 }
-.hm_Atlas_TP_Glow_Aura
+.hm_Atlas_Net_Ring.is_LvlLocked_Ring
+{
+	stroke-width: 2.4;
+	stroke-dasharray: 5 2.5;
+	opacity: 0.92;
+}
+.hm_Atlas_TP_Glow_Aura,
+.hm_Atlas_Net_Aura_Glow
 {
 	pointer-events: none;
+}
+.hm_Atlas_Net_Aura_Glow.is_Unavail_Aura
+{
+	opacity: 0.78;
+}
+.hm_Atlas_Radial_Arrows.is_Unavailable
+{
+	opacity: 0.62;
 }
 .hm_Atlas_Net_Ring.is_Locked_Ring
 {
@@ -7293,8 +7475,8 @@ body.dark_Mode .hm_Atlas_Edge.is_Planar { stroke: #c084fc; }
 }
 @keyframes hm_Airship_Aura_Pulse
 {
-	0%, 100% { opacity: 0.95; stroke-width: 3.2; }
-	50% { opacity: 0.62; stroke-width: 4.4; }
+	0%, 100% { opacity: 0.95; transform: scale(1); }
+	50% { opacity: 0.62; transform: scale(1.06); }
 }
 .hm_Atlas_Airship_Aura_Glow
 {
@@ -7306,6 +7488,8 @@ body.dark_Mode .hm_Atlas_Edge.is_Planar { stroke: #c084fc; }
 	stroke: #f97316;
 	stroke-width: 3.2;
 	pointer-events: none;
+	transform-box: fill-box;
+	transform-origin: center;
 	animation: hm_Airship_Aura_Pulse 2.4s ease-in-out infinite;
 }
 body.dark_Mode .hm_Atlas_Airship_Aura_Ring
@@ -7325,26 +7509,33 @@ body.dark_Mode .hm_Atlas_Airship_Aura_Ring
 	opacity: 0.72;
 	pointer-events: none;
 }
-.hm_Atlas_Node.is_Net_Dimmed { opacity: 0.28; }
+/* 3-Tier Atlas Transparency System:
+   Tier 1 (1.00): Active-view nodes when unhovered; OR hovered node + its direct connections in ANY view
+   Tier 2 (0.48): Off-view nodes when unhovered; AND active-view nodes not connected to the hovered node
+   Tier 3 (0.16): Off-view nodes that are ALSO not connected to the hovered node */
+.hm_Atlas_Node { transition: opacity 0.12s ease; }
 .hm_Atlas_Node.is_Net_Highlight { opacity: 1.0; }
+.hm_Atlas_Node.is_Net_Dimmed { opacity: 0.48; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Node,
-.hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Net_Highlight,
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Net_Highlight { opacity: 0.48; transition: opacity 0.12s ease; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Net_Dimmed { opacity: 0.16; transition: opacity 0.12s ease; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Hover_Focus,
-.hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Hover_Neighbor { opacity: 1.0; }
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Hover_Neighbor,
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Net_Dimmed.is_Hover_Focus,
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Net_Dimmed.is_Hover_Neighbor { opacity: 1.0; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Hover_Focus .hm_Atlas_Circle { stroke: #fde047; stroke-width: 3.1; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Node.is_Hover_Focus .hm_Atlas_Condensed_Ring { stroke: #fde047; }
-.hm_World_SVG.has_Node_Hover .hm_Atlas_Edge,
-.hm_World_SVG.has_Node_Hover .hm_Atlas_Edge.is_Dimmed { opacity: 0.09; transition: opacity 0.12s ease; }
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Edge { opacity: 0.34; transition: opacity 0.12s ease; }
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Edge.is_Dimmed { opacity: 0.10; transition: opacity 0.12s ease; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Edge.is_Hover_Edge,
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Edge.is_Dimmed.is_Hover_Edge { opacity: 1.0; stroke-width: 2.8; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Edge.hm_Atlas_Edge_Casing.is_Hover_Edge,
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Edge.hm_Atlas_Edge_Casing.is_Dimmed.is_Hover_Edge { opacity: 0.92; stroke-width: 4.8; }
-.hm_World_SVG.has_Node_Hover .hm_Atlas_Net_Arc { opacity: 0.09; transition: opacity 0.12s ease; }
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Net_Arc { opacity: 0.28; transition: opacity 0.12s ease; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Net_Arc.is_Hover_Edge { opacity: 1.0; stroke-width: 3.0; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Net_Arc.hm_Atlas_Net_Arc_Casing.is_Hover_Edge { opacity: 0.92; stroke-width: 5.0; }
-.hm_World_SVG.has_Node_Hover .hm_Atlas_Dir_Arc_Group,
-.hm_World_SVG.has_Node_Hover .hm_Atlas_Phys_Dir.is_Dimmed { opacity: 0.09; transition: opacity 0.12s ease; }
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Dir_Arc_Group { opacity: 0.28; transition: opacity 0.12s ease; }
+.hm_World_SVG.has_Node_Hover .hm_Atlas_Phys_Dir.is_Dimmed { opacity: 0.10; transition: opacity 0.12s ease; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Dir_Arc_Group.is_Hover_Edge,
 .hm_World_SVG.has_Node_Hover .hm_Atlas_Phys_Dir.is_Dimmed.is_Hover_Edge { opacity: 1.0; }
 /* Single-Edge Line Hover Highlight (subtle focus on ANY Atlas view — toggleable off/on!) */
@@ -7390,7 +7581,7 @@ body.dark_Mode .hm_Atlas_Airship_Aura_Ring
 }
 .hm_Atlas_TP_Icon.is_Interactive { transition: filter 0.12s ease; }
 .hm_Atlas_TP_Icon.is_Interactive:hover { filter: drop-shadow(0 0 4px rgba(192, 132, 252, 0.95)); }
-.hm_World_SVG.has_Node_Hover .hm_Atlas_TP_Node_Group { opacity: 0.16; transition: opacity 0.12s ease; }
+.hm_World_SVG.has_Node_Hover .hm_Atlas_TP_Node_Group { opacity: 0.42; transition: opacity 0.12s ease; }
 .hm_World_SVG.has_Node_Hover .hm_Atlas_TP_Node_Group.is_Hover_Focus,
 .hm_World_SVG.has_Node_Hover .hm_Atlas_TP_Node_Group.is_Hover_Neighbor { opacity: 1.0; }
 .hm_World_SVG.has_Edge_Hover .hm_Atlas_TP_Node_Group { opacity: 0.72; transition: opacity 0.12s ease; }
@@ -7417,10 +7608,18 @@ body.dark_Mode .hm_Atlas_Airship_Aura_Ring
 	font-weight: 700;
 	white-space: nowrap;
 }
-.hm_Key_Purple { color: #c084fc; }
-.hm_Key_Cyan   { color: #22d3ee; }
-.hm_Key_Blue   { color: #60a5fa; }
-.hm_Key_Red    { color: #f87171; }
+.hm_Key_Purple     { color: #d8b4fe; }
+.hm_Key_DarkPurple { color: #a855f7; text-shadow: 0 0 6px rgba(126, 34, 206, 0.9); }
+.hm_Key_Cyan       { color: #22d3ee; }
+.hm_Key_Blue       { color: #60a5fa; }
+.hm_Key_Red        { color: #f87171; }
+.hm_Key_Rose       { color: #f472b6; }
+.hm_Key_Green      { color: #4ade80; }
+.hm_Key_Gold       { color: #fbbf24; }
+.hm_Key_Orange     { color: #fb923c; }
+.hm_Key_Teal       { color: #2dd4bf; }
+.hm_Key_Silver     { color: #e2e8f0; }
+.hm_Key_Amber      { color: #fcd34d; }
 .hm_Line_Hover_Toggle
 {
 	opacity: 0.72;
@@ -7448,6 +7647,23 @@ body.dark_Mode .hm_Atlas_Airship_Aura_Ring
 }
 .hm_Atlas_Hover_TP_Pill.is_Lvl_Locked text { fill: #fde68a; }
 .hm_Atlas_Hover_TP_Pill.is_Unowned text { fill: #fecaca; }
+.hm_Atlas_Right_Views_Dock
+{
+	position: absolute;
+	top: 46px;
+	right: 8px;
+	z-index: 24;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 5px;
+	width: 196px;
+	max-height: calc(100% - 58px);
+	overflow-y: auto;
+	pointer-events: auto;
+	user-select: none;
+	scrollbar-width: thin;
+}
 .hm_World_Network_Strip
 {
 	display: flex;
@@ -7463,10 +7679,65 @@ body.dark_Mode .hm_Atlas_Airship_Aura_Ring
 	font-size: 0.78em;
 	scrollbar-width: thin;
 }
+.hm_World_Network_Strip.is_Atlas_Overlay
+{
+	flex-direction: column;
+	align-items: stretch;
+	overflow-x: visible;
+	margin-bottom: 0;
+	padding: 6px 6px;
+	gap: 3.5px;
+	border-radius: 9px;
+	background: rgba(248, 250, 252, 0.90);
+	border: 1px solid rgba(100, 116, 139, 0.50);
+	box-shadow: -3px 6px 18px rgba(2, 6, 23, 0.28);
+	backdrop-filter: blur(6px);
+	font-size: 0.76em;
+}
 body.dark_Mode .hm_World_Network_Strip
 {
 	background: rgba(15, 23, 42, 0.55);
 	border-color: rgba(71, 85, 105, 0.55);
+}
+body.dark_Mode .hm_World_Network_Strip.is_Atlas_Overlay
+{
+	background: rgba(15, 23, 42, 0.88);
+	border-color: rgba(71, 85, 105, 0.68);
+	box-shadow: -3px 8px 22px rgba(0, 0, 0, 0.55);
+}
+.hm_World_Network_Strip.is_Atlas_Overlay .hm_Net_Strip_Label
+{
+	font-size: 0.92em;
+	font-weight: 800;
+	color: #38bdf8;
+	padding: 0 2px 2px;
+	border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+	margin-bottom: 1px;
+}
+.hm_World_Network_Strip.is_Atlas_Overlay .hm_Net_Pill
+{
+	width: 100%;
+	justify-content: flex-start;
+	padding: 3.5px 7px;
+}
+.hm_World_Network_Strip.is_Atlas_Overlay .hm_Net_Right_Cluster
+{
+	margin-left: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 3px;
+	margin-top: 2px;
+	padding-top: 4px;
+	border-top: 1px solid rgba(148, 163, 184, 0.25);
+}
+.hm_World_Network_Strip.is_Atlas_Overlay .hm_Net_Inline_Key
+{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px 6px;
+	font-size: 0.88em;
+	line-height: 1.3;
 }
 .hm_World_View_Options_Bar
 {
@@ -7477,10 +7748,72 @@ body.dark_Mode .hm_World_Network_Strip
 	border: 1px solid rgba(148, 163, 184, 0.34);
 	font-size: 0.76em;
 }
+.hm_World_View_Options_Bar.is_Atlas_Overlay
+{
+	margin-bottom: 0;
+	padding: 6px 6px;
+	border-radius: 9px;
+	background: rgba(248, 250, 252, 0.92);
+	border: 1px solid rgba(100, 116, 139, 0.52);
+	box-shadow: -3px 6px 18px rgba(2, 6, 23, 0.28);
+	backdrop-filter: blur(6px);
+	font-size: 0.73em;
+}
 body.dark_Mode .hm_World_View_Options_Bar
 {
 	background: rgba(15, 23, 42, 0.64);
 	border-color: rgba(71, 85, 105, 0.62);
+}
+body.dark_Mode .hm_World_View_Options_Bar.is_Atlas_Overlay
+{
+	background: rgba(15, 23, 42, 0.90);
+	border-color: rgba(71, 85, 105, 0.70);
+	box-shadow: -3px 8px 22px rgba(0, 0, 0, 0.55);
+}
+.hm_World_View_Options_Bar.is_Atlas_Overlay .hm_View_Opt_Row,
+.hm_World_View_Options_Bar.is_Atlas_Overlay .hm_View_Opt_Row.is_Compact_TP
+{
+	flex-wrap: wrap;
+	overflow-x: visible;
+	gap: 3px;
+}
+.hm_World_View_Options_Bar.is_Atlas_Overlay .hm_View_Opt_Chip
+{
+	width: auto !important;
+	min-width: 0 !important;
+	flex: 0 1 auto;
+	padding: 2px 5.5px;
+}
+.hm_World_View_Options_Bar.is_Atlas_Overlay .hm_View_Opt_Title
+{
+	width: 100%;
+	margin-bottom: 2px;
+}
+.hm_World_View_Options_Bar.is_Atlas_Overlay .hm_View_Opt_Sep
+{
+	width: 100%;
+	height: 1px;
+	margin: 2px 0;
+}
+.hm_World_View_Options_Bar.is_Atlas_Overlay .hm_View_Opt_Actions
+{
+	width: 100%;
+	margin-top: 2px;
+	display: flex;
+	gap: 4px;
+}
+.hm_Radial_Legend_Note
+{
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: rgba(245, 158, 11, 0.16);
+	border: 1px solid rgba(245, 158, 11, 0.48);
+	color: #fde68a;
+	font-size: 0.90em;
+	font-weight: 700;
+	cursor: help;
 }
 .hm_View_Opt_Head,
 .hm_View_Opt_Row
@@ -7860,7 +8193,6 @@ body.dark_Mode .hm_Atlas_SubCount_Bg { fill: #0f766e; stroke: #ccfbf1; }
 	pointer-events: none;
 }
 .hm_Atlas_Node.tier_0 .hm_Atlas_Circle { stroke-width: 2.8; }
-.hm_Atlas_Node.has_Detail_Map .hm_Atlas_Circle { stroke: #fde047; stroke-width: 2.6; }
 .hm_Atlas_Node.is_Selected .hm_Atlas_Circle { stroke: #f97316; stroke-width: 3.3; }
 .hm_Atlas_Glyph
 {
@@ -8147,7 +8479,9 @@ body.dark_Mode .opt_Route_Service_Row.is_Svc_favor_pickup td { background: #3b07
 body.dark_Mode .opt_Route_Service_Row.is_Svc_saga_claim td { background: #431407; color: #fed7aa; }
 .fc_Favor_Mode_Sel { font-size: 0.9em; padding: 1px 4px; border-radius: 4px; }
 
-.hm_Hub_Pass_Bar
+.hm_Hub_Pass_Bar,
+.hm_Subzone_Pill_Bar,
+.qm_Floor_Pill_Bar
 {
 	display: flex;
 	align-items: center;
@@ -8160,10 +8494,54 @@ body.dark_Mode .opt_Route_Service_Row.is_Svc_saga_claim td { background: #431407
 	border-radius: 6px;
 	font-size: 0.85em;
 }
-body.dark_Mode .hm_Hub_Pass_Bar
+body.dark_Mode .hm_Hub_Pass_Bar,
+body.dark_Mode .hm_Subzone_Pill_Bar,
+body.dark_Mode .qm_Floor_Pill_Bar
 {
 	background: #0f172a;
 	border-color: #334155;
+}
+.qm_Floor_Pill_Bar.is_OnMap_TopRight
+{
+	position: absolute;
+	top: 42px;
+	right: 8px;
+	z-index: 25;
+	margin-bottom: 0;
+	padding: 3px 7px;
+	max-width: calc(100% - 108px);
+	background: rgba(15, 23, 42, 0.86);
+	border: 1px solid rgba(56, 189, 248, 0.42);
+	border-radius: 7px;
+	color: #e2e8f0;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+	backdrop-filter: blur(5px);
+	pointer-events: auto;
+}
+.qm_Floor_Pill_Bar.is_OnMap_TopRight .hm_Pin_Filter_Label
+{
+	color: #bae6fd;
+	font-size: 0.9em;
+}
+.qm_Floor_Pill_Bar.is_OnMap_TopRight .hm_Pass_Pill
+{
+	background: rgba(30, 41, 59, 0.92);
+	border-color: rgba(148, 163, 184, 0.48);
+	color: #e2e8f0;
+	padding: 1px 7px;
+	font-size: 0.9em;
+}
+.qm_Floor_Pill_Bar.is_OnMap_TopRight .hm_Pass_Pill:hover
+{
+	background: rgba(30, 58, 138, 0.9);
+	border-color: #38bdf8;
+	color: #ffffff;
+}
+.qm_Floor_Pill_Bar.is_OnMap_TopRight .hm_Pass_Pill.is_Active
+{
+	background: #0284c7;
+	border-color: #38bdf8;
+	color: #ffffff;
 }
 .hm_Pass_Pill
 {
@@ -8258,11 +8636,149 @@ body.dark_Mode .inline_Hub_Map_Dock
 	font-size: 0.9em;
 }
 body.dark_Mode .hm_Unified_Header { border-bottom-color: #334155; }
-.hm_Header_Brand
+.hm_Audit_Quick_Bar
 {
-	font-size: 1.05em;
-	line-height: 1;
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 6px;
+	max-width: 100%;
+	box-sizing: border-box;
+	border-radius: 6px;
+	background: rgba(37, 99, 235, 0.10);
+	border: 1px solid rgba(59, 130, 246, 0.38);
+}
+body.dark_Mode .hm_Audit_Quick_Bar
+{
+	background: rgba(30, 58, 138, 0.34);
+	border-color: rgba(96, 165, 250, 0.45);
+}
+.hm_Audit_Quick_Badge
+{
+	font-size: 0.82em;
+	font-weight: 700;
+	color: #1d4ed8;
+	white-space: nowrap;
 	user-select: none;
+}
+body.dark_Mode .hm_Audit_Quick_Badge
+{
+	color: #93c5fd;
+}
+.hm_Audit_Quick_Bar select
+{
+	padding: 2px 4px;
+	font-size: 0.86em;
+	max-width: 102px;
+}
+.hm_Audit_Char_Input
+{
+	width: 122px;
+	flex: 1 1 100px;
+	min-width: 90px;
+	padding: 2px 6px;
+	font-size: 0.86em;
+	border-radius: 4px;
+	border: 1px solid #94a3b8;
+	background: #ffffff;
+	color: #0f172a;
+}
+body.dark_Mode .hm_Audit_Char_Input
+{
+	background: #0f172a;
+	color: #f1f5f9;
+	border-color: #475569;
+}
+.hm_Audit_Track_Btn.is_Tracking
+{
+	background: #15803d !important;
+	color: #ffffff !important;
+	border-color: #22c55e !important;
+	font-weight: 700;
+}
+.hm_Audit_Quick_Status
+{
+	font-size: 0.8em;
+	font-weight: 600;
+	color: #0f766e;
+	max-width: 135px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+body.dark_Mode .hm_Audit_Quick_Status
+{
+	color: #5eead4;
+}
+.hm_Audit_Quick_Status.is_Error
+{
+	color: #b45309;
+}
+body.dark_Mode .hm_Audit_Quick_Status.is_Error
+{
+	color: #fbbf24;
+}
+.hm_Download_Wrap
+{
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+}
+.hm_Download_Menu
+{
+	position: absolute;
+	top: calc(100% + 4px);
+	right: 0;
+	z-index: 60;
+	min-width: 245px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 7px;
+	border-radius: 8px;
+	background: #ffffff;
+	border: 1px solid #cbd5e1;
+	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+}
+.hm_Download_Menu.is_Align_Left
+{
+	left: 0;
+	right: auto;
+}
+body.dark_Mode .hm_Download_Menu
+{
+	background: #0f172a;
+	border-color: #475569;
+	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+}
+.hm_Download_Item
+{
+	text-align: left;
+	padding: 5px 8px;
+	border-radius: 5px;
+	font-size: 0.86em;
+	cursor: pointer;
+	border: 1px solid rgba(148, 163, 184, 0.35);
+	background: rgba(148, 163, 184, 0.10);
+	color: inherit;
+}
+.hm_Download_Item:hover
+{
+	border-color: #38bdf8;
+	background: rgba(56, 189, 248, 0.16);
+}
+.hm_Download_Progress_Text
+{
+	font-size: 0.78em;
+	line-height: 1.35;
+	color: #475569;
+	padding: 4px 2px 1px;
+	border-top: 1px dashed rgba(148, 163, 184, 0.35);
+}
+body.dark_Mode .hm_Download_Progress_Text
+{
+	color: #cbd5e1;
 }
 .hm_Hdr_Group select
 {
@@ -9573,18 +10089,18 @@ body.dark_Mode .gp_Inline_Set { color: #c4b5fd; }
 body.dark_Mode .gp_Status_Done { color: #4ade80; }
 .gp_Row_Locked td { background: rgba(14, 165, 233, 0.08); }
 
-/* ---------- Floating Collapsible On-Map Quest Optionals Overlay (with Ransack Cutoffs) ---------- */
+/* ---------- Floating Collapsible On-Map Quest Optionals Overlay (Top-Left Stack under Est. Time) ---------- */
 .qm_Optionals_Overlay {
 	position: absolute;
-	top: 46px;
-	left: 10px;
+	bottom: 10px;
+	right: 8px;
 	z-index: 26;
 	width: 318px;
-	max-width: calc(100% - 140px);
-	max-height: calc(100% - 62px);
+	max-width: calc(100% - 92px);
+	max-height: calc(100% - 92px);
 	display: flex;
 	flex-direction: column;
-	background: rgba(11, 17, 32, 0.91);
+	background: rgba(11, 17, 32, 0.92);
 	border: 1px solid rgba(168, 85, 247, 0.55);
 	border-radius: 8px;
 	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
@@ -9593,12 +10109,22 @@ body.dark_Mode .gp_Status_Done { color: #4ade80; }
 	font-size: 11.5px;
 	overflow: hidden;
 }
+.qm_Optionals_Overlay.is_TopLeft_Dock {
+	position: static;
+	bottom: auto;
+	right: auto;
+	width: 310px;
+	max-width: 340px;
+	max-height: 295px;
+}
 .qm_Optionals_Overlay.is_Minimized {
 	width: auto;
 	max-height: none;
 	border-color: rgba(168, 85, 247, 0.65);
 }
 .qm_Opt_Ov_Restore_Btn {
+	width: auto !important;
+	min-width: 0 !important;
 	background: transparent;
 	border: none;
 	color: #e9d5ff;
@@ -9667,6 +10193,27 @@ body.dark_Mode .gp_Status_Done { color: #4ade80; }
 	background: rgba(127, 29, 29, 0.26);
 	opacity: 0.84;
 }
+.qm_Opt_Ov_Row.is_Failed {
+	border-color: rgba(239, 68, 68, 0.78);
+	background: rgba(127, 29, 29, 0.42);
+	opacity: 0.90;
+}
+.qm_Opt_Ov_Row.is_Failed .qm_Opt_Ov_Title {
+	text-decoration: line-through;
+	color: #fecaca;
+}
+.qm_Fail_Opt_Btn {
+	padding: 1px 5px !important;
+	font-size: 10px !important;
+	color: #fca5a5 !important;
+	border-color: rgba(239, 68, 68, 0.42) !important;
+}
+.qm_Fail_Opt_Btn.is_Active {
+	background: rgba(220, 38, 38, 0.72) !important;
+	color: #ffffff !important;
+	border-color: #ef4444 !important;
+	font-weight: 800;
+}
 .qm_Opt_Ov_Row.is_Skipped {
 	opacity: 0.75;
 }
@@ -9682,7 +10229,8 @@ body.dark_Mode .gp_Status_Done { color: #4ade80; }
 	margin: 0;
 }
 .qm_Opt_Ov_Title {
-	flex: 1;
+	flex: 1 1 0;
+	min-width: 0;
 	font-weight: 600;
 	color: #f1f5f9;
 	overflow: hidden;
@@ -9694,6 +10242,9 @@ body.dark_Mode .gp_Status_Done { color: #4ade80; }
 	color: #94a3b8;
 }
 .qm_Opt_Ov_Mode_Btn {
+	width: auto !important;
+	min-width: 0 !important;
+	flex: 0 0 auto;
 	background: rgba(15, 23, 42, 0.85);
 	border: 1px solid rgba(148, 163, 184, 0.5);
 	color: #e2e8f0;
@@ -9712,16 +10263,21 @@ body.dark_Mode .gp_Status_Done { color: #4ade80; }
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 6px;
+	gap: 4px;
+	flex-wrap: nowrap;
 	font-size: 10.5px;
 	color: #cbd5e1;
 }
 .qm_Opt_Ransack_Grp {
 	display: inline-flex;
 	align-items: center;
-	gap: 3px;
+	gap: 2px;
+	flex-shrink: 0;
 }
 .qm_Mini_Btn {
+	width: auto !important;
+	min-width: 20px !important;
+	flex: 0 0 auto;
 	background: rgba(30, 41, 59, 0.9);
 	border: 1px solid rgba(148, 163, 184, 0.45);
 	color: #e2e8f0;
@@ -10220,8 +10776,31 @@ body.dark_Mode .cdm_Rare_Note {
 .cc_Card {
 	padding: 8px 10px;
 	border-radius: 7px;
-	background: rgba(15, 23, 42, 0.65);
+	background: rgba(15, 23, 42, 0.90);
 	border: 1px solid rgba(71, 85, 105, 0.55);
+	color: #e2e8f0;
+}
+.cc_Card .inline_Check_Label,
+.cc_Card .option_Label_Short,
+.cc_Card label {
+	color: #e2e8f0;
+}
+.cc_Card .cdm_Table th {
+	background: #0f172a;
+	color: #cbd5e1;
+}
+.cc_Card .cdm_Table td {
+	background: rgba(15, 23, 42, 0.78);
+	color: #e2e8f0;
+}
+.cc_Card .cdm_Table tbody tr:nth-child(even) td {
+	background: rgba(30, 41, 59, 0.65);
+}
+.cc_Card .cdm_Muted_Cell {
+	color: #94a3b8;
+}
+body.dark_Mode .cc_Card {
+	background: rgba(15, 23, 42, 0.65);
 }
 .cc_Card_Title {
 	font-size: 12.5px;
@@ -11525,4 +12104,1945 @@ tr.ii_Locate_Flash {
 @keyframes ii_Flash_Pulse {
 	0% { background-color: rgba(56, 189, 248, 0.48); }
 	100% { background-color: transparent; }
+}
+
+/* ---------- Vertical Expandable On-Map Unified Drawer (Legend · Optionals · Teleports · Overrides) ---------- */
+.hm_Legend_Dock {
+	position: relative;
+	top: auto;
+	left: auto;
+	right: auto;
+	margin-left: -8px;
+	margin-top: 2px;
+	z-index: 26;
+	display: flex;
+	flex-direction: column;
+	max-height: 325px;
+	pointer-events: auto;
+	user-select: none;
+}
+.hm_Left_Net_Icon {
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	object-fit: cover;
+	flex-shrink: 0;
+	box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.45);
+}
+
+/* ---------- On-Map Left-Edge Transport Network Quick Dock ---------- */
+.hm_Left_Net_Dock {
+	position: absolute;
+	bottom: 12px;
+	left: 0;
+	z-index: 24;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	padding: 5px 5px 5px 4px;
+	background: rgba(248, 250, 252, 0.90);
+	border: 1px solid rgba(100, 116, 139, 0.50);
+	border-left: none;
+	border-radius: 0 9px 9px 0;
+	box-shadow: 3px 6px 18px rgba(2, 6, 23, 0.28);
+	backdrop-filter: blur(6px);
+	pointer-events: auto;
+	user-select: none;
+}
+body.dark_Mode .hm_Left_Net_Dock {
+	background: rgba(15, 23, 42, 0.88);
+	border-color: rgba(71, 85, 105, 0.65);
+	box-shadow: 3px 8px 22px rgba(0, 0, 0, 0.55);
+}
+.hm_Left_Net_Btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3.5px 8px 3.5px 6px;
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1.25;
+	text-align: left;
+	white-space: nowrap;
+	border-radius: 6px;
+	border: 1px solid rgba(100, 116, 139, 0.42);
+	border-left-width: 3px;
+	background: rgba(255, 255, 255, 0.84);
+	color: #0f172a;
+	cursor: pointer;
+	transition: background-color 0.12s ease, transform 0.12s ease, border-color 0.12s ease;
+}
+.hm_Left_Net_Btn:hover {
+	background: #ffffff;
+	transform: translateX(2px);
+}
+body.dark_Mode .hm_Left_Net_Btn {
+	background: rgba(30, 41, 59, 0.88);
+	color: #f1f5f9;
+	border-color: rgba(71, 85, 105, 0.72);
+}
+body.dark_Mode .hm_Left_Net_Btn:hover {
+	background: rgba(51, 65, 85, 0.96);
+}
+.hm_Left_Net_Btn.is_TP_Net      { border-left-color: #22d3ee; }
+.hm_Left_Net_Btn.is_Airship_Net { border-left-color: #f59e0b; }
+.hm_Left_Net_Btn.is_Spell_Net   { border-left-color: #a855f7; }
+.hm_Left_Net_Btn.is_Item_Net    { border-left-color: #ec4899; }
+.hm_Left_Net_Btn.is_TP_Net:hover      { border-color: #22d3ee; }
+.hm_Left_Net_Btn.is_Airship_Net:hover { border-color: #f59e0b; }
+.hm_Left_Net_Btn.is_Spell_Net:hover   { border-color: #a855f7; }
+.hm_Left_Net_Btn.is_Item_Net:hover    { border-color: #ec4899; }
+.hm_Legend_Dock.is_Collapsed {
+	width: auto;
+}
+.hm_Legend_Dock.is_Expanded {
+	width: 78px;
+	background: rgba(248, 250, 252, 0.94);
+	border: 1px solid rgba(100, 116, 139, 0.55);
+	border-left: none;
+	border-radius: 0 8px 8px 0;
+	box-shadow: 4px 8px 22px rgba(2, 6, 23, 0.28);
+	backdrop-filter: blur(6px);
+	overflow: hidden;
+	transition: width 0.14s ease;
+}
+.hm_Legend_Dock.is_Expanded.is_Wide_Tab {
+	width: 266px;
+}
+body.dark_Mode .hm_Legend_Dock.is_Expanded {
+	background: rgba(15, 23, 42, 0.93);
+	border-color: rgba(56, 189, 248, 0.45);
+	box-shadow: 4px 10px 26px rgba(0, 0, 0, 0.58);
+}
+.hm_Dock_Tab_Bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	padding: 3px 4px;
+	border-bottom: 1px solid rgba(148, 163, 184, 0.28);
+	background: rgba(15, 23, 42, 0.06);
+}
+body.dark_Mode .hm_Dock_Tab_Bar {
+	background: rgba(2, 6, 23, 0.35);
+	border-bottom-color: rgba(71, 85, 105, 0.45);
+}
+.hm_Dock_Tab_Btn {
+	flex: 1 1 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	padding: 3px 4px;
+	border-radius: 5px;
+	border: 1px solid transparent;
+	background: transparent;
+	color: inherit;
+	font-size: 11px;
+	font-weight: 700;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.hm_Dock_Tab_Btn:hover {
+	background: rgba(56, 189, 248, 0.14);
+}
+.hm_Dock_Tab_Btn.is_Active {
+	background: rgba(14, 165, 233, 0.24);
+	border-color: rgba(56, 189, 248, 0.65);
+	color: #0284c7;
+}
+body.dark_Mode .hm_Dock_Tab_Btn.is_Active {
+	color: #7dd3fc;
+}
+.hm_Dock_Tab_Lbl {
+	font-size: 10.5px;
+}
+.hm_Dock_Rich_Body {
+	overflow-y: auto;
+	padding: 7px 8px;
+	font-size: 11.5px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.hm_Dock_SubHdr {
+	font-weight: 800;
+	font-size: 11px;
+	color: #38bdf8;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 2px;
+}
+.hm_Dock_Hint {
+	font-size: 10.5px;
+	color: #64748b;
+	line-height: 1.32;
+}
+body.dark_Mode .hm_Dock_Hint { color: #94a3b8; }
+.hm_Dock_Access_Pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+.qm_Dock_FWP_Card {
+	padding: 5px 6px;
+	border-radius: 6px;
+	border: 1px solid rgba(244, 114, 182, 0.45);
+	background: rgba(244, 114, 182, 0.08);
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.qm_Dock_FWP_Top,
+.qm_Dock_DD_Row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	font-size: 11px;
+}
+.qm_DDoor_Inline_Box,
+.qm_FWP_Form {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 2px 6px 4px;
+}
+.qm_DDoor_Ctrl_Row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	font-size: 11px;
+}
+.qm_DDoor_Ctrl_Row > select,
+.qm_Ctx_Text_Input {
+	flex: 1 1 auto;
+	max-width: 168px;
+	font-size: 11px;
+	padding: 2px 5px;
+	border-radius: 4px;
+	border: 1px solid rgba(100, 116, 139, 0.55);
+	background: rgba(15, 23, 42, 0.85);
+	color: #f8fafc;
+}
+/* ---------- Travel Access Pop-up Modal & Sidebar Summary ---------- */
+.ta_Compact_Summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	margin-top: 5px;
+}
+.ta_Sum_Pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 7px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	border: 1px solid rgba(100, 116, 139, 0.42);
+	background: rgba(15, 23, 42, 0.06);
+}
+body.dark_Mode .ta_Sum_Pill {
+	background: rgba(30, 41, 59, 0.72);
+	color: #e2e8f0;
+}
+.ta_Sum_Pill.is_On {
+	border-color: rgba(34, 197, 94, 0.55);
+	background: rgba(34, 197, 94, 0.14);
+	color: #15803d;
+}
+body.dark_Mode .ta_Sum_Pill.is_On {
+	color: #86efac;
+}
+.ta_Sum_Pill.is_Off {
+	opacity: 0.65;
+}
+.ta_Modal_Card {
+	max-width: 960px !important;
+	width: 94vw !important;
+}
+.ta_Modal_Level_Pill {
+	font-size: 11.5px;
+	font-weight: 700;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: rgba(56, 189, 248, 0.18);
+	border: 1px solid rgba(56, 189, 248, 0.45);
+	color: #0369a1;
+}
+body.dark_Mode .ta_Modal_Level_Pill { color: #7dd3fc; }
+.ta_Modal_Body {
+	max-height: 78vh;
+	overflow-y: auto;
+	padding: 10px 14px 14px !important;
+}
+.ta_Modal_Subtitle {
+	font-size: 12px;
+	color: #64748b;
+	margin-bottom: 10px;
+}
+body.dark_Mode .ta_Modal_Subtitle { color: #94a3b8; }
+.ta_Modal_Cards_Grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+	gap: 10px;
+}
+.ta_Access_Card {
+	border-radius: 10px;
+	border: 1px solid rgba(100, 116, 139, 0.4);
+	border-top: 3px solid #38bdf8;
+	background: rgba(248, 250, 252, 0.85);
+	padding: 10px 11px;
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+}
+body.dark_Mode .ta_Access_Card {
+	background: rgba(15, 23, 42, 0.82);
+	border-color: rgba(71, 85, 105, 0.65);
+}
+.ta_Access_Card.is_Airship_Card  { border-top-color: #f59e0b; }
+.ta_Access_Card.is_Spell_Card    { border-top-color: #a855f7; }
+.ta_Access_Card.is_Passport_Card { border-top-color: #22d3ee; }
+.ta_Access_Card.is_Exp_Card      { border-top-color: #ec4899; }
+.ta_Card_Hdr {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 800;
+	font-size: 13px;
+}
+.ta_Card_Hdr img {
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	object-fit: cover;
+}
+.ta_Card_Sub_Hdr {
+	font-size: 11px;
+	font-weight: 800;
+	color: #64748b;
+	margin-top: 4px;
+	border-top: 1px solid rgba(148, 163, 184, 0.25);
+	padding-top: 6px;
+}
+body.dark_Mode .ta_Card_Sub_Hdr { color: #94a3b8; }
+.ta_Card_Items {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.ta_Card_Items.ta_Exp_TwoCol {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 5px;
+}
+.ta_Toggle_Row {
+	display: flex;
+	align-items: flex-start;
+	gap: 7px;
+	padding: 4px 6px;
+	border-radius: 6px;
+	background: rgba(148, 163, 184, 0.08);
+	cursor: pointer;
+	font-size: 11.5px;
+}
+.ta_Toggle_Row:hover {
+	background: rgba(56, 189, 248, 0.14);
+}
+.ta_Toggle_Row input[type="checkbox"] {
+	margin-top: 2px;
+	flex-shrink: 0;
+}
+.ta_Toggle_Row > span {
+	display: flex;
+	flex-direction: column;
+	line-height: 1.25;
+}
+.ta_Toggle_Row small {
+	font-size: 10.2px;
+	color: #64748b;
+}
+body.dark_Mode .ta_Toggle_Row small { color: #94a3b8; }
+.ta_Timings_Grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 6px;
+}
+.ta_Timings_Grid label {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	font-size: 10.5px;
+	font-weight: 700;
+}
+.ta_Timings_Grid input {
+	width: 100%;
+	box-sizing: border-box;
+}
+.hm_Legend_Toggle_Pill {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	padding: 4px 8px;
+	border-radius: 0 7px 7px 0;
+	border: 1px solid rgba(100, 116, 139, 0.55);
+	border-left: none;
+	background: rgba(248, 250, 252, 0.92);
+	color: #0f172a;
+	font-size: 11px;
+	font-weight: 700;
+	cursor: pointer;
+	box-shadow: 2px 4px 12px rgba(2, 6, 23, 0.24);
+	backdrop-filter: blur(5px);
+}
+.hm_Legend_Toggle_Pill.is_Compact_Arrow {
+	position: relative;
+	padding: 10px 5px 10px 4px;
+	width: auto !important;
+	min-width: 20px !important;
+	line-height: 1;
+}
+.hm_Legend_Inward_Arrow {
+	font-size: 10px;
+	line-height: 1;
+	opacity: 0.92;
+}
+.hm_Legend_Off_Dot {
+	position: absolute;
+	top: 3px;
+	right: 3px;
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: #f59e0b;
+	box-shadow: 0 0 4px rgba(245, 158, 11, 0.85);
+}
+.hm_Legend_Toggle_Pill:hover {
+	border-color: #0284c7;
+	background: #ffffff;
+}
+.hm_Legend_Toggle_Pill.has_Hidden {
+	border-color: #d97706;
+}
+body.dark_Mode .hm_Legend_Toggle_Pill {
+	background: rgba(15, 23, 42, 0.9);
+	border-color: rgba(56, 189, 248, 0.45);
+	color: #e2e8f0;
+}
+body.dark_Mode .hm_Legend_Toggle_Pill:hover {
+	border-color: #38bdf8;
+	background: rgba(30, 41, 59, 0.96);
+}
+body.dark_Mode .hm_Legend_Toggle_Pill.has_Hidden {
+	border-color: #f59e0b;
+}
+.hm_Legend_Off_Badge {
+	display: inline-block;
+	padding: 0 4px;
+	border-radius: 999px;
+	background: #d97706;
+	color: #ffffff;
+	font-size: 9.5px;
+	font-weight: 800;
+	line-height: 1.35;
+}
+.hm_Legend_Chevron {
+	opacity: 0.72;
+	font-size: 10px;
+}
+.hm_Legend_Hdr {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 3px 4px;
+	border-bottom: 1px solid rgba(148, 163, 184, 0.28);
+}
+.hm_Legend_Collapse_Btn {
+	width: 100%;
+	border: none;
+	background: transparent;
+	color: #0f172a;
+	font-size: 11px;
+	font-weight: 700;
+	cursor: pointer;
+	padding: 1px 2px;
+	border-radius: 4px;
+}
+.hm_Legend_Collapse_Btn:hover {
+	background: rgba(148, 163, 184, 0.2);
+}
+body.dark_Mode .hm_Legend_Collapse_Btn {
+	color: #e2e8f0;
+}
+.hm_Legend_Actions {
+	display: flex;
+	gap: 3px;
+	padding: 3px 4px;
+	border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+}
+.hm_Legend_Mini_Btn {
+	flex: 1 1 0;
+	padding: 1px 2px;
+	font-size: 9.5px;
+	font-weight: 700;
+	border-radius: 4px;
+	border: 1px solid rgba(100, 116, 139, 0.45);
+	background: rgba(255, 255, 255, 0.72);
+	color: #1e293b;
+	cursor: pointer;
+}
+.hm_Legend_Mini_Btn:hover {
+	border-color: #0284c7;
+	background: rgba(14, 165, 233, 0.14);
+}
+body.dark_Mode .hm_Legend_Mini_Btn {
+	background: rgba(30, 41, 59, 0.85);
+	color: #cbd5e1;
+	border-color: rgba(100, 116, 139, 0.55);
+}
+body.dark_Mode .hm_Legend_Mini_Btn:hover {
+	border-color: #38bdf8;
+	color: #f8fafc;
+}
+.hm_Legend_Scroll {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 4px 4px 5px;
+	overflow-y: auto;
+	overflow-x: hidden;
+	scrollbar-width: thin;
+}
+.hm_Legend_Div {
+	height: 1px;
+	margin: 2px 3px;
+	background: rgba(148, 163, 184, 0.35);
+}
+.hm_Legend_Row {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	padding: 2px 3px;
+	border-radius: 5px;
+	cursor: pointer;
+	transition: background-color 0.12s ease, opacity 0.12s ease;
+}
+.hm_Legend_Row:hover {
+	background: rgba(56, 189, 248, 0.18);
+}
+.hm_Legend_Row.is_Zero {
+	opacity: 0.42;
+}
+.hm_Legend_Row.is_Zero:hover {
+	opacity: 0.92;
+}
+.hm_Legend_Row.is_Off {
+	opacity: 0.52;
+}
+.hm_Legend_Row.is_Off .hm_Legend_Sprite,
+.hm_Legend_Row.is_Off .hm_Legend_QBadge,
+.hm_Legend_Row.is_Off .hm_Legend_Status_Dot {
+	filter: grayscale(0.85);
+}
+.hm_Legend_Row input[type="checkbox"] {
+	margin: 0;
+	width: 12px;
+	height: 12px;
+	cursor: pointer;
+	flex-shrink: 0;
+	accent-color: #0284c7;
+}
+body.dark_Mode .hm_Legend_Row input[type="checkbox"] {
+	accent-color: #38bdf8;
+}
+.hm_Legend_Sprite {
+	width: 15px;
+	height: 15px;
+	image-rendering: pixelated;
+	flex-shrink: 0;
+	filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.85));
+}
+.hm_Legend_QBadge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 15px;
+	height: 15px;
+	border-radius: 50%;
+	font-size: 8.5px;
+	font-weight: 800;
+	color: #0f172a;
+	border: 1px solid rgba(15, 23, 42, 0.7);
+	flex-shrink: 0;
+	line-height: 1;
+}
+.hm_Legend_QBadge.is_Square {
+	border-radius: 3px;
+}
+.hm_Legend_QBadge.is_Portal {
+	background: #0f172a;
+	border-width: 1.5px;
+}
+.hm_Legend_Status_Dot {
+	width: 14px !important;
+	height: 14px !important;
+	font-size: 9px !important;
+	flex-shrink: 0;
+}
+.hm_Legend_Cnt {
+	margin-left: auto;
+	font-size: 9px;
+	font-weight: 700;
+	color: #334155;
+	background: rgba(148, 163, 184, 0.22);
+	border-radius: 4px;
+	padding: 0 3px;
+	line-height: 1.35;
+	font-variant-numeric: tabular-nums;
+}
+body.dark_Mode .hm_Legend_Cnt {
+	color: #cbd5e1;
+	background: rgba(148, 163, 184, 0.18);
+}
+
+/* ---------- Radial Ring Selectors (Stormreach Teleporters · Guild Airship Captain & Navigator) ---------- */
+.hm_Radial_Selector_Overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 32;
+	background: rgba(2, 6, 23, 0.42);
+	backdrop-filter: blur(2px);
+	pointer-events: auto;
+}
+.hm_Radial_Card {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	border-radius: 16px;
+	background: rgba(9, 15, 29, 0.94);
+	box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+	overflow: visible;
+	animation: hm_Radial_Pop 0.15s cubic-bezier(0.2, 0.9, 0.3, 1.05);
+}
+@keyframes hm_Radial_Pop {
+	0% { opacity: 0; transform: translate(-50%, -50%) scale(0.88); }
+	100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+.hm_Radial_Teleporter {
+	border: 1.5px solid rgba(56, 189, 248, 0.65);
+	box-shadow: 0 0 28px rgba(168, 85, 247, 0.32), 0 18px 46px rgba(0, 0, 0, 0.75);
+}
+.hm_Radial_Airship {
+	border: 1.5px solid rgba(245, 158, 11, 0.68);
+	box-shadow: 0 0 28px rgba(56, 189, 248, 0.28), 0 18px 46px rgba(0, 0, 0, 0.75);
+}
+.hm_Radial_Spell_TP {
+	border: 1.5px solid rgba(168, 85, 247, 0.72);
+	box-shadow: 0 0 28px rgba(192, 132, 252, 0.34), 0 18px 46px rgba(0, 0, 0, 0.75);
+}
+.hm_Radial_Item_TP {
+	border: 1.5px solid rgba(236, 72, 153, 0.72);
+	box-shadow: 0 0 28px rgba(34, 211, 238, 0.28), 0 18px 46px rgba(0, 0, 0, 0.75);
+}
+.hm_Radial_Spell_TP .hm_Radial_Title { color: #e9d5ff; }
+.hm_Radial_Item_TP .hm_Radial_Title { color: #fbcfe8; }
+.hm_Radial_Spell_TP .hm_Radial_Here_Pill { fill: #7c3aed; stroke: #f3e8ff; }
+.hm_Radial_Item_TP .hm_Radial_Here_Pill { fill: #be185d; stroke: #fce7f3; }
+.hm_Radial_Swirl_Casing {
+	fill: none;
+	stroke: rgba(2, 6, 23, 0.80);
+	stroke-width: 3.4;
+	stroke-linecap: round;
+}
+.hm_Radial_Swirl_Strand {
+	fill: none;
+	stroke-width: 1.85;
+	stroke-linecap: round;
+	opacity: 1;
+}
+.hm_Radial_Legend_Bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 3px 8px 4px 8px;
+	font-size: 10px;
+	font-weight: 700;
+	color: #cbd5e1;
+	background: rgba(15, 23, 42, 0.88);
+	border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+.hm_Radial_Legend_Item {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	white-space: nowrap;
+}
+.hm_Radial_Legend_Swatch {
+	display: inline-block;
+	width: 11px;
+	height: 3px;
+	border-radius: 2px;
+}
+.hm_Net_Quick_Btns {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 1px 4px;
+	border-radius: 6px;
+	background: rgba(15, 23, 42, 0.06);
+	border: 1px solid rgba(148, 163, 184, 0.34);
+}
+body.dark_Mode .hm_Net_Quick_Btns {
+	background: rgba(15, 23, 42, 0.56);
+	border-color: rgba(71, 85, 105, 0.62);
+}
+.hm_Net_Quick_Btn {
+	padding: 2px 6px !important;
+	font-size: 0.90em !important;
+	font-weight: 700;
+	border-radius: 5px;
+}
+.hm_Net_Quick_Btn.is_TP_Net { border-color: rgba(56, 189, 248, 0.55); }
+.hm_Net_Quick_Btn.is_Airship_Net { border-color: rgba(245, 158, 11, 0.55); }
+.hm_Net_Quick_Btn.is_Spell_Net { border-color: rgba(168, 85, 247, 0.58); }
+.hm_Net_Quick_Btn.is_Item_Net { border-color: rgba(234, 179, 8, 0.58); }
+.hm_Radial_Hdr {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	padding: 5px 8px;
+	border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+	background: rgba(15, 23, 42, 0.96);
+	border-radius: 14px 14px 0 0;
+}
+.hm_Radial_Title {
+	font-size: 11.5px;
+	font-weight: 700;
+	color: #f8fafc;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.hm_Radial_Teleporter .hm_Radial_Title { color: #bae6fd; }
+.hm_Radial_Airship .hm_Radial_Title { color: #fde68a; }
+.hm_Radial_Hdr_Btns {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+}
+.hm_Radial_SVG {
+	display: block;
+	user-select: none;
+}
+.hm_Radial_Track {
+	fill: none;
+}
+.hm_Radial_Track.is_TP_Outer {
+	stroke: rgba(168, 85, 247, 0.28);
+	stroke-width: 8;
+}
+.hm_Radial_Track.is_TP_Main {
+	stroke: rgba(56, 189, 248, 0.72);
+	stroke-width: 2;
+}
+.hm_Radial_Ring_Caption {
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.2px;
+	fill: #fbbf24;
+	opacity: 0.92;
+}
+.hm_Radial_Spoke {
+	stroke-width: 1.25;
+	opacity: 0.36;
+}
+.hm_Radial_Spoke.is_TP { stroke: #a855f7; }
+.hm_Radial_Spire_Line {
+	stroke-width: 1.9;
+	stroke-linecap: round;
+	opacity: 1;
+}
+.hm_Radial_Spire_Line.is_Out { stroke: #f59e0b; }
+.hm_Radial_Spire_Line.is_In  { stroke: #38bdf8; }
+.hm_Radial_Split_Line_Casing {
+	stroke: rgba(2, 6, 23, 0.86);
+	stroke-width: 5.2;
+	stroke-linecap: round;
+}
+.hm_Radial_Split_Half_Line {
+	stroke-width: 1.85;
+	stroke-linecap: butt;
+	opacity: 1;
+}
+.hm_Radial_Split_Half_Line.is_Out { stroke: #f59e0b; }
+.hm_Radial_Split_Half_Line.is_In  { stroke: #38bdf8; }
+.hm_Radial_Morgrave_Hit,
+.hm_Radial_Cluster_Hit {
+	fill: none;
+	stroke: transparent;
+	stroke-width: 11;
+	cursor: help;
+}
+.hm_Radial_Cluster_Halo {
+	fill: none;
+	stroke-width: 46;
+	stroke-linecap: round;
+	opacity: 0.13;
+	pointer-events: none;
+}
+.hm_Radial_Cluster_Junction {
+	stroke: #020617;
+	stroke-width: 1.5;
+	pointer-events: none;
+}
+.hm_Radial_Flight_Casing {
+	fill: none;
+	stroke: rgba(2, 6, 23, 0.78);
+	stroke-width: 4.1;
+	stroke-linecap: round;
+}
+.hm_Radial_Flight_Arc {
+	fill: none;
+	stroke-width: 2.1;
+	stroke-linecap: round;
+	opacity: 1;
+}
+.hm_Radial_Flight_Arc.is_Planar {
+	stroke-width: 2.3;
+}
+.hm_Radial_Node {
+	cursor: pointer;
+}
+.hm_Radial_Node.is_Here {
+	cursor: default;
+}
+.hm_Radial_Node_Glow {
+	fill: none;
+	stroke-width: 3;
+	opacity: 0;
+	transition: opacity 0.12s ease;
+}
+.hm_Radial_Node:hover .hm_Radial_Node_Glow,
+.hm_Radial_Node.is_Here .hm_Radial_Node_Glow {
+	opacity: 0.78;
+}
+.hm_Radial_Node_BG {
+	fill: #0f172a;
+	stroke-width: 2.3;
+	transition: filter 0.12s ease;
+}
+.hm_Radial_Node:hover .hm_Radial_Node_BG {
+	filter: brightness(1.22);
+}
+.hm_Radial_Node.is_Locked {
+	opacity: 0.68;
+}
+.hm_Radial_Node.is_Locked:hover {
+	opacity: 0.96;
+}
+.hm_Radial_Node_Label {
+	font-size: 9.5px;
+	font-weight: 700;
+	fill: #f1f5f9;
+	stroke: #020617;
+	stroke-width: 2.8;
+	paint-order: stroke;
+}
+.hm_Radial_Here_Pill {
+	fill: #0ea5e9;
+	stroke: #e0f2fe;
+	stroke-width: 1;
+}
+.hm_Radial_Airship .hm_Radial_Here_Pill {
+	fill: #d97706;
+	stroke: #fef3c7;
+}
+.hm_Radial_Nearby_Pill {
+	fill: #0284c7;
+	stroke: #bae6fd;
+	stroke-width: 1;
+}
+.hm_Radial_Here_Txt {
+	font-size: 8px;
+	font-weight: 800;
+	letter-spacing: 0.15px;
+	fill: #ffffff;
+}
+.hm_Radial_Split_Half {
+	cursor: pointer;
+}
+.hm_Radial_Split_Half.is_Here {
+	cursor: default;
+}
+.hm_Radial_Half_Hover {
+	fill: rgba(56, 189, 248, 0);
+	transition: fill 0.12s ease;
+}
+.hm_Radial_Split_Half:hover .hm_Radial_Half_Hover {
+	fill: rgba(56, 189, 248, 0.28);
+}
+.hm_Radial_Split_Half.is_Here .hm_Radial_Half_Hover {
+	fill: rgba(168, 85, 247, 0.28);
+}
+.hm_Radial_Split_Pill_Bg {
+	fill: rgba(2, 6, 23, 0.74);
+	stroke: rgba(224, 242, 254, 0.35);
+	stroke-width: 0.75;
+}
+.hm_Radial_Split_Micro {
+	font-size: 8.6px;
+	font-weight: 800;
+	letter-spacing: 0.15px;
+	fill: #ffffff;
+	stroke: #020617;
+	stroke-width: 2.2;
+	paint-order: stroke;
+}
+.hm_Radial_Split_Micro.is_Gate_Lbl {
+	font-size: 7.5px;
+	letter-spacing: 0.05px;
+}
+.hm_Radial_Center_Badge {
+	cursor: pointer;
+}
+.hm_Radial_Center_Badge.is_Board_CTA:hover circle {
+	filter: brightness(1.22);
+}
+.hm_Radial_Center_Txt {
+	font-size: 7.8px;
+	font-weight: 900;
+	letter-spacing: 0.4px;
+	fill: #f8fafc;
+}
+.hm_Radial_Center_Sub {
+	font-size: 6.8px;
+	font-weight: 700;
+	fill: #94a3b8;
+}
+
+/* ---------- Quest Completion Archetype & Route Confidence Badges ---------- */
+.qm_Drawer_Sep {
+	color: rgba(148, 163, 184, 0.45);
+	margin: 0 2px;
+	user-select: none;
+}
+.qm_Inline_Select {
+	margin-left: 3px;
+	padding: 1px 5px;
+	font-size: 11px;
+	border-radius: 4px;
+	border: 1px solid rgba(148, 163, 184, 0.35);
+	background: rgba(15, 23, 42, 0.08);
+	color: inherit;
+	cursor: pointer;
+}
+body.dark_Mode .qm_Inline_Select {
+	background: #0f172a;
+	border-color: #334155;
+	color: #f1f5f9;
+}
+.qm_DDoor_Badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 1px 7px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	background: rgba(168, 85, 247, 0.16);
+	color: #7e22ce;
+	border: 1px solid rgba(168, 85, 247, 0.42);
+}
+body.dark_Mode .qm_DDoor_Badge {
+	background: rgba(168, 85, 247, 0.22);
+	color: #e9d5ff;
+	border-color: rgba(192, 132, 252, 0.55);
+}
+.qm_Physics_Pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 1px 7px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	background: rgba(14, 165, 233, 0.14);
+	color: #0369a1;
+	border: 1px solid rgba(14, 165, 233, 0.38);
+}
+body.dark_Mode .qm_Physics_Pill {
+	background: rgba(14, 165, 233, 0.18);
+	color: #bae6fd;
+	border-color: rgba(56, 189, 248, 0.45);
+}
+.qm_Archetype_Pill,
+.qm_Conf_Pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 1px 7px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1.5;
+	white-space: nowrap;
+	cursor: help;
+	border: 1px solid rgba(100, 116, 139, 0.45);
+}
+.qm_Archetype_Pill {
+	background: #e0f2fe;
+	color: #075985;
+	border-color: #7dd3fc;
+}
+body.dark_Mode .qm_Archetype_Pill {
+	background: rgba(14, 165, 233, 0.16);
+	color: #bae6fd;
+	border-color: rgba(56, 189, 248, 0.48);
+}
+.qm_Conf_Pill.is_Verified {
+	background: #dcfce7;
+	color: #166534;
+	border-color: #86efac;
+}
+body.dark_Mode .qm_Conf_Pill.is_Verified {
+	background: rgba(34, 197, 94, 0.18);
+	color: #86efac;
+	border-color: rgba(74, 222, 128, 0.5);
+}
+.qm_Conf_Pill.is_Guided {
+	background: #fef3c7;
+	color: #92400e;
+	border-color: #fcd34d;
+}
+body.dark_Mode .qm_Conf_Pill.is_Guided {
+	background: rgba(245, 158, 11, 0.18);
+	color: #fde68a;
+	border-color: rgba(251, 191, 36, 0.5);
+}
+.qm_Conf_Pill.is_Explore {
+	background: #f1f5f9;
+	color: #334155;
+	border-color: #cbd5e1;
+}
+body.dark_Mode .qm_Conf_Pill.is_Explore {
+	background: rgba(148, 163, 184, 0.16);
+	color: #cbd5e1;
+	border-color: rgba(148, 163, 184, 0.42);
+}
+
+/* ---------- Quest Interior Interactive Hover Spotlighting (Softer Fade + Active Gold Highlight) ---------- */
+.hm_Overlay_SVG .qm_Route_Leg_Group,
+.hm_Overlay_SVG .qm_Wire_Arc,
+.hm_Overlay_SVG .qm_Node_Pos,
+.hm_Overlay_SVG .qm_TP_Link_Group,
+.hm_Overlay_SVG .qm_DDoor_Arc_Group {
+	transition: opacity 0.14s ease, filter 0.14s ease;
+}
+.hm_Overlay_SVG.has_QM_Route_Focus .qm_Route_Leg_Group {
+	opacity: 0.44;
+}
+.hm_Overlay_SVG.has_QM_Route_Focus .qm_DDoor_Arc_Group {
+	opacity: 0.48;
+}
+.hm_Overlay_SVG.has_QM_Route_Focus .qm_Route_Leg_Group.is_QM_Leg_Active {
+	opacity: 1.0;
+	filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.85));
+}
+.hm_Overlay_SVG.has_QM_Route_Focus .qm_Route_Leg_Group.is_QM_Leg_Active .qm_Route_Line {
+	stroke: #fde047;
+	stroke-width: 4.2;
+	opacity: 1.0;
+}
+.hm_Overlay_SVG.has_QM_Route_Focus .qm_Route_Leg_Group.is_QM_Leg_Active .qm_Route_Arrow {
+	fill: #fef08a;
+}
+.hm_Overlay_SVG.has_QM_Route_Focus .qm_DDoor_Arc_Group.is_QM_DDoor_Active {
+	opacity: 1.0;
+	filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.95));
+}
+/* Segment-by-Segment Transparency & Cumulative Step Scrubber (ghosted legs stop blocking pointer events!) */
+.hm_Overlay_SVG .qm_Route_Leg_Group.is_QM_Leg_Dimmed,
+.hm_Overlay_SVG .qm_DDoor_Arc_Group.is_QM_Leg_Dimmed {
+	opacity: 0.09 !important;
+	pointer-events: none;
+}
+.hm_Overlay_SVG.has_QM_Route_Focus .qm_Route_Leg_Group.is_QM_Leg_Dimmed.is_QM_Leg_Active,
+.hm_Overlay_SVG.has_QM_Route_Focus .qm_DDoor_Arc_Group.is_QM_Leg_Dimmed.is_QM_DDoor_Active {
+	opacity: 0.88 !important;
+}
+.qm_Scrubber_Bar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 5px;
+	width: 100%;
+	padding: 4px 8px;
+	margin-bottom: 4px;
+	border-radius: 7px;
+	background: rgba(15, 23, 42, 0.06);
+	border: 1px solid rgba(100, 116, 139, 0.28);
+	font-size: 11px;
+}
+body.dark_Mode .qm_Scrubber_Bar {
+	background: rgba(15, 23, 42, 0.62);
+	border-color: rgba(148, 163, 184, 0.28);
+}
+.qm_Scrub_Label {
+	font-weight: 700;
+	color: #475569;
+	margin-right: 2px;
+}
+body.dark_Mode .qm_Scrub_Label { color: #cbd5e1; }
+.qm_Scrub_Slider {
+	width: 110px;
+	accent-color: #38bdf8;
+	cursor: pointer;
+	vertical-align: middle;
+}
+.qm_Scrub_Arrow {
+	padding: 1px 6px !important;
+	min-width: 22px;
+}
+.qm_Scrub_Count {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: #0284c7;
+	padding: 0 4px;
+}
+body.dark_Mode .qm_Scrub_Count { color: #7dd3fc; }
+.qm_Scrubber_Bar .qm_Mini_Btn.is_Active,
+.qm_Chest_Ov_Row .qm_Mini_Btn.is_Active {
+	background: rgba(14, 165, 233, 0.22);
+	border-color: #38bdf8;
+	color: #0369a1;
+	font-weight: 800;
+}
+body.dark_Mode .qm_Scrubber_Bar .qm_Mini_Btn.is_Active,
+body.dark_Mode .qm_Chest_Ov_Row .qm_Mini_Btn.is_Active {
+	background: rgba(56, 189, 248, 0.26);
+	border-color: #38bdf8;
+	color: #e0f2fe;
+}
+.qm_Chest_Ov_Row {
+	display: flex;
+	gap: 4px;
+	padding: 3px 6px 5px;
+}
+.qm_Chest_Ov_Row .qm_Mini_Btn { flex: 1; justify-content: center; }
+.qm_Chest_Ov_Row .qm_Mini_Btn.is_Open_Btn.is_Active {
+	background: rgba(16, 185, 129, 0.24);
+	border-color: #34d399;
+	color: #a7f3d0;
+}
+.qm_Chest_Ov_Row .qm_Mini_Btn.is_Skip_Btn.is_Active {
+	background: rgba(239, 68, 68, 0.24);
+	border-color: #f87171;
+	color: #fecaca;
+}
+.hm_Ctx_Hint {
+	padding: 2px 8px 4px;
+	font-size: 10.5px;
+	line-height: 1.35;
+	color: #94a3b8;
+}
+.qm_Route_Chips_Row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px;
+	width: 100%;
+}
+.qm_Route_Chip.is_Dimmed_Step {
+	opacity: 0.44;
+	border-style: dashed;
+}
+.qm_Route_Chip.is_Active_Scrub_Step {
+	border-color: #38bdf8;
+	box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+}
+.qm_Chip_Eye_Btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: auto !important;
+	min-width: 0 !important;
+	height: auto !important;
+	border: none;
+	background: transparent;
+	padding: 0 3px 0 0 !important;
+	margin: 0 !important;
+	font-size: 11px;
+	line-height: 1;
+	cursor: pointer;
+	color: inherit;
+	opacity: 0.72;
+}
+.qm_Chip_Eye_Btn:hover { opacity: 1.0; transform: scale(1.15); }
+.qm_Chip_Eye_Btn.is_Eye_Dimmed { opacity: 0.95; color: #f59e0b; font-weight: 900; }
+@keyframes qm_Entrance_Pulse {
+	0%, 100% { opacity: 0.72; }
+	50%      { opacity: 1.0; }
+}
+.qm_Entrance_Halo {
+	animation: qm_Entrance_Pulse 2.4s ease-in-out infinite;
+}
+.hm_Overlay_SVG.has_QM_Route_Focus .qm_TP_Link_Group.is_QM_TP_Active {
+	opacity: 1.0;
+	filter: drop-shadow(0 0 5px rgba(192, 132, 252, 0.9));
+}
+.hm_Overlay_SVG.has_QM_Wire_Focus .qm_Wire_Arc {
+	opacity: 0.14;
+}
+.hm_Overlay_SVG.has_QM_Wire_Focus .qm_Wire_Arc.is_QM_Wire_Active {
+	opacity: 1.0;
+	stroke-width: 3.2;
+	stroke-dasharray: 6 4;
+	filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.95));
+	animation: qm_Wire_Flow 0.7s linear infinite;
+}
+@keyframes qm_Wire_Flow {
+	from { stroke-dashoffset: 20; }
+	to   { stroke-dashoffset: 0; }
+}
+.hm_Overlay_SVG .qm_Node_Pos.is_QM_Node_Spotlight .qm_Node_Pin_Inner {
+	opacity: 1.0 !important;
+	filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.95));
+}
+
+/* ---------- Live Quest Stats Tie-In Bar (Above Quest Map) ---------- */
+.qm_Live_Stats_Bar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 6px;
+	padding: 4px 8px;
+	border-radius: 6px;
+	background: #f1f5f9;
+	border: 1px solid #cbd5e1;
+	font-size: 0.84em;
+}
+body.dark_Mode .qm_Live_Stats_Bar {
+	background: #0f172a;
+	border-color: #334155;
+	color: #e2e8f0;
+}
+.qm_Live_Tier_Group {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.qm_Live_Tier_Badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: #e2e8f0;
+	color: #0f172a;
+	font-weight: 700;
+	font-size: 0.92em;
+}
+body.dark_Mode .qm_Live_Tier_Badge {
+	background: #1e293b;
+	color: #bae6fd;
+}
+.qm_Live_Stat_Pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 2px 8px;
+	border-radius: 6px;
+	background: #ffffff;
+	border: 1px solid #cbd5e1;
+	color: #0f172a;
+	font-variant-numeric: tabular-nums;
+	cursor: help;
+}
+.qm_Live_Stat_Pill .qm_Stat_K {
+	font-size: 0.86em;
+	font-weight: 600;
+	color: #475569;
+}
+.qm_Live_Stat_Pill.is_XP {
+	border-color: #93c5fd;
+	background: #eff6ff;
+}
+.qm_Live_Stat_Pill.is_WT {
+	border-color: #6ee7b7;
+	background: #ecfdf5;
+	color: #065f46;
+}
+body.dark_Mode .qm_Live_Stat_Pill {
+	background: #1e293b;
+	border-color: #475569;
+	color: #f8fafc;
+}
+body.dark_Mode .qm_Live_Stat_Pill .qm_Stat_K {
+	color: #94a3b8;
+}
+body.dark_Mode .qm_Live_Stat_Pill.is_XP {
+	background: rgba(30, 58, 138, 0.36);
+	border-color: rgba(96, 165, 250, 0.55);
+	color: #dbeafe;
+}
+body.dark_Mode .qm_Live_Stat_Pill.is_WT {
+	background: rgba(6, 78, 59, 0.44);
+	border-color: rgba(52, 211, 153, 0.55);
+	color: #a7f3d0;
+}
+.qm_Live_Stat_Pill.is_Rec_Diff {
+	border-color: #a78bfa;
+	background: #f5f3ff;
+	color: #5b21b6;
+	cursor: pointer;
+	font: inherit;
+}
+.qm_Live_Stat_Pill.is_Rec_Diff:hover {
+	filter: brightness(0.95);
+}
+body.dark_Mode .qm_Live_Stat_Pill.is_Rec_Diff {
+	background: rgba(76, 29, 149, 0.44);
+	border-color: rgba(167, 139, 250, 0.65);
+	color: #ede9fe;
+}
+.cc_Prowess_Card {
+	margin-bottom: 10px;
+	border-color: rgba(56, 189, 248, 0.45);
+}
+.cc_Rec_Row {
+	background: rgba(56, 189, 248, 0.14);
+}
+body.dark_Mode .cc_Rec_Row {
+	background: rgba(56, 189, 248, 0.18);
+}
+
+/* ---------- Gianthold Farshifter Unlock Chips, Locked Pin State & Selector Card ---------- */
+.hm_Subzone_Sep {
+	color: #94a3b8;
+	margin: 0 2px;
+	user-select: none;
+}
+.hm_Farshift_Chip {
+	min-width: 0;
+	padding: 2px 8px;
+	border-radius: 12px;
+	border: 1px solid #94a3b8;
+	font-size: 0.9em;
+	font-weight: 700;
+	cursor: pointer;
+	transition: background-color 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+}
+.hm_Farshift_Chip.is_Unlocked {
+	background: #ecfeff;
+	border-color: #06b6d4;
+	color: #0e7490;
+}
+.hm_Farshift_Chip.is_Unlocked:hover {
+	background: #cffafe;
+}
+.hm_Farshift_Chip.is_Locked {
+	background: #fef3c7;
+	border-color: #d97706;
+	color: #92400e;
+	opacity: 0.88;
+}
+.hm_Farshift_Chip.is_Locked:hover {
+	opacity: 1;
+	background: #fde68a;
+}
+body.dark_Mode .hm_Farshift_Chip.is_Unlocked {
+	background: rgba(8, 145, 178, 0.25);
+	border-color: #22d3ee;
+	color: #a5f3fc;
+}
+body.dark_Mode .hm_Farshift_Chip.is_Unlocked:hover {
+	background: rgba(8, 145, 178, 0.42);
+}
+body.dark_Mode .hm_Farshift_Chip.is_Locked {
+	background: rgba(146, 64, 14, 0.26);
+	border-color: rgba(245, 158, 11, 0.65);
+	color: #fde68a;
+}
+.hm_Portal_Pin.is_Farshift_Locked {
+	opacity: 0.64;
+	filter: saturate(0.35);
+}
+.hm_Portal_Pin.is_Farshift_Locked:hover {
+	opacity: 0.98;
+	filter: saturate(0.85);
+}
+.hm_GH_Farshift_Body {
+	padding: 8px 10px 10px;
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	color: #e2e8f0;
+	font-size: 11.5px;
+}
+.hm_GH_Farshift_Hint {
+	padding: 5px 8px;
+	border-radius: 6px;
+	background: rgba(56, 189, 248, 0.12);
+	border: 1px solid rgba(56, 189, 248, 0.34);
+	color: #bae6fd;
+	font-size: 11px;
+	line-height: 1.35;
+}
+.hm_GH_Farshift_Row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 7px 8px;
+	border-radius: 8px;
+	background: rgba(15, 23, 42, 0.85);
+	border: 1px solid rgba(148, 163, 184, 0.28);
+}
+.hm_GH_Farshift_Row.is_Unlocked,
+.hm_GH_Farshift_Row.is_Gate {
+	border-color: rgba(56, 189, 248, 0.45);
+}
+.hm_GH_Farshift_Row.is_Locked {
+	border-color: rgba(245, 158, 11, 0.38);
+	background: rgba(30, 22, 14, 0.72);
+}
+.hm_GH_Farshift_Info {
+	min-width: 0;
+	flex: 1 1 auto;
+}
+.hm_GH_Farshift_Name {
+	font-weight: 700;
+	color: #f8fafc;
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 5px;
+}
+.hm_GH_Farshift_Sub {
+	font-size: 10.5px;
+	color: #cbd5e1;
+	margin-top: 2px;
+}
+.hm_GH_Farshift_Meta {
+	font-size: 10px;
+	color: #94a3b8;
+	margin-top: 2px;
+}
+.hm_GH_Farshift_Btns {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	flex-shrink: 0;
+}
+.hm_GH_Badge {
+	display: inline-block;
+	padding: 1px 6px;
+	border-radius: 999px;
+	font-size: 9.5px;
+	font-weight: 800;
+}
+.hm_GH_Badge.is_Unlocked {
+	background: rgba(16, 185, 129, 0.24);
+	border: 1px solid rgba(52, 211, 153, 0.65);
+	color: #6ee7b7;
+}
+.hm_GH_Badge.is_Locked {
+	background: rgba(245, 158, 11, 0.2);
+	border: 1px solid rgba(251, 191, 36, 0.6);
+	color: #fde68a;
+}
+
+/* ---------- Weapon Speed Auto-Calculator & Ability Rotation Optimizer ---------- */
+.rot_Subtab_Bar {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+	margin: 8px 0 10px;
+	border-bottom: 1px solid rgba(148, 163, 184, 0.28);
+	padding-bottom: 6px;
+}
+.rot_Subtab_Btn {
+	padding: 6px 12px;
+	border-radius: 6px;
+	border: 1px solid rgba(148, 163, 184, 0.35);
+	background: rgba(148, 163, 184, 0.12);
+	color: inherit;
+	font-weight: 700;
+	font-size: 12px;
+	cursor: pointer;
+	transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.rot_Subtab_Btn:hover {
+	border-color: rgba(56, 189, 248, 0.65);
+}
+.rot_Subtab_Btn.is_Active {
+	background: rgba(56, 189, 248, 0.22);
+	border-color: #38bdf8;
+	color: #0369a1;
+}
+body.dark_Mode .rot_Subtab_Btn.is_Active {
+	background: rgba(56, 189, 248, 0.24);
+	border-color: #38bdf8;
+	color: #e0f2fe;
+}
+.rot_Weapon_Speed_Bar {
+	padding: 7px 10px;
+	margin-bottom: 10px;
+	border-radius: 8px;
+	border: 1px solid rgba(56, 189, 248, 0.34);
+	background: rgba(56, 189, 248, 0.08);
+	font-size: 12px;
+}
+.rot_APM_Badge {
+	margin-left: auto;
+	padding: 3px 8px;
+	border-radius: 999px;
+	background: rgba(15, 23, 42, 0.1);
+	border: 1px solid rgba(56, 189, 248, 0.45);
+	font-size: 11.5px;
+	white-space: nowrap;
+}
+body.dark_Mode .rot_APM_Badge {
+	background: rgba(15, 23, 42, 0.65);
+	color: #bae6fd;
+}
+.rot_Bar_Row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 5px;
+	margin-top: 6px;
+	padding-top: 6px;
+	border-top: 1px dashed rgba(148, 163, 184, 0.26);
+}
+.rot_Bar_Chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 7px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 600;
+	background: rgba(148, 163, 184, 0.18);
+	border: 1px solid rgba(148, 163, 184, 0.4);
+}
+.rot_Bar_Chip.is_AoE {
+	background: rgba(249, 115, 22, 0.18);
+	border-color: rgba(249, 115, 22, 0.5);
+}
+.rot_Bar_Chip.is_Chord {
+	background: rgba(168, 85, 247, 0.22);
+	border-color: rgba(192, 132, 252, 0.6);
+}
+.rot_Bar_Chip.is_Buff {
+	background: rgba(16, 185, 129, 0.18);
+	border-color: rgba(52, 211, 153, 0.55);
+}
+.rot_Chip_Del {
+	min-width: 0;
+	width: auto;
+	line-height: 1;
+	border: none;
+	background: transparent;
+	color: inherit;
+	font-weight: 800;
+	cursor: pointer;
+	padding: 0 3px;
+	opacity: 0.78;
+}
+.rot_Chip_Del:hover {
+	opacity: 1;
+	color: #f87171;
+}
+.rot_Meta_Tag {
+	display: inline-block;
+	padding: 0 4px;
+	margin-left: 3px;
+	border-radius: 4px;
+	font-size: 9.5px;
+	font-weight: 800;
+	background: rgba(56, 189, 248, 0.22);
+	border: 1px solid rgba(56, 189, 248, 0.5);
+	color: #7dd3fc;
+}
+.rot_Timeline_Track {
+	position: relative;
+	height: 30px;
+	margin-top: 6px;
+	border-radius: 6px;
+	background: rgba(15, 23, 42, 0.12);
+	border: 1px solid rgba(148, 163, 184, 0.3);
+	overflow: hidden;
+}
+body.dark_Mode .rot_Timeline_Track {
+	background: rgba(15, 23, 42, 0.72);
+}
+.rot_TL_Block {
+	position: absolute;
+	top: 2px;
+	bottom: 2px;
+	border-radius: 4px;
+	padding: 0 3px;
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 24px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: #ffffff;
+	box-sizing: border-box;
+	border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.rot_TL_Block.is_aoe { background: #ea580c; }
+.rot_TL_Block.is_single { background: #2563eb; }
+.rot_TL_Block.is_persist { background: #9333ea; }
+.rot_TL_Block.is_buff { background: #059669; }
+.rot_TL_Block.is_auto { background: #475569; opacity: 0.85; }
+.rot_TL_Axis {
+	display: flex;
+	justify-content: space-between;
+	font-size: 10px;
+	color: #94a3b8;
+	margin-top: 2px;
+}
+
+/* ---------- Rotation Optimizer V2: 5-Packet Bar, Party Debuff Matrix, Sensitivity & Gear Advisor ---------- */
+.rot_Auto_Banner {
+	margin: 4px 0 6px;
+	padding: 5px 9px;
+	border-radius: 6px;
+	border: 1px solid rgba(56, 189, 248, 0.48);
+	background: rgba(14, 165, 233, 0.18);
+	font-size: 11.5px;
+	color: #bae6fd;
+}
+.rot_Pct_Inp {
+	width: 50px;
+	text-align: center;
+	padding: 2px 3px;
+	font-size: 11.5px;
+	margin-right: 2px;
+}
+.rot_Pct_Cell {
+	text-align: center;
+	white-space: nowrap;
+}
+.rot_Sub_Coll {
+	font-size: 10.5px;
+	color: #94a3b8;
+	line-height: 1.25;
+	margin-top: 1px;
+}
+.rot_Debuff_Scroll {
+	max-height: 290px;
+	overflow-y: auto;
+	border: 1px solid rgba(148, 163, 184, 0.28);
+	border-radius: 6px;
+	margin-top: 4px;
+}
+.rot_Debuff_Table {
+	width: 100%;
+	table-layout: auto;
+}
+.rot_Debuff_Table th {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: #0f172a;
+	color: #f1f5f9;
+	white-space: nowrap;
+}
+.rot_Debuff_Table td {
+	vertical-align: middle;
+	color: #e2e8f0;
+}
+.rot_Fixed_Tag {
+	display: inline-block;
+	padding: 0 4px;
+	margin-left: 3px;
+	border-radius: 4px;
+	font-size: 9.5px;
+	font-weight: 800;
+	background: rgba(245, 158, 11, 0.24);
+	border: 1px solid rgba(245, 158, 11, 0.58);
+	color: #fde68a;
+}
+.rot_Bar_Chip.is_Fixed_Warn {
+	background: rgba(245, 158, 11, 0.22);
+	border-color: rgba(245, 158, 11, 0.65);
+}
+.rot_Packet_Bar {
+	display: flex;
+	width: 100%;
+	height: 22px;
+	margin-top: 6px;
+	border-radius: 6px;
+	overflow: hidden;
+	border: 1px solid rgba(148, 163, 184, 0.35);
+	background: rgba(15, 23, 42, 0.72);
+}
+.rot_Pkt_Seg {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 10.5px;
+	font-weight: 800;
+	color: #ffffff;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	padding: 0 4px;
+	box-sizing: border-box;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.rot_Pkt_Seg.is_wep { background: #2563eb; }
+.rot_Pkt_Seg.is_sa  { background: #dc2626; }
+.rot_Pkt_Seg.is_imb { background: #d97706; }
+.rot_Pkt_Seg.is_oh  { background: #0d9488; }
+.rot_Pkt_Seg.is_mnt { background: #7c3aed; }
+.rot_Pkt_Seg.is_spl { background: #0284c7; }
+
+.rot_Sens_Wrap {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 5px;
+	margin-top: 4px;
+}
+.rot_Sens_Chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 7px;
+	border-radius: 6px;
+	font-size: 11px;
+	border: 1px solid rgba(148, 163, 184, 0.34);
+	background: rgba(30, 41, 59, 0.82);
+	color: #e2e8f0;
+}
+.rot_Sens_Val { font-weight: 800; }
+.rot_Sens_Val.is_Hi    { color: #4ade80; }
+.rot_Sens_Val.is_Mid   { color: #38bdf8; }
+.rot_Sens_Val.is_Low   { color: #fde047; }
+.rot_Sens_Val.is_Muted { color: #94a3b8; }
+.gp_Advisor_Card .rot_Meta_Tag {
+	color: #0369a1;
+	background: rgba(14, 165, 233, 0.14);
+	border-color: rgba(14, 165, 233, 0.4);
+}
+body.dark_Mode .gp_Advisor_Card .rot_Meta_Tag {
+	color: #7dd3fc;
+	background: rgba(56, 189, 248, 0.22);
+	border-color: rgba(56, 189, 248, 0.5);
+}
+
+/* Gear Planner V2: Live Rotation Badge & Weapon / Dino / LGS / Filigree Debuff Advisor */
+.gp_Rot_Active_Pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	background: rgba(16, 185, 129, 0.16);
+	border: 1px solid rgba(16, 185, 129, 0.55);
+	color: #047857;
+}
+body.dark_Mode .gp_Rot_Active_Pill {
+	background: rgba(6, 95, 70, 0.5);
+	border-color: #34d399;
+	color: #a7f3d0;
+}
+.gp_Advisor_Card {
+	margin-top: 8px;
+	padding: 8px 10px;
+	border-radius: 8px;
+	border: 1px solid #cbd5e1;
+	background: #f8fafc;
+}
+body.dark_Mode .gp_Advisor_Card {
+	background: #0f172a;
+	border-color: #334155;
+}
+.gp_Advisor_Title {
+	font-weight: 700;
+	font-size: 12.5px;
+	margin-bottom: 6px;
+}
+.gp_Advisor_Grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+	gap: 6px;
+}
+.gp_Adv_Row {
+	padding: 6px 8px;
+	border-radius: 6px;
+	font-size: 11.5px;
+	border: 1px solid rgba(148, 163, 184, 0.32);
+	background: #ffffff;
+}
+body.dark_Mode .gp_Adv_Row {
+	background: #1e293b;
+	border-color: rgba(148, 163, 184, 0.25);
+}
+.gp_Adv_Row.is_Pick {
+	border-left: 3px solid #16a34a;
+}
+.gp_Adv_Row.is_Covered {
+	border-left: 3px solid #64748b;
+	opacity: 0.86;
+}
+.gp_Adv_Pick {
+	display: inline-block;
+	padding: 0 5px;
+	border-radius: 4px;
+	font-size: 10px;
+	font-weight: 800;
+	background: rgba(22, 163, 74, 0.16);
+	border: 1px solid rgba(22, 163, 74, 0.45);
+	color: #15803d;
+}
+body.dark_Mode .gp_Adv_Pick {
+	background: rgba(22, 163, 74, 0.26);
+	color: #86efac;
+}
+.gp_Adv_Skip {
+	display: inline-block;
+	padding: 0 5px;
+	border-radius: 4px;
+	font-size: 10px;
+	font-weight: 700;
+	background: rgba(148, 163, 184, 0.18);
+	border: 1px solid rgba(148, 163, 184, 0.4);
+	color: #475569;
+}
+body.dark_Mode .gp_Adv_Skip {
+	color: #cbd5e1;
+}
+
+/* Quest Solver V2 — Variant Selector Pills & Recall Chip */
+.qm_Variant_Group {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex-wrap: wrap;
+	font-size: 11px;
+}
+.qm_Variant_Pill {
+	padding: 2px 7px;
+	border-radius: 999px;
+	font-size: 10.5px;
+	font-weight: 700;
+	border: 1px solid rgba(100, 116, 139, 0.45);
+	background: rgba(148, 163, 184, 0.14);
+	color: #334155;
+	cursor: pointer;
+	transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.qm_Variant_Pill:hover {
+	border-color: #6366f1;
+	background: rgba(99, 102, 241, 0.16);
+}
+.qm_Variant_Pill.is_Active {
+	background: #4f46e5;
+	border-color: #4338ca;
+	color: #ffffff;
+}
+body.dark_Mode .qm_Variant_Pill {
+	background: rgba(30, 41, 59, 0.8);
+	border-color: rgba(148, 163, 184, 0.35);
+	color: #e2e8f0;
+}
+body.dark_Mode .qm_Variant_Pill.is_Active {
+	background: #6366f1;
+	border-color: #818cf8;
+	color: #ffffff;
+}
+.qm_Route_Chip.is_Recall_Chip {
+	border-color: rgba(34, 197, 94, 0.55);
+	background: rgba(34, 197, 94, 0.14);
+	color: #15803d;
+}
+body.dark_Mode .qm_Route_Chip.is_Recall_Chip {
+	background: rgba(34, 197, 94, 0.22);
+	color: #86efac;
+}
+.qm_Route_Chip.is_Post_Finish {
+	border-color: rgba(168, 85, 247, 0.55);
+	background: rgba(168, 85, 247, 0.12);
+}
+body.dark_Mode .qm_Route_Chip.is_Post_Finish {
+	background: rgba(168, 85, 247, 0.20);
+}
+.qm_Post_Finish_Pill {
+	display: inline-block;
+	padding: 0 5px;
+	border-radius: 999px;
+	font-size: 9px;
+	font-weight: 800;
+	letter-spacing: 0.3px;
+	background: rgba(168, 85, 247, 0.22);
+	color: #7e22ce;
+	border: 1px solid rgba(168, 85, 247, 0.45);
+	vertical-align: middle;
+}
+body.dark_Mode .qm_Post_Finish_Pill {
+	background: rgba(168, 85, 247, 0.32);
+	color: #e9d5ff;
+}
+.qm_DDoor_Quest_Item_Banner {
+	padding: 4px 7px;
+	margin-bottom: 5px;
+	border-radius: 6px;
+	font-size: 10.5px;
+	background: rgba(16, 185, 129, 0.14);
+	border: 1px solid rgba(16, 185, 129, 0.45);
+	color: #065f46;
+}
+body.dark_Mode .qm_DDoor_Quest_Item_Banner {
+	background: rgba(16, 185, 129, 0.18);
+	color: #6ee7b7;
+}
+.qm_DDoor_Hint {
+	font-size: 10px;
+	color: #64748b;
+	margin: -2px 0 4px 2px;
+}
+body.dark_Mode .qm_DDoor_Hint {
+	color: #94a3b8;
+}
+.qm_Inline_Num {
+	padding: 2px 5px;
+	border-radius: 5px;
+	border: 1px solid rgba(100, 116, 139, 0.45);
+	background: rgba(255, 255, 255, 0.9);
+	color: #0f172a;
+	font-size: 11px;
+	font-weight: 700;
+}
+body.dark_Mode .qm_Inline_Num {
+	background: rgba(15, 23, 42, 0.92);
+	border-color: rgba(148, 163, 184, 0.35);
+	color: #f8fafc;
+}
+.sc_Topo_Room {
+	transition: filter 0.15s ease, opacity 0.15s ease;
+}
+.sc_Topo_Room:hover {
+	filter: brightness(1.16);
+}
+.bop_Wall_Toggle {
+	cursor: pointer;
+	transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.bop_Wall_Toggle:hover {
+	filter: brightness(1.25);
 }

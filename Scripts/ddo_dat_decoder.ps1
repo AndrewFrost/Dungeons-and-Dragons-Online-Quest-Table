@@ -54,11 +54,11 @@ public class DdoDatArchive {
     public string Name;
     public uint BlockSize;
     public ulong FileSize;
-    public Dictionary<uint, DdoDatEntry> ByDid = new Dictionary<uint, DdoDatEntry>();
+    public Dictionary<uint, DdoDatEntry> ByDid = new Dictionary<uint, DdoDatEntry>(4096);
 
     public static DdoDatArchive Open(string path) {
         var d = new DdoDatArchive { ArchivePath = path, Name = Path.GetFileName(path) };
-        using (var fs = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) {
+        using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 65536)) {
             byte[] h = new byte[512];
             if (fs.Read(h, 0, 512) < 512) throw new InvalidDataException("Short .dat header: " + path);
             d.BlockSize = BitConverter.ToUInt32(h, 0x144);

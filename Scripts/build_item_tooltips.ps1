@@ -870,8 +870,36 @@ foreach ($link in ($neededLinks.Keys | Sort-Object)) {
     }
 }
 
+# Intern repeated enhancement strings (>= 2 occurrences) into ITEM_EFFECT_POOL to slash file size & parse time
+$effFreq = @{}
+foreach ($k in $tooltips.Keys) {
+    $ent = $tooltips[$k]
+    if ($ent.Contains("e")) {
+        foreach ($eff in $ent["e"]) {
+            $effFreq[$eff] = [int]$effFreq[$eff] + 1
+        }
+    }
+}
+$poolList = @($effFreq.GetEnumerator() | Where-Object { $_.Value -ge 2 } | Sort-Object -Property @{Expression={ $_.Value };Descending=$true}, @{Expression={ $_.Key };Ascending=$true} | ForEach-Object { $_.Key })
+$poolIdx = @{}
+for ($pi = 0; $pi -lt $poolList.Count; $pi++) { $poolIdx[$poolList[$pi]] = $pi }
+
+foreach ($k in $tooltips.Keys) {
+    $ent = $tooltips[$k]
+    if ($ent.Contains("e")) {
+        $compact = New-Object System.Collections.ArrayList
+        foreach ($eff in $ent["e"]) {
+            if ($poolIdx.ContainsKey($eff)) { [void]$compact.Add($poolIdx[$eff]) }
+            else { [void]$compact.Add($eff) }
+        }
+        $ent["e"] = @($compact)
+    }
+}
+
+$poolJson = ConvertTo-Json -InputObject $poolList -Depth 2 -Compress
 $json = ConvertTo-Json -InputObject $tooltips -Depth 4 -Compress
-$jsOut = "/* Auto-generated from wiki_exports/master_items.json via Scripts/build_item_tooltips.ps1 */`nconst ITEM_TOOLTIPS = $json;"
+$hydrateJs = "(function(){const P=ITEM_EFFECT_POOL,K=Object.keys(ITEM_TOOLTIPS);for(let i=0;i<K.length;i++){const e=ITEM_TOOLTIPS[K[i]].e;if(e){for(let j=0;j<e.length;j++){if(typeof e[j]==='number'){e[j]=P[e[j]];}}}}})();"
+$jsOut = "/* Auto-generated from wiki_exports/master_items.json via Scripts/build_item_tooltips.ps1 */`nconst ITEM_EFFECT_POOL = $poolJson;`nconst ITEM_TOOLTIPS = $json;`n$hydrateJs"
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 [System.IO.File]::WriteAllText($outPath, $jsOut, $utf8NoBom)
 

@@ -300,7 +300,7 @@ let DDO_Audit_Location_ID_To_Area_Name_Map = new Map([
 [1879103029, "Aspect Mine"],
 [1879103033, "Inspiration Center"],
 [1879103037, "Jeets' Mind"],
-[1879103038, "The Necropolis"],
+[1879103038, "Upper Necropolis"],
 [1879103100, "Dar Qat Trade Mission"],
 [1879103157, "Goodblade's Artifact"],
 [1879103269, "Isle of Forgotten Dreams"],

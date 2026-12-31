@@ -202,10 +202,25 @@ function jump_Level_Planner_To_Gear_ML(ml)
 	if(typeof switch_Planners_Tab === "function") { switch_Planners_Tab("gear_planner"); }
 }
 
+let _lp_Class_Options_HTML_Cache = "";
+const _LP_FEAT_LEVELS_SET = new Set([1, 3, 6, 9, 12, 15, 18, 21, 22, 24, 25, 27, 28, 30, 31, 33, 34]);
+
+function _get_LP_Class_Options_HTML(selected_Cls)
+{
+	if(!_lp_Class_Options_HTML_Cache)
+	{
+		_lp_Class_Options_HTML_Cache = DDO_CLASSES_LIST.map(c => "<option value = \"" + escape_HTML_Attribute(c) + "\">" + escape_HTML_Attribute(c) + "</option>").join("");
+	}
+	const needle = "value = \"" + escape_HTML_Attribute(selected_Cls) + "\"";
+	return _lp_Class_Options_HTML_Cache.replace(needle, needle + " selected");
+}
+
 function render_Level_Planner_Tab()
 {
 	const host = document.getElementById("pl_Panel_level_planner");
 	if(!host) { return; }
+	const prev_Wrap = host.querySelector(".history_Table_Wrap");
+	const saved_Scroll_Top = prev_Wrap ? prev_Wrap.scrollTop : 0;
 	const cur_Char_Lvl = (typeof current_Character_Level !== "undefined" && Number(current_Character_Level) > 0) ? Number(current_Character_Level) : 1;
 	const split_Summary = get_Planned_Class_Summary();
 	const split_Txt = split_Summary.map(p => p[1] + " " + p[0]).join(" / ");
@@ -218,7 +233,6 @@ function render_Level_Planner_Tab()
 	const race_Opts = DDO_RACES_LIST.map(r => "<option value = \"" + escape_HTML_Attribute(r) + "\"" + (level_Planner_State.race === r ? " selected" : "") + ">" + escape_HTML_Attribute(r) + "</option>").join("");
 	const dest_Opts = DDO_EPIC_DESTINIES.map(d => "<option value = \"" + escape_HTML_Attribute(d) + "\"" + (level_Planner_State.destiny === d ? " selected" : "") + ">" + escape_HTML_Attribute(d) + "</option>").join("");
 
-	const feat_Levels = new Set([1, 3, 6, 9, 12, 15, 18, 21, 22, 24, 25, 27, 28, 30, 31, 33, 34]);
 	const cls_Running = {};
 	let rows_Html = "";
 
@@ -235,14 +249,14 @@ function render_Level_Planner_Tab()
 		const is_Current = (lvl === cur_Char_Lvl);
 		const is_Next = (lvl === cur_Char_Lvl + 1);
 		const cp = LEVEL_MILESTONE_CHECKPOINTS[lvl] || null;
-		const has_Feat = feat_Levels.has(lvl);
+		const has_Feat = _LP_FEAT_LEVELS_SET.has(lvl);
 		const feat_Val = (level_Planner_State.feats && level_Planner_State.feats[String(lvl)]) || "";
 		const trainer_Txt = is_Heroic ? (cls + " Trainer") : (lvl === 20 ? "Fatespinner" : "Fatespinner / Epic Trainer");
 
 		let class_Cell = "";
 		if(is_Heroic)
 		{
-			const c_Opts = DDO_CLASSES_LIST.map(c => "<option value = \"" + escape_HTML_Attribute(c) + "\"" + (c === cls ? " selected" : "") + ">" + escape_HTML_Attribute(c) + "</option>").join("");
+			const c_Opts = _get_LP_Class_Options_HTML(cls);
 			class_Cell = "<select class = \"lp_Class_Sel\" onchange = \"set_Level_Planner_Level_Class(" + lvl + ", this.value)\">" + c_Opts + "</select>"
 				+ " <span class = \"pl_Sub_Hint\">(" + cls_Running[cls] + ")</span>"
 				+ " <button type = \"button\" class = \"qm_Mini_Btn\" onclick = \"fill_Remaining_Levels_With_Class(" + lvl + ", '" + escape_HTML_Attribute(cls).replace(/'/g, "\\'") + "')\" title = \"Fill levels " + lvl + "–20 with " + escape_HTML_Attribute(cls) + "\">↓20</button>";
@@ -282,12 +296,17 @@ function render_Level_Planner_Tab()
 		+ "<div class = \"history_Summary_Bar\" style = \"margin-bottom:6px;\">"
 		+ "<span><strong>Class Split:</strong> " + escape_HTML_Attribute(split_Txt) + "</span>"
 		+ "<span><strong>Current Lvl:</strong> L" + cur_Char_Lvl + " · <strong>Next Trainer to Route:</strong> <span style = \"color:#38bdf8;\">" + escape_HTML_Attribute(next_Trainer) + "</span></span>"
-		+ "<span><button type = \"button\" class = \"inline_Small_Button\" onclick = \"switch_Planners_Tab('xp_curve')\">View XP Curve →</button> <button type = \"button\" class = \"inline_Small_Button\" onclick = \"switch_Planners_Tab('combat_calc')\">Test DPS &amp; Defense →</button></span>"
+		+ "<span><button type = \"button\" class = \"inline_Small_Button\" onclick = \"switch_Planners_Tab('xp_curve')\">View XP Curve →</button> <button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"lazy_Auto_Build_Rotation_From_All_Planners({ open_Rotation_Subtab: true })\" title = \"Automatically build your Rotation V2 profile from this class split + feats + active Gear Planner loadout and simulate against your target quest!\">⚡ Auto-Simulate in Rotation V2 →</button> <button type = \"button\" class = \"inline_Small_Button\" onclick = \"switch_Planners_Tab('combat_calc')\">DPS &amp; Defense →</button></span>"
 		+ "</div>"
 		+ "<div class = \"history_Table_Wrap\" style = \"max-height: 440px; overflow-y: auto;\">"
 		+ "<table class = \"history_Table\"><thead><tr><th style = \"width:56px;\">Lvl</th><th style = \"width:210px;\">Class / Progression</th><th style = \"width:230px;\">Feat / Spell / Enhancement Note</th><th>Gear Swap &amp; Utility Milestones</th><th style = \"width:135px;\">Hub Trainer</th></tr></thead><tbody>"
 		+ rows_Html
 		+ "</tbody></table></div>";
+	if(saved_Scroll_Top > 0)
+	{
+		const new_Wrap = host.querySelector(".history_Table_Wrap");
+		if(new_Wrap) { new_Wrap.scrollTop = saved_Scroll_Top; }
+	}
 }
 
 load_Level_Planner_State_From_Storage();

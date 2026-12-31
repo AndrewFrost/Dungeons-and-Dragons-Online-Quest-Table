@@ -181,13 +181,15 @@ function restore_View_Mode_State_From_Save(saved_VM)
 function mirror_Select_Options(source_El, target_El)
 {
 	if(!source_El || !target_El) { return; }
-	const src_HTML = source_El.innerHTML;
-	if(target_El.dataset.mirroredHtml !== src_HTML)
+	const opts = source_El.options;
+	const n = opts ? opts.length : 0;
+	const sig = n + "|" + (n > 0 ? opts[0].value : "") + "|" + (n > 0 ? opts[n - 1].value : "") + "|" + (n > 1 ? opts[n >> 1].value : "");
+	if(target_El.dataset.mirroredSig !== sig)
 	{
-		target_El.innerHTML = src_HTML;
-		target_El.dataset.mirroredHtml = src_HTML;
+		target_El.innerHTML = source_El.innerHTML;
+		target_El.dataset.mirroredSig = sig;
 	}
-	target_El.value = source_El.value;
+	if(target_El.value !== source_El.value) { target_El.value = source_El.value; }
 }
 
 function is_Heroic_Only_No_Epic_Filter_Active()
@@ -1183,9 +1185,9 @@ function get_Active_Loot_ML_Slot_Filter()
 	return { min_ML: min_ML, max_ML: max_ML, slot: slot, active: (min_ML !== null || max_ML !== null || slot !== "") };
 }
 
-function is_Row_Filtered_By_Item_ML_Or_Slot(row)
+function is_Row_Filtered_By_Item_ML_Or_Slot(row, filter_Cfg = null)
 {
-	const f = get_Active_Loot_ML_Slot_Filter();
+	const f = filter_Cfg || get_Active_Loot_ML_Slot_Filter();
 	if(!f.active) { return false; }
 	const items = Array.isArray(row.available_Items) ? row.available_Items : [];
 	if(items.length === 0) { return true; }

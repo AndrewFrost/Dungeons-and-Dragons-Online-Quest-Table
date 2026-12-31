@@ -183,11 +183,32 @@ const DDO_AUGMENT_COLORS = {
 	sun: "#f59e0b", moon: "#60a5fa", soulforge: "#06b6d4"
 };
 
+let _slot_Sprites_Injected = false;
+function _ensure_Slot_Sprite_Symbols()
+{
+	if(_slot_Sprites_Injected || typeof document === "undefined") { return; }
+	const defs = document.querySelector("#dr_Icon_Sprite_Sheet defs");
+	if(!defs) { return; }
+	_slot_Sprites_Injected = true;
+	const keys = Object.keys(DDO_SLOT_SVG_PATHS);
+	const parts = new Array(keys.length);
+	for(let i = 0; i < keys.length; i++)
+	{
+		parts[i] = "<symbol id = \"slot_" + keys[i] + "\" viewBox = \"0 0 16 16\">" + DDO_SLOT_SVG_PATHS[keys[i]] + "</symbol>";
+	}
+	defs.insertAdjacentHTML("beforeend", parts.join(""));
+}
+
 function render_Slot_SVG_HTML(slot_Key, cls_Extra = "", color_Override = "")
 {
-	const path = DDO_SLOT_SVG_PATHS[slot_Key] || DDO_SLOT_SVG_PATHS.other;
+	_ensure_Slot_Sprite_Symbols();
+	const key = DDO_SLOT_SVG_PATHS[slot_Key] ? slot_Key : "other";
 	const st = color_Override ? (" style = \"color:" + color_Override + ";\"") : "";
-	return "<svg class = \"slot_Svg_Icon " + cls_Extra + "\" viewBox = \"0 0 16 16\" width = \"14\" height = \"14\" aria-hidden = \"true\"" + st + ">" + path + "</svg>";
+	if(_slot_Sprites_Injected)
+	{
+		return "<svg class = \"slot_Svg_Icon " + cls_Extra + "\" viewBox = \"0 0 16 16\" width = \"14\" height = \"14\" aria-hidden = \"true\"" + st + "><use href = \"#slot_" + key + "\"/></svg>";
+	}
+	return "<svg class = \"slot_Svg_Icon " + cls_Extra + "\" viewBox = \"0 0 16 16\" width = \"14\" height = \"14\" aria-hidden = \"true\"" + st + ">" + DDO_SLOT_SVG_PATHS[key] + "</svg>";
 }
 
 function resolve_Item_Slot_Keys(item_Key, tt, meta, raw_Type, item_Obj)
@@ -233,15 +254,30 @@ function resolve_Item_Slot_Keys(item_Key, tt, meta, raw_Type, item_Obj)
 	return ["other"];
 }
 
+const _ITEM_VIS_CLASS_CACHE = new Map();
+let _item_Vis_Cache_Has_TT = false;
+
 function get_Item_Visual_Class(item_Key, item_Obj = null)
 {
-	const tt = (typeof ITEM_TOOLTIPS !== "undefined" && ITEM_TOOLTIPS && item_Key) ? ITEM_TOOLTIPS[item_Key] : null;
-	const meta = (typeof get_Dat_Item_Meta === "function" && item_Key) ? get_Dat_Item_Meta(item_Key) : null;
+	const has_TT = (typeof ITEM_TOOLTIPS !== "undefined" && Boolean(ITEM_TOOLTIPS));
+	if(has_TT !== _item_Vis_Cache_Has_TT)
+	{
+		_ITEM_VIS_CLASS_CACHE.clear();
+		_item_Vis_Cache_Has_TT = has_TT;
+	}
 	const raw_Type = String((item_Obj && item_Obj.item_Type) || "");
+	const is_Rare_Table = Boolean(item_Obj && Array.isArray(item_Obj.drop_Table) && item_Obj.drop_Table.includes("Rare_Item_Drop"));
+	const is_Comp_Table = Boolean(item_Obj && Array.isArray(item_Obj.drop_Table) && item_Obj.drop_Table.includes("Creature_Companion_Drop"));
+	const cache_Key = item_Key ? (item_Key + "|" + (is_Rare_Table ? 1 : 0) + "|" + (is_Comp_Table ? 1 : 0) + "|" + raw_Type) : "";
+	if(cache_Key && _ITEM_VIS_CLASS_CACHE.has(cache_Key))
+	{
+		return _ITEM_VIS_CLASS_CACHE.get(cache_Key);
+	}
+	const tt = (has_TT && item_Key) ? ITEM_TOOLTIPS[item_Key] : null;
+	const meta = (typeof get_Dat_Item_Meta === "function" && item_Key) ? get_Dat_Item_Meta(item_Key) : null;
 	const tt_T = String((tt && tt.t) || "");
 	const tt_S = String((tt && tt.s) || "");
 	const is_Artifact = Boolean(meta && meta.ma === 1);
-	const is_Rare_Table = Boolean(item_Obj && Array.isArray(item_Obj.drop_Table) && item_Obj.drop_Table.includes("Rare_Item_Drop"));
 	const anomalies = (meta && Array.isArray(meta.q)) ? meta.q.slice() : [];
 
 	const slot_Keys = resolve_Item_Slot_Keys(item_Key, tt, meta, raw_Type, item_Obj);
@@ -316,7 +352,7 @@ function get_Item_Visual_Class(item_Key, item_Obj = null)
 		icon_HTML = render_Slot_SVG_HTML(primary_Slot, cls, aug_Tint);
 	}
 
-	return {
+	const out = {
 		cat: cat,
 		cat_Label: cat_Label,
 		glyph: icon_HTML,
@@ -330,8 +366,11 @@ function get_Item_Visual_Class(item_Key, item_Obj = null)
 		has_Anomaly: anomalies.length > 0,
 		anomalies: anomalies,
 		tt: tt,
-		meta: meta
+		meta: meta,
+		_effects_Lower: (tt && Array.isArray(tt.e) && tt.e.length > 0) ? tt.e.join(" ").toLowerCase() : ""
 	};
+	if(cache_Key) { _ITEM_VIS_CLASS_CACHE.set(cache_Key, out); }
+	return out;
 }
 
 /* ---------- 0B. Difficulty-Calculated Ingredient Quantities Engine ---------- */
@@ -647,9 +686,11 @@ function get_Scaling_Badge_Info(pa, raw_Base, is_Flat_Cap = false)
 }
 
 // Builds a unified, real-DDO parallel-roll model for every chest + End Reward + Generic loot in a quest row.
-function build_Quest_Chest_Models(row, diff_Override = "", bonus_Override = null)
+// Caches per-row model keyed by active difficulty/bonus/ransack/optionals so chest_Properties & available_Items share 1 build!
+function build_Quest_Chest_Models(row, diff_Override = "", bonus_Override = null, opts_Flags = null)
 {
 	if(!row) { return { chests: [], end_Reward: null, generic: null, diff: "Elite", bonus: 0, reaper_Hit: 0, ransack: { count: 0, is_Ransacked: false, is_Warning: false } }; }
+	const include_Curves = !opts_Flags || opts_Flags.include_Curves !== false;
 	const diff = diff_Override || (typeof get_Effective_Difficulty === "function" ? get_Effective_Difficulty(row) : "Elite");
 	const bonus = (bonus_Override !== null && bonus_Override !== undefined)
 		? Number(bonus_Override)
@@ -657,11 +698,19 @@ function build_Quest_Chest_Models(row, diff_Override = "", bonus_Override = null
 	const reaper_Hit = (diff === "Reaper")
 		? Math.min(1, 0.01 + 0.01 * (typeof get_Preferred_Reaper_Level === "function" ? get_Preferred_Reaper_Level(row) : 1))
 		: 0;
+	const opts = row.optional_Objectives || [];
+	let opt_Bits = 0;
+	for(let oi = 0; oi < opts.length && oi < 30; oi++) { if(opts[oi] && opts[oi].included) { opt_Bits |= (1 << oi); } }
+	const ransack = typeof get_Quest_Ransack_Info === "function" ? get_Quest_Ransack_Info(row) : { count: 0, is_Ransacked: false, is_Warning: false, reset_Text: "" };
+	const plat_Ver = (typeof row._platinum_Breakdown === "object" && row._platinum_Breakdown) ? (row._platinum_Breakdown.total_PP || 0) : 0;
+	const m_Key = diff + "|" + bonus + "|" + reaper_Hit + "|" + ransack.count + "|" + opt_Bits + "|" + plat_Ver + "|" + (typeof ITEM_TOOLTIPS !== "undefined" ? 1 : 0);
+	if(row._chest_Model_Cache && row._chest_Model_Cache_Key === m_Key && (!include_Curves || row._chest_Model_Cache_Has_Curves))
+	{
+		return row._chest_Model_Cache;
+	}
 	const chest_Props = row.chest_Properties || {};
 	const buckets = typeof get_Row_Chest_Buckets === "function" ? get_Row_Chest_Buckets(row) : { chests: [], end_Items: [] };
-	const opts = row.optional_Objectives || [];
-	const ransack = typeof get_Quest_Ransack_Info === "function" ? get_Quest_Ransack_Info(row) : { count: 0, is_Ransacked: false, is_Warning: false, reset_Text: "" };
-	const bd = (typeof compute_Row_Platinum_Breakdown === "function") ? compute_Row_Platinum_Breakdown(row) : null;
+	const bd = row._platinum_Breakdown || ((typeof compute_Row_Platinum_Breakdown === "function") ? compute_Row_Platinum_Breakdown(row) : null);
 	const lock_Info = (typeof get_Quest_Lock_Display_Info === "function") ? get_Quest_Lock_Display_Info(row, diff) : { locked_Chests: 0, dc_Short: "", dc_Detail: "", dc_Source: "", wiki_Url: "" };
 
 	const sorted_Entries = buckets.chests.slice().sort((a, b) => compare_Chest_Names(a.name, b.name));
@@ -695,13 +744,16 @@ function build_Quest_Chest_Models(row, diff_Override = "", bonus_Override = null
 			const ev = evaluate_Chest_Channel(row, chest_Name, ch_Def, diff, bonus, chest_Props);
 			if(!ev.active) { continue; }
 
-			// Build 5-difficulty curve for this channel
+			// Build 5-difficulty curve only when needed (tooltip/modal); table cell renders skip 5x channel evaluations!
 			const curve = [];
-			for(let di = 0; di < LOOT_DIFF_KEYS.length; di++)
+			if(include_Curves)
 			{
-				const dk = LOOT_DIFF_KEYS[di];
-				const dev = evaluate_Chest_Channel(row, chest_Name, ch_Def, dk, bonus, chest_Props);
-				curve.push({ diff: dk, short: LOOT_DIFF_SHORT[di], base: dev.raw_Base, eff: dev.eff_Gate, pool: dev.pool_Chance, active: dk === diff });
+				for(let di = 0; di < LOOT_DIFF_KEYS.length; di++)
+				{
+					const dk = LOOT_DIFF_KEYS[di];
+					const dev = evaluate_Chest_Channel(row, chest_Name, ch_Def, dk, bonus, chest_Props);
+					curve.push({ diff: dk, short: LOOT_DIFF_SHORT[di], base: dev.raw_Base, eff: dev.eff_Gate, pool: dev.pool_Chance, active: dk === diff });
+				}
 			}
 
 			const item_Rows = [];
@@ -943,7 +995,7 @@ function build_Quest_Chest_Models(row, diff_Override = "", bonus_Override = null
 		platinum: bd
 	};
 
-	return {
+	const built = {
 		chests: chest_Models,
 		end_Reward: end_Reward,
 		generic: generic,
@@ -952,12 +1004,16 @@ function build_Quest_Chest_Models(row, diff_Override = "", bonus_Override = null
 		reaper_Hit: reaper_Hit,
 		ransack: ransack
 	};
+	row._chest_Model_Cache = built;
+	row._chest_Model_Cache_Key = m_Key;
+	row._chest_Model_Cache_Has_Curves = include_Curves;
+	return built;
 }
 
 /* ---------- 1. Redesigned Chest Properties Table Cell Renderer ---------- */
 function render_Redesigned_Chest_Properties_HTML(row)
 {
-	const model = build_Quest_Chest_Models(row);
+	const model = build_Quest_Chest_Models(row, "", null, { include_Curves: false });
 	const safe_Rid = escape_JS_Single_Attr(get_Row_ID(row));
 	const attr_Rid = escape_HTML_Attribute(get_Row_ID(row));
 	let html = "<div class = \"chest_Properties cp_V2\">";
@@ -1377,7 +1433,7 @@ function handle_Item_Name_Click(event, item_Key, row_ID)
 	return false;
 }
 
-function build_Redesigned_Available_Items_Cell_HTML(row_Data)
+function build_Redesigned_Available_Items_Cell_HTML(row_Data, active_Search_Override = null)
 {
 	const raw_Items = (row_Data && row_Data.available_Items) ? row_Data.available_Items : [];
 	if(raw_Items.length === 0) { return ""; }
@@ -1385,14 +1441,22 @@ function build_Redesigned_Available_Items_Cell_HTML(row_Data)
 	const row_ID = get_Row_ID(row_Data);
 	const safe_Rid = escape_JS_Single_Attr(row_ID);
 	const diff = typeof get_Effective_Difficulty === "function" ? get_Effective_Difficulty(row_Data) : "Elite";
-	const model = build_Quest_Chest_Models(row_Data, diff);
+	const model = build_Quest_Chest_Models(row_Data, diff, null, { include_Curves: false });
 	const prob_Map = get_Row_Item_Drop_Chance_Map(row_Data, model);
 	const collapsed_List = collapse_Row_Difficulty_Variants(raw_Items, diff);
 
 	// Check if any phrase search filter is active (auto-expand matching items if so!)
-	const search_El = document.getElementById("contains_Phrases_Input_Box");
-	const search_Mod_Cb = document.getElementById("search_Item_Modifiers_Checkbox");
-	const active_Search = (search_El && (!search_Mod_Cb || search_Mod_Cb.checked)) ? String(search_El.value || "").trim().toLowerCase() : "";
+	let active_Search = "";
+	if(active_Search_Override !== null && active_Search_Override !== undefined)
+	{
+		active_Search = String(active_Search_Override);
+	}
+	else
+	{
+		const search_El = (typeof contains_Phrases_Input_Box_Element !== "undefined" && contains_Phrases_Input_Box_Element) ? contains_Phrases_Input_Box_Element : document.getElementById("contains_Phrases_Input_Box");
+		const search_Mod_Cb = (typeof search_Item_Modifiers_Checkbox_Element !== "undefined" && search_Item_Modifiers_Checkbox_Element) ? search_Item_Modifiers_Checkbox_Element : document.getElementById("search_Item_Modifiers_Checkbox");
+		active_Search = (search_El && (!search_Mod_Cb || search_Mod_Cb.checked)) ? String(search_El.value || "").trim().toLowerCase() : "";
+	}
 
 	// Enrich every item with visual class, wishlisted state, priority, and drop chance
 	const enriched = collapsed_List.map((entry, idx) =>
@@ -1407,7 +1471,7 @@ function build_Redesigned_Available_Items_Cell_HTML(row_Data)
 		const p_Rec = prob_Map.get(key) || null;
 		const drop_Pct = p_Rec ? p_Rec.prob : 0;
 		const src_Grp = get_Item_Primary_Source_Group(it, row_Data);
-		const matches_Search = active_Search ? (String(it.item_Name || "").toLowerCase().includes(active_Search) || (vis.tt && Array.isArray(vis.tt.e) && vis.tt.e.join(" ").toLowerCase().includes(active_Search))) : false;
+		const matches_Search = active_Search ? (String(it.item_Name || "").toLowerCase().includes(active_Search) || (vis._effects_Lower ? vis._effects_Lower.includes(active_Search) : false)) : false;
 		const is_Pinned_Top = is_Wish || custom_Val !== 0 || vis.is_Artifact || vis.is_Rare || matches_Search;
 		return {
 			item: it,
@@ -1960,7 +2024,7 @@ function format_Enchantment_Line_HTML(raw_Line)
 function open_Item_Inspector_Modal(item_Key, opts = {})
 {
 	ensure_Loot_Engine_Indexes();
-	const modal = document.getElementById("item_Inspector_Modal");
+	const modal = (typeof ensure_Modal_Mounted === "function") ? ensure_Modal_Mounted("item_Inspector_Modal") : document.getElementById("item_Inspector_Modal");
 	if(!modal || !item_Key) { return; }
 	if(!opts.preserve_Chest_Return && !opts.is_Back && !opts.push_History)
 	{
@@ -2017,32 +2081,56 @@ function locate_Quest_Row_From_Inspector(row_ID)
 
 function equip_Item_In_Gear_Planner_From_Inspector(item_Key, slot_Key)
 {
-	if(typeof gear_Planner_State === "undefined" || typeof open_Planners_Modal !== "function") { return; }
+	if(typeof open_Planners_Modal !== "function") { return; }
 	const reg = ITEMS_BY_ID.get(item_Key);
 	if(!reg) { return; }
-	gear_Planner_State.locked_Slots[slot_Key] = item_Key;
-	if(reg.ml > 0)
+	const do_Equip = function()
 	{
-		if(reg.ml > gear_Planner_State.max_ML) { gear_Planner_State.max_ML = reg.ml; }
-		if(reg.ml < gear_Planner_State.min_ML) { gear_Planner_State.min_ML = Math.max(1, reg.ml - 5); }
+		if(typeof gear_Planner_State === "undefined") { return; }
+		gear_Planner_State.locked_Slots[slot_Key] = item_Key;
+		if(reg.ml > 0)
+		{
+			if(reg.ml > gear_Planner_State.max_ML) { gear_Planner_State.max_ML = reg.ml; }
+			if(reg.ml < gear_Planner_State.min_ML) { gear_Planner_State.min_ML = Math.max(1, reg.ml - 5); }
+		}
+		close_Item_Inspector_Modal();
+		open_Planners_Modal("gear_planner");
+		if(typeof show_Toast_Message === "function") { show_Toast_Message("Locked " + reg.name + " into Gear Planner (" + slot_Key + ")"); }
+	};
+	if(typeof gear_Planner_State === "undefined" && typeof ensure_Lazy_Script_Group === "function")
+	{
+		ensure_Lazy_Script_Group("gear_planner").then(do_Equip);
+		return;
 	}
-	close_Item_Inspector_Modal();
-	open_Planners_Modal("gear_planner");
-	if(typeof show_Toast_Message === "function") { show_Toast_Message("Locked " + reg.name + " into Gear Planner (" + slot_Key + ")"); }
+	do_Equip();
 }
+
+const _GP_SLOT_FALLBACK_BY_TYPE = {
+	"Light Armor": "Armor", "Medium Armor": "Armor", "Heavy Armor": "Armor", "Clothing": "Armor", "Docent": "Armor",
+	"Helm": "Helm", "Goggles": "Goggles", "Necklace": "Necklace", "Trinket": "Trinket",
+	"Cloak": "Cloak", "Belt": "Belt", "Ring": "Ring 1", "Gloves": "Gloves", "Boots": "Boots", "Bracers": "Bracers"
+};
+const _GP_SLOT_FALLBACK_BY_SLOT = {
+	"Head": "Helm", "Eye": "Goggles", "Neck": "Necklace", "Trinket": "Trinket",
+	"Back": "Cloak", "Waist": "Belt", "Finger": "Ring 1", "Hand": "Gloves", "Feet": "Boots", "Wrist": "Bracers"
+};
 
 function find_Gear_Planner_Slot_For_Item(vis)
 {
-	if(typeof GEAR_PLANNER_SLOTS === "undefined" || !vis || !vis.tt) { return ""; }
+	if(!vis || !vis.tt) { return ""; }
 	const t = String(vis.tt.t || "");
 	const s = String(vis.tt.s || "");
-	for(let i = 0; i < GEAR_PLANNER_SLOTS.length; i++)
+	if(typeof GEAR_PLANNER_SLOTS !== "undefined")
 	{
-		const sl = GEAR_PLANNER_SLOTS[i];
-		if(sl.match_Types && sl.match_Types.includes(t)) { return sl.key; }
-		if(sl.match_Slots && sl.match_Slots.includes(s)) { return sl.key; }
+		for(let i = 0; i < GEAR_PLANNER_SLOTS.length; i++)
+		{
+			const sl = GEAR_PLANNER_SLOTS[i];
+			if(sl.match_Types && sl.match_Types.includes(t)) { return sl.key; }
+			if(sl.match_Slots && sl.match_Slots.includes(s)) { return sl.key; }
+		}
+		return "";
 	}
-	return "";
+	return _GP_SLOT_FALLBACK_BY_TYPE[t] || _GP_SLOT_FALLBACK_BY_SLOT[s] || "";
 }
 
 function render_Item_Inspector_Modal()
@@ -2201,14 +2289,34 @@ function render_Item_Inspector_Modal()
 						if(rl.items[p].key !== key) { same_Chest_Peers.push(rl.items[p]); }
 					}
 				}
-				// Compute exact 5-difficulty per-item drop curve
+				// Compute exact 5-difficulty per-item drop curve in O(1) per difficulty without rebuilding entire quest models 5x!
+				const ch_Def = SENTIENT_CHANNEL_DEFS.find(x => x.table === rl.table);
+				const q_Buckets = (typeof get_Row_Chest_Buckets === "function") ? get_Row_Chest_Buckets(row) : null;
+				const ch_Bucket_Entry = q_Buckets ? q_Buckets.chests.find(x => x.name === ch.name) : null;
+				const raw_B = (ch_Bucket_Entry && ch_Def) ? ch_Bucket_Entry.by_Table.get(ch_Def.table) : null;
 				const d_Curve = LOOT_DIFF_KEYS.map((dk, di) =>
 				{
-					const dm = build_Quest_Chest_Models(row, dk);
-					const dch = dm.chests.find(x => x.name === ch.name);
-					const drl = dch ? dch.rolls.find(x => x.table === rl.table) : null;
-					const dit = drl ? drl.items.find(x => x.key === key) : null;
-					return { diff: dk, short: LOOT_DIFF_SHORT[di], chance: dit ? dit.drop_Chance : 0, active: dk === active_Diff };
+					let ch_Prob = 0;
+					if(ch_Def && raw_B)
+					{
+						const db = (typeof get_Difficulty_Filtered_Bucket === "function") ? get_Difficulty_Filtered_Bucket(raw_B, dk) : raw_B;
+						const dev = evaluate_Chest_Channel(row, ch.name, ch_Def, dk, model.bonus, row.chest_Properties || {});
+						if(dev.active && db && db.total_Weight > 0)
+						{
+							let sh = 0;
+							for(let k = 0; k < db.keys.length; k++)
+							{
+								if(db.keys[k] === key) { sh += get_Item_Share_In_Bucket(db, k, dev.my_Split); }
+							}
+							if(sh > 0)
+							{
+								ch_Prob = dev.pool_Chance > 1.001
+									? Math.min(1, 1 - Math.pow(Math.max(0, 1 - (dev.pool_Chance / Math.ceil(dev.pool_Chance)) * sh), Math.ceil(dev.pool_Chance)))
+									: Math.min(1, dev.pool_Chance * sh);
+							}
+						}
+					}
+					return { diff: dk, short: LOOT_DIFF_SHORT[di], chance: ch_Prob, active: dk === active_Diff };
 				});
 				const p_Drop = match.drop_Chance;
 				const p_My = p_Drop * match.mythic.any;

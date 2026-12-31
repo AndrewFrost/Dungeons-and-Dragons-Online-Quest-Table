@@ -115,7 +115,14 @@ function reorder_Table_Column(from_Col_Name, to_Col_Name, insert_After, skip_Dir
 		}
 	}
 
-	// 3. Move <th> in header row
+	// 3. Move <col> in colgroup and <th> in header row
+	const col_Grp = document.getElementById("table_Col_Group");
+	if(col_Grp && col_Grp.children.length === column_Properties.length)
+	{
+		const moved_Col = col_Grp.children[from_Idx];
+		const ref_Col = col_Grp.children[target_Idx + (from_Idx < target_Idx ? 1 : 0)] || null;
+		if(moved_Col) { col_Grp.insertBefore(moved_Col, ref_Col); }
+	}
 	if(table_Header_Row_Element && table_Header_Row_Element.children.length === column_Properties.length)
 	{
 		const moved_TH = table_Header_Row_Element.children[from_Idx];
@@ -300,12 +307,48 @@ function attach_Column_Drag_Handlers(header_El)
 	});
 }
 
+const DEFAULT_COLUMN_WIDTHS_BY_NAME = {
+	completed: 120, level: 68, adventure_Tier: 82, available_Adventure_Tiers: 130,
+	adventure_Name: 265, adventure_Link: 140, adventure_Type: 115, adventure_Length: 88,
+	location: 175, location_Link: 140, adventure_Pack: 185, adventure_Pack_Link: 140,
+	patron: 160, chest_Properties: 260, available_Items: 265, saga_Contribution: 185,
+	saga_Link: 140, saga_Experience: 90, base_Experience: 90, experience_Modifiers: 220,
+	optional_Objectives: 440, monster_Kills: 320, total_Experience: 118, reaper_Experience: 82,
+	total_Favor: 74, available_Favor: 74, collectables: 74, average_Sentient_Experience: 78,
+	average_Reaper_Fragments: 78, custom_Weight: 74, cluster_Density: 76, total_Weight: 74,
+	base_Time: 74, proximity_Time: 74, travel_Time: 74, total_Time: 74,
+	total_Weight_Over_Time: 78, damage_Reduction_Information: 236, notes: 220,
+	quest_Tags: 175, combat_Difficulty: 144, quest_Dangers: 124, average_Platinum: 88
+};
+
+function ensure_Modal_Mounted(modal_Id)
+{
+	let modal = document.getElementById(modal_Id);
+	if(modal) { return modal; }
+	const tpl = document.getElementById("tpl_" + modal_Id);
+	if(tpl && tpl.content)
+	{
+		document.body.appendChild(tpl.content.cloneNode(true));
+		tpl.remove();
+		modal = document.getElementById(modal_Id);
+	}
+	return modal;
+}
+
 function generate_Table_Headers()
 {
 	table_Header_Row_Element.replaceChildren();	//Clear the temporary Table Headers
+	const col_Grp = document.getElementById("table_Col_Group");
+	if(col_Grp) { col_Grp.replaceChildren(); }
 	for(let i = 0; i < column_Properties.length; i++)
 	{
 		const col_Name = column_Properties[i].name;
+		if(col_Grp)
+		{
+			const col_El = document.createElement("COL");
+			col_El.dataset.colName = col_Name;
+			col_Grp.appendChild(col_El);
+		}
 		let new_Header = document.createElement("TH");
 		new_Header.dataset.colName = col_Name;
 		new_Header.textContent = column_Properties[i].display_Name;
@@ -375,22 +418,8 @@ function generate_Table_Headers()
 			new_Header.classList.add("last_Sorted_Header");
 		}
 
-		if(col_Name === "completed")
-		{
-			apply_Column_Width(i, 120);
-		}
-		else if(col_Name === "optional_Objectives")
-		{
-			apply_Column_Width(i, 440);
-		}
-		else if(col_Name === "quest_Dangers")
-		{
-			apply_Column_Width(i, 124);
-		}
-		else if(col_Name === "average_Platinum")
-		{
-			apply_Column_Width(i, 88);
-		}
+		const def_W = DEFAULT_COLUMN_WIDTHS_BY_NAME[col_Name] || 110;
+		apply_Column_Width(i, def_W);
 
 		attach_Column_Resize_Handle(new_Header, col_Name);
 		attach_Column_Drag_Handlers(new_Header);
@@ -437,6 +466,11 @@ function apply_Column_Width(column_Index, width_Px)
 	th.style.width = clamped + "px";
 	th.style.minWidth = clamped + "px";
 	th.style.maxWidth = clamped + "px";
+	const col_Grp = document.getElementById("table_Col_Group");
+	if(col_Grp && col_Grp.children[column_Index])
+	{
+		col_Grp.children[column_Index].style.width = clamped + "px";
+	}
 	if(column_Index === column_Name_To_Array_Index.monster_Kills && typeof schedule_Refit_Monster_Kills_Rows === "function")
 	{
 		schedule_Refit_Monster_Kills_Rows(clamped);
@@ -1090,10 +1124,10 @@ function build_Quest_Tags_Cell_HTML(row_Data)
 		const meta = (typeof QUEST_TAG_META_BY_NAME !== "undefined") ? QUEST_TAG_META_BY_NAME.get(t) : null;
 		const cls = meta ? ("q_Tag_Pill " + meta.cls) : "q_Tag_Pill";
 		const tip = meta ? meta.tip : ("Custom tag: " + t);
-		if(t === "Puzzle" && typeof open_Puzzle_Solver_Modal === "function")
+		if(t === "Puzzle" && (typeof lazy_Open_Puzzle_Solver === "function" || typeof open_Puzzle_Solver_Modal === "function"))
 		{
 			const safe_Q = escape_HTML_Attribute(row_Data.adventure_Name || "").replace(/'/g, "\\'");
-			parts.push("<button type = \"button\" class = \"" + cls + " q_Tag_Puzzle_Btn\" onclick = \"open_Puzzle_Solver_Modal('" + safe_Q + "')\" title = \"" + escape_HTML_Attribute(tip + " — Click to open the Interactive Puzzle Solver & Optimal Guide!") + "\">🧩 " + escape_HTML_Attribute(t) + "</button>");
+			parts.push("<button type = \"button\" class = \"" + cls + " q_Tag_Puzzle_Btn\" onclick = \"lazy_Open_Puzzle_Solver('" + safe_Q + "')\" title = \"" + escape_HTML_Attribute(tip + " — Click to open the Interactive Puzzle Solver & Optimal Guide!") + "\">🧩 " + escape_HTML_Attribute(t) + "</button>");
 		}
 		else
 		{
@@ -2020,7 +2054,7 @@ function get_Quest_Enemy_Display_Data(row_Data)
 		const kills = is_Confirmed
 			? raw_Kills
 			: (scale === 1 ? raw_Kills : (raw_Kills > 0 ? Math.max(1, Math.round(raw_Kills * scale)) : 0));
-		let base_U = 0, opt_U = 0, mm_Key = "", sp_Note = "", names_Arr = [], dr_Badges = [], dat_Stats = null;
+		let base_U = 0, opt_U = 0, mm_Key = "", sp_Note = "", names_Arr = [], dr_Badges = [], dat_Stats = null, has_Stats_Flag = false, sneak_Imm_Flag = false;
 		if(b_Entry)
 		{
 			base_U = Number(b_Entry.u || 0);
@@ -2029,6 +2063,8 @@ function get_Quest_Enemy_Display_Data(row_Data)
 			sp_Note = b_Entry.nt || "";
 			names_Arr = Array.isArray(b_Entry.n) ? b_Entry.n : [];
 			dat_Stats = (b_Entry.st && typeof b_Entry.st === "object") ? b_Entry.st : null;
+			has_Stats_Flag = Boolean(dat_Stats || b_Entry.hs);
+			sneak_Imm_Flag = Boolean((dat_Stats && dat_Stats.si) || b_Entry.si);
 			if(Array.isArray(b_Entry.dr) && b_Entry.dr.length > 0)
 			{
 				dr_Badges = b_Entry.dr.map(tup =>
@@ -2110,6 +2146,8 @@ function get_Quest_Enemy_Display_Data(row_Data)
 			sp_Note: sp_Note,
 			names_Arr: names_Arr,
 			dat_Stats: dat_Stats,
+			has_Stats: has_Stats_Flag,
+			is_Sneak_Imm: sneak_Imm_Flag,
 			qid: qid,
 			badges: dr_Badges
 		});
@@ -2299,8 +2337,8 @@ function build_Monster_Kills_Cell_HTML(row_Data)
 		chips.push(build_Enemy_Inline_Row_HTML({
 			name: r.name,
 			qid: r.qid,
-			has_Rich_Stats: Boolean(r.dat_Stats),
-			is_Sneak_Imm: Boolean(r.dat_Stats && r.dat_Stats.si),
+			has_Rich_Stats: Boolean(r.dat_Stats || r.has_Stats),
+			is_Sneak_Imm: Boolean((r.dat_Stats && r.dat_Stats.si) || r.is_Sneak_Imm),
 			is_MM: r.is_MM,
 			is_MM_Owned: r.is_MM_Owned,
 			mm_Vol: r.is_MM && r.mm_Meta ? r.mm_Meta.vol : -1,
@@ -2553,16 +2591,27 @@ function build_Chain_Badge_HTML(row_Data)
 	}
 	const ch = st.chain;
 	const rollup = get_Chain_Rollup_Stats(ch, row_Data.adventure_Tier);
-	const label = st.is_Target
-		? (st.is_Flagged ? "Flagged ✓" : ("Flag " + st.done_Count + "/" + st.total_Count))
-		: ("Chain " + st.done_Count + "/" + st.total_Count);
+	const is_Walk_Up = Boolean(st.is_Target && st.walk_Up_Target);
+	const label = is_Walk_Up
+		? "Walk-Up ✓"
+		: (st.is_Target
+			? (st.is_Flagged ? "Flagged ✓" : ("Flag " + st.done_Count + "/" + st.total_Count))
+			: ("Chain " + st.done_Count + "/" + st.total_Count));
 	const cls = "chain_Flag_Badge"
-		+ (st.is_Target ? (st.is_Flagged ? " is_Flagged" : " is_Pending") : (st.is_Flagged ? " is_Chain_Done" : " is_Chain_Member"));
+		+ (is_Walk_Up ? " is_Walk_Up" : (st.is_Target ? (st.is_Flagged ? " is_Flagged" : " is_Pending") : (st.is_Flagged ? " is_Chain_Done" : " is_Chain_Member")));
 
 	const lines = [ch.name];
 	if(ch.note) { lines.push(ch.note); }
+	if(is_Walk_Up)
+	{
+		lines.push("Walk-Up Raid: No quest flagging prerequisites required to enter.");
+	}
+	else if(st.is_Target && st.opener_Bypassable)
+	{
+		lines.push("Party Opener Eligible: A flagged teammate or alt can open this quest for full XP, Favor & Loot.");
+	}
 	lines.push("Chain Rollup (" + rollup.count + " quests): " + rollup.xp.toLocaleString() + " Exp · " + rollup.time + "m · W/T: " + rollup.wt);
-	lines.push(st.is_Target ? "Prerequisites:" : "Chain Progress:");
+	lines.push(is_Walk_Up ? "Related Storyline Quests:" : (st.is_Target ? "Prerequisites:" : "Chain Progress:"));
 	for(let i = 0; i < st.prereq_States.length; i++)
 	{
 		const p = st.prereq_States[i];
@@ -2612,7 +2661,11 @@ function build_Adventure_Name_Cell_HTML(row_Data)
 	const row_ID = get_Row_ID(row_Data);
 	const is_Custom = row_Data.entry_Kind === "custom" || !BASE_ROWS_BY_ID.has(row_ID);
 	const base = BASE_ROWS_BY_ID.get(row_ID);
-	const has_Overrides = !is_Custom && base ? (compute_Row_Override(row_Data, base) !== null) : false;
+	const has_Overrides = !is_Custom && base
+		? (table_Body_Loaded === true
+			? (compute_Row_Override(row_Data, base) !== null)
+			: Boolean(typeof user_State !== "undefined" && user_State && user_State.row_Overrides && user_State.row_Overrides[row_ID]))
+		: false;
 
 	const name_HTML = (row_Data.adventure_Link && row_Data.adventure_Link !== "")
 		? ("<a href = \"" + escape_HTML_Attribute(row_Data.adventure_Link) + "\">" + escape_HTML_Attribute(row_Data.adventure_Name) + "</a>")
@@ -2677,6 +2730,87 @@ function refresh_Row_Action_Buttons(row_Index)
 
 const LAZY_HEAVY_COLUMN_NAMES = new Set(["chest_Properties", "available_Items", "optional_Objectives", "monster_Kills", "damage_Reduction_Information", "quest_Dangers"]);
 const lazy_Column_Needs_Hydration = new Set();
+const PROGRESSIVE_INITIAL_HYDRATE_ROWS = 45;
+let _table_Row_Hydration_Observer = null;
+
+function _hydrate_Single_Lazy_Cell(tr, td, row, prop)
+{
+	if(!td || !row) { return; }
+	if(prop === "chest_Properties")
+	{
+		td.innerHTML = render_Chest_Properties_HTML(row);
+		tr._chest_Dirty = false;
+	}
+	else if(prop === "available_Items") { td.innerHTML = build_Available_Items_Cell_HTML(row); }
+	else if(prop === "optional_Objectives") { td.innerHTML = (row.optional_Objectives && row.optional_Objectives.length > 0) ? build_Optional_Objectives_HTML(row) : ""; }
+	else if(prop === "monster_Kills")
+	{
+		td.innerHTML = build_Monster_Kills_Cell_HTML(row);
+		tr._mm_Width_Ver = current_MM_Width_Version;
+	}
+	else if(prop === "damage_Reduction_Information") { td.innerHTML = build_DR_Column_Cell_HTML(row); }
+	else if(prop === "quest_Dangers") { td.innerHTML = build_Quest_Dangers_Cell_HTML(row); }
+	delete td.dataset.lazy;
+}
+
+function hydrate_Table_Row_Lazy_Cells(tr)
+{
+	if(!tr || tr.dataset.rowLazy !== "1") { return; }
+	const row_Idx = (tr.dataset && tr.dataset.rowId && row_ID_To_Index_Map.has(tr.dataset.rowId))
+		? row_ID_To_Index_Map.get(tr.dataset.rowId) : -1;
+	if(row_Idx < 0 || !table_Body_Array[row_Idx]) { delete tr.dataset.rowLazy; return; }
+	const row = table_Body_Array[row_Idx];
+	let any_Still_Lazy = false;
+	for(let c = 0; c < column_Properties.length; c++)
+	{
+		const prop = column_Properties[c].name;
+		if(!LAZY_HEAVY_COLUMN_NAMES.has(prop)) { continue; }
+		const td = tr.children[c];
+		if(!td) { continue; }
+		const needs = td.dataset.lazy === "1" || (prop === "chest_Properties" && tr._chest_Dirty);
+		if(!needs) { continue; }
+		if(column_Properties[c].visible === false)
+		{
+			any_Still_Lazy = true;
+			continue;
+		}
+		_hydrate_Single_Lazy_Cell(tr, td, row, prop);
+	}
+	if(!any_Still_Lazy)
+	{
+		delete tr.dataset.rowLazy;
+		if(_table_Row_Hydration_Observer) { _table_Row_Hydration_Observer.unobserve(tr); }
+	}
+}
+
+function ensure_Table_Row_Hydration_Observer()
+{
+	if(_table_Row_Hydration_Observer || typeof IntersectionObserver === "undefined") { return _table_Row_Hydration_Observer; }
+	_table_Row_Hydration_Observer = new IntersectionObserver(function(entries)
+	{
+		for(let i = 0; i < entries.length; i++)
+		{
+			if(entries[i].isIntersecting)
+			{
+				const tr = entries[i].target;
+				hydrate_Table_Row_Lazy_Cells(tr);
+			}
+		}
+	}, { rootMargin: "700px 0px", threshold: 0 });
+	return _table_Row_Hydration_Observer;
+}
+
+function hydrate_Top_Visible_Rows(limit = PROGRESSIVE_INITIAL_HYDRATE_ROWS)
+{
+	let count = 0;
+	for(let i = 0; i < table_Row_Elements.length && count < limit; i++)
+	{
+		const tr = table_Row_Elements[i];
+		if(!tr || tr.classList.contains("is_Filtered")) { continue; }
+		if(tr.dataset.rowLazy === "1") { hydrate_Table_Row_Lazy_Cells(tr); }
+		count++;
+	}
+}
 
 function build_Available_Items_Cell_HTML(row_Data)
 {
@@ -2712,34 +2846,32 @@ function hydrate_Lazy_Column_Cells(column_Index)
 	if(!LAZY_HEAVY_COLUMN_NAMES.has(prop)) { return; }
 	const needs_Full = lazy_Column_Needs_Hydration.has(column_Index);
 	if(!needs_Full && prop !== "chest_Properties") { return; }
+	const obs = ensure_Table_Row_Hydration_Observer();
 	const row_Count = table_Body_Array.length;
+	let hydrated_Vis = 0;
 	for(let i = 0; i < row_Count; i++)
 	{
 		const tr = table_Row_Elements[i];
 		const row = table_Body_Array[i];
 		if(!tr || !row || !tr.children[column_Index]) { continue; }
 		const td = tr.children[column_Index];
-		if(prop === "chest_Properties")
+		const wants = (prop === "chest_Properties") ? (needs_Full || td.dataset.lazy === "1" || tr._chest_Dirty) : (td.dataset.lazy === "1");
+		if(!wants) { continue; }
+		const is_Hidden_Row = tr.classList.contains("is_Filtered");
+		if(!is_Hidden_Row && hydrated_Vis < PROGRESSIVE_INITIAL_HYDRATE_ROWS)
 		{
-			if(needs_Full || td.dataset.lazy === "1" || tr._chest_Dirty)
-			{
-				td.innerHTML = render_Chest_Properties_HTML(row);
-				delete td.dataset.lazy;
-				tr._chest_Dirty = false;
-			}
+			_hydrate_Single_Lazy_Cell(tr, td, row, prop);
+			hydrated_Vis++;
 		}
-		else if(td.dataset.lazy === "1")
+		else if(obs)
 		{
-			if(prop === "available_Items") { td.innerHTML = build_Available_Items_Cell_HTML(row); }
-			else if(prop === "optional_Objectives") { td.innerHTML = (row.optional_Objectives && row.optional_Objectives.length > 0) ? build_Optional_Objectives_HTML(row) : ""; }
-			else if(prop === "monster_Kills")
-			{
-				td.innerHTML = build_Monster_Kills_Cell_HTML(row);
-				tr._mm_Width_Ver = current_MM_Width_Version;
-			}
-			else if(prop === "damage_Reduction_Information") { td.innerHTML = build_DR_Column_Cell_HTML(row); }
-			else if(prop === "quest_Dangers") { td.innerHTML = build_Quest_Dangers_Cell_HTML(row); }
-			delete td.dataset.lazy;
+			td.dataset.lazy = "1";
+			tr.dataset.rowLazy = "1";
+			obs.observe(tr);
+		}
+		else
+		{
+			_hydrate_Single_Lazy_Cell(tr, td, row, prop);
 		}
 	}
 	lazy_Column_Needs_Hydration.delete(column_Index);
@@ -2919,10 +3051,7 @@ function create_Table_Row_Element(row_Data, i)
 				set_Sentient_Experience(i, true);
 			}
 			new_Table_Data.textContent = row_Data.average_Reaper_Fragments;
-			if(row_Data._reaper_Frags_Tooltip)
-			{
-				new_Table_Data.title = row_Data._reaper_Frags_Tooltip;
-			}
+			new_Table_Data.dataset.lazyTip = "reaper_Frags";
 		}
 		else if(property === "cluster_Density")
 		{
@@ -2945,16 +3074,19 @@ function create_Table_Row_Element(row_Data, i)
 		else if(property === "travel_Time")
 		{
 			new_Table_Data.innerHTML = format_Travel_Time_Cell_HTML(row_Data);
+			new_Table_Data.dataset.lazyTip = "travel_Time";
 		}
 		else if(property === "total_Time")
 		{
 			set_Total_Time(i);
 			new_Table_Data.textContent = row_Data.total_Time;
+			new_Table_Data.dataset.lazyTip = "total_Time";
 		}
 		else if(property === "total_Weight_Over_Time")
 		{
 			set_Total_Weight_Over_Time(i);
 			new_Table_Data.textContent = row_Data.total_Weight_Over_Time;
+			new_Table_Data.dataset.lazyTip = "wt";
 		}
 		else if(property === "collectables")
 		{
@@ -2975,6 +3107,7 @@ function create_Table_Row_Element(row_Data, i)
 		}
 		else if(property === "damage_Reduction_Information")
 		{
+			new_Table_Data.classList.add("dr_Col_Td");
 			if(col_Hidden)
 			{
 				new_Table_Data.dataset.lazy = "1";
@@ -3056,6 +3189,7 @@ function apply_Table_Order_From_Pairs(paired)
 		fragment.appendChild(paired[i].tr);
 	}
 	table_Body_Element.replaceChildren(fragment);
+	hydrate_Top_Visible_Rows(PROGRESSIVE_INITIAL_HYDRATE_ROWS);
 }
 
 function reset_To_Default_Sort()
@@ -3093,17 +3227,17 @@ function escape_HTML_Text_Fast(val)
 	return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function build_Table_Row_HTML_For_Boot(row_Data, is_Zebra)
+function build_Table_Row_HTML_For_Boot(row_Data, is_Zebra, defer_Heavy = false)
 {
 	const row_ID = get_Row_ID(row_Data);
-	const parts = ["<tr data-row-id = \"" + escape_HTML_Attribute(row_ID) + "\"" + (is_Zebra ? " class = \"zebra_Alt\"" : "") + ">"];
-	const has_WT_Tip = typeof build_Weight_Over_Time_Tooltip === "function";
+	const parts = ["<tr data-row-id = \"" + escape_HTML_Attribute(row_ID) + "\"" + (defer_Heavy ? " data-row-lazy = \"1\"" : "") + (is_Zebra ? " class = \"zebra_Alt\"" : "") + ">"];
 	const has_Fmt_Cluster = typeof format_Cluster_Density_Minutes === "function";
 
 	for(let col_Index = 0; col_Index < column_Properties.length; col_Index++)
 	{
 		const property = column_Properties[col_Index].name;
 		const col_Hidden = column_Properties[col_Index].visible === false;
+		const lazy_Cell = col_Hidden || defer_Heavy;
 		let attrs = "";
 		let inner = "";
 
@@ -3140,13 +3274,13 @@ function build_Table_Row_HTML_For_Boot(row_Data, is_Zebra)
 		else if(property === "chest_Properties")
 		{
 			attrs += " class = \"object_List_Table_Data\"";
-			if(col_Hidden) { attrs += " data-lazy = \"1\""; lazy_Column_Needs_Hydration.add(col_Index); }
+			if(lazy_Cell) { attrs += " data-lazy = \"1\""; if(col_Hidden) { lazy_Column_Needs_Hydration.add(col_Index); } }
 			else { inner = render_Chest_Properties_HTML(row_Data); }
 		}
 		else if(property === "available_Items")
 		{
 			attrs += " class = \"object_List_Table_Data\"";
-			if(col_Hidden) { attrs += " data-lazy = \"1\""; lazy_Column_Needs_Hydration.add(col_Index); }
+			if(lazy_Cell) { attrs += " data-lazy = \"1\""; if(col_Hidden) { lazy_Column_Needs_Hydration.add(col_Index); } }
 			else { inner = build_Available_Items_Cell_HTML(row_Data); }
 		}
 		else if(property === "saga_Contribution")
@@ -3194,7 +3328,7 @@ function build_Table_Row_HTML_For_Boot(row_Data, is_Zebra)
 			attrs += " class = \"object_List_Table_Data\"";
 			if(row_Data.optional_Objectives && row_Data.optional_Objectives.length > 0)
 			{
-				if(col_Hidden) { attrs += " data-lazy = \"1\""; lazy_Column_Needs_Hydration.add(col_Index); }
+				if(lazy_Cell) { attrs += " data-lazy = \"1\""; if(col_Hidden) { lazy_Column_Needs_Hydration.add(col_Index); } }
 				else { inner = build_Optional_Objectives_HTML(row_Data); }
 			}
 		}
@@ -3230,15 +3364,17 @@ function build_Table_Row_HTML_For_Boot(row_Data, is_Zebra)
 		}
 		else if(property === "travel_Time")
 		{
+			attrs += " data-lazy-tip = \"travel_Time\"";
 			inner = format_Travel_Time_Cell_HTML(row_Data);
 		}
 		else if(property === "total_Time")
 		{
+			attrs += " data-lazy-tip = \"total_Time\"";
 			inner = String(row_Data.total_Time);
 		}
 		else if(property === "total_Weight_Over_Time")
 		{
-			if(has_WT_Tip) { attrs += " title = \"" + escape_HTML_Attribute(build_Weight_Over_Time_Tooltip(row_Data)) + "\""; }
+			attrs += " data-lazy-tip = \"wt\"";
 			inner = String(row_Data.total_Weight_Over_Time);
 		}
 		else if(property === "collectables")
@@ -3248,12 +3384,13 @@ function build_Table_Row_HTML_For_Boot(row_Data, is_Zebra)
 		else if(property === "monster_Kills")
 		{
 			attrs += " class = \"object_List_Table_Data\"";
-			if(col_Hidden) { attrs += " data-lazy = \"1\""; lazy_Column_Needs_Hydration.add(col_Index); }
+			if(lazy_Cell) { attrs += " data-lazy = \"1\""; if(col_Hidden) { lazy_Column_Needs_Hydration.add(col_Index); } }
 			else { inner = build_Monster_Kills_Cell_HTML(row_Data); }
 		}
 		else if(property === "damage_Reduction_Information")
 		{
-			if(col_Hidden) { attrs += " data-lazy = \"1\""; lazy_Column_Needs_Hydration.add(col_Index); }
+			attrs += " class = \"dr_Col_Td\"";
+			if(lazy_Cell) { attrs += " data-lazy = \"1\""; if(col_Hidden) { lazy_Column_Needs_Hydration.add(col_Index); } }
 			else { inner = build_DR_Column_Cell_HTML(row_Data); }
 		}
 		else if(property === "quest_Tags")
@@ -3266,7 +3403,7 @@ function build_Table_Row_HTML_For_Boot(row_Data, is_Zebra)
 		}
 		else if(property === "quest_Dangers")
 		{
-			if(col_Hidden) { attrs += " data-lazy = \"1\""; lazy_Column_Needs_Hydration.add(col_Index); }
+			if(lazy_Cell) { attrs += " data-lazy = \"1\""; if(col_Hidden) { lazy_Column_Needs_Hydration.add(col_Index); } }
 			else { inner = build_Quest_Dangers_Cell_HTML(row_Data); }
 		}
 		else if(property === "average_Platinum")
@@ -3376,11 +3513,14 @@ function generate_Initial_Table()	//Computes all rows, sorts data first, and str
 		adventure_Name_To_Table_Index_Map.set((r.adventure_Tier + " " + r.adventure_Name), i);
 	}
 
-	// Pass 4: Single-pass HTML stream parse of all 968 rows (1 Blink parse instead of 39,688 createElement + 16,000 innerHTML calls!)
+	// Pass 4: Single-pass progressive HTML stream parse (first 45 rows full; offscreen heavy cells hydrate on scroll via IntersectionObserver!)
+	if(_table_Row_Hydration_Observer) { _table_Row_Hydration_Observer.disconnect(); }
+	const row_Obs = ensure_Table_Row_Hydration_Observer();
+	const use_Prog_Defer = Boolean(row_Obs);
 	const row_HTML_List = new Array(n);
 	for(let i = 0; i < n; i++)
 	{
-		row_HTML_List[i] = build_Table_Row_HTML_For_Boot(table_Body_Array[i], (i & 1) === 1);
+		row_HTML_List[i] = build_Table_Row_HTML_For_Boot(table_Body_Array[i], (i & 1) === 1, use_Prog_Defer && i >= PROGRESSIVE_INITIAL_HYDRATE_ROWS);
 	}
 	table_Body_Element.innerHTML = row_HTML_List.join("");
 	const tr_Nodes = table_Body_Element.children;
@@ -3390,6 +3530,7 @@ function generate_Initial_Table()	//Computes all rows, sorts data first, and str
 		const tr = tr_Nodes[i];
 		tr._mm_Width_Ver = current_MM_Width_Version;
 		table_Row_Elements[i] = tr;
+		if(row_Obs && tr.dataset.rowLazy === "1") { row_Obs.observe(tr); }
 	}
 
 	filter_Table_Rows({ skip_Proximity_Rebuild: true });
@@ -3439,12 +3580,30 @@ function set_Table_Load_Status(message, is_Ready = true, auto_Fade = true)
 
 function reset_All_Completions()
 {
+	let changed = 0;
+	const comp_Col = column_Name_To_Array_Index.completed;
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
-		if(table_Body_Array[i].completed === true)
+		const row = table_Body_Array[i];
+		if(row && (row.completed === true || (Array.isArray(row.completed_Difficulties) && row.completed_Difficulties.length > 0)))
 		{
-			table_Data_Changed(i, column_Name_To_Array_Index.completed);
+			row.completed = false;
+			row.completed_Difficulties = [];
+			if(table_Row_Elements[i] && table_Row_Elements[i].children[comp_Col])
+			{
+				const cb = table_Row_Elements[i].children[comp_Col].querySelector("input[type='checkbox']");
+				if(cb) { cb.checked = false; }
+			}
+			set_Available_Favor(i);
+			set_Total_Weight(i);
+			set_Total_Weight_Over_Time(i);
+			changed++;
 		}
+	}
+	if(changed > 0)
+	{
+		filter_Table_Rows();
+		mark_State_Dirty();
 	}
 }
 
@@ -4228,7 +4387,7 @@ let _cdm_Active_State = { row_ID: "", chest_Name: "", tab: "chest" };
 
 function open_Chest_Drop_Modal(row_ID, chest_Name = "", initial_Tab = "chest")
 {
-	const modal = document.getElementById("chest_Drop_Modal");
+	const modal = ensure_Modal_Mounted("chest_Drop_Modal");
 	if(!modal) { return; }
 	if(typeof _cdm_Preview_Diff !== "undefined") { _cdm_Preview_Diff = ""; }
 	if(shared_Rich_Tooltip_Element) { shared_Rich_Tooltip_Element.style.display = "none"; }
@@ -4487,27 +4646,35 @@ function render_Chest_Drop_Modal()
 
 /* Single shared floating tooltip for item modifiers (lazy lookup against deferred ITEM_TOOLTIPS) */
 let shared_Item_Tooltip_Element = null;
+let _shared_Item_TT_W = 0;
+let _shared_Item_TT_H = 0;
+let _shared_Item_TT_Raf = 0;
+let _shared_Item_TT_X = 0;
+let _shared_Item_TT_Y = 0;
 
-function position_Shared_Item_Tooltip(client_X, client_Y)
+function position_Shared_Item_Tooltip(client_X, client_Y, remeasure = false)
 {
 	if(!shared_Item_Tooltip_Element)
 	{
 		return;
 	}
 	const pad = 14;
-	const rect = shared_Item_Tooltip_Element.getBoundingClientRect();
+	if(remeasure || _shared_Item_TT_W <= 0)
+	{
+		_shared_Item_TT_W = shared_Item_Tooltip_Element.offsetWidth || 320;
+		_shared_Item_TT_H = shared_Item_Tooltip_Element.offsetHeight || 120;
+	}
 	let left = client_X + pad;
 	let top = client_Y + pad;
-	if(left + rect.width > window.innerWidth - 8)
+	if(left + _shared_Item_TT_W > window.innerWidth - 8)
 	{
-		left = Math.max(8, client_X - rect.width - pad);
+		left = Math.max(8, client_X - _shared_Item_TT_W - pad);
 	}
-	if(top + rect.height > window.innerHeight - 8)
+	if(top + _shared_Item_TT_H > window.innerHeight - 8)
 	{
-		top = Math.max(8, window.innerHeight - rect.height - 8);
+		top = Math.max(8, window.innerHeight - _shared_Item_TT_H - 8);
 	}
-	shared_Item_Tooltip_Element.style.left = left + "px";
-	shared_Item_Tooltip_Element.style.top = top + "px";
+	shared_Item_Tooltip_Element.style.transform = "translate3d(" + Math.round(left) + "px," + Math.round(top) + "px,0)";
 }
 
 function get_Item_Drop_Sources_Lines(item_Key)
@@ -4727,11 +4894,41 @@ function init_Shared_Item_Tooltip()
 	shared_Item_Tooltip_Element = document.createElement("div");
 	shared_Item_Tooltip_Element.id = "shared_Item_Tooltip";
 	shared_Item_Tooltip_Element.style.display = "none";
+	shared_Item_Tooltip_Element.style.left = "0px";
+	shared_Item_Tooltip_Element.style.top = "0px";
 	document.body.appendChild(shared_Item_Tooltip_Element);
 
 	let active_Item_El = null;
 	document.addEventListener("pointerover", function(event)
 	{
+		const lazy_Td = event.target && event.target.closest ? event.target.closest("td[data-lazy-tip]") : null;
+		if(lazy_Td && !lazy_Td.title)
+		{
+			const r_Idx = (typeof get_Row_Index_From_Element === "function") ? get_Row_Index_From_Element(lazy_Td) : -1;
+			const row = (r_Idx >= 0 && table_Body_Array[r_Idx]) ? table_Body_Array[r_Idx] : null;
+			if(row)
+			{
+				const kind = lazy_Td.dataset.lazyTip;
+				if(kind === "wt" && typeof build_Weight_Over_Time_Tooltip === "function")
+				{
+					lazy_Td.title = build_Weight_Over_Time_Tooltip(row);
+				}
+				else if(kind === "total_Time" && typeof build_Total_Time_Cell_Tooltip === "function")
+				{
+					const pts = row._tt_Tip_Parts || [0, 0, 0];
+					lazy_Td.title = build_Total_Time_Cell_Tooltip(row, pts[0], pts[1], pts[2]);
+				}
+				else if(kind === "reaper_Frags")
+				{
+					if(row._reaper_Frags_Tooltip) { lazy_Td.title = row._reaper_Frags_Tooltip; }
+				}
+				else if(kind === "travel_Time" && typeof build_Travel_Time_Cell_Tooltip === "function")
+				{
+					lazy_Td.title = build_Travel_Time_Cell_Tooltip(row);
+				}
+			}
+		}
+
 		const item_El = event.target && event.target.closest ? event.target.closest(".item_Single_Entry") : null;
 		if(!item_El || item_El === active_Item_El)
 		{
@@ -4745,14 +4942,26 @@ function init_Shared_Item_Tooltip()
 		active_Item_El = item_El;
 		shared_Item_Tooltip_Element.innerHTML = html;
 		shared_Item_Tooltip_Element.style.display = "block";
-		position_Shared_Item_Tooltip(event.clientX, event.clientY);
+		position_Shared_Item_Tooltip(event.clientX, event.clientY, true);
 	});
 
 	document.addEventListener("pointermove", function(event)
 	{
 		if(active_Item_El && shared_Item_Tooltip_Element.style.display === "block")
 		{
-			position_Shared_Item_Tooltip(event.clientX, event.clientY);
+			_shared_Item_TT_X = event.clientX;
+			_shared_Item_TT_Y = event.clientY;
+			if(!_shared_Item_TT_Raf)
+			{
+				_shared_Item_TT_Raf = requestAnimationFrame(function()
+				{
+					_shared_Item_TT_Raf = 0;
+					if(active_Item_El && shared_Item_Tooltip_Element.style.display === "block")
+					{
+						position_Shared_Item_Tooltip(_shared_Item_TT_X, _shared_Item_TT_Y, false);
+					}
+				});
+			}
 		}
 	});
 
@@ -4776,24 +4985,32 @@ function init_Shared_Item_Tooltip()
 
 /* ---------- Rich Floating HTML Tooltip for Monster Stats, Quest Dangers & Damage Vulnerabilities ---------- */
 let shared_Rich_Tooltip_Element = null;
+let _shared_Rich_TT_W = 0;
+let _shared_Rich_TT_H = 0;
+let _shared_Rich_TT_Raf = 0;
+let _shared_Rich_TT_X = 0;
+let _shared_Rich_TT_Y = 0;
 
-function position_Shared_Rich_Tooltip(client_X, client_Y)
+function position_Shared_Rich_Tooltip(client_X, client_Y, remeasure = false)
 {
 	if(!shared_Rich_Tooltip_Element) { return; }
 	const pad = 14;
-	const rect = shared_Rich_Tooltip_Element.getBoundingClientRect();
+	if(remeasure || _shared_Rich_TT_W <= 0)
+	{
+		_shared_Rich_TT_W = shared_Rich_Tooltip_Element.offsetWidth || 320;
+		_shared_Rich_TT_H = shared_Rich_Tooltip_Element.offsetHeight || 120;
+	}
 	let left = client_X + pad;
 	let top = client_Y + pad;
-	if(left + rect.width > window.innerWidth - 10)
+	if(left + _shared_Rich_TT_W > window.innerWidth - 10)
 	{
-		left = Math.max(10, client_X - rect.width - pad);
+		left = Math.max(10, client_X - _shared_Rich_TT_W - pad);
 	}
-	if(top + rect.height > window.innerHeight - 10)
+	if(top + _shared_Rich_TT_H > window.innerHeight - 10)
 	{
-		top = Math.max(10, window.innerHeight - rect.height - 10);
+		top = Math.max(10, window.innerHeight - _shared_Rich_TT_H - 10);
 	}
-	shared_Rich_Tooltip_Element.style.left = left + "px";
-	shared_Rich_Tooltip_Element.style.top = top + "px";
+	shared_Rich_Tooltip_Element.style.transform = "translate3d(" + Math.round(left) + "px," + Math.round(top) + "px,0)";
 }
 
 function get_Element_Icon_HTML_By_Name(elem_Name)
@@ -5108,6 +5325,8 @@ function init_Shared_Rich_Hover_Tooltip()
 	shared_Rich_Tooltip_Element = document.createElement("div");
 	shared_Rich_Tooltip_Element.id = "shared_Rich_Tooltip";
 	shared_Rich_Tooltip_Element.style.display = "none";
+	shared_Rich_Tooltip_Element.style.left = "0px";
+	shared_Rich_Tooltip_Element.style.top = "0px";
 	document.body.appendChild(shared_Rich_Tooltip_Element);
 
 	let active_Rich_El = null;
@@ -5118,7 +5337,38 @@ function init_Shared_Rich_Hover_Tooltip()
 			: null;
 		if(!target || target === active_Rich_El) { return; }
 		let html = "";
-		if(target.classList.contains("mm_Chip")) { html = build_Rich_Monster_Tooltip_HTML(target); }
+		if(target.classList.contains("mm_Chip"))
+		{
+			html = build_Rich_Monster_Tooltip_HTML(target);
+			if(!html && !window._monster_Bestiary_Details_Hydrated && typeof ensure_Lazy_Script_Group === "function")
+			{
+				const hover_Target = target;
+				const hover_X = event.clientX;
+				const hover_Y = event.clientY;
+				active_Rich_El = target;
+				shared_Rich_Tooltip_Element.innerHTML = "<div class = \"rt_Head\"><span class = \"rt_Title\">" + escape_HTML_Attribute(target.dataset.mgroup || "Enemy") + "</span></div><div class = \"rt_Sub_List\">Loading monster stats…</div>";
+				shared_Rich_Tooltip_Element.style.display = "block";
+				position_Shared_Rich_Tooltip(hover_X, hover_Y, true);
+				ensure_Lazy_Script_Group("bestiary_details").then(function()
+				{
+					if(active_Rich_El === hover_Target)
+					{
+						const loaded_HTML = build_Rich_Monster_Tooltip_HTML(hover_Target);
+						if(loaded_HTML)
+						{
+							shared_Rich_Tooltip_Element.innerHTML = loaded_HTML;
+							position_Shared_Rich_Tooltip(_shared_Rich_TT_X || hover_X, _shared_Rich_TT_Y || hover_Y, true);
+						}
+						else
+						{
+							shared_Rich_Tooltip_Element.style.display = "none";
+							active_Rich_El = null;
+						}
+					}
+				});
+				return;
+			}
+		}
 		else if(target.classList.contains("qd_Icon_Badge")) { html = build_Rich_Quest_Danger_Tooltip_HTML(target); }
 		else if(target.classList.contains("mm_DR_Vuln")) { html = build_Rich_Vuln_Tooltip_HTML(target); }
 		else if((target.classList.contains("chest_Group_Card") || target.classList.contains("chest_Generic_Card")) && typeof build_Rich_Chest_Tooltip_HTML === "function")
@@ -5129,13 +5379,25 @@ function init_Shared_Rich_Hover_Tooltip()
 		active_Rich_El = target;
 		shared_Rich_Tooltip_Element.innerHTML = html;
 		shared_Rich_Tooltip_Element.style.display = "block";
-		position_Shared_Rich_Tooltip(event.clientX, event.clientY);
+		position_Shared_Rich_Tooltip(event.clientX, event.clientY, true);
 	});
 	document.addEventListener("pointermove", function(event)
 	{
 		if(active_Rich_El && shared_Rich_Tooltip_Element.style.display === "block")
 		{
-			position_Shared_Rich_Tooltip(event.clientX, event.clientY);
+			_shared_Rich_TT_X = event.clientX;
+			_shared_Rich_TT_Y = event.clientY;
+			if(!_shared_Rich_TT_Raf)
+			{
+				_shared_Rich_TT_Raf = requestAnimationFrame(function()
+				{
+					_shared_Rich_TT_Raf = 0;
+					if(active_Rich_El && shared_Rich_Tooltip_Element.style.display === "block")
+					{
+						position_Shared_Rich_Tooltip(_shared_Rich_TT_X, _shared_Rich_TT_Y, false);
+					}
+				});
+			}
 		}
 	});
 	document.addEventListener("pointerout", function(event)
@@ -5603,7 +5865,7 @@ function open_Edit_Snapshot_Modal(snap_Index = -1)
 {
 	const idx = snap_Index >= 0 ? snap_Index : current_Selected_Snapshot_Index;
 	const snap = recent_Completions[idx];
-	const modal = document.getElementById("edit_Snapshot_Modal");
+	const modal = ensure_Modal_Mounted("edit_Snapshot_Modal");
 	if(!snap || !modal)
 	{
 		return;
@@ -5715,7 +5977,7 @@ function delete_Completion_Snapshot(snap_Index)
 
 function open_Completion_History_Modal()
 {
-	const modal = document.getElementById("completion_History_Modal");
+	const modal = ensure_Modal_Mounted("completion_History_Modal");
 	if(!modal) { return; }
 	modal.style.display = "flex";
 	render_Completion_History_Table();
@@ -6482,7 +6744,7 @@ function init_Row_Action_Controls()
 
 function open_Custom_Entry_Modal(edit_Row_Index = -1)
 {
-	const modal = document.getElementById("custom_Entry_Modal");
+	const modal = ensure_Modal_Mounted("custom_Entry_Modal");
 	if(!modal)
 	{
 		return;
@@ -7271,10 +7533,13 @@ function reset_All_MM_Kills()
 	on_Monster_Manual_Settings_Changed("xp_toggle");
 }
 
+let _mm_Tracker_Initialized = false;
+
 function init_Monster_Manual_Tracker()
 {
-	if(mm_Volumes_Container_Element)
+	if(!_mm_Tracker_Initialized && mm_Volumes_Container_Element)
 	{
+		_mm_Tracker_Initialized = true;
 		mm_Volumes_Container_Element.replaceChildren();
 		for(let v = 0; v <= 9; v++)
 		{
@@ -7452,7 +7717,7 @@ function render_Monster_Manual_Tracker()
 /* Start New Life (TR / ETR) Modal */
 function open_New_Life_Modal()
 {
-	const modal = document.getElementById("new_Life_Modal");
+	const modal = ensure_Modal_Mounted("new_Life_Modal");
 	if(!modal) { return; }
 	if(typeof populate_New_Life_Past_Life_Dropdown === "function")
 	{
@@ -7725,7 +7990,7 @@ function render_Goals_And_Favor_Panel()
 /* Help / Legend Modal & Data Update Banner */
 function open_Help_Legend_Modal()
 {
-	const modal = document.getElementById("help_Legend_Modal");
+	const modal = ensure_Modal_Mounted("help_Legend_Modal");
 	if(modal) { modal.style.display = "flex"; }
 }
 

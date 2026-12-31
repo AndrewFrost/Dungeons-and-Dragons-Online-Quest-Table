@@ -1,0 +1,440 @@
+{
+  "_schema": {
+    "version": 2,
+    "purpose": "Surgical additive Quest Solver V2 patches applied AFTER automated .dat 0x79/0x802 extraction. Never freezes a quest or suppresses encounter extraction.",
+    "fields": {
+      "custom_Layout": "Boolean. Preserves custom composite art & synthetic canvas cells (Housekeeping only).",
+      "meta_Patch": "Non-freezing metadata merged onto quest (schematic_Mode, multi_Chamber_Mode, recall_On_Complete).",
+      "replace_Start_Cell": "Walkable cell ID fixing mis-anchored or reversed spawn points.",
+      "remove_Nodes": "Array of stale fallback node IDs to strip cleanly (e.g. ceiling obj_final).",
+      "patch_Nodes": "Map of node_Id -> partial field overrides merged onto extracted nodes.",
+      "add_Nodes": "Array of V2 mechanical nodes (talk_npc, collect_item, socket_item, lever, valve, solve_puzzle, clear_gate_encounter, kill_boss, door, optional).",
+      "gates": "Combinational LeverMaster / socket gate definitions (AND, OR, M_OF_N, ORDERED).",
+      "replace_Teleports": "Named internal portal links connecting multi-pocket / multi-tier rooms.",
+      "edge_Modifiers": "Switchable physics modifiers (underwater current slow-down levers, air-jet valves).",
+      "variant_Selectors": "Interactive randomized dungeon variant pills (Shadow Crypt East Room color, Crucible crest config).",
+      "patch_Optionals": "Substring-matched optional XP / node_Id / auto_With_Node / combat_Delta_Sec bindings.",
+      "bind_Conditions": "Map of 0x79 condition index -> spatial node_Id.",
+      "retire_When": "Automated extractor milestone that will supersede this patch."
+    }
+  },
+  "patches": {
+    "Housekeeping": {
+      "custom_Layout": true,
+      "retire_When": "Automated multi-chamber hub-spoke dungeon stitcher handles disconnected sub-areas (Housekeeping, Killing Time, etc.).",
+      "meta_Patch": {
+        "multi_Chamber_Mode": "hub_spoke",
+        "teleport_Links": [
+          { "id": "tp_hut_to_fog", "from_Cell": 3, "to_Cell": 11, "from_U": 486.7, "from_V": 233.5, "to_U": 464, "to_V": 390.5, "label": "Hags' Ritual Trap -> Soul Fog Chamber (One-Way)", "short_Tag": "⚡ Trap ↓", "color": "#c084fc", "kind": "trap", "cost_Sec": 2, "curve_Offset": 34, "one_Way": true },
+          { "id": "tp_fog_to_hut", "from_Cell": 12, "to_Cell": 4, "from_U": 536, "from_V": 390.5, "to_U": 517.7, "to_V": 233.5, "label": "Tear Bag Seam -> Main Hut End Fight (After 1+ Initiate)", "short_Tag": "⚡ Seam ↑", "color": "#34d399", "kind": "seam", "cost_Sec": 2.5, "curve_Offset": 34, "one_Way": true, "gate_Door_Id": "door_bag_seam" },
+          { "id": "tp_fog_capstone", "from_Cell": 13, "to_Cell": 20, "from_U": 420.4, "from_V": 434.1, "to_U": 258.8, "to_V": 316.4, "label": "Capstone NPC <-> Capstone's Mind (Library & Mirrors)", "short_Tag": "⇄ Capstone", "color": "#f59e0b", "kind": "initiate_nw", "cost_Sec": 1.5, "curve_Offset": -18, "one_Way": false },
+          { "id": "tp_fog_lily", "from_Cell": 14, "to_Cell": 30, "from_U": 579.6, "from_V": 434.1, "to_U": 748.7, "to_V": 308.9, "label": "Lily NPC <-> Lily's Mind (Dining Hall & Chapel)", "short_Tag": "⇄ Lily", "color": "#22c55e", "kind": "initiate_ne", "cost_Sec": 1.5, "curve_Offset": 18, "one_Way": false },
+          { "id": "tp_fog_thel", "from_Cell": 15, "to_Cell": 40, "from_U": 420.4, "from_V": 544.1, "to_U": 258.5, "to_V": 613, "label": "Thel NPC <-> Thel's Mind (Graveyard & Tombs)", "short_Tag": "⇄ Thel", "color": "#f43f5e", "kind": "initiate_sw", "cost_Sec": 1.5, "curve_Offset": 18, "one_Way": false },
+          { "id": "tp_fog_foxpaw", "from_Cell": 16, "to_Cell": 50, "from_U": 579.6, "from_V": 544.1, "to_U": 759.1, "to_V": 583.9, "label": "Foxpaw NPC <-> Foxpaw's Mind (Track & Bridge Maze)", "short_Tag": "⇄ Foxpaw", "color": "#818cf8", "kind": "initiate_se", "cost_Sec": 1.5, "curve_Offset": -18, "one_Way": false }
+        ]
+      }
+    },
+
+    "Heyton's Rest": {
+      "custom_Layout": false,
+      "archetype": "item_retrieval",
+      "verified_Confidence": true,
+      "retire_When": "Automated Section-4 NPC-gate, east lever, and one-way secret door inference matches benchmark.",
+      "meta_Patch": { "recall_On_Complete": true },
+      "remove_Nodes": ["obj_final", "lever_5"],
+      "patch_Nodes": {
+        "pin_2": {
+          "type": "talk_npc",
+          "label": "Talk to Jacoby Drexelhand",
+          "interact_Sec": 2.0,
+          "order": 1,
+          "unlocks": ["gate_jacoby"],
+          "detail": "Speak to Jacoby Drexelhand to open both entrance crypt gates."
+        },
+        "pin_4": {
+          "type": "collect_item",
+          "label": "SE Altar & Crest of the Snake",
+          "interact_Sec": 0.5,
+          "combat_Sec": 6.0,
+          "gives_Token": { "token_Id": "crest_snake", "qty": 1 },
+          "detail": "Destroy SE Devourer Altar (auto-completes +20% Horace Heyton optional) and pick up Crest of the Snake."
+        },
+        "pin_3": {
+          "type": "collect_item",
+          "label": "NE Altar & Crest of the Bat",
+          "interact_Sec": 0.5,
+          "combat_Sec": 6.0,
+          "gives_Token": { "token_Id": "crest_bat", "qty": 1 },
+          "detail": "Destroy NE Devourer Altar (auto-completes +20% Kragwulf Heyton optional) and pick up Crest of the Bat."
+        },
+        "pin_5": {
+          "type": "collect_item",
+          "label": "NW Altar & Crest of the Octopus",
+          "interact_Sec": 0.5,
+          "combat_Sec": 6.0,
+          "gives_Token": { "token_Id": "crest_octopus", "qty": 1 },
+          "detail": "Destroy NW Devourer Altar (auto-completes +20% Bjorn Heyton optional) and pick up Crest of the Octopus."
+        },
+        "pin_1": {
+          "type": "socket_item",
+          "label": "Place All 3 Crests in Sockets",
+          "interact_Sec": 2.0,
+          "order": 2,
+          "requires": ["pin_4", "pin_3", "pin_5"],
+          "consumes_Tokens": [
+            { "token_Id": "crest_snake", "qty": 1 },
+            { "token_Id": "crest_bat", "qty": 1 },
+            { "token_Id": "crest_octopus", "qty": 1 }
+          ],
+          "unlocks": ["door_1"],
+          "detail": "Insert Crest of the Snake, Bat, and Octopus to dispel the northern magical barrier."
+        },
+        "door_1": {
+          "label": "Magical Barrier (3 Crests)",
+          "door_Kind": "barrier",
+          "edge_Block": [2, 3],
+          "interact_Sec": 0,
+          "requires": ["pin_1"],
+          "gate_Id": "gate_3crest_barrier",
+          "detail": "Magical forcefield dispelled once all 3 crests are socketed."
+        },
+        "door_2": { "label": "NE Wing Door", "interact_Sec": 0.8 },
+        "door_3": { "label": "SE Wing Door", "interact_Sec": 0.8 },
+        "door_4": { "label": "NW Wing Door", "interact_Sec": 0.8 }
+      },
+      "add_Nodes": [
+        {
+          "id": "gate_jacoby", "type": "door", "cell": 91, "edge_Block": [91, 97],
+          "door_Kind": "lever", "interact_Sec": 0, "requires": ["pin_2"],
+          "label": "Crypt Entrance Gates", "detail": "Both entrance gates open after speaking to Jacoby Drexelhand."
+        },
+        {
+          "id": "lever_east", "type": "lever", "cell": 93, "interact_Sec": 1.2,
+          "unlocks": ["gate_east"],
+          "label": "East Corridor Gate Lever", "detail": "Pull lever along east corridor to open the paired gates heading north."
+        },
+        {
+          "id": "gate_east", "type": "door", "cell": 93, "edge_Block": [93, 12],
+          "door_Kind": "lever", "interact_Sec": 0, "requires": ["lever_east"],
+          "label": "East Corridor Gates", "detail": "Opened by the East Corridor Gate Lever."
+        },
+        {
+          "id": "sdoor_west", "type": "door", "cell": 97, "edge_Block": [97, 95],
+          "door_Kind": "secret", "one_Way_Secret": true, "front_Cell": 97, "back_Cell": 95,
+          "can_Search": true, "search_DC": 10, "interact_Sec": 0.8,
+          "label": "West Secret Door", "detail": "Requires Spot/Search or True Seeing from entrance side; unlocked by inside lever from the west."
+        },
+        {
+          "id": "gate_trap_west", "type": "door", "cell": 89, "edge_Blocks": [[88, 89], [89, 99]], "trap_Room_Cell": 89,
+          "door_Kind": "trap_lever", "trap_Gate_Sec": 1.2, "interact_Sec": 1.2,
+          "label": "Acid Trap Room Gates & Lever", "detail": "Stepping into the west acid trap room slams both north and south gates shut; backstep and pull the Acid Trap Gate Lever (~1.2s) to unlock both gates."
+        },
+        {
+          "id": "obj_final_altar", "type": "kill_boss", "cell": 8, "order": 3,
+          "combat_Sec": 8.0, "interact_Sec": 0,
+          "requires": ["pin_1"], "ends_Quest": true, "recall_On_Complete": true,
+          "label": "Destroy Final Devourer Altar",
+          "detail": "Destroy the final altar in the northern chamber (auto-completes +30% Kyleanne optional) and recall immediately to finish!"
+        }
+      ],
+      "gates": [
+        { "id": "gate_3crest_barrier", "door_Node_Id": "door_1", "logic": "AND", "inputs": ["pin_4", "pin_3", "pin_5"], "via_Socket_Id": "pin_1" }
+      ],
+      "patch_Optionals": {
+        "horace":   { "xp_Pct": 20, "node_Id": "pin_4",           "auto_With_Node": "pin_4",           "common_Along_Path": true, "est_Sec": 0 },
+        "kragwulf": { "xp_Pct": 20, "node_Id": "pin_3",           "auto_With_Node": "pin_3",           "common_Along_Path": true, "est_Sec": 0 },
+        "bjorn":    { "xp_Pct": 20, "node_Id": "pin_5",           "auto_With_Node": "pin_5",           "common_Along_Path": true, "est_Sec": 0 },
+        "kyleanne": { "xp_Pct": 30, "node_Id": "obj_final_altar", "auto_With_Node": "obj_final_altar", "common_Along_Path": true, "est_Sec": 0 }
+      },
+      "bind_Conditions": {
+        "1": "", "2": "", "3": "pin_5", "4": "pin_1", "5": "pin_2", "6": "pin_4", "7": "obj_final_altar"
+      }
+    },
+
+    "Catastrophe": {
+      "custom_Layout": false,
+      "archetype": "sequential_chain",
+      "verified_Confidence": true,
+      "retire_When": "Automated multi-component portal stitching and NPC script-link binding covers Catastrophe.",
+      "meta_Patch": { "recall_On_Complete": true },
+      "replace_Start_Cell": 6,
+      "start_U": 414.6,
+      "start_V": 822.6,
+      "start_Label": "Quest Entrance (Maximillian Hall)",
+      "start_Detail": "Exact initial spawn inside Maximillian Hall; speak with Maximillian Hall, then step out into the Marketplace alleys.",
+      "remove_Nodes": ["obj_final"],
+      "replace_Teleports": [
+        {
+          "id": "tp_enclave_streets", "from_Cell": 6, "to_Cell": 23,
+          "label": "Maximillian Hall Door -> Marketplace Streets", "short_Tag": "⇄ Streets",
+          "color": "#38bdf8", "kind": "portal", "cost_Sec": 1.8, "curve_Offset": -22, "one_Way": false
+        },
+        {
+          "id": "tp_boss_interior", "from_Cell": 70, "to_Cell": 2,
+          "label": "Milk Plaza Portal -> Boss Interior & Upper Roof", "short_Tag": "⇄ Boss Interior",
+          "color": "#c084fc", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": 24, "one_Way": false
+        }
+      ],
+      "add_Nodes": [
+        { "id": "obj_cat_max",      "type": "talk_npc",             "cell": 4,   "order": 1,  "interact_Sec": 2.0, "label": "Speak to Maximillian Hall", "detail": "Receive initial report inside Maximillian Hall." },
+        { "id": "obj_cat_olivia1",  "type": "talk_npc",             "cell": 24,  "order": 2,  "interact_Sec": 2.0, "requires": ["obj_cat_max"], "label": "Speak to Olivia Snow", "detail": "Exit Maximillian Hall to the streets and meet Olivia to begin tracking the polymorphed dragon." },
+        { "id": "obj_cat_toughs",   "type": "clear_gate_encounter", "cell": 104, "order": 3,  "combat_Sec": 14.0, "requires": ["obj_cat_olivia1"], "label": "Defeat Alley Toughs & Murph the Rat", "detail": "Clear the ambush pack to unlock the alley gate toward the merchants." },
+        { "id": "obj_cat_dairy",    "type": "talk_npc",             "cell": 139, "order": 4,  "interact_Sec": 2.0, "requires": ["obj_cat_toughs"], "label": "Speak to Mellanie (Dairy Merchant)", "detail": "Learn how to lure the cat-dragon with fresh milk." },
+        { "id": "obj_cat_artif",    "type": "talk_npc",             "cell": 125, "order": 5,  "interact_Sec": 2.0, "requires": ["obj_cat_dairy"], "label": "Speak to Merle (Cannith Artificer)", "detail": "Learn about the Artificer's Crystal distraction." },
+        { "id": "obj_cat_weaver",   "type": "talk_npc",             "cell": 50,  "order": 6,  "interact_Sec": 2.0, "requires": ["obj_cat_artif"], "label": "Speak to Renee (Weaver)", "detail": "Locate the Giant Ball of Twine to smash through the living-creature barrier." },
+        { "id": "obj_cat_twine",    "type": "lever",                "cell": 50,  "order": 7,  "interact_Sec": 2.0, "requires": ["obj_cat_weaver"], "label": "Unleash Ball of Twine (Break Barrier)", "detail": "Roll the inanimate Ball of Twine through the magical living-creature barrier." },
+        { "id": "obj_cat_crystal",  "type": "lever",                "cell": 198, "order": 8,  "interact_Sec": 2.0, "requires": ["obj_cat_twine"], "label": "Activate Artificer's Crystal", "detail": "Trigger the sparkling crystal lure in the east alley." },
+        { "id": "obj_cat_milk",     "type": "lever",                "cell": 67,  "order": 9,  "interact_Sec": 2.0, "requires": ["obj_cat_crystal"], "label": "Activate Milk Fountain", "detail": "Turn on the Milk Fountain (lower SE terrace) to open access to the Boss Interior." },
+        { "id": "obj_cat_mimic",    "type": "kill_boss",            "cell": 11,  "order": 10, "combat_Sec": 20.0, "interact_Sec": 1.5, "requires": ["obj_cat_milk"], "label": "Confront & Defeat Boss Mimic", "detail": "Enter Boss Interior, confront the Mimic impostor, and force its retreat." },
+        { "id": "obj_cat_edmund",   "type": "talk_npc",             "cell": 20,  "order": 11, "interact_Sec": 2.0, "requires": ["obj_cat_mimic"], "label": "Comfort Edmund the Red Dragon", "detail": "Calm the polymorphed Red Dragon on the upper roof." },
+        { "id": "obj_cat_finish",   "type": "talk_npc",             "cell": 14,  "order": 12, "interact_Sec": 2.0, "requires": ["obj_cat_edmund"], "ends_Quest": true, "recall_On_Complete": true, "label": "Report to Olivia Snow (Complete)", "detail": "Speak to Olivia Snow to complete Catastrophe and claim the end chest." },
+        { "id": "opt_cat_mephit",   "type": "optional",             "cell": 110, "combat_Sec": 14.0, "opt_Pct": 0.20, "opt_Match": "mephit", "label": "Opt: Slay Fire Mephit Miniboss (+20% XP)", "detail": "Side alley miniboss surrounded by scorched tomes (+20% base XP)." },
+        { "id": "opt_cat_rust",     "type": "optional",             "cell": 78,  "combat_Sec": 14.0, "opt_Pct": 0.10, "opt_Match": "rust", "label": "Opt: Slay Rust Monster Miniboss (+10% XP)", "detail": "Side miniboss near corroded armor pile (+10% base XP)." }
+      ],
+      "patch_Optionals": {
+        "mephit": { "xp_Pct": 20, "node_Id": "opt_cat_mephit" },
+        "rust":   { "xp_Pct": 10, "node_Id": "opt_cat_rust" }
+      },
+      "bind_Conditions": {
+        "1": "obj_cat_toughs", "2": "obj_cat_finish", "3": "obj_cat_max", "4": "obj_cat_olivia1",
+        "5": "obj_cat_dairy", "6": "obj_cat_artif", "7": "obj_cat_weaver", "8": "obj_cat_twine",
+        "9": "obj_cat_crystal", "10": "obj_cat_milk", "11": "obj_cat_mimic", "12": "obj_cat_mimic",
+        "13": "obj_cat_edmund", "14": "obj_cat_finish"
+      }
+    },
+
+    "The Pit": {
+      "custom_Layout": false,
+      "archetype": "sequential_chain",
+      "verified_Confidence": true,
+      "retire_When": "Automated VolumeTrigger DestinationDID binding resolves all 9 Pit rooms and Top Shaft spawn.",
+      "meta_Patch": { "schematic_Mode": "pit_vertical", "recall_On_Complete": true },
+      "replace_Start_Cell": 358,
+      "start_U": 374.5,
+      "start_V": 138.1,
+      "start_Label": "Quest Entrance (North Tunnel · Z: -235m)",
+      "start_Detail": "Exact initial spawn in the north entry corridor leading to the central Main Shaft.",
+      "remove_Nodes": ["obj_final"],
+      "add_Nodes": [
+        { "id": "obj_pit_c1_backup",   "type": "solve_puzzle", "cell": 271, "order": 1, "interact_Sec": 12.0, "combat_Sec": 18.0, "puzzle_Kind": "floor_tiles", "label": "C1: Power Backup Generators", "detail": "Solve the Backup Generator floor tile puzzle and levers to restore auxiliary power." },
+        { "id": "obj_pit_c2_furn1",    "type": "valve",        "cell": 189, "order": 2, "interact_Sec": 8.0,  "combat_Sec": 22.0, "requires": ["obj_pit_c1_backup"], "label": "C2: Light Furnace Room 1 (+Juiblex Valve 1/3)", "detail": "Ride steam-jet updrafts and flip Valve 1->2->3 to ignite Furnace 1. Also open the blue-crystal slime valve if doing Avatar of Juiblex!" },
+        { "id": "obj_pit_c3_security", "type": "solve_puzzle", "cell": 143, "order": 3, "interact_Sec": 14.0, "combat_Sec": 18.0, "requires": ["obj_pit_c2_furn1"], "label": "C3: Arm Security Center (6 Wheels)", "detail": "Align the 6 colored rune puzzle wheels (Red, Purple, Green, Yellow, Blue, Orange) in Security Center." },
+        { "id": "obj_pit_c4_furn2",    "type": "valve",        "cell": 455, "order": 4, "interact_Sec": 8.0,  "combat_Sec": 24.0, "requires": ["obj_pit_c3_security"], "label": "C4: Start Furnace Room 2 (+Juiblex Valve 2/3)", "detail": "Traverse East/SW pipe walkways and turn Furnace 2 ignition valves. Open the 2nd blue-crystal slime valve while inside for Avatar of Juiblex." },
+        { "id": "obj_pit_c5_breaker",  "type": "solve_puzzle", "cell": 727, "order": 5, "interact_Sec": 14.0, "combat_Sec": 22.0, "requires": ["obj_pit_c4_furn2"], "label": "C5: Reset Main Breakers (9+3 Switches)", "detail": "Flip the 9 main breakers (1a-3c) and 3 secret breakers to drop the forcefield." },
+        { "id": "obj_pit_c6_control",  "type": "solve_puzzle", "cell": 259, "order": 6, "interact_Sec": 14.0, "combat_Sec": 20.0, "requires": ["obj_pit_c5_breaker"], "puzzle_Kind": "floor_tiles", "label": "C6: Power Main Control Room", "detail": "Solve the central cube floor puzzle to power the Main Control Room." },
+        { "id": "obj_pit_c7_bilge",    "type": "valve",        "cell": 263, "order": 7, "interact_Sec": 10.0, "combat_Sec": 22.0, "requires": ["obj_pit_c6_control"], "label": "C7: Start Bilge Pumps", "detail": "Navigate Bilge Pump platforms and activate the pump valves." },
+        { "id": "obj_pit_c8_furn3",    "type": "valve",        "cell": 540, "order": 8, "interact_Sec": 12.0, "combat_Sec": 26.0, "requires": ["obj_pit_c7_bilge"], "label": "C8: Light Furnace Room 3 (+Juiblex Valve 3/3)", "detail": "Climb timed steam-jet updrafts in Furnace 3 and ignite the top burner. Open the 3rd blue-crystal slime valve to spawn Avatar of Juiblex right after Intake!" },
+        { "id": "obj_pit_c9_intake",   "type": "objective",    "cell": 76,  "order": 9, "interact_Sec": 6.0,  "combat_Sec": 28.0, "requires": ["obj_pit_c8_furn3"], "ends_Quest": true, "recall_On_Complete": true, "label": "C9: Restart Intake System (Complete)", "detail": "Clear the Troglodyte spawning ground and restart the Intake System to complete The Pit! (Drop straight down for post-completion Juiblex, or Recall immediately.)" },
+        { "id": "opt_juiblex",         "type": "optional",     "cell": 127, "combat_Sec": 28.0, "opt_Pct": 0.25, "opt_Match": "juiblex", "requires": ["obj_pit_c2_furn1", "obj_pit_c4_furn2", "obj_pit_c8_furn3"], "allow_After_Completion": true, "prefer_After_Completion": true, "unlocks": ["chest_juiblex"], "label": "Opt: Avatar of Juiblex (+25% XP, Post-Finish Drop)", "detail": "With all 3 Furnace blue-crystal valves open, save Juiblex for right AFTER Intake (C9): drop straight down the 190m Main Shaft to Z=-345m, slay Avatar of Juiblex (+25% XP + Chest), and Recall immediately (0s climb-out, no Dimension Door needed!)." },
+        { "id": "chest_juiblex",       "type": "chest",        "cell": 126, "interact_Sec": 2.5, "requires": ["opt_juiblex"], "chest_Share": 0.40, "label": "Avatar of Juiblex Chest", "detail": "Bonus chest at the bottom of the Main Shaft (loot right before Recalling!)." }
+      ],
+      "edge_Modifiers": [
+        { "id": "mod_pit_jets", "trigger_Node_Id": "obj_pit_c1_backup", "effect": "air_jet_active", "label": "Furnace Steam Updrafts Online" }
+      ],
+      "patch_Optionals": {
+        "juiblex":   { "xp_Pct": 25, "node_Id": "opt_juiblex" },
+        "ryssyssal": { "xp_Pct": 5 },
+        "shylssass": { "xp_Pct": 5 },
+        "eggs":      { "xp_Pct": 5 }
+      },
+      "bind_Conditions": {
+        "1": "obj_pit_c1_backup", "2": "obj_pit_c2_furn1", "3": "obj_pit_c3_security",
+        "4": "obj_pit_c4_furn2",  "5": "obj_pit_c5_breaker", "6": "obj_pit_c6_control",
+        "7": "obj_pit_c7_bilge",  "8": "obj_pit_c8_furn3", "9": "obj_pit_c9_intake"
+      }
+    },
+
+    "The Crucible": {
+      "custom_Layout": false,
+      "archetype": "parallel_trials",
+      "verified_Confidence": true,
+      "retire_When": "Automated phased NPC disambiguation and zero-XP tactical optional impact modeling are automated.",
+      "meta_Patch": { "recall_On_Complete": true },
+      "remove_Nodes": ["pin_19", "obj_cru_champs"],
+      "patch_Nodes": {
+        "pin_10": { "type": "talk_npc", "order": 1, "interact_Sec": 1.8, "label": "C1a: Speak to Jorgundal (#1 — Intro Briefing)", "detail": "Speak to Commander Jorgundal ar'Grund first to unlock Entrance Cavern champion dialogues. If skipping all Entrance Cavern champion sabotages, collapses automatically with Talk #2 into a single 'Speak to Jorgundal (×2)' step!" },
+        "pin_1": { "label": "West Crest Socket (Random Crest)", "detail": "Maze of Cunning West crest socket — place matching randomized crest (Bat / Scorpion / Snake) to help open central Horn chamber." },
+        "pin_2": { "label": "East Crest Socket (Random Crest)", "detail": "Maze of Cunning East crest socket — place matching randomized crest (Bat / Scorpion / Snake)." },
+        "pin_3": { "label": "North Crest Socket (Through-Wall Reachable ≤2.0m)", "detail": "Maze of Cunning North crest socket — sits directly behind iron bars (≤2.0m reach), so you can socket it right through the wall from the corridor without turning Valve J!" },
+        "chest_1": { "label": "End Reward Chest (Entrance Cavern West)", "requires": ["obj_cru_arena"], "detail": "Bonus chest in the Entrance Cavern — unlocked after completing the Arena of Power (routed before Recall if opened)." },
+        "chest_2": { "label": "Jorgundal's Arena Victory Chest", "requires": ["obj_cru_arena"], "detail": "End chest beside Commander Jorgundal — unlocked after completing the Arena of Power (routed before Recall)." },
+        "door_2": { "door_Kind": "encounter", "cell": 100, "edge_Blocks": [[4, 98], [98, 99], [98, 101], [99, 100], [5, 243], [243, 98]], "interact_Sec": 0, "requires": ["obj_cru_arena"], "label": "Arena West Gate (Sealed Until Arena Complete)", "detail": "Impassable from the Entrance Cavern until the Arena of Power is completed (enter Arena via the NE diagonal tunnel after collecting all 4 Horns!)." },
+        "door_6": { "door_Kind": "lever", "cell": 308, "edge_Block": [308, 104], "interact_Sec": 0, "requires": ["obj_horn_cunning", "obj_horn_agility", "obj_horn_instinct", "obj_horn_endur"], "label": "Arena East Entry Gate (4 Horns)", "detail": "Opens once all 4 Horns are retrieved and socketed into the Gilded Dragon Heads." },
+        "door_16": { "door_Kind": "closed", "interact_Sec": 0, "_remove": ["requires"] },
+        "door_3": { "door_Kind": "barrier", "interact_Sec": 0, "edge_Block": [126, 150], "_remove": ["edge_Blocks"], "requires": ["obj_cru_turnin"], "label": "Maze Overlook Iron Bars (Impassable)", "detail": "Upper SE Valve Overlook balcony behind floor-to-ceiling prison bars (10m above Maze floor — cannot jump up from Maze)." },
+        "door_4": { "door_Kind": "barrier", "interact_Sec": 0, "edge_Block": [126, 150], "_remove": ["edge_Blocks"], "requires": ["obj_cru_turnin"], "label": "Maze Overlook Iron Bars (Impassable)", "detail": "Upper Maze Overlook behind prison bars — must exit Maze via the East corridor (c128 → c290 → c38)." },
+        "door_5": { "door_Kind": "barrier", "interact_Sec": 0, "edge_Block": [126, 150], "_remove": ["edge_Blocks"], "requires": ["obj_cru_turnin"], "label": "Maze Overlook Iron Bars (Impassable)", "detail": "Upper Maze Overlook behind prison bars." },
+        "door_7":  { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze Swinging Gate (Valve I)", "detail": "Controlled by Maze Valve I (switches perpendicular corridors)." },
+        "door_8":  { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze East Exit Gate (Valve I)", "detail": "Swinging gate leading out to the East Maze Exit corridor (c128 → c290 → c38)." },
+        "door_9":  { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze North-East Gate (Valve I/J)", "detail": "Swinging gate near the North-East crest corridor & wall-reachable North socket." },
+        "door_10": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze North Gate (Valve I)", "detail": "Swinging gate along the northern crest corridor." },
+        "door_11": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze North-West Gate (Valve J)", "detail": "Swinging gate controlled by Valve J (bypassed when socketing North crest through the bars!)." },
+        "door_12": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze West Gate (Valve K)", "detail": "Swinging gate controlled by Valve K." },
+        "door_13": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze South-West Outer Gate (Valve K)", "detail": "Swinging gate controlled by Valve K leading to the West crest." },
+        "door_14": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze South-West Inner Gate (Valve K)", "detail": "Swinging gate controlled by Valve K near the West socket." },
+        "door_15": { "door_Kind": "lever", "cell": 114, "edge_Block": [114, 115], "interact_Sec": 0, "requires": ["obj_cru_start_trials"], "label": "Maze Entry Gate (Opened by Jorgundal #2)", "detail": "Opens when you return to Commander Jorgundal to begin the Trials." }
+      },
+      "add_Nodes": [
+        { "id": "obj_cru_start_trials", "type": "talk_npc", "cell": 54, "order": 2, "interact_Sec": 1.8, "requires": ["pin_10"], "collapse_With_Prev_Id": "pin_10", "collapsed_Label": "C1: Speak to Jorgundal (×2 to Start Trials)", "unlocks": ["door_15"], "label": "C1b: Return to Jorgundal (#2 — Begin Trials)", "detail": "After finishing any Entrance Cavern Champion sabotages (Vrall / Daggertooth → Gorn), return to Commander Jorgundal to begin the Trials and open the Maze of Cunning! Collapses into a single '×2' step if skipping Entrance Cavern sabotages." },
+        { "id": "obj_horn_cunning",  "type": "collect_item", "cell": 148, "order": 3, "interact_Sec": 18.0, "combat_Sec": 18.0, "requires": ["obj_cru_start_trials"], "gives_Token": { "token_Id": "horn_cunning", "qty": 1 }, "label": "C2: Maze of Cunning -> Horn of Cunning", "detail": "Enter Maze from South (c114). Use Valve I & Valve K (2nd player or hireling) to fetch the 3 randomized crests (West/SE/NE), socket North crest right through the iron bars (≤2.0m, skips Valve J!), place West & East crests, claim Horn of Cunning in central chamber (c148), and exit EAST (c128 → c290 → c38)." },
+        { "id": "obj_horn_agility",  "type": "collect_item", "cell": 8,   "order": 4, "interact_Sec": 3.0, "combat_Sec": 10.0, "requires": ["obj_horn_cunning"], "gives_Token": { "token_Id": "horn_agility", "qty": 1 }, "label": "C3: Chamber of Agility -> Horn of Agility", "detail": "Cross the Collapsing Floor Hall (31/32 panels break on step — no safe path pattern except 1 unwired tile in Row 5; giving Gorn the sabotaged map clears it first!) and east spike/blade wing to claim Horn of Agility." },
+        { "id": "obj_horn_instinct", "type": "collect_item", "cell": 242, "order": 4, "interact_Sec": 6.0, "combat_Sec": 16.0, "requires": ["obj_horn_cunning"], "gives_Token": { "token_Id": "horn_instinct", "qty": 1 }, "label": "C4: Test of Instinct -> Horn of Instinct", "detail": "Consult the Tome of Instinct, open the matching numbered plaque door (A–F), and claim Horn of Instinct." },
+        { "id": "lever_current",     "type": "valve",        "cell": 24,  "interact_Sec": 2.5, "modifies_Edge_Tag": "crucible_current", "label": "Current Slow-Down Lever & Fan Valve", "detail": "Optional switch slowing the Test of Endurance underwater current (skipped if Swim skill >= 40 or using Dimension Door)." },
+        { "id": "obj_horn_endur",    "type": "collect_item", "cell": 63,  "order": 4, "interact_Sec": 3.0, "combat_Sec": 10.0, "requires": ["obj_horn_cunning"], "gives_Token": { "token_Id": "horn_endurance", "qty": 1 }, "label": "C5: Test of Endurance -> Horn of Endurance", "detail": "Swim the River of Oppression current tunnel to the far NE chamber to retrieve Horn of Endurance (Dimension Door or high-Swim backtrack!)." },
+        { "id": "opt_sab_vrall",     "type": "optional",     "cell": 56,  "interact_Sec": 3.5, "opt_Pct": 0, "requires": ["pin_10"], "before_Spine_Id": "obj_cru_start_trials", "modifies_Node_Id": "obj_cru_arena", "combat_Delta_Sec": -20.0, "reaper_Scale": true, "opt_Match": "vrall", "label": "Tactical Opt: Convince Vrall to Betray Harza (Optional)", "detail": "0% XP, completely optional: Diplomacy Vrall in the Entrance Cavern BEFORE Jorgundal #2 to eliminate Harza Ghost-Waker from the Final Arena (-20s base combat, scales heavily on Elite/Reaper!)." },
+        { "id": "opt_sab_gorn",      "type": "optional",     "cell": 53,  "interact_Sec": 5.5, "opt_Pct": 0, "requires": ["pin_10"], "before_Spine_Id": "obj_cru_start_trials", "modifies_Node_Id": "obj_cru_arena", "combat_Delta_Sec": -16.0, "reaper_Scale": true, "opt_Match": "gorn", "label": "Tactical Opt: Sabotaged Map (Daggertooth -> Gorn)", "detail": "0% XP, completely optional: Get Sabotaged Map from Daggertooth (Diplomacy) and give to Gorn Gut-Chewer BEFORE Jorgundal #2 — Gorn's orcs collapse the 32-panel crumbling floor hall ahead of you & weakens Gorn in the Arena (-16s combat!)." },
+        { "id": "opt_sab_dagger",    "type": "optional",     "cell": 10,  "interact_Sec": 4.0, "opt_Pct": 0, "requires": ["obj_horn_cunning"], "modifies_Node_Id": "obj_cru_arena", "combat_Delta_Sec": -20.0, "reaper_Scale": true, "opt_Match": "daggertooth", "label": "Tactical Opt: Bribe Grotz (Naked Daggertooth)", "detail": "0% XP, completely optional: Pay Gatekeeper Grotz 1,000 gp + Diplomacy outside Agility so Daggertooth fights naked in the Final Arena (-20s combat, scales on Elite/Reaper!)." },
+        { "id": "obj_cru_ambush",    "type": "clear_gate_encounter", "cell": 104, "order": 5, "combat_Sec": 18.0, "requires": ["obj_horn_cunning", "obj_horn_agility", "obj_horn_instinct", "obj_horn_endur"], "consumes_Tokens": [{ "token_Id": "horn_cunning", "qty": 1 }, { "token_Id": "horn_agility", "qty": 1 }, { "token_Id": "horn_instinct", "qty": 1 }, { "token_Id": "horn_endurance", "qty": 1 }], "label": "C6: Socket 4 Horns & Enter Arena (East Tunnel)", "detail": "Take the NE diagonal tunnel to the 4 Gilded Dragon Heads, socket all 4 Horns, and clear the alarm ambush." },
+        { "id": "obj_cru_arena",     "type": "kill_boss",    "cell": 106, "order": 6, "combat_Sec": 55.0, "requires": ["obj_cru_ambush"], "unlocks": ["door_2", "chest_2"], "label": "C7: Arena of Power Champions Boss Fight", "detail": "Defeat the surviving Champions in the octagonal Arena of Power (duration scales down with Sabotage Optionals). Unlocks the West Arena Gate back to Jorgundal & end chests!" },
+        { "id": "obj_cru_turnin",    "type": "talk_npc",     "cell": 54,  "order": 7, "interact_Sec": 2.0, "requires": ["obj_cru_arena"], "ends_Quest": true, "recall_On_Complete": true, "label": "C8: Report to Jorgundal (Complete)", "detail": "Walk west through the newly opened Arena Gate to speak with Jorgundal ar'Grund, loot end chests, and Recall!" }
+      ],
+      "edge_Modifiers": [
+        { "id": "mod_crucible_current", "tag": "crucible_current", "trigger_Node_Id": "lever_current", "current_Tier_Before": 90, "current_Tier_After": 20, "cells": [24, 25, 26, 27, 28, 29, 30, 31, 32, 58, 59, 60, 61, 62, 63, 64] }
+      ],
+      "variant_Selectors": [
+        {
+          "id": "crucible_crest_config",
+          "label": "Maze Crest Config",
+          "default": "config_1",
+          "options": [
+            { "id": "config_1", "label": "Config 1 (Wall-Socket Skip)", "note": "Solo/Hireling fast maze: Valve I -> SE & North crests -> Valve K -> West crest -> socket North crest through wall bars (skips Valve J!) -> Horn -> East Exit." },
+            { "id": "config_2", "label": "Config 2 (Alt West)", "note": "Alternate randomized crest drop swap (+3s)." },
+            { "id": "config_3", "label": "Config 3 (Full 3-Valve)", "note": "Full 3-valve route without wall-socketing North crest (+14s)." }
+          ]
+        }
+      ],
+      "patch_Optionals": {
+        "vrall":       { "xp_Pct": 0, "node_Id": "opt_sab_vrall",  "combat_Delta_Sec": -20 },
+        "gorn":        { "xp_Pct": 0, "node_Id": "opt_sab_gorn",   "combat_Delta_Sec": -16 },
+        "sabotaged":   { "xp_Pct": 0, "node_Id": "opt_sab_gorn",   "combat_Delta_Sec": -16 },
+        "daggertooth": { "xp_Pct": 0, "node_Id": "opt_sab_dagger", "combat_Delta_Sec": -20 },
+        "kobold":      { "xp_Pct": 0, "node_Id": "opt_sab_dagger", "combat_Delta_Sec": -20 }
+      },
+      "bind_Conditions": {
+        "1": "pin_10", "2": "obj_cru_start_trials", "3": "obj_horn_cunning", "4": "obj_horn_agility",
+        "5": "obj_horn_instinct", "6": "obj_horn_endur", "7": "obj_cru_ambush", "8": "obj_cru_arena", "9": "obj_cru_turnin"
+      }
+    },
+
+    "The Shadow Crypt": {
+      "custom_Layout": false,
+      "archetype": "parallel_trials",
+      "verified_Confidence": true,
+      "retire_When": "Automated chromatic portal graph inference decodes server room-color randomization.",
+      "meta_Patch": {
+        "schematic_Mode": "shadow_crypt_chromatic",
+        "recall_On_Complete": true,
+        "quest_DDoor_Item": {
+          "name": "Death's Door",
+          "charges": 2,
+          "cooldown_Sec": 30,
+          "cast_Sec": 1.35,
+          "step_In_Sec": 0.8,
+          "note": "Quest-only Trinket from injured Dame Calla at the Start Hub: 2 free Dimension Door charges (dropped on exiting dungeon)."
+        }
+      },
+      "replace_Start_Cell": 717,
+      "start_Label": "Shadow Crypt Start Hub (Dame Calla)",
+      "start_Detail": "Central Shadow Crypt Hub — speak to injured Dame Calla for the Death's Door trinket (2 free Dimension Door charges!), then step East to identify your instance (Red / Green / Blue).",
+      "patch_Nodes": {
+        "pin_2": { "type": "talk_npc", "order": 1, "interact_Sec": 2.0, "label": "C1: Talk to Dame Calla (Get Death's Door Trinket)", "detail": "Speak to injured Dame Calla at Start Hub to receive Death's Door (quest-only trinket with 2 free Dimension Door charges) and open the chromatic portal wings." },
+        "pin_1": { "type": "kill_boss", "order": 4, "combat_Sec": 18.0, "requires": ["obj_sc_gears_lever"], "label": "C7: Defeat Spectre of Dame Calla", "detail": "Defeat the Spectre ambush in the Boss Antechamber; her death wakes the 4 Shadow Council bosses." }
+      },
+      "replace_Teleports": [
+        { "id": "tp_sc_hub_to_r1",  "from_Cell": 717,  "to_Cell": 696,  "label": "East Portal -> Chromatic Wing 1 (Red Gears)",    "short_Tag": "⇄ East Wing",   "color": "#ef4444", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": 18,  "one_Way": false },
+        { "id": "tp_sc_r1_to_g1",   "from_Cell": 696,  "to_Cell": 579,  "label": "Chromatic Portal -> Green Wing (Green Gears)",   "short_Tag": "⇄ Green Wing",  "color": "#22c55e", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": 16,  "one_Way": false },
+        { "id": "tp_sc_g1_to_b1",   "from_Cell": 579,  "to_Cell": 618,  "label": "Chromatic Portal -> Blue Wing (Blue Gears)",     "short_Tag": "⇄ Blue Wing",   "color": "#3b82f6", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": 16,  "one_Way": false },
+        { "id": "tp_sc_b1_to_y1",   "from_Cell": 618,  "to_Cell": 657,  "label": "Chromatic Portal -> Yellow Wing (Yellow Gears)", "short_Tag": "⇄ Yellow Wing", "color": "#eab308", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": 16,  "one_Way": false },
+        { "id": "tp_sc_hub_to_b2",  "from_Cell": 717,  "to_Cell": 345,  "label": "West Portal -> Secondary Chromatic Loop",        "short_Tag": "⇄ West Wing",   "color": "#60a5fa", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": -18, "one_Way": false },
+        { "id": "tp_sc_w2_to_y1",   "from_Cell": 345,  "to_Cell": 657,  "label": "West Loop -> Yellow Wing",                       "short_Tag": "⇄ Yellow",      "color": "#eab308", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": -14, "one_Way": false },
+        { "id": "tp_sc_hub_gears",  "from_Cell": 657,  "to_Cell": 860,  "label": "White Exit Portal -> 8-Gear Lever Hall",         "short_Tag": "⇄ White/Gears", "color": "#e2e8f0", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": 20,  "one_Way": false },
+        { "id": "tp_sc_gears_boss", "from_Cell": 860,  "to_Cell": 813,  "label": "Boss Door -> Shadow Council Chamber",            "short_Tag": "⇄ Boss Hall",   "color": "#f43f5e", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": 20,  "one_Way": false },
+        { "id": "tp_sc_boss_vamp",  "from_Cell": 813,  "to_Cell": 1128, "label": "Sanctum Portal -> Brother Nerezza",              "short_Tag": "⇄ Nerezza",     "color": "#a855f7", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": 18,  "one_Way": false }
+      ],
+      "add_Nodes": [
+        { "id": "obj_sc_gears_red",    "type": "collect_item", "cell": 696,  "order": 2, "interact_Sec": 1.0, "combat_Sec": 20.0, "requires": ["pin_2"], "gives_Token": { "token_Id": "gear_red", "qty": 2 },    "label": "C2: Collect 2× Red Gears",    "detail": "Clear 2 Red chromatic rooms to loot 2 Red Gears (see Chromatic Topology Map for exact Red/Green/Blue instance portals)." },
+        { "id": "obj_sc_gears_green",  "type": "collect_item", "cell": 579,  "order": 2, "interact_Sec": 1.0, "combat_Sec": 20.0, "requires": ["pin_2"], "gives_Token": { "token_Id": "gear_green", "qty": 2 },  "label": "C3: Collect 2× Green Gears",  "detail": "Clear 2 Green chromatic rooms to loot 2 Green Gears." },
+        { "id": "obj_sc_gears_blue",   "type": "collect_item", "cell": 618,  "order": 2, "interact_Sec": 1.0, "combat_Sec": 20.0, "requires": ["pin_2"], "gives_Token": { "token_Id": "gear_blue", "qty": 2 },   "label": "C4: Collect 2× Blue Gears",   "detail": "Clear 2 Blue chromatic rooms to loot 2 Blue Gears." },
+        { "id": "obj_sc_gears_yellow", "type": "collect_item", "cell": 657,  "order": 2, "interact_Sec": 1.0, "combat_Sec": 20.0, "requires": ["pin_2"], "gives_Token": { "token_Id": "gear_yellow", "qty": 2 }, "label": "C5: Collect 2× Yellow Gears", "detail": "Clear 2 Yellow chromatic rooms to loot 2 Yellow Gears." },
+        { "id": "obj_sc_gears_lever",  "type": "socket_item",  "cell": 860,  "order": 3, "interact_Sec": 8.0, "requires": ["obj_sc_gears_red", "obj_sc_gears_green", "obj_sc_gears_blue", "obj_sc_gears_yellow"], "consumes_Tokens": [{ "token_Id": "gear_red", "qty": 2 }, { "token_Id": "gear_green", "qty": 2 }, { "token_Id": "gear_blue", "qty": 2 }, { "token_Id": "gear_yellow", "qty": 2 }], "label": "C6: White Room — Insert 8 Gears & Pull 8 Levers", "detail": "Enter White End Hall, socket all 8 colored gears (2R/2G/2B/2Y), and pull all 8 levers to raise the Shadow Council door." },
+        { "id": "obj_sc_council",      "type": "kill_boss",    "cell": 809,  "order": 5, "combat_Sec": 28.0, "requires": ["pin_1"], "label": "C8: Defeat 4 Shadow Council Bosses", "detail": "Shadow Guard, Knight, King, and Lord awaken on Calla's death." },
+        { "id": "obj_sc_nerezza",      "type": "kill_boss",    "cell": 1128, "order": 6, "combat_Sec": 32.0, "requires": ["obj_sc_council"], "label": "C9: Defeat Brother Nerezza", "detail": "Slay the vampire lord Brother Nerezza in the lower sanctum." },
+        { "id": "obj_sc_apocrypha",    "type": "collect_item", "cell": 1128, "order": 7, "interact_Sec": 1.5, "requires": ["obj_sc_nerezza"], "ends_Quest": true, "recall_On_Complete": true, "label": "C10: Acquire Twisted Apocrypha (Complete)", "detail": "Loot The Twisted Apocrypha to complete The Shadow Crypt and Recall!" },
+        { "id": "opt_sc_mini_red",     "type": "optional",     "cell": 345,  "combat_Sec": 12.0, "opt_Pct": 0.10, "opt_Match": "callin", "label": "Opt: Named Shadow Mini-Bosses (+10% XP each)", "detail": "Up to 10 named mini-bosses across chromatic wings worth +10% XP each (+100% total)." }
+      ],
+      "variant_Selectors": [
+        {
+          "id": "shadow_crypt_east_color",
+          "label": "East Room #1",
+          "default": "red",
+          "options": [
+            { "id": "red",   "label": "🔴 Red Instance",   "note": "East=Red / West=Green | Solo (1 Free Death's Door): E(R)->N(B)->N(G)->S(B)->E(R) -> DDoor -> W(G)->W(Y)->E(Y)->W(R)->W(White) | Duo: G1 E-N-N-S-E-W, G2 W-W-E-W-W", "extra_Travel_Sec": 0 },
+            { "id": "green", "label": "🟢 Green Instance", "note": "East=Green / West=Blue | Solo (1 Free Death's Door): E(G)->W(Y)->W(G)->N(B)->E(Y) -> DDoor -> W(B)->E(R)->N(R)->E(Y)->W(White) | Duo: G1 E-W-W-N-E-W, G2 W-E-N-E-W", "extra_Travel_Sec": 4 },
+            { "id": "blue",  "label": "🔵 Blue Instance",  "note": "East=Blue / West=Yellow | Solo (1 Free Death's Door): E(B)->S(Y)->N(G)->S(R) -> DDoor -> W(Y)->S(B)->E(R)->E(G)->E(White) | Duo: G1 E-S-N-S-E-E, G2 W-S-E-E-E", "extra_Travel_Sec": 2 }
+          ]
+        }
+      ],
+      "patch_Optionals": {
+        "callin": { "node_Id": "opt_sc_mini_red" }
+      },
+      "bind_Conditions": {
+        "1": "pin_2", "2": "obj_sc_gears_blue", "3": "obj_sc_gears_red", "4": "obj_sc_gears_yellow",
+        "5": "obj_sc_gears_green", "6": "obj_sc_gears_lever", "7": "pin_1", "8": "obj_sc_council",
+        "9": "obj_sc_nerezza", "10": "obj_sc_apocrypha"
+      }
+    },
+
+    "Bastion of Power": {
+      "custom_Layout": false,
+      "archetype": "sequential_chain",
+      "verified_Confidence": true,
+      "retire_When": "Automated classic 0x04000000 3-input LeverMaster & pocket-portal naming supersedes patch.",
+      "meta_Patch": {
+        "recall_On_Complete": true,
+        "floor_Labels_Override": {
+          "pocket_3": "1st Floor — Courtyard (Entry)",
+          "pocket_2": "2nd Floor — Ramparts",
+          "pocket_1": "3rd Floor — Battlements & Inner Keep"
+        },
+        "random_Walls": [
+          { "id": "bop_w_1f_west",   "label": "1F West Flank Wall",    "edge": [112, 99],  "u": 157, "v": 603, "z": 30 },
+          { "id": "bop_w_1f_center", "label": "1F Center Spine Wall",  "edge": [113, 119], "u": 253, "v": 651, "z": 30 },
+          { "id": "bop_w_1f_east",   "label": "1F East Flank Wall",    "edge": [115, 98],  "u": 350, "v": 603, "z": 30 },
+          { "id": "bop_w_1f_nw",     "label": "1F NW Inner Wall",      "edge": [102, 130], "u": 205, "v": 555, "z": 30 },
+          { "id": "bop_w_1f_ne",     "label": "1F NE Inner Wall",      "edge": [101, 129], "u": 301, "v": 555, "z": 30 },
+          { "id": "bop_w_2f_sw",     "label": "2F SW Rampart Wall",    "edge": [107, 83],  "u": 662, "v": 263, "z": 20 },
+          { "id": "bop_w_2f_center", "label": "2F Center Cross Wall",  "edge": [80, 123],  "u": 768, "v": 242, "z": 20 },
+          { "id": "bop_w_2f_west",   "label": "2F West Ring Wall",     "edge": [82, 135],  "u": 662, "v": 178, "z": 20 },
+          { "id": "bop_w_2f_east",   "label": "2F East Ring Wall",     "edge": [84, 138],  "u": 832, "v": 178, "z": 20 },
+          { "id": "bop_w_2f_mid",    "label": "2F Mid Bridge Wall",    "edge": [86, 124],  "u": 725, "v": 199, "z": 20 }
+        ]
+      },
+      "replace_Start_Cell": 96,
+      "start_Label": "1st Floor Entrance (Courtyard SW)",
+      "start_Detail": "Enter Bastion of Power in the 1st Floor Courtyard (bottom-left panel); click any amber wall icon to mark randomly spawned blocking walls and reroute live!",
+      "patch_Nodes": {
+        "pin_1": { "type": "exit_door", "label": "Leave the Fortress", "detail": "Exit back to Devil Battlefield." },
+        "door_3": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Courtyard Entry Gate", "_remove": ["requires"] },
+        "door_1": { "door_Kind": "lever", "cell": 103, "edge_Blocks": [[93, 2], [93, 80], [138, 2], [89, 2]], "interact_Sec": 0, "requires": ["obj_bop_finalclear"], "label": "Sealed Sub-Pocket Boundary", "detail": "Prevents bypassing floor transition portals." },
+        "door_7": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Inner Courtyard Passage", "_remove": ["requires"] }
+      },
+      "replace_Teleports": [
+        { "id": "tp_bop_1f_to_2f", "from_Cell": 106, "to_Cell": 90,  "label": "1st Floor North Portal -> 2nd Floor Ramparts",        "short_Tag": "⇄ 2F Ramparts",    "color": "#c084fc", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": -26, "one_Way": false },
+        { "id": "tp_bop_2f_to_3f", "from_Cell": 117, "to_Cell": 76,  "label": "2nd Floor North Portal -> 3rd Floor Battlements",     "short_Tag": "⇄ 3F Battlements", "color": "#f59e0b", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": -24, "one_Way": false }
+      ],
+      "add_Nodes": [
+        { "id": "obj_bop_courtyard",   "type": "objective",            "cell": 97,  "order": 1, "combat_Sec": 18.0, "label": "C1: Breach 1F Courtyard Vanguard", "detail": "Push north from the 1st Floor Entrance into the Courtyard (watch for randomly spawned blocking walls — click any wall pin to toggle!)." },
+        { "id": "obj_bop_switches",    "type": "lever",                "cell": 113, "order": 2, "interact_Sec": 6.0, "requires": ["obj_bop_courtyard"], "label": "C2: Flip 3 Courtyard Switches (Unlock 2F Portal)", "detail": "Activate the 3 persistent Courtyard switches (3-input LeverMaster circuit) to unlock the North Portal up to the 2nd Floor Ramparts (c106)." },
+        { "id": "obj_bop_ramparts",    "type": "clear_gate_encounter", "cell": 124, "order": 3, "combat_Sec": 26.0, "requires": ["obj_bop_switches"], "label": "C3: Traverse 2F Ramparts & Quartermaster", "detail": "Take the 1F North Portal to the 2nd Floor Ramparts (top-right panel), navigate around random blocking walls, and defeat the Quartermaster to reach the North Portal (c117)." },
+        { "id": "obj_bop_battlements", "type": "clear_gate_encounter", "cell": 73,  "order": 4, "combat_Sec": 26.0, "requires": ["obj_bop_ramparts"], "label": "C4: Clear 3F Battlements & Troll Lieutenant", "detail": "Arrive at the 3rd Floor Battlements (top-left panel), cross the lava bridges, and defeat the Troll Lieutenant guarding the Inner Keep." },
+        { "id": "obj_bop_keep",        "type": "objective",            "cell": 45,  "order": 5, "interact_Sec": 1.0, "requires": ["obj_bop_battlements"], "label": "C5: Enter the Inner Keep", "detail": "Cross the Inner Keep threshold portal into Erisande's sanctum." },
+        { "id": "obj_bop_erisande",    "type": "kill_boss",            "cell": 30,  "order": 6, "combat_Sec": 38.0, "requires": ["obj_bop_keep"], "label": "C6: Slay Erisande the Marilith", "detail": "Defeat Erisande the Marilith in the central Inner Keep chamber." },
+        { "id": "obj_bop_finalclear",  "type": "clear_gate_encounter", "cell": 30,  "order": 7, "combat_Sec": 14.0, "requires": ["obj_bop_erisande"], "ends_Quest": true, "recall_On_Complete": true, "label": "C7: Clear Final Devil Guardians (Complete)", "detail": "Finish all remaining devils in Erisande's chamber to complete Bastion of Power and Recall to Amrath!" }
+      ],
+      "bind_Conditions": {
+        "1": "obj_bop_switches", "2": "obj_bop_erisande", "3": "obj_bop_finalclear",
+        "4": "obj_bop_courtyard", "5": "obj_bop_ramparts", "6": "obj_bop_battlements", "7": "obj_bop_keep"
+      }
+    }
+  }
+}

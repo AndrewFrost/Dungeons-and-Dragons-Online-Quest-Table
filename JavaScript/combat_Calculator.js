@@ -1,10 +1,12 @@
-/* Effective DPS & Defense Calculator — Evaluated Live Against Decoded .dat Monster Stat Blocks & Quest Dangers */
+/* Effective DPS, Defense & Weapon Attack Speed Calculator — Evaluated Live Against Quest Monster Profiles & Dangers */
 
 const COMBAT_CALC_PRESETS = {
 	melee_thf: {
 		label: "⚔ 2H Melee (THF)",
 		mode: "physical",
-		base_Dmg: 48, crit_Min: 17, crit_Mult: 3, attacks_Sec: 2.2,
+		weapon_Style: "thf_sword", base_Weapon: "Falchion", bab: 15, style_Spd_Pct: 0, enh_Spd_Pct: 15, boost_Spd_Pct: 0,
+		rapid_Shot: false, rapid_Reload: false, quick_Draw: false, is_Moving: false, ptwf: false,
+		base_Dmg: 48, crit_Min: 17, crit_Mult: 3, attacks_Sec: 1.84,
 		power: 85, ds_Pct: 45, fort_Bypass: 35, prr_Shred: 10,
 		elem: "none", sec_Elem: "light", spell_Crit_Pct: 10, spell_Crit_Mult: 2.0, spell_Pen: 0,
 		bypasses: ["Slashing", "Magic", "Good", "Adamantine", "Ghost Touch"],
@@ -15,7 +17,9 @@ const COMBAT_CALC_PRESETS = {
 	ranged_inq: {
 		label: "🏹 Ranged / Inquisitive",
 		mode: "physical",
-		base_Dmg: 42, crit_Min: 18, crit_Mult: 3, attacks_Sec: 2.8,
+		weapon_Style: "xbow_dual", base_Weapon: "Heavy Crossbow", bab: 15, style_Spd_Pct: 0, enh_Spd_Pct: 15, boost_Spd_Pct: 0,
+		rapid_Shot: true, rapid_Reload: true, quick_Draw: false, is_Moving: false, ptwf: false,
+		base_Dmg: 42, crit_Min: 18, crit_Mult: 3, attacks_Sec: 1.54,
 		power: 95, ds_Pct: 55, fort_Bypass: 45, prr_Shred: 15,
 		elem: "law", sec_Elem: "fire", spell_Crit_Pct: 12, spell_Crit_Mult: 2.0, spell_Pen: 0,
 		bypasses: ["Piercing", "Magic", "Lawful", "Good", "Silver", "Ghost Touch"],
@@ -26,6 +30,8 @@ const COMBAT_CALC_PRESETS = {
 	nuker_fire: {
 		label: "🔥 Fire / Cold Nuker",
 		mode: "spell",
+		weapon_Style: "staff", base_Weapon: "Quarterstaff", bab: 10, style_Spd_Pct: 0, enh_Spd_Pct: 15, boost_Spd_Pct: 0,
+		rapid_Shot: false, rapid_Reload: false, quick_Draw: false, is_Moving: false, ptwf: false,
 		base_Dmg: 220, crit_Min: 20, crit_Mult: 2, attacks_Sec: 1.15,
 		power: 320, ds_Pct: 0, fort_Bypass: 0, prr_Shred: 0,
 		elem: "fire", sec_Elem: "cold", spell_Crit_Pct: 38, spell_Crit_Mult: 2.45, spell_Pen: 28,
@@ -37,6 +43,8 @@ const COMBAT_CALC_PRESETS = {
 	nuker_light: {
 		label: "✨ Light / Alignment Caster",
 		mode: "spell",
+		weapon_Style: "shield", base_Weapon: "Heavy Mace", bab: 12, style_Spd_Pct: 0, enh_Spd_Pct: 15, boost_Spd_Pct: 0,
+		rapid_Shot: false, rapid_Reload: false, quick_Draw: false, is_Moving: false, ptwf: false,
 		base_Dmg: 195, crit_Min: 20, crit_Mult: 2, attacks_Sec: 1.25,
 		power: 300, ds_Pct: 0, fort_Bypass: 0, prr_Shred: 0,
 		elem: "light", sec_Elem: "force", spell_Crit_Pct: 35, spell_Crit_Mult: 2.35, spell_Pen: 30,
@@ -48,7 +56,9 @@ const COMBAT_CALC_PRESETS = {
 	tank_hc: {
 		label: "🛡️ Tank / Hardcore Solo",
 		mode: "physical",
-		base_Dmg: 34, crit_Min: 18, crit_Mult: 3, attacks_Sec: 1.9,
+		weapon_Style: "shield", base_Weapon: "Bastard Sword", bab: 15, style_Spd_Pct: 0, enh_Spd_Pct: 15, boost_Spd_Pct: 0,
+		rapid_Shot: false, rapid_Reload: false, quick_Draw: false, is_Moving: false, ptwf: false,
+		base_Dmg: 34, crit_Min: 18, crit_Mult: 3, attacks_Sec: 1.65,
 		power: 60, ds_Pct: 30, fort_Bypass: 25, prr_Shred: 10,
 		elem: "none", sec_Elem: "light", spell_Crit_Pct: 5, spell_Crit_Mult: 2.0, spell_Pen: 0,
 		bypasses: ["Slashing", "Bludgeoning", "Magic", "Good", "Adamantine", "Silver", "Ghost Touch"],
@@ -81,7 +91,8 @@ const COMBAT_CALC_ELEMENTS = [
 let combat_Calc_State = Object.assign({
 	preset: "melee_thf",
 	selected_Row_ID: "",
-	scale_Level: 10
+	scale_Level: 10,
+	active_Subtab: "sim"
 }, JSON.parse(JSON.stringify(COMBAT_CALC_PRESETS.melee_thf)));
 
 function load_Combat_Calc_State_From_Storage()
@@ -111,7 +122,70 @@ function apply_Combat_Calc_Preset(preset_Key)
 	if(!p) { return; }
 	const prev_Row = combat_Calc_State.selected_Row_ID;
 	const prev_Lvl = combat_Calc_State.scale_Level;
-	combat_Calc_State = Object.assign({ preset: preset_Key, selected_Row_ID: prev_Row, scale_Level: prev_Lvl }, JSON.parse(JSON.stringify(p)));
+	const prev_Sub = combat_Calc_State.active_Subtab || "sim";
+	combat_Calc_State = Object.assign({ preset: preset_Key, selected_Row_ID: prev_Row, scale_Level: prev_Lvl, active_Subtab: prev_Sub }, JSON.parse(JSON.stringify(p)));
+	save_Combat_Calc_State_To_Storage();
+	render_Combat_Calculator_Tab();
+}
+
+function switch_Combat_Calc_Subtab(subtab_Key)
+{
+	combat_Calc_State.active_Subtab = (subtab_Key === "rotation") ? "rotation" : "sim";
+	save_Combat_Calc_State_To_Storage();
+	render_Combat_Calculator_Tab();
+}
+
+function on_Combat_Calc_Base_Weapon_Changed(weapon_Name)
+{
+	combat_Calc_State.base_Weapon = String(weapon_Name || "");
+	if(typeof DDO_BASE_WEAPON_CATALOG !== "undefined" && Array.isArray(DDO_BASE_WEAPON_CATALOG))
+	{
+		const w = DDO_BASE_WEAPON_CATALOG.find(x => x.name === weapon_Name);
+		if(w)
+		{
+			combat_Calc_State.weapon_Style = w.style;
+			combat_Calc_State.crit_Min = w.crit_Min;
+			combat_Calc_State.crit_Mult = w.crit_Mult;
+			if(w.dmg_Type && Array.isArray(combat_Calc_State.bypasses) && !combat_Calc_State.bypasses.includes(w.dmg_Type))
+			{
+				combat_Calc_State.bypasses.push(w.dmg_Type);
+			}
+		}
+	}
+	sync_Weapon_APM_Into_Combat_Calc();
+}
+
+function on_Combat_Calc_Weapon_Speed_Changed(field, raw_Val, is_Bool = false)
+{
+	if(is_Bool) { combat_Calc_State[field] = Boolean(raw_Val); }
+	else if(field === "weapon_Style") { combat_Calc_State[field] = String(raw_Val || "thf_sword"); }
+	else
+	{
+		const n = Number(raw_Val);
+		if(Number.isFinite(n)) { combat_Calc_State[field] = n; }
+	}
+	sync_Weapon_APM_Into_Combat_Calc();
+}
+
+function sync_Weapon_APM_Into_Combat_Calc()
+{
+	if(typeof calc_Weapon_Style_APM === "function")
+	{
+		const apm = calc_Weapon_Style_APM({
+			style: combat_Calc_State.weapon_Style || "thf_sword",
+			bab: combat_Calc_State.bab !== undefined ? combat_Calc_State.bab : 15,
+			is_Moving: Boolean(combat_Calc_State.is_Moving),
+			style_Spd_Pct: Number(combat_Calc_State.style_Spd_Pct || 0),
+			enh_Spd_Pct: Number(combat_Calc_State.enh_Spd_Pct !== undefined ? combat_Calc_State.enh_Spd_Pct : 15),
+			boost_Spd_Pct: Number(combat_Calc_State.boost_Spd_Pct || 0),
+			rapid_Shot: Boolean(combat_Calc_State.rapid_Shot),
+			rapid_Reload: Boolean(combat_Calc_State.rapid_Reload),
+			quick_Draw: Boolean(combat_Calc_State.quick_Draw),
+			ds_Pct: Number(combat_Calc_State.ds_Pct || 0),
+			ptwf: Boolean(combat_Calc_State.ptwf)
+		});
+		if(apm && apm.hits_Sec > 0) { combat_Calc_State.attacks_Sec = apm.hits_Sec; }
+	}
 	save_Combat_Calc_State_To_Storage();
 	render_Combat_Calculator_Tab();
 }
@@ -141,10 +215,22 @@ function import_Gear_Planner_Into_Combat_Calc()
 	{
 		combat_Calc_State.hp = Math.round(120 + ml * 24 + gVal("vitality") + gVal("con") * ml * 0.5);
 	}
+	if(typeof ddo_Rotation_State !== "undefined" && ddo_Rotation_State)
+	{
+		if(gVal("seeker") > 0) { ddo_Rotation_State.seeker = gVal("seeker"); }
+		if(gVal("imbue_dice") > 0) { ddo_Rotation_State.imbue_Dice = Math.max(ddo_Rotation_State.imbue_Dice || 0, gVal("imbue_dice")); }
+		if(gVal("deception") > 0) { ddo_Rotation_State.sa_Flat = Math.round(gVal("deception") * 1.5); }
+		if(gVal("deadly") > 0) { ddo_Rotation_State.flat_Phys_Dmg = Math.max(ddo_Rotation_State.flat_Phys_Dmg || 30, Math.round(18 + ml * 1.4 + gVal("deadly"))); }
+		if(typeof save_Rotation_State_To_Storage === "function") { save_Rotation_State_To_Storage(); }
+	}
+	if(typeof sync_Gear_Detected_Debuffs === "function" && Array.isArray(res.slot_Items))
+	{
+		sync_Gear_Detected_Debuffs(res.slot_Items);
+	}
 	save_Combat_Calc_State_To_Storage();
 	if(typeof show_Toast_Message === "function")
 	{
-		show_Toast_Message("Imported Gear Planner ML " + ml + " stacked stats into DPS & Defense Calculator!", 2600);
+		show_Toast_Message("Imported Gear Planner ML " + ml + " stacked stats & item debuffs into DPS & Defense Calculator!", 2600);
 	}
 	render_Combat_Calculator_Tab();
 }
@@ -176,7 +262,105 @@ function on_Combat_Calc_Field_Changed(field, raw_Val, is_Bool = false)
 	render_Combat_Calculator_Tab();
 }
 
-/* ---------- Core Offense & Defense Math Against Real .dat Quest Monsters ---------- */
+/* ---------- Cached Pre-Parsed Bestiary & Core Offense/Defense Math ---------- */
+const _CC_REQ_TYPES = ["adamantine", "silver", "cold iron", "byeshk", "good", "evil", "lawful", "chaotic", "slashing", "bludgeoning", "piercing", "magic"];
+const _CC_BYPASS_BIT = { adamantine: 1, silver: 2, "cold iron": 4, byeshk: 8, good: 16, evil: 32, lawful: 64, chaotic: 128, slashing: 256, bludgeoning: 512, piercing: 1024, magic: 2048 };
+const _CC_BESTIARY_CACHE = new Map(); // qid -> ParsedEnemy[]
+
+function _get_Parsed_Combat_Bestiary(qid, fallback_HP)
+{
+	if(_CC_BESTIARY_CACHE.has(qid)) { return _CC_BESTIARY_CACHE.get(qid); }
+	const raw_Arr = (typeof DEFAULT_QUEST_BESTIARY_ENEMIES !== "undefined" && Array.isArray(DEFAULT_QUEST_BESTIARY_ENEMIES[qid]))
+		? DEFAULT_QUEST_BESTIARY_ENEMIES[qid]
+		: null;
+	if(!raw_Arr || raw_Arr.length === 0) { return null; }
+	const parsed = new Array(raw_Arr.length);
+	for(let i = 0; i < raw_Arr.length; i++)
+	{
+		const e = raw_Arr[i];
+		// Support actual monster_Manual.js schema (`e.st` with `hp`, `ft`, `ac`, `ev`) + legacy `e.s` fallback
+		const st = (e && (e.st || e.s)) || {};
+		const raw_Tags = Array.isArray(e && e.dr) ? e.dr : (Array.isArray(e && e.aff) ? e.aff : []);
+		const dr_Reqs = []; // Array<{ mask, isAnd, label }>
+		let has_Flat_Phys = false;
+		let has_Magic_DR = false;
+		const elem_Status = Object.create(null); // elemKey -> { mult, status }
+		for(let j = 0; j < raw_Tags.length; j++)
+		{
+			const tag = raw_Tags[j];
+			// monster_Manual.js stores 4-tuples [label, kind, pct, desc]; also accept plain strings
+			const raw_Lbl = Array.isArray(tag) ? String(tag[0] || "") : String(tag || "");
+			const tag_Kind = Array.isArray(tag) ? String(tag[1] || "").toLowerCase() : "";
+			const lo = raw_Lbl.toLowerCase();
+			if(tag_Kind === "vuln" || lo.includes("vuln"))
+			{
+				for(let ei = 0; ei < COMBAT_CALC_ELEMENTS.length; ei++)
+				{
+					const ek = COMBAT_CALC_ELEMENTS[ei].key;
+					if(ek !== "none" && lo.includes(ek)) { elem_Status[ek] = { mult: 1.5, status: "vuln" }; }
+				}
+				continue;
+			}
+			if(tag_Kind === "abs" || lo.includes("absorb") || lo.includes("heal"))
+			{
+				for(let ei = 0; ei < COMBAT_CALC_ELEMENTS.length; ei++)
+				{
+					const ek = COMBAT_CALC_ELEMENTS[ei].key;
+					if(ek !== "none" && (lo.includes(ek) || lo.includes("energy"))) { elem_Status[ek] = { mult: 0.0, status: "absorb" }; }
+				}
+				continue;
+			}
+			if(tag_Kind === "imm" || lo.includes("immun"))
+			{
+				const is_Align = lo.includes("alignment");
+				for(let ei = 0; ei < COMBAT_CALC_ELEMENTS.length; ei++)
+				{
+					const ek = COMBAT_CALC_ELEMENTS[ei].key;
+					if(ek !== "none" && (lo.includes(ek) || (is_Align && (ek === "good" || ek === "law" || ek === "evil" || ek === "chaos"))))
+					{
+						if(!elem_Status[ek]) { elem_Status[ek] = { mult: 0.0, status: "immune" }; }
+					}
+				}
+				continue;
+			}
+			if(tag_Kind === "spell" || lo.includes("magic -20") || lo.includes("golem") || lo.includes("mantle"))
+			{
+				has_Magic_DR = true;
+				continue;
+			}
+			let mask = 0;
+			for(let ri = 0; ri < _CC_REQ_TYPES.length; ri++)
+			{
+				const rt = _CC_REQ_TYPES[ri];
+				if(lo.includes(rt) || (rt === "bludgeoning" && lo.includes("bludgeon"))) { mask |= _CC_BYPASS_BIT[rt]; }
+			}
+			if(mask !== 0)
+			{
+				dr_Reqs.push({ mask: mask, isAnd: lo.includes("+") || lo.includes(" and "), label: raw_Lbl });
+			}
+			else if(tag_Kind === "flat" || lo.includes("physical -25") || lo.includes("flat"))
+			{
+				has_Flat_Phys = true;
+			}
+		}
+		parsed[i] = {
+			g: (e && e.g) || "Enemy",
+			k: Math.max(1, Number((e && e.k) || 1)),
+			hp: Number(st.hp || 0),
+			fort: Math.max(0, Number(st.ft !== undefined ? st.ft : (st.fort || 0))),
+			prr: Math.max(0, Number(st.prr || 0)),
+			mrr: Math.max(0, Number(st.mrr || 0)),
+			ev: Number(st.ev || 0),
+			dr_Reqs: dr_Reqs,
+			has_Flat_Phys: has_Flat_Phys,
+			has_Magic_DR: has_Magic_DR,
+			elem_Status: elem_Status
+		};
+	}
+	_CC_BESTIARY_CACHE.set(qid, parsed);
+	return parsed;
+}
+
 function evaluate_Combat_Profile_Against_Row(row, cfg)
 {
 	const c = cfg || combat_Calc_State;
@@ -184,85 +368,50 @@ function evaluate_Combat_Profile_Against_Row(row, cfg)
 	const lvl = Math.max(1, Number(row.level || 1));
 	const diff = typeof get_Effective_Difficulty === "function" ? get_Effective_Difficulty(row) : "Elite";
 	const is_Reaper = diff === "Reaper";
-	const skulls = (is_Reaper && typeof reaper_Skull_Count_Input_Box_Element !== "undefined" && reaper_Skull_Count_Input_Box_Element)
-		? Math.max(1, Math.min(10, Number(reaper_Skull_Count_Input_Box_Element.value || 1)))
+	const skulls = is_Reaper
+		? (typeof get_Preferred_Reaper_Level === "function" ? get_Preferred_Reaper_Level(row) : 1)
 		: 0;
 
-	// Reaper self-damage reduction & monster damage scaling (DDO exact curve)
-	const reaper_Player_Dmg_Mult = is_Reaper ? (1.0 / (1.0 + skulls * 0.16)) : 1.0;
-	const reaper_Incoming_Mult = is_Reaper ? (1.0 + skulls * 0.24) : (diff === "Elite" ? 1.0 : (diff === "Hard" ? 0.78 : 0.62));
+	// Empirical + Update 82 Reaper scaling (unified with quest_Combat_Sim.js)
+	const is_Raid = Boolean(row && (row.adventure_Type === "Raid" || (Array.isArray(row.quest_Tags) && row.quest_Tags.includes("Raid"))));
+	const r_Ch = (is_Reaper && typeof get_Reaper_Scalars_For_Row === "function")
+		? get_Reaper_Scalars_For_Row(skulls, is_Raid)
+		: null;
+	const is_Ranged_Style = c.weapon_Style === "bow" || String(c.weapon_Style || "").startsWith("xbow") || c.weapon_Style === "thrown";
+	const reaper_Player_Dmg_Mult = r_Ch
+		? Number(c.mode === "spell" ? r_Ch.spellDmg : (is_Ranged_Style ? r_Ch.rangedDmg : r_Ch.meleeDmg))
+		: 1.0;
+	const reaper_Incoming_Mult = r_Ch
+		? Number(r_Ch.monsterDmg)
+		: (diff === "Elite" ? 1.0 : (diff === "Hard" ? 0.78 : (diff === "Normal" ? 0.62 : 0.40)));
 
-	// Pull real decoded .dat monster rosters for this quest
-	const bestiary = (typeof DEFAULT_QUEST_BESTIARY_ENEMIES !== "undefined" && Array.isArray(DEFAULT_QUEST_BESTIARY_ENEMIES[qid]))
-		? DEFAULT_QUEST_BESTIARY_ENEMIES[qid]
-		: [];
+	const fallback_HP = Math.round(32 + Math.pow(lvl, 2.25) * 3.8);
+	const parsed_Bestiary = _get_Parsed_Combat_Bestiary(qid, fallback_HP);
 	const dangers = (typeof DEFAULT_QUEST_DANGERS !== "undefined" && Array.isArray(DEFAULT_QUEST_DANGERS[qid]))
 		? DEFAULT_QUEST_DANGERS[qid]
 		: [];
 
-	const bypass_Set = new Set((c.bypasses || []).map(x => String(x).toLowerCase()));
+	let bypass_Mask = 0;
+	const bp_Arr = c.bypasses || [];
+	for(let i = 0; i < bp_Arr.length; i++)
+	{
+		const bit = _CC_BYPASS_BIT[String(bp_Arr[i]).toLowerCase()];
+		if(bit) { bypass_Mask |= bit; }
+	}
 	const is_Spell = c.mode === "spell";
+	const p_Elem_Key = String(c.elem || "none").toLowerCase();
+	const s_Elem_Key = String(c.sec_Elem || "none").toLowerCase();
 
-	// Raw baseline DPS before enemy defenses
+	// Raw baseline DPS before enemy defenses (using exact >100% 50%-scaling DS formula!)
 	const power_Mult = 1.0 + (Math.max(0, Number(c.power || 0)) / 100.0);
-	const ds_Mult = is_Spell ? 1.0 : (1.0 + (Math.max(0, Number(c.ds_Pct || 0)) / 100.0));
+	const ds_Mult = is_Spell ? 1.0 : (typeof calc_Effective_DS_Mult === "function" ? calc_Effective_DS_Mult(c.ds_Pct || 0) : (1.0 + (Math.max(0, Number(c.ds_Pct || 0)) / 100.0)));
 	const raw_Crit_Prob = is_Spell
 		? Math.max(0, Math.min(1, Number(c.spell_Crit_Pct || 0) / 100.0))
 		: Math.max(0.05, Math.min(0.85, (21 - Math.max(2, Math.min(20, Number(c.crit_Min || 19)))) / 20.0));
 	const crit_Mult = is_Spell ? Math.max(1.5, Number(c.spell_Crit_Mult || 2.0)) : Math.max(2.0, Number(c.crit_Mult || 3.0));
 	const base_Hit = Math.max(1, Number(c.base_Dmg || 40)) * power_Mult;
-	const raw_DPS_Full_Crit = base_Hit * (1.0 + raw_Crit_Prob * (crit_Mult - 1.0)) * ds_Mult * Math.max(0.2, Number(c.attacks_Sec || 1.5)) * reaper_Player_Dmg_Mult;
-
-	function eval_Elem_Mult(elem_Key, eff_Tags)
-	{
-		if(!elem_Key || elem_Key === "none") { return { mult: 1.0, status: "normal" }; }
-		const ek = elem_Key.toLowerCase();
-		for(let i = 0; i < eff_Tags.length; i++)
-		{
-			const t = String(eff_Tags[i] || "").toLowerCase();
-			if(t.includes("vuln") && t.includes(ek)) { return { mult: 1.5, status: "vuln" }; }
-			if((t.includes("absorb") || t.includes("heal")) && (t.includes(ek) || t.includes("energy"))) { return { mult: 0.0, status: "absorb" }; }
-			if(t.includes("immun") && (t.includes(ek) || (t.includes("alignment") && (ek === "good" || ek === "law" || ek === "evil" || ek === "chaos")))) { return { mult: 0.0, status: "immune" }; }
-		}
-		return { mult: 1.0, status: "normal" };
-	}
-
-	function check_DR_Bypass(eff_Tags)
-	{
-		let phys_DR_Active = false;
-		let magic_DR_Active = false;
-		let missing_Bypasses = [];
-		for(let i = 0; i < eff_Tags.length; i++)
-		{
-			const raw = String(eff_Tags[i] || "");
-			const lo = raw.toLowerCase();
-			if(lo.includes("immune") || lo.includes("absorb") || lo.includes("vuln")) { continue; }
-			if(lo.includes("magic -20") || lo.includes("golem") || lo.includes("mantle"))
-			{
-				magic_DR_Active = true;
-				continue;
-			}
-			// Check bypass requirements like "Adamantine", "Silver", "Good", "Bludgeoning", "Slashing", "Cold Iron", "Byeshk", "Good + Silver"
-			const req_Types = ["adamantine", "silver", "cold iron", "byeshk", "good", "evil", "lawful", "chaotic", "slashing", "bludgeoning", "piercing", "magic"];
-			const found = req_Types.filter(rt => lo.includes(rt));
-			if(found.length > 0)
-			{
-				const is_And = lo.includes("+") || lo.includes(" and ");
-				const met = is_And ? found.every(f => bypass_Set.has(f)) : found.some(f => bypass_Set.has(f));
-				if(!met)
-				{
-					phys_DR_Active = true;
-					missing_Bypasses.push(raw);
-				}
-			}
-			else if(lo.includes("physical -25") || lo.includes("flat"))
-			{
-				phys_DR_Active = true;
-				missing_Bypasses.push("Physical -25%");
-			}
-		}
-		return { phys_DR: phys_DR_Active, magic_DR: magic_DR_Active, missing: missing_Bypasses };
-	}
+	const attacks_Sec = Math.max(0.2, Number(c.attacks_Sec || 1.5));
+	const raw_DPS_Full_Crit = base_Hit * (1.0 + raw_Crit_Prob * (crit_Mult - 1.0)) * ds_Mult * attacks_Sec * reaper_Player_Dmg_Mult;
 
 	const enemy_Rows = [];
 	const warnings = [];
@@ -270,35 +419,67 @@ function evaluate_Combat_Profile_Against_Row(row, cfg)
 	let total_Kill_Weight = 0;
 	let total_Est_Combat_Sec = 0;
 
-	const fallback_HP = Math.round(32 + Math.pow(lvl, 2.25) * 3.8);
-	const roster = bestiary.length > 0 ? bestiary : [{ g: "Average Quest Enemy", k: 20, s: { hp: fallback_HP, fort: 0, prr: 0, mrr: 0 }, dr: [] }];
+	const roster = parsed_Bestiary || [{ g: "Average Quest Enemy", k: 20, hp: fallback_HP, fort: 0, prr: 0, mrr: 0, ev: 0, dr_Reqs: [], has_Flat_Phys: false, has_Magic_DR: false, elem_Status: {} }];
+	const reaper_HP_Mult = is_Reaper ? (1.0 + skulls * 0.14) : 1.0;
+	const prr_Shred = Math.max(0, Number(c.prr_Shred || 0));
+	const fort_Bypass = Math.max(0, Number(c.fort_Bypass || 0));
+	const db_Live = (typeof compute_Effective_Debuff_Modifiers === "function")
+		? compute_Effective_Debuff_Modifiers(is_Raid, { hit_Rate_Sec: attacks_Sec * ds_Mult, fight_Sec: is_Raid ? 60.0 : 8.0 })
+		: { prr_Delta: 0, mrr_Delta: 0, fort_Delta: 0, vuln_Mult: 1, elem_Vuln_Mult: 1, phys_Vuln_Mult: 1, light_Vuln_Mult: 1, strips_Immunity: false, elem_Strip_Bonus_Mult: 1 };
+	const res_Fn = (typeof calc_Piecewise_Res_Mult === "function") ? calc_Piecewise_Res_Mult : ((r) => r >= 0 ? (100.0 / (100.0 + r)) : (1.0 + Math.abs(r) / 100.0));
 
 	for(let i = 0; i < roster.length; i++)
 	{
 		const e = roster[i];
-		const kills = Math.max(1, Number(e.k || 1));
-		const st = e.s || {};
-		const hp = Math.max(20, Number(st.hp || fallback_HP)) * (is_Reaper ? (1.0 + skulls * 0.14) : 1.0);
-		const fort = Math.max(0, Number(st.fort || 0));
-		const prr = Math.max(0, Number(st.prr || 0) - Math.max(0, Number(c.prr_Shred || 0)));
-		const mrr = Math.max(0, Number(st.mrr || 0));
-		const eff_Tags = Array.isArray(e.dr) ? e.dr : (Array.isArray(e.aff) ? e.aff : []);
+		const kills = e.k;
+		const hp = Math.max(20, e.hp > 0 ? e.hp : fallback_HP) * reaper_HP_Mult;
+		const fort = e.fort;
+		const prr = e.prr - prr_Shred + Number(db_Live.prr_Delta || 0);
+		const mrr = e.mrr + Number(db_Live.mrr_Delta || 0);
 
-		const eff_Fort = Math.max(0, Math.min(100, fort - Math.max(0, Number(c.fort_Bypass || 0)))) / 100.0;
+		const eff_Fort = Math.max(0, Math.min(100, fort + Number(db_Live.fort_Delta || 0) - fort_Bypass)) / 100.0;
 		const eff_Crit_Prob = is_Spell ? raw_Crit_Prob : (raw_Crit_Prob * (1.0 - eff_Fort));
-		const dr_Chk = check_DR_Bypass(eff_Tags);
-		const p_Elem = eval_Elem_Mult(c.elem, eff_Tags);
-		const s_Elem = eval_Elem_Mult(c.sec_Elem, eff_Tags);
+
+		let phys_DR = false;
+		let missing_Bypasses = null;
+		if(!is_Spell)
+		{
+			for(let rj = 0; rj < e.dr_Reqs.length; rj++)
+			{
+				const req = e.dr_Reqs[rj];
+				const met = req.isAnd ? ((bypass_Mask & req.mask) === req.mask) : ((bypass_Mask & req.mask) !== 0);
+				if(!met)
+				{
+					phys_DR = true;
+					if(!missing_Bypasses) { missing_Bypasses = []; }
+					missing_Bypasses.push(req.label);
+				}
+			}
+			if(e.has_Flat_Phys)
+			{
+				phys_DR = true;
+				if(!missing_Bypasses) { missing_Bypasses = []; }
+				missing_Bypasses.push("Physical -25%");
+			}
+		}
 
 		let dmg_Mult = 1.0;
 		let note_Tag = "Full Dmg";
 		if(is_Spell)
 		{
-			const mrr_Mult = 100.0 / (100.0 + mrr);
+			const mrr_Mult = res_Fn(mrr);
+			const p_Elem = (p_Elem_Key !== "none" && e.elem_Status[p_Elem_Key]) ? e.elem_Status[p_Elem_Key] : { mult: 1.0, status: "normal" };
+			const s_Elem = (s_Elem_Key !== "none" && e.elem_Status[s_Elem_Key]) ? e.elem_Status[s_Elem_Key] : { mult: 1.0, status: "normal" };
 			let el_M = p_Elem.mult;
-			if(el_M <= 0.01 && s_Elem.mult > 0)
+			const p_Is_Elem = ["fire", "cold", "acid", "electric", "sonic"].includes(p_Elem_Key);
+			if(el_M <= 0.01 && p_Is_Elem && db_Live.strips_Immunity)
 			{
-				el_M = s_Elem.mult * 0.78; // Fallback to secondary element
+				el_M = Number(db_Live.elem_Strip_Bonus_Mult || 1.05);
+				note_Tag = "Immunity Stripped (" + c.elem + ")";
+			}
+			else if(el_M <= 0.01 && s_Elem.mult > 0)
+			{
+				el_M = s_Elem.mult * 0.78;
 				note_Tag = "Swapped to " + c.sec_Elem + " (" + p_Elem.status + " primary)";
 				if(warnings.length < 4) { warnings.push("⚠ " + e.g + " is " + p_Elem.status + " to " + c.elem + " — fallback to " + c.sec_Elem); }
 			}
@@ -312,32 +493,35 @@ function evaluate_Combat_Profile_Against_Row(row, cfg)
 			{
 				note_Tag = "✦ Vulnerable (+50%+)";
 			}
-			if(dr_Chk.magic_DR) { el_M *= 0.80; note_Tag += " · Magic -20%"; }
-			if(st.ev === 2) { el_M *= 0.65; note_Tag += " · Imp. Evasion"; }
-			else if(st.ev === 1) { el_M *= 0.82; }
-			dmg_Mult = mrr_Mult * el_M;
+			if(p_Is_Elem) { el_M *= Number(db_Live.elem_Vuln_Mult || 1.0); }
+			if(["light", "good", "law"].includes(p_Elem_Key)) { el_M *= Number(db_Live.light_Vuln_Mult || 1.0); }
+			if(e.has_Magic_DR) { el_M *= 0.80; note_Tag += " · Magic -20%"; }
+			if(e.ev === 2) { el_M *= 0.65; note_Tag += " · Imp. Evasion"; }
+			else if(e.ev === 1) { el_M *= 0.82; }
+			dmg_Mult = mrr_Mult * el_M * Number(db_Live.vuln_Mult || 1.0);
 		}
 		else
 		{
-			const prr_Mult = 100.0 / (100.0 + prr);
-			let dr_M = dr_Chk.phys_DR ? 0.75 : 1.0;
-			if(dr_Chk.phys_DR)
+			const prr_Mult = res_Fn(prr);
+			const dr_M = phys_DR ? 0.75 : 1.0;
+			if(phys_DR && missing_Bypasses)
 			{
-				note_Tag = "DR -25% (" + dr_Chk.missing.slice(0, 2).join(", ") + ")";
-				if(warnings.length < 4 && kills >= 3) { warnings.push("⚠ " + e.g + " (" + kills + "x): missing " + dr_Chk.missing[0] + " bypass (-25% dmg)"); }
+				note_Tag = "DR -25% (" + missing_Bypasses.slice(0, 2).join(", ") + ")";
+				if(warnings.length < 4 && kills >= 3) { warnings.push("⚠ " + e.g + " (" + kills + "x): missing " + missing_Bypasses[0] + " bypass (-25% dmg)"); }
 			}
+			if(prr < 0) { note_Tag += (note_Tag === "Full Dmg" ? "" : " · ") + "PRR " + Math.round(prr) + " (×" + prr_Mult.toFixed(2) + ")"; }
 			if(eff_Fort >= 0.75) { note_Tag += (note_Tag === "Full Dmg" ? "" : " · ") + Math.round(eff_Fort * 100) + "% Fort"; }
-			dmg_Mult = prr_Mult * dr_M;
+			dmg_Mult = prr_Mult * dr_M * Number(db_Live.vuln_Mult || 1.0) * Number(db_Live.phys_Vuln_Mult || 1.0);
 		}
 
-		const eff_DPS = Math.max(1, base_Hit * (1.0 + eff_Crit_Prob * (crit_Mult - 1.0)) * ds_Mult * Math.max(0.2, Number(c.attacks_Sec || 1.5)) * reaper_Player_Dmg_Mult * dmg_Mult);
+		const eff_DPS = Math.max(1, base_Hit * (1.0 + eff_Crit_Prob * (crit_Mult - 1.0)) * ds_Mult * attacks_Sec * reaper_Player_Dmg_Mult * dmg_Mult);
 		const ttk_Sec = hp / eff_DPS;
 		weighted_DPS_Sum += eff_DPS * kills;
 		total_Kill_Weight += kills;
 		total_Est_Combat_Sec += Math.min(45, ttk_Sec) * kills * 0.45; // AoE/cleave factor ~0.45
 
 		enemy_Rows.push({
-			name: e.g || "Enemy",
+			name: e.g,
 			kills: kills,
 			hp: Math.round(hp),
 			fort: fort,
@@ -348,13 +532,16 @@ function evaluate_Combat_Profile_Against_Row(row, cfg)
 	}
 	const avg_Eff_DPS = total_Kill_Weight > 0 ? Math.round(weighted_DPS_Sum / total_Kill_Weight) : Math.round(raw_DPS_Full_Crit);
 
-	// ---------- Defense & Survivability Model ----------
+	// ---------- Defense & Survivability Model (with exact Reaper Conceal/Incorp/Dodge Bypasses!) ----------
 	const hp_Val = Math.max(50, Number(c.hp || 400));
 	const prr_Mit = 100.0 / (100.0 + Math.max(0, Number(c.prr || 0)));
 	const mrr_Mit = 100.0 / (100.0 + Math.max(0, Number(c.mrr || 0)));
-	const dodge_Miss = Math.min(0.95, Math.max(0, Number(c.dodge || 0)) / 100.0);
-	const conc_Miss = Math.min(0.50, Math.max(0, Number(c.conceal || 0)) / 100.0);
-	const incorp_Miss = Math.min(0.25, Math.max(0, Number(c.incorp || 0)) / 100.0);
+	const dodge_Bypass = (r_Ch && lvl >= 20) ? Number(r_Ch.dodgeBypassLeg || 0) : 0; // Reaper's Eye (+1%/skull in Epic/Legendary)
+	const conceal_Bypass = r_Ch ? Number(r_Ch.concealBypass || 0) : 0;
+	const incorp_Bypass = r_Ch ? Number(r_Ch.incorpBypass || 0) : 0;
+	const dodge_Miss = Math.min(0.95, Math.max(0, Number(c.dodge || 0) - dodge_Bypass) / 100.0);
+	const conc_Miss = Math.min(0.50, Math.max(0, Number(c.conceal || 0) - conceal_Bypass) / 100.0);
+	const incorp_Miss = Math.min(0.25, Math.max(0, Number(c.incorp || 0) - incorp_Bypass) / 100.0);
 	// Estimate enemy To-Hit vs player AC at quest level
 	const enemy_Attack = 14 + lvl * 2.4 + (is_Reaper ? skulls * 2.0 : 0);
 	const ac_Hit_Chance = Math.max(0.10, Math.min(0.95, (enemy_Attack + 10.5) / Math.max(20, Number(c.ac || 20) * 1.45)));
@@ -363,8 +550,8 @@ function evaluate_Combat_Profile_Against_Row(row, cfg)
 	const phys_EHP = Math.round(hp_Val / (phys_Pass_Chance * prr_Mit));
 	const mag_EHP  = Math.round(hp_Val / mrr_Mit);
 
-	// Benchmark DC at quest level
-	const bench_DC = Math.round(14 + lvl * 1.45 + (is_Reaper ? skulls * 1.2 : 0));
+	// Benchmark DC at quest level (+ Reaper saves/DC bump)
+	const bench_DC = Math.round(14 + lvl * 1.45 + (r_Ch ? Math.round(r_Ch.enemySaves * 0.85) : 0));
 	const save_Chance = (sv) => Math.max(0.05, Math.min(0.95, (21 - Math.max(1, bench_DC - Number(sv || 0))) / 20.0));
 	const p_Fort = save_Chance(c.save_Fort);
 	const p_Ref  = save_Chance(c.save_Ref);
@@ -383,10 +570,10 @@ function evaluate_Combat_Profile_Against_Row(row, cfg)
 	{
 		const dg = dangers[i];
 		const k = String(dg.k || "");
-		if(k === "neg_lvl" && !c.death_Ward)
+		if((k === "dot_neg" || k === "neg_lvl") && !c.death_Ward)
 		{
 			survival_Score -= 18;
-			def_Tips.push("💀 Quest inflicts Negative Levels — toggle/prepare Death Ward!");
+			def_Tips.push("💀 Quest inflicts Negative Levels / Negative Energy — toggle/prepare Death Ward!");
 		}
 		else if(k.startsWith("dot_"))
 		{
@@ -399,7 +586,7 @@ function evaluate_Combat_Profile_Against_Row(row, cfg)
 				def_Tips.push("🔥 Heavy " + k.replace("dot_", "").toUpperCase() + " DoT (~" + after_MRR + " dmg/tick after resist/MRR) — pack Resist Energy & Absorption!");
 			}
 		}
-		else if(k === "curse_wounds")
+		else if(k === "cursed_wounds" || k === "curse_wounds")
 		{
 			def_Tips.push("🩹 Quest inflicts Cursed Wounds — bring Remove Curse potions/wand.");
 		}
@@ -432,18 +619,29 @@ function evaluate_Combat_Profile_Against_Row(row, cfg)
 	};
 }
 
+let _cc_Cached_Quest_Opts_HTML = "";
+let _cc_Cached_Quest_Rows_Len = -1;
+let _cc_Shell_Mounted_Mode = "";
+
 function render_Combat_Calculator_Tab()
 {
 	const host = document.getElementById("pl_Panel_combat_calc");
 	if(!host) { return; }
 	const c = combat_Calc_State;
+	if(window._pending_Combat_Sim_Row_ID)
+	{
+		c.selected_Row_ID = String(window._pending_Combat_Sim_Row_ID);
+		window._pending_Combat_Sim_Row_ID = "";
+		save_Combat_Calc_State_To_Storage();
+	}
 
 	// Build quest selector (default to current level bracket or first visible quest)
 	const rows = (typeof table_Body_Array !== "undefined" && Array.isArray(table_Body_Array)) ? table_Body_Array : [];
 	let sel_Row = null;
 	if(c.selected_Row_ID)
 	{
-		sel_Row = rows.find(r => get_Row_ID(r) === c.selected_Row_ID) || null;
+		const s_Idx = (typeof row_ID_To_Index_Map !== "undefined" && row_ID_To_Index_Map) ? row_ID_To_Index_Map.get(c.selected_Row_ID) : undefined;
+		sel_Row = (s_Idx !== undefined && rows[s_Idx]) ? rows[s_Idx] : (rows.find(r => get_Row_ID(r) === c.selected_Row_ID) || null);
 	}
 	if(!sel_Row && rows.length > 0)
 	{
@@ -452,42 +650,23 @@ function render_Combat_Calculator_Tab()
 		c.selected_Row_ID = get_Row_ID(sel_Row);
 	}
 
-	const preset_Btns = Object.keys(COMBAT_CALC_PRESETS).map(k =>
-		"<button type = \"button\" class = \"inline_Small_Button" + (c.preset === k ? " primary_Action_Btn" : "") + "\" onclick = \"apply_Combat_Calc_Preset('" + k + "')\">" + escape_HTML_Attribute(COMBAT_CALC_PRESETS[k].label) + "</button>"
-	).join("");
-
-	const quest_Opts = rows
-		.filter(r => r.adventure_Type !== "Adventure Area")
-		.slice()
-		.sort((a, b) => Number(a.level || 0) - Number(b.level || 0) || String(a.adventure_Name).localeCompare(String(b.adventure_Name)))
-		.map(r =>
-		{
-			const rid = get_Row_ID(r);
-			return "<option value = \"" + escape_HTML_Attribute(rid) + "\"" + (rid === c.selected_Row_ID ? " selected" : "") + ">L" + r.level + " [" + r.adventure_Tier[0] + "] " + escape_HTML_Attribute(r.adventure_Name) + "</option>";
-		}).join("");
-
-	const elem_Opts = (cur_Val) => COMBAT_CALC_ELEMENTS.map(e =>
-		"<option value = \"" + e.key + "\"" + (cur_Val === e.key ? " selected" : "") + ">" + escape_HTML_Attribute(e.label) + "</option>"
-	).join("");
-
-	const bypass_Pills = COMBAT_CALC_BYPASS_LIST.map(bp =>
-	{
-		const on = (c.bypasses || []).includes(bp);
-		return "<button type = \"button\" class = \"gp_Stat_Pill" + (on ? " is_On" : "") + "\" onclick = \"toggle_Combat_Calc_Bypass('" + bp + "')\">" + bp + "</button>";
-	}).join("");
-
 	const ev = sel_Row ? evaluate_Combat_Profile_Against_Row(sel_Row, c) : null;
 
-	// Peer bracket comparison (top 6 fastest vs hardest quests within ±2 levels of selected quest!)
+	// Peer bracket comparison (top 6 fastest vs hardest quests within ±1 level of selected quest!)
 	let peer_Html = "";
 	if(sel_Row)
 	{
 		const t_Lvl = Number(sel_Row.level || 10);
-		const peers = rows
-			.filter(r => r.adventure_Type !== "Adventure Area" && r.adventure_Tier === sel_Row.adventure_Tier && Math.abs(Number(r.level || 0) - t_Lvl) <= 1)
-			.slice(0, 18)
-			.map(r => ({ row: r, ev: evaluate_Combat_Profile_Against_Row(r, c) }))
-			.sort((a, b) => a.ev.dps_Efficiency_Pct - b.ev.dps_Efficiency_Pct);
+		const peers = [];
+		for(let i = 0; i < rows.length && peers.length < 18; i++)
+		{
+			const r = rows[i];
+			if(r.adventure_Type !== "Adventure Area" && r.adventure_Tier === sel_Row.adventure_Tier && Math.abs(Number(r.level || 0) - t_Lvl) <= 1)
+			{
+				peers.push({ row: r, ev: evaluate_Combat_Profile_Against_Row(r, c) });
+			}
+		}
+		peers.sort((a, b) => a.ev.dps_Efficiency_Pct - b.ev.dps_Efficiency_Pct);
 		if(peers.length > 0)
 		{
 			peer_Html = "<div class = \"cc_Card\" style = \"margin-top:8px;\"><div class = \"cc_Card_Title\">📊 Build Matchup Across Peer Level " + t_Lvl + " Quests (Lowest DPS Efficiency / Highest Counter Risk First)</div>"
@@ -511,10 +690,67 @@ function render_Combat_Calculator_Tab()
 	let result_Html = "";
 	if(ev && sel_Row)
 	{
+		// Casual -> R10 Prowess & Optimal Difficulty Comparison Table (unified with quest_Combat_Sim.js)
+		let diff_Sim_Html = "";
+		if(typeof recommend_Optimal_Difficulty_For_Row === "function" && typeof ddo_Prowess_Profile !== "undefined")
+		{
+			const q_Int = (typeof DDO_QUEST_INTERIOR_DATA !== "undefined" && DDO_QUEST_INTERIOR_DATA && DDO_QUEST_INTERIOR_DATA[sel_Row.adventure_Name])
+				? DDO_QUEST_INTERIOR_DATA[sel_Row.adventure_Name]
+				: null;
+			const rec = recommend_Optimal_Difficulty_For_Row(sel_Row, q_Int, ddo_Prowess_Profile);
+			if(rec && Array.isArray(rec.all_Diffs) && rec.all_Diffs.length > 0)
+			{
+				const p = ddo_Prowess_Profile;
+				const arch_Opts = (typeof DDO_PROWESS_ARCHETYPES !== "undefined")
+					? Object.keys(DDO_PROWESS_ARCHETYPES).map(ak =>
+						"<option value = \"" + ak + "\"" + (p.archetype === ak ? " selected" : "") + ">" + escape_HTML_Attribute(DDO_PROWESS_ARCHETYPES[ak].label) + "</option>"
+					).join("")
+					: "";
+				const diff_Rows = rec.all_Diffs.map(d =>
+				{
+					const is_Best = rec.best && d.diff_Key === rec.best.diff_Key;
+					return "<tr class = \"" + (is_Best ? "cc_Rec_Row" : "") + "\">"
+						+ "<td><strong>" + (is_Best ? "★ " : "") + escape_HTML_Attribute(d.diff_Label) + "</strong>" + (is_Best ? " <span class = \"pl_Sub_Hint\">(Best W/T)</span>" : "") + "</td>"
+						+ "<td>" + d.full_Min.toFixed(2) + "m" + (d.clock_Capped ? " ⏱" : "") + "</td>"
+						+ "<td>" + d.combat_Sec + "s" + (d.recovery_Sec > 10 ? (" <span class = \"pl_Sub_Hint\">(+" + d.recovery_Sec + "s rec)</span>") : "") + "</td>"
+						+ "<td><strong style = \"color:" + d.risk_Color + ";\">" + escape_HTML_Attribute(d.risk_Label) + "</strong> <span class = \"pl_Sub_Hint\">(" + d.wipe_Risk_Pct + "%)</span></td>"
+						+ "<td>" + d.est_XP.toLocaleString() + (d.est_RXP > 0 ? (" <span class = \"pl_Sub_Hint\">+" + d.est_RXP.toLocaleString() + " RXP</span>") : "") + "</td>"
+						+ "<td>" + d.est_Weight.toFixed(2) + "</td>"
+						+ "<td><strong>" + d.wt.toFixed(2) + "</strong></td></tr>";
+				}).join("");
+
+				diff_Sim_Html = "<div class = \"cc_Card cc_Prowess_Card\">"
+					+ "<div class = \"cc_Card_Title\" style = \"display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;\">"
+					+   "<span>⚡ Prowess &amp; Casual → R10 Difficulty Recommender — " + escape_HTML_Attribute(sel_Row.adventure_Name) + (rec.best ? (" · <strong style = \"color:#38bdf8;\">★ Recommended: " + escape_HTML_Attribute(rec.best.diff_Label) + " (" + rec.best.full_Min.toFixed(2) + "m · " + rec.best.wt.toFixed(2) + " W/T)</strong>") : "") + "</span>"
+					+   "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"derive_Prowess_From_Combat_Calc()\" title = \"Convert your Offense &amp; Defense stats below into at-level Offense % and Defense % prowess ratings\">⬇ Derive % from Build Stats</button>"
+					+ "</div>"
+					+ "<div class = \"option_Row\" style = \"gap:8px; flex-wrap:wrap; margin:6px 0;\">"
+					+   "<label title = \"100% = solid at-level build; 50% = fresh/undergeared; 200%+ = endgame/TR meta\">Offense %: <input type = \"number\" class = \"filter_Number_Input\" style = \"width:58px;\" min = \"25\" max = \"400\" step = \"10\" value = \"" + p.offense_Pct + "\" onchange = \"on_Prowess_Field_Changed('offense_Pct', this.value)\"></label>"
+					+   "<label title = \"100% = comfortable solo Elite/R1; 180%+ = comfortable high-skull Reaper sustain\">Defense %: <input type = \"number\" class = \"filter_Number_Input\" style = \"width:58px;\" min = \"25\" max = \"400\" step = \"10\" value = \"" + p.defense_Pct + "\" onchange = \"on_Prowess_Field_Changed('defense_Pct', this.value)\"></label>"
+					+   "<label>Archetype: <select onchange = \"on_Prowess_Field_Changed('archetype', this.value)\">" + arch_Opts + "</select></label>"
+					+   "<label title = \"1 = Solo (full Reaper self-heal penalty &amp; solo dungeon scaling); 2–6 = Group (heal-others synergy)\">Party: <input type = \"number\" class = \"filter_Number_Input\" style = \"width:44px;\" min = \"1\" max = \"6\" value = \"" + p.party_Size + "\" onchange = \"on_Prowess_Field_Changed('party_Size', this.value)\"></label>"
+					+   "<label title = \"Reaper Points spent (grants HP, Power &amp; DC bonuses inside Reaper instances)\">RP: <input type = \"number\" class = \"filter_Number_Input\" style = \"width:52px;\" min = \"0\" max = \"156\" step = \"5\" value = \"" + p.reaper_Points + "\" onchange = \"on_Prowess_Field_Changed('reaper_Points', this.value)\"></label>"
+					+   "<label title = \"Highest Reaper skull to consider (0 = Elite Max)\">Max Skulls: <input type = \"number\" class = \"filter_Number_Input\" style = \"width:46px;\" min = \"0\" max = \"10\" value = \"" + p.max_Skulls + "\" onchange = \"on_Prowess_Field_Changed('max_Skulls', this.value)\"></label>"
+					+   "<label>Pace: <select onchange = \"on_Prowess_Field_Changed('playstyle', this.value)\">"
+					+     "<option value = \"zerg\"" + (p.playstyle === "zerg" ? " selected" : "") + ">Zerg (Skip Trash)</option>"
+					+     "<option value = \"balanced\"" + (p.playstyle === "balanced" ? " selected" : "") + ">Balanced</option>"
+					+     "<option value = \"clear\"" + (p.playstyle === "clear" ? " selected" : "") + ">Full Clear</option>"
+					+   "</select></label>"
+					+   "<label title = \"Best-fit Update 82 unified curve (~13% R10 dungeon / ~18% raid) vs. Pre-U82 empirical curve. Enemy Reaper save bonuses (+1..+15) are modeled as approximate estimates.\">Reaper Curve: <select onchange = \"on_Prowess_Field_Changed('reaper_Curve', this.value)\">"
+					+     "<option value = \"u82\"" + ((p.reaper_Curve || "u82") === "u82" ? " selected" : "") + ">Update 82 Unified (~13% R10)</option>"
+					+     "<option value = \"classic\"" + (p.reaper_Curve === "classic" ? " selected" : "") + ">Classic Pre-U82 (R7–R10 Spell)</option>"
+					+   "</select></label>"
+					+ "</div>"
+					+ "<table class = \"cdm_Table\"><thead><tr><th>Difficulty</th><th>Est. Total Time</th><th>Est. Combat</th><th>Survival / Wipe Risk</th><th>Est. XP / RXP</th><th>Est. Weight</th><th>W/T</th></tr></thead><tbody>" + diff_Rows + "</tbody></table>"
+					+ "</div>";
+			}
+		}
+
 		const e_Rows = ev.enemy_Rows.map(er =>
 			"<tr><td><strong>" + escape_HTML_Attribute(er.name) + "</strong></td><td>~" + er.kills + "</td><td>" + er.hp.toLocaleString() + "</td><td>" + er.fort + "%</td><td><strong>" + er.eff_DPS.toLocaleString() + "</strong></td><td>" + er.ttk_Sec + "s</td><td class = \"cdm_Muted_Cell\">" + escape_HTML_Attribute(er.note) + "</td></tr>"
 		).join("");
-		result_Html = "<div class = \"cc_Summary_Grid\">"
+		result_Html = diff_Sim_Html
+			+ "<div class = \"cc_Summary_Grid\">"
 			+ "<div class = \"cc_Stat_Box\"><div class = \"cc_Stat_Lbl\">Effective Quest DPS</div><div class = \"cc_Stat_Val\" style = \"color:#38bdf8;\">" + ev.avg_Eff_DPS.toLocaleString() + "</div><div class = \"pl_Sub_Hint\">" + ev.dps_Efficiency_Pct + "% of " + ev.raw_DPS.toLocaleString() + " raw · Est. Combat ~" + ev.est_Combat_Min + "m</div></div>"
 			+ "<div class = \"cc_Stat_Box\"><div class = \"cc_Stat_Lbl\">Physical / Magical EHP</div><div class = \"cc_Stat_Val\" style = \"color:#4ade80;\">" + ev.phys_EHP.toLocaleString() + " / " + ev.mag_EHP.toLocaleString() + "</div><div class = \"pl_Sub_Hint\">Avg mitigated hit: ~" + ev.mitigated_Hit + " dmg</div></div>"
 			+ "<div class = \"cc_Stat_Box\"><div class = \"cc_Stat_Lbl\">Quest Saves vs. DC ~" + ev.bench_DC + "</div><div class = \"cc_Stat_Val\" style = \"font-size:14px;\"><span style = \"color:#f87171;\">F " + ev.saves_Pct.fort + "%</span> · <span style = \"color:#4ade80;\">R " + ev.saves_Pct.ref + "%</span> · <span style = \"color:#60a5fa;\">W " + ev.saves_Pct.will + "%</span></div><div class = \"pl_Sub_Hint\">Estimated save pass chance</div></div>"
@@ -528,47 +764,160 @@ function render_Combat_Calculator_Tab()
 			+ peer_Html;
 	}
 
-	host.innerHTML = "<div class = \"gp_Controls_Card\">"
-		+ "<div class = \"option_Row\" style = \"gap:6px; flex-wrap:wrap; margin-bottom:8px;\">"
-		+ "<span class = \"option_Label_Short\">Presets:</span>" + preset_Btns
-		+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" style = \"margin-left:auto;\" onclick = \"import_Gear_Planner_Into_Combat_Calc()\" title = \"Pull PRR, MRR, Fortification, Dodge, HP, Doublestrike, Spell Power &amp; Lore straight from your active Gear Planner loadout\">⬇ Import From Gear Planner</button>"
-		+ "</div>"
-		+ "<div class = \"option_Row\" style = \"gap:8px; flex-wrap:wrap; margin-bottom:8px;\">"
-		+ "<label>Target Quest: <select style = \"max-width:300px;\" onchange = \"on_Combat_Calc_Field_Changed('selected_Row_ID', this.value)\">" + quest_Opts + "</select></label>"
-		+ "<label>Combat Style: <select onchange = \"on_Combat_Calc_Field_Changed('mode', this.value)\"><option value = \"physical\"" + (c.mode === "physical" ? " selected" : "") + ">Physical (Melee / Ranged)</option><option value = \"spell\"" + (c.mode === "spell" ? " selected" : "") + ">Spell Caster (Nuker / DC)</option></select></label>"
-		+ "<label>Primary Element: <select onchange = \"on_Combat_Calc_Field_Changed('elem', this.value)\">" + elem_Opts(c.elem) + "</select></label>"
-		+ "<label>Backup Element: <select onchange = \"on_Combat_Calc_Field_Changed('sec_Elem', this.value)\">" + elem_Opts(c.sec_Elem) + "</select></label>"
-		+ "</div>"
-		+ "<div class = \"cc_Two_Col\">"
-		+   "<div class = \"cc_Input_Box\"><strong>⚔ Offense Profile</strong><div class = \"cc_Grid_Inputs\">"
-		+     "<label>Base Dmg:<input type = \"number\" value = \"" + c.base_Dmg + "\" onchange = \"on_Combat_Calc_Field_Changed('base_Dmg', this.value)\"></label>"
-		+     "<label>MP/RP/SP:<input type = \"number\" value = \"" + c.power + "\" onchange = \"on_Combat_Calc_Field_Changed('power', this.value)\"></label>"
-		+     "<label>Hits/sec:<input type = \"number\" step = \"0.1\" value = \"" + c.attacks_Sec + "\" onchange = \"on_Combat_Calc_Field_Changed('attacks_Sec', this.value)\"></label>"
-		+     (c.mode === "spell"
-			? ("<label>Spell Crit %:<input type = \"number\" value = \"" + c.spell_Crit_Pct + "\" onchange = \"on_Combat_Calc_Field_Changed('spell_Crit_Pct', this.value)\"></label>"
-			   + "<label>Crit Mult:<input type = \"number\" step = \"0.1\" value = \"" + c.spell_Crit_Mult + "\" onchange = \"on_Combat_Calc_Field_Changed('spell_Crit_Mult', this.value)\"></label>"
-			   + "<label>Spell Pen:<input type = \"number\" value = \"" + c.spell_Pen + "\" onchange = \"on_Combat_Calc_Field_Changed('spell_Pen', this.value)\"></label>")
-			: ("<label>Crit Threat:<input type = \"number\" min = \"12\" max = \"20\" value = \"" + c.crit_Min + "\" onchange = \"on_Combat_Calc_Field_Changed('crit_Min', this.value)\"></label>"
-			   + "<label>Crit Mult:<input type = \"number\" min = \"2\" max = \"6\" value = \"" + c.crit_Mult + "\" onchange = \"on_Combat_Calc_Field_Changed('crit_Mult', this.value)\"></label>"
-			   + "<label>DS / DShot %:<input type = \"number\" value = \"" + c.ds_Pct + "\" onchange = \"on_Combat_Calc_Field_Changed('ds_Pct', this.value)\"></label>"
-			   + "<label>Fort Bypass %:<input type = \"number\" value = \"" + c.fort_Bypass + "\" onchange = \"on_Combat_Calc_Field_Changed('fort_Bypass', this.value)\"></label>"))
-		+   "</div><div style = \"margin-top:6px;\"><span class = \"pl_Sub_Hint\">DR Bypasses: </span>" + bypass_Pills + "</div></div>"
-		+   "<div class = \"cc_Input_Box\"><strong>🛡️ Defense &amp; Saves Profile</strong><div class = \"cc_Grid_Inputs\">"
-		+     "<label>Max HP:<input type = \"number\" value = \"" + c.hp + "\" onchange = \"on_Combat_Calc_Field_Changed('hp', this.value)\"></label>"
-		+     "<label>AC:<input type = \"number\" value = \"" + c.ac + "\" onchange = \"on_Combat_Calc_Field_Changed('ac', this.value)\"></label>"
-		+     "<label>PRR:<input type = \"number\" value = \"" + c.prr + "\" onchange = \"on_Combat_Calc_Field_Changed('prr', this.value)\"></label>"
-		+     "<label>MRR:<input type = \"number\" value = \"" + c.mrr + "\" onchange = \"on_Combat_Calc_Field_Changed('mrr', this.value)\"></label>"
-		+     "<label>Dodge %:<input type = \"number\" value = \"" + c.dodge + "\" onchange = \"on_Combat_Calc_Field_Changed('dodge', this.value)\"></label>"
-		+     "<label>Fort %:<input type = \"number\" value = \"" + c.fort + "\" onchange = \"on_Combat_Calc_Field_Changed('fort', this.value)\"></label>"
-		+     "<label>Fort Save:<input type = \"number\" value = \"" + c.save_Fort + "\" onchange = \"on_Combat_Calc_Field_Changed('save_Fort', this.value)\"></label>"
-		+     "<label>Ref Save:<input type = \"number\" value = \"" + c.save_Ref + "\" onchange = \"on_Combat_Calc_Field_Changed('save_Ref', this.value)\"></label>"
-		+     "<label>Will Save:<input type = \"number\" value = \"" + c.save_Will + "\" onchange = \"on_Combat_Calc_Field_Changed('save_Will', this.value)\"></label>"
-		+     "<label>Elem Res:<input type = \"number\" value = \"" + c.elem_Resist + "\" onchange = \"on_Combat_Calc_Field_Changed('elem_Resist', this.value)\"></label>"
-		+     "<label>Absorb %:<input type = \"number\" value = \"" + c.elem_Absorb + "\" onchange = \"on_Combat_Calc_Field_Changed('elem_Absorb', this.value)\"></label>"
-		+     "<label class = \"inline_Check_Label\"><input type = \"checkbox\"" + (c.death_Ward ? " checked" : "") + " onchange = \"on_Combat_Calc_Field_Changed('death_Ward', this.checked, true)\"> Death Ward</label>"
-		+   "</div></div>"
-		+ "</div></div>"
-		+ result_Html;
+	// Build Weapon Attack Speed (APM) Auto-Calculator bar for physical mode
+	let weapon_Speed_Bar_Html = "";
+	if(c.mode === "physical" && typeof DDO_WEAPON_ATTACK_PROFILES !== "undefined")
+	{
+		const style_Opts = Object.keys(DDO_WEAPON_ATTACK_PROFILES)
+			.filter(k => k !== "eldritch_blast")
+			.map(k => "<option value = \"" + k + "\"" + ((c.weapon_Style || "thf_sword") === k ? " selected" : "") + ">" + escape_HTML_Attribute(DDO_WEAPON_ATTACK_PROFILES[k].label) + "</option>")
+			.join("");
+		const wep_Opts = (typeof DDO_BASE_WEAPON_CATALOG !== "undefined")
+			? DDO_BASE_WEAPON_CATALOG.map(w => "<option value = \"" + escape_HTML_Attribute(w.name) + "\"" + (c.base_Weapon === w.name ? " selected" : "") + ">" + escape_HTML_Attribute(w.name + " (" + w.dice + " " + w.crit_Min + "-20/x" + w.crit_Mult + ")") + "</option>").join("")
+			: "";
+		const cur_Style_Obj = DDO_WEAPON_ATTACK_PROFILES[c.weapon_Style || "thf_sword"] || {};
+		const is_Ranged_W = cur_Style_Obj.mode === "ranged";
+		const is_TWF_W = Number(cur_Style_Obj.offhand_Base || 0) > 0;
+		const apm_Live = (typeof calc_Weapon_Style_APM === "function")
+			? calc_Weapon_Style_APM({
+				style: c.weapon_Style || "thf_sword",
+				bab: c.bab !== undefined ? c.bab : 15,
+				is_Moving: Boolean(c.is_Moving),
+				style_Spd_Pct: Number(c.style_Spd_Pct || 0),
+				enh_Spd_Pct: Number(c.enh_Spd_Pct !== undefined ? c.enh_Spd_Pct : 15),
+				boost_Spd_Pct: Number(c.boost_Spd_Pct || 0),
+				rapid_Shot: Boolean(c.rapid_Shot),
+				rapid_Reload: Boolean(c.rapid_Reload),
+				quick_Draw: Boolean(c.quick_Draw),
+				ds_Pct: Number(c.ds_Pct || 0),
+				ptwf: Boolean(c.ptwf)
+			})
+			: null;
+		const apm_Badge = apm_Live
+			? ("<span class = \"rot_APM_Badge\">Stand: <strong>" + apm_Live.stand_APM + "</strong> APM · Move: <strong>" + apm_Live.move_APM + "</strong> APM → <strong>" + apm_Live.hits_Sec + " hits/s</strong></span>")
+			: "";
+
+		weapon_Speed_Bar_Html = "<div class = \"rot_Weapon_Speed_Bar\">"
+			+ "<div class = \"option_Row\" style = \"gap:6px; flex-wrap:wrap;\">"
+			+   "<label>Style: <select onchange = \"on_Combat_Calc_Weapon_Speed_Changed('weapon_Style', this.value)\">" + style_Opts + "</select></label>"
+			+   "<label>Base Weapon: <select style = \"max-width:190px;\" onchange = \"on_Combat_Calc_Base_Weapon_Changed(this.value)\">" + wep_Opts + "</select></label>"
+			+   "<label>BAB: <input type = \"number\" class = \"filter_Number_Input\" style = \"width:44px;\" min = \"0\" max = \"40\" value = \"" + (c.bab !== undefined ? c.bab : 15) + "\" onchange = \"on_Combat_Calc_Weapon_Speed_Changed('bab', this.value)\"></label>"
+			+   "<label>Enh%: <select onchange = \"on_Combat_Calc_Weapon_Speed_Changed('enh_Spd_Pct', this.value)\"><option value = \"0\"" + (Number(c.enh_Spd_Pct) === 0 ? " selected" : "") + ">0%</option><option value = \"10\"" + (Number(c.enh_Spd_Pct) === 10 ? " selected" : "") + ">10%</option><option value = \"15\"" + (Number(c.enh_Spd_Pct !== undefined ? c.enh_Spd_Pct : 15) === 15 ? " selected" : "") + ">15% (Haste)</option><option value = \"20\"" + (Number(c.enh_Spd_Pct) === 20 ? " selected" : "") + ">20%</option></select></label>"
+			+   (!is_Ranged_W ? ("<label>Style%: <select onchange = \"on_Combat_Calc_Weapon_Speed_Changed('style_Spd_Pct', this.value)\"><option value = \"0\"" + (Number(c.style_Spd_Pct || 0) === 0 ? " selected" : "") + ">0%</option><option value = \"10\"" + (Number(c.style_Spd_Pct) === 10 ? " selected" : "") + ">+10% (SWF/Wolf)</option><option value = \"20\"" + (Number(c.style_Spd_Pct) === 20 ? " selected" : "") + ">+20% (ISWF/WWolf)</option><option value = \"30\"" + (Number(c.style_Spd_Pct) === 30 ? " selected" : "") + ">+30% (GSWF)</option></select></label>") : "")
+			+   "<label>Boost%: <select onchange = \"on_Combat_Calc_Weapon_Speed_Changed('boost_Spd_Pct', this.value)\"><option value = \"0\"" + (Number(c.boost_Spd_Pct || 0) === 0 ? " selected" : "") + ">0%</option><option value = \"15\"" + (Number(c.boost_Spd_Pct) === 15 ? " selected" : "") + ">+15%</option><option value = \"30\"" + (Number(c.boost_Spd_Pct) === 30 ? " selected" : "") + ">+30% (Haste Boost)</option></select></label>"
+			+   "<label class = \"inline_Check_Label\"><input type = \"checkbox\"" + (c.is_Moving ? " checked" : "") + " onchange = \"on_Combat_Calc_Weapon_Speed_Changed('is_Moving', this.checked, true)\"> Moving</label>"
+			+   (is_Ranged_W ? ("<label class = \"inline_Check_Label\"><input type = \"checkbox\"" + (c.rapid_Shot ? " checked" : "") + " onchange = \"on_Combat_Calc_Weapon_Speed_Changed('rapid_Shot', this.checked, true)\"> Rapid Shot</label><label class = \"inline_Check_Label\"><input type = \"checkbox\"" + (c.rapid_Reload ? " checked" : "") + " onchange = \"on_Combat_Calc_Weapon_Speed_Changed('rapid_Reload', this.checked, true)\"> Rapid Reload</label>") : "")
+			+   (is_TWF_W ? ("<label class = \"inline_Check_Label\"><input type = \"checkbox\"" + (c.ptwf ? " checked" : "") + " onchange = \"on_Combat_Calc_Weapon_Speed_Changed('ptwf', this.checked, true)\"> PTWF (65% OH DS)</label>") : "")
+			+   apm_Badge
+			+ "</div></div>";
+	}
+
+	const active_Sub = c.active_Subtab === "rotation" ? "rotation" : "sim";
+	const subtab_Bar_Html = "<div class = \"rot_Subtab_Bar\">"
+		+ "<button type = \"button\" class = \"rot_Subtab_Btn" + (active_Sub === "sim" ? " is_Active" : "") + "\" onclick = \"switch_Combat_Calc_Subtab('sim')\">📊 Build, Prowess &amp; Casual → R10 Sim</button>"
+		+ "<button type = \"button\" class = \"rot_Subtab_Btn" + (active_Sub === "rotation" ? " is_Active" : "") + "\" onclick = \"switch_Combat_Calc_Subtab('rotation')\">🔄 Ability Rotation V2, Weaving &amp; Party Debuffs</button>"
+		+ "</div>";
+
+	const final_Result_Html = subtab_Bar_Html + (active_Sub === "rotation"
+		? (typeof render_Rotation_Optimizer_Panel === "function" ? render_Rotation_Optimizer_Panel(sel_Row) : "<div class = \"cc_Card\">Loading Rotation Optimizer…</div>")
+		: (weapon_Speed_Bar_Html + result_Html));
+
+	// Keep the 900-option quest <select> & inputs mounted once per combat style to avoid rebuilding ~900 DOM options on every tweak!
+	let res_Host = document.getElementById("cc_Results_Host");
+	if(!res_Host || _cc_Shell_Mounted_Mode !== c.mode || _cc_Cached_Quest_Rows_Len !== rows.length)
+	{
+		if(_cc_Cached_Quest_Rows_Len !== rows.length)
+		{
+			_cc_Cached_Quest_Rows_Len = rows.length;
+			_cc_Cached_Quest_Opts_HTML = rows
+				.filter(r => r.adventure_Type !== "Adventure Area")
+				.slice()
+				.sort((a, b) => Number(a.level || 0) - Number(b.level || 0) || String(a.adventure_Name).localeCompare(String(b.adventure_Name)))
+				.map(r =>
+				{
+					const rid = get_Row_ID(r);
+					return "<option value = \"" + escape_HTML_Attribute(rid) + "\">L" + r.level + " [" + r.adventure_Tier[0] + "] " + escape_HTML_Attribute(r.adventure_Name) + "</option>";
+				}).join("");
+		}
+		const preset_Btns = Object.keys(COMBAT_CALC_PRESETS).map(k =>
+			"<button type = \"button\" data-cc-preset = \"" + k + "\" class = \"inline_Small_Button" + (c.preset === k ? " primary_Action_Btn" : "") + "\" onclick = \"apply_Combat_Calc_Preset('" + k + "')\">" + escape_HTML_Attribute(COMBAT_CALC_PRESETS[k].label) + "</button>"
+		).join("");
+		const elem_Opts = (cur_Val) => COMBAT_CALC_ELEMENTS.map(e =>
+			"<option value = \"" + e.key + "\"" + (cur_Val === e.key ? " selected" : "") + ">" + escape_HTML_Attribute(e.label) + "</option>"
+		).join("");
+		const bypass_Pills = COMBAT_CALC_BYPASS_LIST.map(bp =>
+		{
+			const on = (c.bypasses || []).includes(bp);
+			return "<button type = \"button\" data-cc-bp = \"" + bp + "\" class = \"gp_Stat_Pill" + (on ? " is_On" : "") + "\" onclick = \"toggle_Combat_Calc_Bypass('" + bp + "')\">" + bp + "</button>";
+		}).join("");
+
+		host.innerHTML = "<div class = \"gp_Controls_Card\">"
+			+ "<div class = \"option_Row\" style = \"gap:6px; flex-wrap:wrap; margin-bottom:8px;\">"
+			+ "<span class = \"option_Label_Short\">Presets:</span>" + preset_Btns
+			+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" style = \"margin-left:auto;\" onclick = \"lazy_Auto_Build_Rotation_From_All_Planners({ switch_Tab: false })\" title = \"Automatically pull class split, BAB, feats &amp; Destiny from Level Planner + 12-slot stats &amp; item debuffs from Gear Planner + live quest roster\">⚡ Auto-Build (Level + Gear)</button>"
+			+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"import_Gear_Planner_Into_Combat_Calc()\" title = \"Pull PRR, MRR, Fortification, Dodge, HP, Doublestrike, Spell Power &amp; Lore straight from your active Gear Planner loadout\">⬇ Import Gear Stats</button>"
+			+ "</div>"
+			+ "<div class = \"option_Row\" style = \"gap:8px; flex-wrap:wrap; margin-bottom:8px;\">"
+			+ "<label>Target Quest: <select id = \"cc_Quest_Select\" style = \"max-width:300px;\" onchange = \"on_Combat_Calc_Field_Changed('selected_Row_ID', this.value)\">" + _cc_Cached_Quest_Opts_HTML + "</select></label>"
+			+ "<label>Combat Style: <select id = \"cc_Mode_Select\" onchange = \"on_Combat_Calc_Field_Changed('mode', this.value)\"><option value = \"physical\"" + (c.mode === "physical" ? " selected" : "") + ">Physical (Melee / Ranged)</option><option value = \"spell\"" + (c.mode === "spell" ? " selected" : "") + ">Spell Caster (Nuker / DC)</option></select></label>"
+			+ "<label>Primary Element: <select id = \"cc_Elem_Select\" onchange = \"on_Combat_Calc_Field_Changed('elem', this.value)\">" + elem_Opts(c.elem) + "</select></label>"
+			+ "<label>Backup Element: <select id = \"cc_Sec_Elem_Select\" onchange = \"on_Combat_Calc_Field_Changed('sec_Elem', this.value)\">" + elem_Opts(c.sec_Elem) + "</select></label>"
+			+ "</div>"
+			+ "<div class = \"cc_Two_Col\">"
+			+   "<div class = \"cc_Input_Box\"><strong>⚔ Offense Profile</strong><div class = \"cc_Grid_Inputs\">"
+			+     "<label>Base Dmg:<input data-cc-field = \"base_Dmg\" type = \"number\" value = \"" + c.base_Dmg + "\" onchange = \"on_Combat_Calc_Field_Changed('base_Dmg', this.value)\"></label>"
+			+     "<label>MP/RP/SP:<input data-cc-field = \"power\" type = \"number\" value = \"" + c.power + "\" onchange = \"on_Combat_Calc_Field_Changed('power', this.value)\"></label>"
+			+     "<label>Hits/sec:<input data-cc-field = \"attacks_Sec\" type = \"number\" step = \"0.1\" value = \"" + c.attacks_Sec + "\" onchange = \"on_Combat_Calc_Field_Changed('attacks_Sec', this.value)\"></label>"
+			+     (c.mode === "spell"
+				? ("<label>Spell Crit %:<input data-cc-field = \"spell_Crit_Pct\" type = \"number\" value = \"" + c.spell_Crit_Pct + "\" onchange = \"on_Combat_Calc_Field_Changed('spell_Crit_Pct', this.value)\"></label>"
+				   + "<label>Crit Mult:<input data-cc-field = \"spell_Crit_Mult\" type = \"number\" step = \"0.1\" value = \"" + c.spell_Crit_Mult + "\" onchange = \"on_Combat_Calc_Field_Changed('spell_Crit_Mult', this.value)\"></label>"
+				   + "<label>Spell Pen:<input data-cc-field = \"spell_Pen\" type = \"number\" value = \"" + c.spell_Pen + "\" onchange = \"on_Combat_Calc_Field_Changed('spell_Pen', this.value)\"></label>")
+				: ("<label>Crit Threat:<input data-cc-field = \"crit_Min\" type = \"number\" min = \"12\" max = \"20\" value = \"" + c.crit_Min + "\" onchange = \"on_Combat_Calc_Field_Changed('crit_Min', this.value)\"></label>"
+				   + "<label>Crit Mult:<input data-cc-field = \"crit_Mult\" type = \"number\" min = \"2\" max = \"6\" value = \"" + c.crit_Mult + "\" onchange = \"on_Combat_Calc_Field_Changed('crit_Mult', this.value)\"></label>"
+				   + "<label>DS / DShot %:<input data-cc-field = \"ds_Pct\" type = \"number\" value = \"" + c.ds_Pct + "\" onchange = \"on_Combat_Calc_Field_Changed('ds_Pct', this.value)\"></label>"
+				   + "<label>Fort Bypass %:<input data-cc-field = \"fort_Bypass\" type = \"number\" value = \"" + c.fort_Bypass + "\" onchange = \"on_Combat_Calc_Field_Changed('fort_Bypass', this.value)\"></label>"))
+			+   "</div><div style = \"margin-top:6px;\"><span class = \"pl_Sub_Hint\">DR Bypasses: </span>" + bypass_Pills + "</div></div>"
+			+   "<div class = \"cc_Input_Box\"><strong>🛡️ Defense &amp; Saves Profile</strong><div class = \"cc_Grid_Inputs\">"
+			+     "<label>Max HP:<input data-cc-field = \"hp\" type = \"number\" value = \"" + c.hp + "\" onchange = \"on_Combat_Calc_Field_Changed('hp', this.value)\"></label>"
+			+     "<label>AC:<input data-cc-field = \"ac\" type = \"number\" value = \"" + c.ac + "\" onchange = \"on_Combat_Calc_Field_Changed('ac', this.value)\"></label>"
+			+     "<label>PRR:<input data-cc-field = \"prr\" type = \"number\" value = \"" + c.prr + "\" onchange = \"on_Combat_Calc_Field_Changed('prr', this.value)\"></label>"
+			+     "<label>MRR:<input data-cc-field = \"mrr\" type = \"number\" value = \"" + c.mrr + "\" onchange = \"on_Combat_Calc_Field_Changed('mrr', this.value)\"></label>"
+			+     "<label>Dodge %:<input data-cc-field = \"dodge\" type = \"number\" value = \"" + c.dodge + "\" onchange = \"on_Combat_Calc_Field_Changed('dodge', this.value)\"></label>"
+			+     "<label>Fort %:<input data-cc-field = \"fort\" type = \"number\" value = \"" + c.fort + "\" onchange = \"on_Combat_Calc_Field_Changed('fort', this.value)\"></label>"
+			+     "<label>Fort Save:<input data-cc-field = \"save_Fort\" type = \"number\" value = \"" + c.save_Fort + "\" onchange = \"on_Combat_Calc_Field_Changed('save_Fort', this.value)\"></label>"
+			+     "<label>Ref Save:<input data-cc-field = \"save_Ref\" type = \"number\" value = \"" + c.save_Ref + "\" onchange = \"on_Combat_Calc_Field_Changed('save_Ref', this.value)\"></label>"
+			+     "<label>Will Save:<input data-cc-field = \"save_Will\" type = \"number\" value = \"" + c.save_Will + "\" onchange = \"on_Combat_Calc_Field_Changed('save_Will', this.value)\"></label>"
+			+     "<label>Elem Res:<input data-cc-field = \"elem_Resist\" type = \"number\" value = \"" + c.elem_Resist + "\" onchange = \"on_Combat_Calc_Field_Changed('elem_Resist', this.value)\"></label>"
+			+     "<label>Absorb %:<input data-cc-field = \"elem_Absorb\" type = \"number\" value = \"" + c.elem_Absorb + "\" onchange = \"on_Combat_Calc_Field_Changed('elem_Absorb', this.value)\"></label>"
+			+     "<label class = \"inline_Check_Label\"><input data-cc-field = \"death_Ward\" type = \"checkbox\"" + (c.death_Ward ? " checked" : "") + " onchange = \"on_Combat_Calc_Field_Changed('death_Ward', this.checked, true)\"> Death Ward</label>"
+			+   "</div></div>"
+			+ "</div></div>"
+			+ "<div id = \"cc_Results_Host\"></div>";
+		_cc_Shell_Mounted_Mode = c.mode;
+		res_Host = document.getElementById("cc_Results_Host");
+	}
+	else
+	{
+		// Sync existing mounted controls without tearing down ~900 <option> nodes!
+		const inp_Els = host.querySelectorAll("[data-cc-field]");
+		for(let i = 0; i < inp_Els.length; i++)
+		{
+			const el = inp_Els[i];
+			const f = el.getAttribute("data-cc-field");
+			if(el.type === "checkbox") { el.checked = Boolean(c[f]); }
+			else if(document.activeElement !== el) { el.value = c[f]; }
+		}
+		const p_Btns = host.querySelectorAll("[data-cc-preset]");
+		for(let i = 0; i < p_Btns.length; i++) { p_Btns[i].classList.toggle("primary_Action_Btn", p_Btns[i].getAttribute("data-cc-preset") === c.preset); }
+		const bp_Set = new Set(c.bypasses || []);
+		const b_Btns = host.querySelectorAll("[data-cc-bp]");
+		for(let i = 0; i < b_Btns.length; i++) { b_Btns[i].classList.toggle("is_On", bp_Set.has(b_Btns[i].getAttribute("data-cc-bp"))); }
+		const e_Sel = document.getElementById("cc_Elem_Select"); if(e_Sel) { e_Sel.value = c.elem; }
+		const s_Sel = document.getElementById("cc_Sec_Elem_Select"); if(s_Sel) { s_Sel.value = c.sec_Elem; }
+	}
+	const q_Sel = document.getElementById("cc_Quest_Select");
+	if(q_Sel && c.selected_Row_ID) { q_Sel.value = c.selected_Row_ID; }
+	if(res_Host) { res_Host.innerHTML = final_Result_Html; }
 }
 
 load_Combat_Calc_State_From_Storage();

@@ -277,38 +277,29 @@ function Convert-DatMonsterToDefs($datM, [string]$specialNote) {
             $val = [int]$dp.Value
             if ($lbl -match '^Physical\s*-(\d+)%$') {
                 $pPct = [int]$matches[1]
-                $pNote = if ($pPct -eq 20) { 'Elemental/creature innate 20% physical damage reduction (Slashing/Piercing/Bludgeoning).' } else { 'Unbypassable 25% physical damage reduction (DR/-).' }
-                & $addDef ("Physical -" + $pPct + "%") 'unbypass' $pPct $pNote
+                & $addDef ("Physical -" + $pPct + "%") 'unbypass' $pPct ''
                 continue
             }
             # Skip redundant single part if same monster already has it inside an AND combo
             if (($lbl -notmatch ' AND | OR ') -and $comboParts.Contains($lbl)) { continue }
             $isMat = $false
             foreach ($mt in $materialTokens) { if ($lbl -match ('(?i)\b' + [regex]::Escape($mt) + '\b')) { $isMat = $true; break } }
-            $dNote = ''
-            if ($lbl -match ' OR ') {
-                $dNote = "Bypassed by EITHER " + ($lbl -replace ' OR ', ' or ') + " (only one required)."
-            } elseif ($lbl -match ' AND ') {
-                $dNote = "Requires BOTH " + ($lbl -replace ' AND ', ' and ') + " simultaneously to bypass."
-            } else {
-                $dNote = "Bypass: " + $lbl + "."
-            }
-            if ($lbl -match 'Crystal') { $dNote += " Both Gem and Glass weapons count as Crystal." }
-            if ($isMat) { & $addDef $lbl 'mat' 50 $dNote }
-            else        { & $addDef $lbl 'phys' 25 $dNote }
+            # Standard prose is generated dynamically by get_Standard_DR_Note_For_Pill on the client
+            if ($isMat) { & $addDef $lbl 'mat' 50 '' }
+            else        { & $addDef $lbl 'phys' 25 '' }
         }
     }
 
     # 2. Incorporeal / Ghost Touch
     if ($datM.incorp -and [int]$datM.incorp -gt 0) {
-        & $addDef 'Ghost Touch' 'incorp' 50 '50% incorporeal miss chance unless bypassed with Ghost Touch or Ghostbane.'
+        & $addDef 'Ghost Touch' 'incorp' 50 ''
     }
 
     # 3. Mantle of Invulnerability
     if ($datM.effects) {
         foreach ($ef in $datM.effects) {
             if ([string]$ef -eq 'Mantle of Invulnerability') {
-                & $addDef 'Magic -20%' 'mantle' 20 'Dispellable Mantle of Invulnerability (+25 MRR -> ~20% magical damage reduction; untyped/bane bypass).'
+                & $addDef 'Magic -20%' 'mantle' 20 ''
             }
         }
     }
@@ -320,15 +311,14 @@ function Convert-DatMonsterToDefs($datM, [string]$specialNote) {
             $el = [string]$ap.Name
             $pct = [int]$ap.Value
             [void]$absElems.Add($el)
-            & $addDef ($el + ' Absorption') 'absorb' $pct ("Heals enemy for " + $pct + "% of incoming " + $el + " damage — DO NOT USE " + $el + "!")
+            & $addDef ($el + ' Absorption') 'absorb' $pct ''
         }
     }
 
     # 5. Broad Energy Absorption (Iron/Clay Golem -65%, Arcane Ooze -50%, Flesh Golem -25%)
     if ($datM.eAbs -and [int]$datM.eAbs -ge 25) {
         $eaPct = [int]$datM.eAbs
-        $eaNote = "Broad spell/energy damage reduction (-" + $eaPct + "% to almost all spell & elemental damage types)."
-        if ($datM.sr -and [int]$datM.sr -ge 900) { $eaNote += " Also immune to Spell-Resistance-checked spells (SR " + [int]$datM.sr + ")." }
+        $eaNote = if ($datM.sr -and [int]$datM.sr -ge 900) { "Broad spell/energy damage reduction (-" + $eaPct + "% to almost all spell & elemental damage types). Also immune to Spell-Resistance-checked spells (SR " + [int]$datM.sr + ")." } else { '' }
         & $addDef ('Energy Absorption -' + $eaPct + '%') 'spell' $eaPct $eaNote
     }
 
@@ -341,11 +331,11 @@ function Convert-DatMonsterToDefs($datM, [string]$specialNote) {
         }
         $hasAll4Align = ($immList.Contains('Good') -and $immList.Contains('Evil') -and $immList.Contains('Lawful') -and $immList.Contains('Chaotic'))
         if ($hasAll4Align) {
-            & $addDef 'Alignment Immunity' 'imm' 100 'Immune to all four alignment damage types (Good, Evil, Lawful, Chaotic).'
+            & $addDef 'Alignment Immunity' 'imm' 100 ''
         }
         foreach ($el in $immList) {
             if ($hasAll4Align -and $el -in @('Good','Evil','Lawful','Chaotic')) { continue }
-            & $addDef ($el + ' Immunity') 'imm' 100 ('Immune to ' + $el + ' damage (0 damage).')
+            & $addDef ($el + ' Immunity') 'imm' 100 ''
         }
     }
 
@@ -1399,6 +1389,31 @@ foreach ($r in $rows) {
     if ($cmObj.Count -gt 0) { $defaultCombatMetricsById[$qid] = $cmObj }
 }
 
+# Split heavy per-group stat blocks (`st`) and full monster name arrays (`n`) into lazy-loaded monster_Bestiary_Details.js
+$bestiarySlimById = [ordered]@{}
+$bestiaryDetailsById = [ordered]@{}
+foreach ($qk in $defaultBestiaryById.Keys) {
+    $slimArr = New-Object System.Collections.ArrayList
+    $detMap = [ordered]@{}
+    foreach ($ent in $defaultBestiaryById[$qk]) {
+        $slim = [ordered]@{ g = $ent['g']; k = $ent['k']; u = $ent['u']; mm = $ent['mm'] }
+        if ($ent.Contains('o'))  { $slim['o']  = $ent['o'] }
+        if ($ent.Contains('nt')) { $slim['nt'] = $ent['nt'] }
+        if ($ent.Contains('dr')) { $slim['dr'] = $ent['dr'] }
+        $det = [ordered]@{}
+        if ($ent.Contains('st')) {
+            $slim['hs'] = 1
+            if ($ent['st'].Contains('si')) { $slim['si'] = 1 }
+            $det['st'] = $ent['st']
+        }
+        if ($ent.Contains('n')) { $det['n'] = $ent['n'] }
+        if ($det.Count -gt 0) { $detMap[$ent['g']] = $det }
+        [void]$slimArr.Add($slim)
+    }
+    $bestiarySlimById[$qk] = @($slimArr)
+    if ($detMap.Count -gt 0) { $bestiaryDetailsById[$qk] = $detMap }
+}
+
 $jsOut = New-Object System.Text.StringBuilder
 [void]$jsOut.AppendLine("/* Auto-generated from DDO .dat monster cache + Wiki Monster Manual & Bestiary via Scripts/build_monster_manual.ps1 */")
 [void]$jsOut.AppendLine("const MONSTER_MANUAL_TYPES = " + ($sortedTypes | ConvertTo-Json -Compress -Depth 4) + ";")
@@ -1407,18 +1422,27 @@ $jsOut = New-Object System.Text.StringBuilder
 [void]$jsOut.AppendLine("const DEFAULT_QUEST_MONSTER_KILLS = " + ($defaultKillsById | ConvertTo-Json -Compress -Depth 4) + ";")
 [void]$jsOut.AppendLine("const DEFAULT_QUEST_MONSTER_UNIQUES = " + ($defaultUniquesById | ConvertTo-Json -Compress -Depth 4) + ";")
 [void]$jsOut.AppendLine("const DEFAULT_QUEST_OPTIONAL_UNIQUES = " + ($defaultOptUniquesById | ConvertTo-Json -Compress -Depth 5) + ";")
-[void]$jsOut.AppendLine("const DEFAULT_QUEST_BESTIARY_ENEMIES = " + ($defaultBestiaryById | ConvertTo-Json -Compress -Depth 6) + ";")
+[void]$jsOut.AppendLine("const DEFAULT_QUEST_BESTIARY_ENEMIES = " + ($bestiarySlimById | ConvertTo-Json -Compress -Depth 6) + ";")
 [void]$jsOut.AppendLine("const DEFAULT_QUEST_KILL_TOTALS = " + ($defaultKillTotalsById | ConvertTo-Json -Compress -Depth 3) + ";")
 [void]$jsOut.AppendLine("const DEFAULT_QUEST_WIKI_DR = " + ($defaultWikiDrById | ConvertTo-Json -Compress -Depth 5) + ";")
 [void]$jsOut.AppendLine("const DEFAULT_QUEST_DANGERS = " + ($defaultDangersById | ConvertTo-Json -Compress -Depth 5) + ";")
 [void]$jsOut.AppendLine("const DEFAULT_QUEST_DANGER_TAGS = " + ($defaultDangerTagsById | ConvertTo-Json -Compress -Depth 4) + ";")
 [void]$jsOut.AppendLine("const DEFAULT_QUEST_COMBAT_METRICS = " + ($defaultCombatMetricsById | ConvertTo-Json -Compress -Depth 4) + ";")
 
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $outPath = Join-Path $root 'JavaScript\monster_Manual.js'
-[IO.File]::WriteAllText($outPath, $jsOut.ToString(), (New-Object System.Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText($outPath, $jsOut.ToString(), $utf8NoBom)
+
+$detJs = New-Object System.Text.StringBuilder
+[void]$detJs.AppendLine("/* Auto-generated lazy-loaded monster stat blocks & type rosters via Scripts/build_monster_manual.ps1 */")
+[void]$detJs.AppendLine("const DEFAULT_QUEST_BESTIARY_DETAILS = " + ($bestiaryDetailsById | ConvertTo-Json -Compress -Depth 6) + ";")
+[void]$detJs.AppendLine("(function(){if(typeof DEFAULT_QUEST_BESTIARY_ENEMIES==='undefined'){return;}const D=DEFAULT_QUEST_BESTIARY_DETAILS,Q=Object.keys(D);for(let i=0;i<Q.length;i++){const arr=DEFAULT_QUEST_BESTIARY_ENEMIES[Q[i]];if(!Array.isArray(arr)){continue;}const dm=D[Q[i]];for(let j=0;j<arr.length;j++){const d=dm[arr[j].g];if(d){if(d.st){arr[j].st=d.st;}if(d.n){arr[j].n=d.n;}}}}window._monster_Bestiary_Details_Hydrated=true;})();")
+$detPath = Join-Path $root 'JavaScript\monster_Bestiary_Details.js'
+[IO.File]::WriteAllText($detPath, $detJs.ToString(), $utf8NoBom)
 
 $kb = [Math]::Round((Get-Item $outPath).Length / 1KB, 1)
-Write-Host "Built JavaScript\monster_Manual.js: $($sortedTypes.Count) MM types | $monsterCountIndexed Bestiary monsters | $matchedBestiaryQuests quests | $totalBestiaryGroups enemy groups | $totalWikiDrPills DR/Imm/Vuln pills | $totalDangerQuests danger-tagged quests | $optUniqueMapped optional uniques | $kb KB"
+$detKb = [Math]::Round((Get-Item $detPath).Length / 1KB, 1)
+Write-Host "Built JavaScript\monster_Manual.js ($kb KB) + JavaScript\monster_Bestiary_Details.js ($detKb KB): $($sortedTypes.Count) MM types | $monsterCountIndexed Bestiary monsters | $matchedBestiaryQuests quests | $totalBestiaryGroups enemy groups | $totalWikiDrPills DR/Imm/Vuln pills | $totalDangerQuests danger-tagged quests | $optUniqueMapped optional uniques"
 foreach ($sq in @('Heroic::Stopping the Sahuagin','Heroic::Dirty Laundry','Heroic::Caged Beast','Epic::Caged Beast','Epic::Defiler of the Just','Heroic::Sealed in Amber','Heroic::Haywire Foundry','Heroic::The Lords of Dust')) {
     $be = if ($defaultBestiaryById.Contains($sq)) { ($defaultBestiaryById[$sq] | ForEach-Object { "$($_.g):~$($_.k)($($_.u)t$(if($_.mm){",MM=$($_.mm)"}))" }) -join ', ' } else { 'NONE' }
     $dr = if ($defaultWikiDrById.Contains($sq)) { ($defaultWikiDrById[$sq] | ForEach-Object { $_.b }) -join ', ' } else { 'NONE' }

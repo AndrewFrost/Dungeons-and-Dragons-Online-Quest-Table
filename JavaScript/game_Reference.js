@@ -225,11 +225,15 @@ function get_Saga_TurnIn_Info(saga_Name)
 }
 
 // Raid Flagging Prerequisites & Classic Story Chains (quest names match JSON_Table.js verbatim)
+// walk_Up_Target: true  => walk-up raid with zero flagging requirement (kept here for storyline filtering/badges only)
+// opener_Bypassable: true => non-raid chain finale where a flagged party opener/alt grants full XP, Favor & Loot
 const QUEST_CHAINS = [
 	{
 		id: "von_raid",
 		name: "Vault of Night (VoN 1–6)",
 		kind: "raid",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
 		targets: ["The Vault of Night", "Plane of Night"],
 		prereqs: ["Tharashk Arena", "The Prisoner", "Gateway to Khyber", "The Jungle of Khyber", "Haywire Foundry"],
 		note: "Complete VoN 1–4 (and Gateway to Khyber) to flag for VoN 5–6 (any tier flags)."
@@ -238,6 +242,8 @@ const QUEST_CHAINS = [
 		id: "demon_queen",
 		name: "Demon Sands (Zawabi's Revenge)",
 		kind: "raid",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
 		targets: ["Zawabi's Revenge"],
 		prereqs: ["An Offering of Blood", "Chains of Flame", "The Chamber of Raiyum", "Against the Demon Queen"],
 		note: "Complete the 3 flagging quests then Against the Demon Queen to enter Zawabi's Revenge."
@@ -246,22 +252,38 @@ const QUEST_CHAINS = [
 		id: "titan_raid",
 		name: "Restless Isles (Titan Awakes)",
 		kind: "raid",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
 		targets: ["The Twilight Forge", "The Titan Awakes"],
 		prereqs: ["Bring Me the Head of Ghola-Fan!", "Slavers of the Shrieking Mines"],
 		note: "Complete both Restless Isles quests to flag for The Twilight Forge & The Titan Awakes."
 	},
 	{
-		id: "gianthold_reaver",
-		name: "Gianthold (Tor & Reaver's Fate / Fall of Truth)",
-		kind: "raid",
-		targets: ["Gianthold Tor", "The Reaver's Fate", "The Fall of Truth"],
+		id: "gianthold_tor_chain",
+		name: "Ruins of Gianthold (Gianthold Tor)",
+		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
+		targets: ["Gianthold Tor"],
 		prereqs: ["A Cabal for One", "Madstone Crater", "The Prison of the Planes", "The Crucible", "A Cry for Help", "Feast or Famine", "Foundation of Discord", "The Maze of Madness", "Trial by Fire"],
-		note: "Complete the 3 Gianthold walkups/chains for Gianthold Tor, then Tor to flag for Reaver's Fate & Fall of Truth."
+		note: "Complete the 3 Gianthold wings to unlock Gianthold Tor (a flagged party opener can bypass prereqs for full XP, Favor & Saga credit)."
+	},
+	{
+		id: "gianthold_reaver",
+		name: "Gianthold Raids (Reaver's Fate & Fall of Truth)",
+		kind: "raid",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
+		targets: ["The Reaver's Fate", "The Fall of Truth"],
+		prereqs: ["Gianthold Tor"],
+		note: "Complete Gianthold Tor to flag for The Reaver's Fate and The Fall of Truth."
 	},
 	{
 		id: "heroic_shroud",
 		name: "Vale of Twilight (The Shroud)",
 		kind: "raid",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
 		targets: ["The Shroud"],
 		prereqs: ["Let Sleeping Dust Lie", "Rainbow in the Dark", "Ritual Sacrifice", "Running with the Devils", "The Coalescence Chamber"],
 		note: "Complete all 5 Vale of Twilight quests to craft the Shavarath Signet Stone for The Shroud."
@@ -270,6 +292,8 @@ const QUEST_CHAINS = [
 		id: "legendary_shroud",
 		name: "The Codex War (Legendary Shroud)",
 		kind: "raid",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
 		targets: ["The Legendary Shroud"],
 		prereqs: ["Creeping Death", "To Curse the Sky"],
 		note: "Complete Creeping Death and To Curse the Sky to flag for The Legendary Shroud."
@@ -278,6 +302,8 @@ const QUEST_CHAINS = [
 		id: "tower_of_despair",
 		name: "Devils of Shavarath (Tower of Despair)",
 		kind: "raid",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
 		targets: ["Tower of Despair"],
 		prereqs: ["A New Invasion", "Bastion of Power", "Genesis Point", "Sins of Attrition"],
 		note: "Complete the 4 Amrath flagging quests to craft the Boots of Anchoring / flag for Tower of Despair."
@@ -285,47 +311,79 @@ const QUEST_CHAINS = [
 	{
 		id: "necro_1",
 		name: "Necropolis Part 1 (Bloody Crypt)",
-		kind: "raid",
+		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["The Bloody Crypt"],
 		prereqs: ["Tomb of the Burning Heart", "Tomb of the Crimson Heart", "Tomb of the Immortal Heart", "Tomb of the Sanguine Heart"],
-		note: "Complete all 4 Part 1 tombs to unlock The Bloody Crypt."
+		note: "Complete all 4 Part 1 tombs to unlock The Bloody Crypt (party opener can bypass for full XP & Favor)."
 	},
 	{
 		id: "necro_2",
 		name: "Necropolis Part 2 (Shadow Crypt)",
-		kind: "raid",
+		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["The Shadow Crypt"],
 		prereqs: ["Tomb of the Shadow Guard", "Tomb of the Shadow King", "Tomb of the Shadow Knight", "Tomb of the Shadow Lord"],
-		note: "Complete all 4 Part 2 tombs to unlock The Shadow Crypt."
+		note: "Complete all 4 Part 2 tombs to unlock The Shadow Crypt (classic party-opener skip for massive XP & Favor)."
 	},
 	{
 		id: "necro_3",
 		name: "Necropolis Part 3 (Cursed Crypt)",
-		kind: "raid",
+		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["The Cursed Crypt"],
 		prereqs: ["Tomb of the Blighted", "Tomb of the Forbidden", "Tomb of the Tormented", "Tomb of the Unhallowed"],
-		note: "Complete all 4 Part 3 tombs to unlock The Cursed Crypt."
+		note: "Complete all 4 Part 3 tombs to unlock The Cursed Crypt (party opener can bypass for full XP & Favor)."
+	},
+	{
+		id: "necro_4_litany",
+		name: "Necropolis Part 4 (Litany of the Dead)",
+		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
+		targets: ["Litany of the Dead"],
+		prereqs: ["Desecrated Temple of Vol", "Flesh Maker's Laboratory", "Ghosts of Perdition", "Inferno of the Damned"],
+		note: "Complete the 4 Orchard quests (or Sigil frame) for Litany of the Dead (party opener can bypass for full XP & Favor)."
 	},
 	{
 		id: "necro_4",
-		name: "Necropolis Part 4 (Litany & Abbot / Mark of Death)",
+		name: "Necropolis Part 4 Raids (Ascension Chamber & Mark of Death)",
 		kind: "raid",
-		targets: ["Litany of the Dead", "Ascension Chamber", "The Mark of Death"],
+		walk_Up_Target: false,
+		opener_Bypassable: false,
+		targets: ["Ascension Chamber", "The Mark of Death"],
 		prereqs: ["Desecrated Temple of Vol", "Flesh Maker's Laboratory", "Ghosts of Perdition", "Inferno of the Damned"],
-		note: "Complete all 4 Orchard quests to flag for Litany of the Dead, Ascension Chamber, and Mark of Death."
+		note: "Complete all 4 Orchard quests (plus Litany for Heroic Abbot) to flag for Ascension Chamber and The Mark of Death."
 	},
 	{
 		id: "cannith_raids",
-		name: "Secrets of the Artificers (LoB & MA)",
+		name: "Secrets of the Artificers (Heroic LoB & MA)",
 		kind: "raid",
-		targets: ["The Master Artificer", "The Lord Of Blades", "Legendary Master Artificer", "Legendary Lord of Blades"],
+		walk_Up_Target: false,
+		opener_Bypassable: false,
+		targets: ["The Master Artificer", "The Lord Of Blades"],
 		prereqs: ["Blown to Bits", "Power Play", "Schemes of the Enemy"],
-		note: "Complete the 3 House Cannith Manufactury quests to flag for Master Artificer & Lord of Blades."
+		note: "Complete the 3 House Cannith Manufactury quests to flag for Heroic Master Artificer & Lord of Blades."
+	},
+	{
+		id: "legendary_cannith_raids",
+		name: "Legendary House Cannith Raids (Walk-Up)",
+		kind: "raid",
+		walk_Up_Target: true,
+		opener_Bypassable: false,
+		targets: ["Legendary Master Artificer", "Legendary Lord of Blades"],
+		prereqs: ["Blown to Bits", "Power Play", "Schemes of the Enemy"],
+		note: "Walk-up Legendary raids — no quest flagging prerequisites required."
 	},
 	{
 		id: "web_of_chaos",
 		name: "Web of Chaos (Lords of Dust Chain)",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["Beyond the Rift"],
 		prereqs: ["The Lords of Dust", "Servants of the Overlord", "The Spinner of Shadows"],
 		note: "Sequential chain leading from Stormreach into Eveningstar (also flags for Caught in the Web)."
@@ -334,6 +392,8 @@ const QUEST_CHAINS = [
 		id: "citw_raid",
 		name: "Menace of the Underdark (Caught in the Web)",
 		kind: "raid",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
 		targets: ["Caught in the Web"],
 		prereqs: [
 			"Impossible Demands", "The Unquiet Graves", "The Lost Thread", "The Battle for Eveningstar",
@@ -346,57 +406,93 @@ const QUEST_CHAINS = [
 		id: "defiler_raid",
 		name: "Trials of the Archons (Defiler of the Just)",
 		kind: "raid",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
 		targets: ["Defiler of the Just"],
 		prereqs: ["The Archons' Trial", "Demon Assault", "The Devil's Details"],
 		note: "Complete all 3 Amrath Archon quests to flag for Defiler of the Just."
 	},
 	{
 		id: "dragonblood_raids",
-		name: "Dragonblood Prophecy (RTSO & Killing Time)",
+		name: "Dragonblood Prophecy (Walk-Up Raids)",
 		kind: "raid",
+		walk_Up_Target: true,
+		opener_Bypassable: false,
 		targets: ["Riding the Storm Out", "Killing Time"],
 		prereqs: ["Black and Blue", "The Newcomers"],
-		note: "Dragonblood Prophecy arc leading to Riding the Storm Out and Killing Time."
+		note: "Walk-up raids tied to the Dragonblood Prophecy storyline — no flagging prerequisites required."
 	},
 	{
 		id: "ravenloft_raids",
-		name: "Mists of Ravenloft (Strahd & Old Baba's Hut)",
+		name: "Mists of Ravenloft (The Curse of Strahd)",
 		kind: "raid",
-		targets: ["The Curse of Strahd", "Old Baba's Hut"],
+		walk_Up_Target: false,
+		opener_Bypassable: false,
+		targets: ["The Curse of Strahd"],
 		prereqs: [
 			"Into the Mists", "Death House", "Fresh-baked Dreams", "An Invitation to Dinner",
 			"Oath of Vengeance", "A Raven at the Door", "Mad Tea Party", "Sealed in Amber",
 			"Wrath of the Earth", "Ravens' Bane", "The Final Vintage", "Sunrise"
 		],
-		note: "Complete all 12 Ravenloft quests (Heroic or Legendary) to flag for Curse of Strahd & Old Baba's Hut."
+		note: "Complete the Ravenloft storyline (through Sunrise, Heroic or Legendary) to flag for The Curse of Strahd."
+	},
+	{
+		id: "old_babas_hut_raid",
+		name: "Mists of Ravenloft (Old Baba's Hut — Walk-Up)",
+		kind: "raid",
+		walk_Up_Target: true,
+		opener_Bypassable: false,
+		targets: ["Old Baba's Hut"],
+		prereqs: [
+			"Into the Mists", "Death House", "Fresh-baked Dreams", "An Invitation to Dinner",
+			"Oath of Vengeance", "A Raven at the Door", "Mad Tea Party", "Sealed in Amber",
+			"Wrath of the Earth", "Ravens' Bane", "The Final Vintage", "Sunrise"
+		],
+		note: "Walk-up Ravenloft raid — no quest flagging prerequisites required."
 	},
 	{
 		id: "sharn_raids",
-		name: "Masterminds of Sharn (Project Nemesis & THTH)",
+		name: "Masterminds of Sharn (Too Hot to Handle)",
 		kind: "raid",
-		targets: ["Project Nemesis", "Too Hot to Handle"],
+		walk_Up_Target: false,
+		opener_Bypassable: false,
+		targets: ["Too Hot to Handle"],
+		prereqs: ["Reach for the Sky"],
+		note: "Requires Reach for the Sky completion (Sharn Part 2 finale) to flag for Too Hot to Handle."
+	},
+	{
+		id: "project_nemesis_raid",
+		name: "Masterminds of Sharn (Project Nemesis — Walk-Up)",
+		kind: "raid",
+		walk_Up_Target: true,
+		opener_Bypassable: false,
+		targets: ["Project Nemesis"],
 		prereqs: [
 			"A Sharn Welcome", "Red Rain", "Best Laid Plans", "The Same Old Song", "Just Business",
 			"No Refunds", "House of Pain", "Blown Deadline", "Reach for the Sky"
 		],
-		note: "Complete the 9 Sharn storyline quests (Part 1 & Part 2) to flag for Project Nemesis & Too Hot to Handle."
+		note: "Walk-up Sharn raid — no quest flagging prerequisites required."
 	},
 	{
 		id: "feywild_raid",
-		name: "Fables of the Feywild (Dryad & Demigod)",
+		name: "Fables of the Feywild (Dryad & Demigod — Walk-Up)",
 		kind: "raid",
+		walk_Up_Target: true,
+		opener_Bypassable: false,
 		targets: ["The Dryad and the Demigod"],
 		prereqs: [
 			"A Frosty Reception", "Wake Me Up Inside", "The Endless Revels", "The Legend of the Lost Locket",
 			"Witch Hunt", "Make Believe", "Combatting Corruption", "Needle in a Fey Stack",
 			"The Icemount Curse", "The Knight Who Cried Windmill", "Quid Pro Quo", "The Thornwright", "Immortality Lessons"
 		],
-		note: "Feywild storyline arc culminating in The Dryad and the Demigod."
+		note: "Walk-up Feywild raid — no quest flagging prerequisites required."
 	},
 	{
 		id: "iod_raid",
-		name: "Isle of Dread (Skeletons in the Closet)",
+		name: "Isle of Dread (Skeletons in the Closet — Walk-Up)",
 		kind: "raid",
+		walk_Up_Target: true,
+		opener_Bypassable: false,
 		targets: ["Skeletons in the Closet"],
 		prereqs: [
 			"Captive of the Hidden God", "The Curse and the Captive Crustacean", "Bullywugs and Booby Traps",
@@ -404,92 +500,110 @@ const QUEST_CHAINS = [
 			"The Stone Crypt Chronicle", "Trials of the Triceratops", "Plundering Pirates' Point",
 			"All Hail the King", "Fall of the Forbidden Temple"
 		],
-		note: "Isle of Dread storyline culminating in Skeletons in the Closet."
+		note: "Walk-up Isle of Dread raid — no quest flagging prerequisites required."
 	},
 	{
 		id: "vecna_raid",
-		name: "Vecna Unleashed (Fire Over Morgrave)",
+		name: "Vecna Unleashed (Fire Over Morgrave — Walk-Up)",
 		kind: "raid",
+		walk_Up_Target: true,
+		opener_Bypassable: false,
 		targets: ["Fire Over Morgrave"],
 		prereqs: [
 			"Paper Trail", "Party 101", "The Devils to Pay", "What Dreams May Come",
 			"Enemy of My Enemy", "Grand Theft Aureon", "Law and Order", "Taken in Hand",
 			"The Bark and the Blade", "The Evil We Know", "Turn the Page", "Vecna Denied", "Vecna Unleashed"
 		],
-		note: "Vecna Unleashed storyline leading to Fire Over Morgrave."
+		note: "Walk-up Vecna Unleashed raid — no quest flagging prerequisites required."
 	},
 	{
 		id: "myth_drannor_raid",
-		name: "Magic of Myth Drannor (Threats Old and New)",
+		name: "Magic of Myth Drannor (Threats Old and New — Walk-Up)",
 		kind: "raid",
+		walk_Up_Target: true,
+		opener_Bypassable: false,
 		targets: ["Threats Old and New"],
 		prereqs: [
 			"Book Burning", "Death Hosts This Banquet", "Ettercap Incursion", "Oghma's Song",
 			"Portal to Below", "Secrets of the Red Wizards", "Seeds of Decay", "The House of Gems",
 			"The Key to the Mythal", "The Safehold", "The Zulkir's Plan", "Times Long Past", "Voices of the Dead"
 		],
-		note: "Myth Drannor expansion arc culminating in Threats Old and New."
+		note: "Walk-up Myth Drannor raid — no quest flagging prerequisites required."
 	},
 	{
 		id: "lamordia_raid",
-		name: "The Chill of Ravenloft (Relentless)",
+		name: "The Chill of Ravenloft (Relentless — Walk-Up)",
 		kind: "raid",
+		walk_Up_Target: true,
+		opener_Bypassable: false,
 		targets: ["Relentless"],
 		prereqs: [
 			"A Light in the Attic", "A Miner Sacrifice", "Beneath the City Streets", "Cold Snap",
 			"Ends and Means", "Locked Away (Part One)", "Locked Away (Part Two)", "Snowfall and Sunlight",
 			"Special Delivery", "The Body Snatchers", "The Proper Authorities", "The Wish", "Zoo Creeper"
 		],
-		note: "Lamordia expansion storyline leading into Relentless."
+		note: "Walk-up Lamordia raid — no quest flagging prerequisites required."
 	},
 	{
 		id: "demogorgon_raid",
-		name: "Terror of Demogorgon (Terror of the Demon Lords)",
+		name: "Terror of Demogorgon (Terror of the Demon Lords — Walk-Up)",
 		kind: "raid",
+		walk_Up_Target: true,
+		opener_Bypassable: false,
 		targets: ["Terror of the Demon Lords"],
 		prereqs: [
 			"A Blood Pact", "A Long Way to Mushrooms", "Back to the Abyss", "Demon in the Rough",
 			"Flocked Together", "For Want of a Heart", "Hideous to Behold", "If It Wasn't For Bad Luck",
 			"Raiding the Raiders", "Stealing from Sorcere", "The Fetid Wedding", "The Price of an Egg", "Tower of Vengeance"
 		],
-		note: "Terror of Demogorgon storyline leading into Terror of the Demon Lords."
+		note: "Walk-up Demogorgon raid — no quest flagging prerequisites required."
 	},
 	{
 		id: "waterworks_chain",
 		name: "The Waterworks Chain",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["Venn's Trail: Venn's Fate"],
 		prereqs: ["The Kobold's Den: Rescuing Arlos", "Venn's Trail: Clan Tunnelworm"],
-		note: "Sequential Harbor chain with end-of-chain named reward."
+		note: "Sequential Harbor chain with end-of-chain named reward (party opener can bypass for XP & Favor)."
 	},
 	{
 		id: "shantokor_chain",
 		name: "The Seal of Shan-To-Kor",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["Halls of Shan-To-Kor"],
 		prereqs: ["The Sacred Helm", "The Cloven-jaw Scourge: Blockade", "The Cloven-jaw Scourge: Caverns of Shaagh"],
-		note: "Sequential chain unlocking Halls of Shan-To-Kor and end-chain named reward."
+		note: "Sequential chain unlocking Halls of Shan-To-Kor (party opener can bypass for XP & Favor)."
 	},
 	{
 		id: "catacombs_chain",
 		name: "The Catacombs Chain",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["Endgame: The Archbishop's Fate"],
 		prereqs: ["The Friar's Niece", "Return to the Sanctuary", "The Old Archives", "The Crypt of Gerard Dryden", "Setting the Wards: The Lower Cathedral", "Setting the Wards: The Patriarchs' Crypt", "Endgame: Marguerite"],
-		note: "Sequential Catacombs story chain with named chain reward."
+		note: "Sequential Catacombs story chain with named chain reward (party opener can bypass for XP & Favor)."
 	},
 	{
 		id: "sharn_syndicate_chain",
 		name: "The Sharn Syndicate",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["Come Out and Slay"],
 		prereqs: ["Stand Your Ground", "Dirty Laundry", "The Stormreaver Fresco", "The Bookbinder Rescue", "Repossession"],
-		note: "Complete the 5 Marketplace Syndicate quests to unlock Come Out and Slay."
+		note: "Complete the 5 Marketplace Syndicate quests to unlock Come Out and Slay (party opener can bypass for XP & Favor)."
 	},
 	{
 		id: "tangleroot_chain",
 		name: "Tangleroot Gorge (Splinterskull)",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["The Last Move: Yarkuch's Last Stand"],
 		prereqs: [
 			"First Strike", "The Hobgoblins' Captives", "Yarkuch's War-plans", "Whisperdoom's Spawn",
@@ -497,20 +611,24 @@ const QUEST_CHAINS = [
 			"Doom of the Witch-doctor: The Way to Zulkash", "Doom of the Witch-doctor: Zulkash, Herald of Woe",
 			"The Last Move: The Way to Yarkuch"
 		],
-		note: "10-part sequential chain in Tangleroot Gorge with chain end reward."
+		note: "10-part sequential chain in Tangleroot Gorge with chain end reward (party opener can bypass for XP & Favor)."
 	},
 	{
 		id: "deleras_chain",
 		name: "Delera's Tomb Chain",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["Thrall of the Necromancer"],
 		prereqs: ["The Mystery of Delera's Tomb", "The Missing Party", "Free Delera", "Return to Delera's Tomb"],
-		note: "Sequential Delera's chain awarding Voice of the Master / Mantle of the Worldshaper."
+		note: "Sequential Delera's chain awarding Voice of the Master / Mantle of the Worldshaper (party opener can bypass for XP & Favor)."
 	},
 	{
 		id: "sorrowdusk_chain",
 		name: "Sorrowdusk Isle (Cult of the Six)",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["The Sanctum: Church of the Fury"],
 		prereqs: [
 			"The Iron Mines: Freeing Achka", "The Iron Mines: Justice for Grust",
@@ -519,55 +637,67 @@ const QUEST_CHAINS = [
 			"The Fane of the Six: Cleansing the Temple", "The Fane of the Six: Fall of the Prelate",
 			"The Sanctum: Quench the Flames"
 		],
-		note: "10-part Sorrowdusk chain with chain end reward."
+		note: "10-part Sorrowdusk chain with chain end reward (party opener can bypass for XP & Favor)."
 	},
 	{
 		id: "red_fens_chain",
 		name: "The Red Fens",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["Into the Deep"],
 		prereqs: ["Fathom the Depths", "The Claw of Vulkoor", "The Last Stand"],
-		note: "Complete the 3 Red Fens quests to unlock Into the Deep."
+		note: "Complete the 3 Red Fens quests to unlock Into the Deep (party opener can bypass for XP & Favor)."
 	},
 	{
 		id: "reavers_reach_chain",
 		name: "Reaver's Refuge (Stealer of Souls)",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["Stealer of Souls"],
 		prereqs: ["Enter the Kobold", "Monastery of the Scorpion", "Prey on the Hunter"],
-		note: "Complete all 3 flagging quests to enter Stealer of Souls."
+		note: "Complete all 3 flagging quests to enter Stealer of Souls (party opener can bypass for full XP & Favor)."
 	},
 	{
 		id: "inspired_quarter_chain",
 		name: "Path of Inspiration (The Mindsunder)",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["The Mindsunder"],
 		prereqs: ["The Shipwrecked Spy", "Dream Conspiracy", "Finding the Path", "I Dream of Jeets"],
-		note: "Complete the 4 Inspired Quarter quests to unlock The Mindsunder."
+		note: "Complete the 4 Inspired Quarter quests to unlock The Mindsunder (party opener can bypass for XP & Favor)."
 	},
 	{
 		id: "dreaming_dark_chain",
 		name: "The Dreaming Dark",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["The Dreaming Dark"],
 		prereqs: ["Eye of the Titan", "Mining for Ancient Secrets", "Raiding the Giants' Vault", "Reclaiming Memories"],
-		note: "Complete the 4 Dreaming Dark quests to unlock the finale."
+		note: "Complete the 4 Dreaming Dark quests to unlock the finale (party opener can bypass for XP & Favor)."
 	},
 	{
 		id: "wheloon_chain",
 		name: "Wheloon Prison",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["Through a Mirror Darkly"],
 		prereqs: ["Friends in Low Places", "A Lesson in Deception", "Army of Shadow", "The Thrill of the Hunt"],
-		note: "Complete the 4 Wheloon Prison quests to unlock Through a Mirror Darkly."
+		note: "Complete the 4 Wheloon Prison quests to unlock Through a Mirror Darkly (party opener can bypass for XP & Favor)."
 	},
 	{
 		id: "storm_horns_chain",
 		name: "The Storm Horns",
 		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: true,
 		targets: ["What Goes Up"],
 		prereqs: ["A Break In the Ice", "Breaking the Ranks", "Lines of Supply", "The Tracker's Trap"],
-		note: "Complete the 4 Storm Horns quests to unlock What Goes Up."
+		note: "Complete the 4 Storm Horns quests to unlock What Goes Up (party opener can bypass for XP & Favor)."
 	}
 ];
 
@@ -596,6 +726,31 @@ for(let i = 0; i < QUEST_CHAINS.length; i++)
 			QUEST_CHAINS_BY_MEMBER.get(p).push(ch);
 		}
 	}
+}
+
+function get_Effective_Flagging_Prereqs_For_Quest(adventure_Name, allow_Opener_Bypass)
+{
+	if(!adventure_Name || typeof QUEST_CHAINS_BY_TARGET === "undefined") { return null; }
+	const chains = QUEST_CHAINS_BY_TARGET.get(adventure_Name);
+	if(!chains || chains.length === 0) { return null; }
+	const reqs = [];
+	const seen = new Set();
+	for(let i = 0; i < chains.length; i++)
+	{
+		const ch = chains[i];
+		if(!ch || ch.walk_Up_Target) { continue; }
+		if(allow_Opener_Bypass && ch.opener_Bypassable) { continue; }
+		const prs = ch.prereqs || [];
+		for(let j = 0; j < prs.length; j++)
+		{
+			if(prs[j] && prs[j] !== adventure_Name && !seen.has(prs[j]))
+			{
+				seen.add(prs[j]);
+				reqs.push(prs[j]);
+			}
+		}
+	}
+	return reqs.length > 0 ? reqs : null;
 }
 
 /* ---------- Quest Tags Catalog ("What to Expect") ---------- */
@@ -1350,6 +1505,7 @@ const PAST_LIVES_CATALOG = {
 /* ---------- DDO Travel Hub / Proximity Mapper ---------- */
 const DDO_TRAVEL_HUB_RULES = [
 	{ pattern: /sharn|cogs|clifftop|cliffside|alcorin/i,                   hub: "Sharn",                  realm: "Sharn",        overhead: 0.5 },
+	{ pattern: /morgrave.*lower|lower\s*quad/i,                            hub: "Morgrave Lower Quad",    realm: "Sharn",        overhead: 0.6 },
 	{ pattern: /morgrave/i,                                                hub: "Morgrave University",    realm: "Sharn",        overhead: 0.6 },
 	{ pattern: /myth drannor/i,                                            hub: "Myth Drannor",           realm: "Forgotten Realms", overhead: 0.6 },
 	{ pattern: /darklake|gravenhollow/i,                                   hub: "The Darklake",           realm: "Underdark",    overhead: 0.7 },
@@ -1482,36 +1638,61 @@ const DDO_HUB_SERVICES = {
 	"Lordsmarch Plaza":    { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 12 },
 	"Gianthold":           { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
 	"Meridia":             { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
-	"The Necropolis":      { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 12 },
+	"The Necropolis":      { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 12, shop_Sec: 12 },
+	"Upper Necropolis":    { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 12 },
 	"Barovia":             { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
 	"The Feywild":         { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
 	"Saltmarsh":           { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
 	"Isle of Dread":       { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
-	"Morgrave University": { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
+	"Morgrave University": { has_Trainers: true,  has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 16, bank_Sec: 14, shop_Sec: 10 },
+	"Morgrave Lower Quad": { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 10 },
 	"Myth Drannor":        { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
 	"Lamordia":            { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
 	"The Darklake":        { has_Trainers: false, has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 0,  bank_Sec: 14, shop_Sec: 10 },
 	"Three-Barrel Cove":   { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 14 },
 	"Ataraxia's Haven":    { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 14 },
 	"Reaver's Refuge":     { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 14 },
-	"Shavarath (Amrath)":  { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true,  trainer_Sec: 0,  bank_Sec: 0,  shop_Sec: 14 },
+	"Shavarath (Amrath)":  { has_Trainers: true,  has_Outdoor_Bank: true,  has_Shop: true,  trainer_Sec: 18, bank_Sec: 14, shop_Sec: 12 },
 	"__Guild_Airship__":   { has_Trainers: false, has_Outdoor_Bank: false, has_Cargo_Bank: true, has_Shop: true, has_Buffs: true, trainer_Sec: 0, bank_Sec: 18, shop_Sec: 12 }
 };
+
+let _DDO_AIRSHIP_TOWER_SET = null;
+let _DDO_STORMREACH_TP_SET = null;
 
 function get_Hub_Service_Capabilities(hub_Name)
 {
 	const h = String(hub_Name || "").trim();
+	if(!_DDO_AIRSHIP_TOWER_SET) { _DDO_AIRSHIP_TOWER_SET = new Set(DDO_AIRSHIP_TOWER_DEPARTURE_NODES); }
+	if(!_DDO_STORMREACH_TP_SET) { _DDO_STORMREACH_TP_SET = new Set(DDO_STORMREACH_TELEPORTER_NODES); }
 	const base = DDO_HUB_SERVICES[h] || { has_Trainers: false, has_Outdoor_Bank: false, has_Shop: true, trainer_Sec: 0, bank_Sec: 0, shop_Sec: 16 };
 	return Object.assign({
-		has_Airship_Tower: DDO_AIRSHIP_TOWER_DEPARTURE_NODES.includes(h),
-		has_Stormreach_Teleporter: DDO_STORMREACH_TELEPORTER_NODES.includes(h)
+		has_Airship_Tower: _DDO_AIRSHIP_TOWER_SET.has(h),
+		has_Stormreach_Teleporter: _DDO_STORMREACH_TP_SET.has(h)
 	}, base);
 }
 
 function is_Quest_Completed_This_Life_By_Name(quest_Name)
 {
 	if(!quest_Name || typeof table_Body_Array === "undefined" || !Array.isArray(table_Body_Array)) { return false; }
-	const target = String(quest_Name).trim().toLowerCase();
+	const raw = String(quest_Name).trim();
+	// Fast O(1) lookup via row_ID_To_Index_Map across the 3 tiers
+	if(typeof row_ID_To_Index_Map !== "undefined" && row_ID_To_Index_Map && row_ID_To_Index_Map.size > 0)
+	{
+		const tiers = ["Heroic", "Epic", "Legendary"];
+		let any_Found = false;
+		for(let t = 0; t < 3; t++)
+		{
+			const idx = row_ID_To_Index_Map.get(tiers[t] + "::" + raw);
+			if(idx !== undefined)
+			{
+				any_Found = true;
+				const r = table_Body_Array[idx];
+				if(r && (r.completed === true || (Array.isArray(r.completed_Difficulties) && r.completed_Difficulties.length > 0))) { return true; }
+			}
+		}
+		if(any_Found) { return false; }
+	}
+	const target = raw.toLowerCase();
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
 		const r = table_Body_Array[i];
@@ -1668,7 +1849,7 @@ const DDO_AIRSHIP_CAPTAIN_TOWER_DESTINATIONS = [
 	"Three-Barrel Cove"
 ];
 const DDO_AIRSHIP_NAVIGATOR_DESTINATIONS = [
-	"Gianthold", "Sands of Menechtarun", "Orchard of the Macabre", "Meridia",
+	"Gianthold", "Sands of Menechtarun", "Upper Necropolis", "Meridia",
 	"Restless Isles", "Reaver's Refuge"
 ];
 const DDO_AIRSHIP_PLANAR_DESTINATIONS = [
@@ -1687,8 +1868,8 @@ const DDO_TELEPORT_SPELL_DESTINATIONS = [
 // Gianthold, Zawabi's Refuge (Sands), Upper Necropolis / Orchard, Restless Isles (+ Twilight Forge), Meridia, & Portable Hole.
 // It does NOT cover Stormreach wards (Marketplace, Harbor, Houses, The Twelve, Gatekeeper's Grove)!
 const DDO_GREATER_TELEPORT_DESTINATIONS = [
-	"Gianthold", "Sands of Menechtarun", "The Necropolis",
-	"Orchard of the Macabre", "Restless Isles", "The Twilight Forge", "Meridia", "The Portable Hole"
+	"Gianthold", "Sands of Menechtarun", "Upper Necropolis",
+	"Restless Isles", "The Twilight Forge", "Meridia", "The Portable Hole"
 ];
 const DDO_GREATER_TELEPORT_EXTRA_DESTINATIONS = DDO_GREATER_TELEPORT_DESTINATIONS;
 
@@ -1733,7 +1914,8 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["The Twelve", "Vale of Twilight"],
 	["Meridia", "Vale of Twilight"],
 	["House Phiarlan", "The Necropolis"],
-	["The Necropolis", "Orchard of the Macabre"],
+	["The Necropolis", "Upper Necropolis"],
+	["Upper Necropolis", "Orchard of the Macabre"],
 	["House Phiarlan", "Tangleroot Gorge"],
 	["House Phiarlan", "Ruins of Threnal"],
 	["House Phiarlan", "Sands of Menechtarun"],
@@ -1764,6 +1946,8 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["Sharn", "Sharn Cliffside Docks"],
 	["Sharn", "The Cogs"],
 	["Sharn", "Morgrave University"],
+	["Sharn", "Morgrave Lower Quad"],
+	["Morgrave University", "Morgrave Lower Quad"],
 	["Hut from Beyond", "The Feywild"],
 	["Hut from Beyond", "Court of the Wild Hunt"],
 	["The Feywild", "Court of the Wild Hunt"],
@@ -1826,6 +2010,7 @@ const DDO_TRAVEL_NODE_RULES = [
 	{ pattern: /mount reysalon/i,                          node: "Mount Reysalon" },
 	{ pattern: /soami gardens/i,                           node: "Soami Gardens" },
 	{ pattern: /reaver's refuge/i,                         node: "Reaver's Refuge" },
+	{ pattern: /morgrave.*lower|lower\s*quad/i,            node: "Morgrave Lower Quad" },
 	{ pattern: /morgrave/i,                                node: "Morgrave University" },
 	{ pattern: /cogs|alcorin/i,                            node: "The Cogs" },
 	{ pattern: /cliffside\s*docks/i,                       node: "Sharn Cliffside Docks" },
@@ -1843,6 +2028,7 @@ const DDO_TRAVEL_NODE_RULES = [
 	{ pattern: /temple of elemental evil/i,                node: "Temple of Elemental Evil" },
 	{ pattern: /gianthold/i,                               node: "Gianthold" },
 	{ pattern: /orchard/i,                                 node: "Orchard of the Macabre" },
+	{ pattern: /upper.*necropolis|necropolis.*\(upper\)/i, node: "Upper Necropolis" },
 	{ pattern: /necropolis/i,                              node: "The Necropolis" },
 	{ pattern: /delera/i,                                  node: "Delera's Graveyard" },
 	{ pattern: /three-barrel|smuggler's rest/i,            node: "Three-Barrel Cove" },
@@ -1894,17 +2080,23 @@ const DDO_TRAVEL_NODE_RULES = [
 	{ pattern: /marketplace/i,                             node: "Marketplace" }
 ];
 
+const _single_Seg_Travel_Node_Memo = new Map();
+
 function map_Single_Segment_To_Travel_Node(seg_Str)
 {
 	const clean = String(seg_Str || "").trim();
 	if(!clean || clean === "-" || clean === "Unknown Location") { return ""; }
+	if(_single_Seg_Travel_Node_Memo.has(clean)) { return _single_Seg_Travel_Node_Memo.get(clean); }
 	for(let i = 0; i < DDO_TRAVEL_NODE_RULES.length; i++)
 	{
 		if(DDO_TRAVEL_NODE_RULES[i].pattern.test(clean))
 		{
-			return DDO_TRAVEL_NODE_RULES[i].node;
+			const node = DDO_TRAVEL_NODE_RULES[i].node;
+			_single_Seg_Travel_Node_Memo.set(clean, node);
+			return node;
 		}
 	}
+	_single_Seg_Travel_Node_Memo.set(clean, "");
 	return "";
 }
 
@@ -2058,7 +2250,7 @@ function detect_Teleport_Method_For_Destination(dest_Node, access_Cfg)
 		{ key: "feywild_Tuning_Fork", nodes: ["The Feywild"], label: "Feywild Tuning Fork" },
 		{ key: "saltmarsh_Teleport", nodes: ["Saltmarsh"], label: "Saltmarsh Teleport" },
 		{ key: "isle_Of_Dread_Teleport", nodes: ["Isle of Dread"], label: "Isle of Dread Teleport" },
-		{ key: "morgrave_Teleport", nodes: ["Morgrave University"], label: "Morgrave Teleport" },
+		{ key: "morgrave_Teleport", nodes: ["Morgrave University", "Morgrave Lower Quad"], label: "Morgrave Teleport" },
 		{ key: "myth_Drannor_Teleport", nodes: ["Myth Drannor"], label: "Myth Drannor Teleport" },
 		{ key: "lamordia_Teleport", nodes: ["Lamordia"], label: "Lamordia Teleport" },
 		{ key: "darklake_Teleport", nodes: ["The Darklake"], label: "Darklake Teleport" },
@@ -2270,7 +2462,7 @@ const DDO_BASE_RUN_SPEED_MPS = 25000 / 3600; // 25 km/h = 6.9444 m/s
 const DDO_INDOOR_NO_MOUNT_NODES = new Set([
 	"__Guild_Airship__", "Tower of the Twelve", "Hall of Heroes", "Lordsmarch Bank", "The Catacombs",
 	"Steam Tunnels", "Waterworks", "Restless Isles", "The Restless Isles",
-	"Spinner's Prison", "Hut from Beyond", "Eveningstar Cavern", "Morgrave University"
+	"Spinner's Prison", "Hut from Beyond", "Eveningstar Cavern", "Morgrave University", "Morgrave Lower Quad"
 ]);
 
 // Quests disable mounts by default, with two known mount-allowed exceptions:
@@ -2369,7 +2561,8 @@ const DDO_MOBILITY_DEFAULTS = {
 	jump_Skill: 40,
 	feather_Fall: true,
 	swim_Skill: 10,
-	vip_Public_Speed: false
+	vip_Public_Speed: false,
+	ddoor_Scroll_Weight_Cost: 0.50
 };
 
 const DDO_MOBILITY_PRESETS = {
@@ -2530,6 +2723,306 @@ function get_Water_Physics_Profile(mobility_Cfg)
 	};
 }
 
+// Canonical DDO Movement Controller & Environmental Physics Constants:
+// - Shallow Wading slows run speed (~5.0/7.0); negated ONLY by Longstrider (NOT Freedom of Movement).
+// - Sneaking speed is identical whether targeting or untargeted (3.63 base); targeting an enemy enters Combat Shuffle (6.0).
+// - Flowing water applies 3 discrete current impulse strengths (20 = Gentle, 30 = Standard Dungeon, 90 = Extreme Torrent)
+//   against player swim acceleration (10.0 * Speed.Swim) up to 30.0 m/s underwater terminal velocity.
+// - Air / Steam Jets apply a 3D launch impulse under 25.0 m/s^2 air gravity (50.0 m/s terminal cap) + 1.2:1 Feather Fall glide.
+const DDO_MOVEMENT_STATES = {
+	ground_Run_MPS: DDO_BASE_RUN_SPEED_MPS,
+	shallow_Wading_Ratio: 5.0 / 7.0,
+	sneak_Base_MPS: 3.63,
+	bow_Draw_MPS: 5.25,
+	combat_Shuffle_MPS: 6.0,
+	swim_Base_MPS: 5.25,
+	swim_Accel_MPS2: 10.0,
+	swim_Terminal_MPS: 30.0,
+	air_Gravity_MPS2: 25.0,
+	air_Terminal_MPS: 50.0,
+	ff_Horiz_MPS: 6.0,
+	ff_Glide_Ratio: 6.0 / 5.0
+};
+
+// Hostile-aggro Harried & Dungeon Alert movement speed penalty ladder (first 5 tiers are silent/hidden, last 3 are visible)
+const DDO_HARRIED_SPEED_TIERS = [
+	{ tier: 1, penalty_Pct: 2,  visible: false, tumble_Pen: 0,  label: "Harried (Silent Tier 1)" },
+	{ tier: 2, penalty_Pct: 4,  visible: false, tumble_Pen: 0,  label: "Harried (Silent Tier 2)" },
+	{ tier: 3, penalty_Pct: 6,  visible: false, tumble_Pen: 0,  label: "Harried (Silent Tier 3)" },
+	{ tier: 4, penalty_Pct: 8,  visible: false, tumble_Pen: 0,  label: "Harried (Silent Tier 4)" },
+	{ tier: 5, penalty_Pct: 10, visible: false, tumble_Pen: 0,  label: "Harried (Silent Tier 5)" },
+	{ tier: 6, penalty_Pct: 30, visible: true,  tumble_Pen: 20, label: "Dungeon Alert: Yellow / Orange (−30%)" },
+	{ tier: 7, penalty_Pct: 50, visible: true,  tumble_Pen: 40, label: "Dungeon Alert: Orange / Red (−50%)" },
+	{ tier: 8, penalty_Pct: 70, visible: true,  tumble_Pen: 80, label: "Dungeon Alert: Red (−70%, No Tumble)" }
+];
+
+// Flowing Water Current Physics:
+// Current impulse tiers: 20 (Gentle), 30 (Standard Dungeon e.g. Crucible / Fathom), 90 (Extreme Torrent e.g. Into the Deep).
+// dir_Sign: +1 = downstream (pushed with current), -1 = upstream (swimming against current).
+// Returns effective net speed in m/s (0 = overpowered by upstream current; requires Speed.Swim > current_Tier / 10 to advance).
+function compute_Flowing_Water_Speed_MPS(swim_Skill, current_Tier = 30, dir_Sign = 1)
+{
+	const sw = Math.max(0, Number(swim_Skill || 0));
+	const tier = Math.max(0, Number(current_Tier || 0));
+	const base_Still = Math.max(1.0, 1.0 + (DDO_BASE_RUN_SPEED_MPS * (Math.min(120, sw) / 100.0)));
+	if(tier <= 0) { return Number(base_Still.toFixed(2)); }
+	// Speed.Swim scales both swim thrust (10.0 * mult) and top swim speed (5.25 * mult)
+	// Base Speed.Swim starts at 1.0 at 0 Swim and scales smoothly with Swim skill (+1% per point, or ~+2% with dedicated gear/buffs)
+	const swim_Mult = 1.0 + (sw / 100.0);
+	const swim_Thrust = DDO_MOVEMENT_STATES.swim_Accel_MPS2 * swim_Mult;
+	if(dir_Sign < 0)
+	{
+		// Upstream force-balance threshold: must exceed current impulse (tier 20 -> >2.0x, tier 30 -> >3.0x, tier 90 -> >9.0x)
+		const net_Thrust = swim_Thrust - tier;
+		if(net_Thrust <= 0.15) { return 0; }
+		const net_Ratio = net_Thrust / Math.max(1.0, swim_Thrust);
+		const v_Up = Math.max(0.35, base_Still * net_Ratio);
+		return Number(Math.min(DDO_MOVEMENT_STATES.swim_Terminal_MPS, v_Up).toFixed(2));
+	}
+	// Downstream boost: current accelerates player toward underwater terminal velocity (30 m/s)
+	const cur_Boost_MPS = (tier / 10.0) * 3.1; // tier 20 -> +6.2 m/s, tier 30 -> +9.3 m/s, tier 90 -> +27.9 m/s (capped at 30)
+	const v_Down = Math.min(DDO_MOVEMENT_STATES.swim_Terminal_MPS, base_Still + cur_Boost_MPS);
+	return Number(v_Down.toFixed(2));
+}
+
+// Air & Steam Jet Updraft Physics (g = 25 m/s^2, terminal = 50 m/s, cycle wait = t_off^2 / (2*(t_on + t_off)))
+function compute_Air_Jet_Transit_Sec(vz_Impulse, delta_Z_M, horiz_M = 0, cycle_On_Sec = 2.0, cycle_Off_Sec = 3.0, feather_Fall = true, ground_MPS = 9.0)
+{
+	const vz = Math.min(DDO_MOVEMENT_STATES.air_Terminal_MPS, Math.max(5.0, Number(vz_Impulse || 30.0)));
+	const dz = Math.max(0.5, Number(delta_Z_M || 0));
+	const g = DDO_MOVEMENT_STATES.air_Gravity_MPS2;
+	const h_Max = (vz * vz) / (2.0 * g);
+	const t_On = Math.max(0.5, Number(cycle_On_Sec || 0));
+	const t_Off = Math.max(0, Number(cycle_Off_Sec || 0));
+	const exp_Wait_Sec = (t_Off > 0) ? ((t_Off * t_Off) / (2.0 * (t_On + t_Off))) : 0;
+
+	if(dz <= h_Max + 1.5)
+	{
+		// Ballistic launch directly to target elevation
+		const disc = Math.max(0, (vz * vz) - (2.0 * g * Math.min(dz, h_Max)));
+		const t_Up = (vz - Math.sqrt(disc)) / g;
+		// Horizontal travel covered during air glide (with Feather Fall 1.2:1 ratio) + remaining ground run
+		const air_Horiz_M = feather_Fall ? Math.min(horiz_M, DDO_MOVEMENT_STATES.ff_Horiz_MPS * Math.max(0.6, t_Up)) : Math.min(horiz_M, 4.0 * t_Up);
+		const rem_Horiz_Sec = Math.max(0, horiz_M - air_Horiz_M) / Math.max(4.0, ground_MPS);
+		return {
+			reachable: true,
+			sec: Number((exp_Wait_Sec + t_Up + rem_Horiz_Sec).toFixed(2)),
+			wait_Sec: Number(exp_Wait_Sec.toFixed(2)),
+			air_Sec: Number(t_Up.toFixed(2)),
+			h_Max_M: Number(h_Max.toFixed(1))
+		};
+	}
+	// Multi-stage jet shaft (e.g. stacked jets in The Pit / Spies in the House)
+	const hops = Math.ceil(dz / Math.max(6.0, h_Max * 0.85));
+	const per_Hop_Air = vz / g;
+	const tot_Sec = hops * (per_Hop_Air + exp_Wait_Sec * 0.75) + (horiz_M / Math.max(4.0, ground_MPS));
+	return {
+		reachable: true,
+		sec: Number(tot_Sec.toFixed(2)),
+		wait_Sec: Number((hops * exp_Wait_Sec * 0.75).toFixed(2)),
+		air_Sec: Number((hops * per_Hop_Air).toFixed(2)),
+		h_Max_M: Number(h_Max.toFixed(1))
+	};
+}
+
+// Per-Quest Curated Water Current Profiles (tiers: 20 = Gentle, 30 = Standard Dungeon, 90 = Extreme Torrent)
+const DDO_QUEST_WATER_CURRENT_PROFILES = {
+	"The Crucible":               { tier: 30, flow_Dir: "downstream", label: "Crucible Swim Tunnel (Tier 30 Current)" },
+	"Into the Deep":              { tier: 90, flow_Dir: "downstream", label: "Rushing Underwater Torrent (Tier 90 Current)" },
+	"Fathom the Depths":          { tier: 30, flow_Dir: "downstream", label: "Submerged Cavern Current (Tier 30 Current)" },
+	"Spies in the House":         { tier: 20, flow_Dir: "downstream", label: "Sewer Canal Flow (Tier 20 Current)" },
+	"The Tide Turns":             { tier: 20, flow_Dir: "downstream", label: "Tidal Sluice Current (Tier 20 Current)" },
+	"Ghost of a Chance":          { tier: 20, flow_Dir: "downstream", label: "Sea Cave Swell (Tier 20 Current)" },
+	"Prove Your Worth":           { tier: 20, flow_Dir: "downstream", label: "Flooded Shaft Current (Tier 20 Current)" },
+	"The Snitch":                 { tier: 20, flow_Dir: "downstream", label: "Drainage Channel Current (Tier 20 Current)" }
+};
+
+// Per-Quest Air & Steam Jet Profiles (exact impulse & cycle timing for vertical updraft dungeons)
+const DDO_QUEST_AIR_JET_PROFILES = {
+	"The Pit":                    { vz: 35, cycle_On: 2.0, cycle_Off: 4.0, label: "Furnace Steam Vents (12.5m–32m Updrafts)" },
+	"Spies in the House":         { vz: 50, cycle_On: 2.5, cycle_Off: 2.5, label: "Tower Air-Jet Shafts (Up to 50m Updrafts + FF Glide)" },
+	"The Coalescence Chamber":    { vz: 30, cycle_On: 2.0, cycle_Off: 2.0, label: "Updraft Air Jets" },
+	"Fathom the Depths":          { vz: 30, cycle_On: 2.0, cycle_Off: 3.0, label: "Thermal Vent Geysers" },
+	"Monastery of the Scorpion":  { vz: 30, cycle_On: 2.0, cycle_Off: 3.0, label: "Courtyard Wind Jets" },
+	"The Prisoner":               { vz: 30, cycle_On: 2.0, cycle_Off: 3.0, label: "Chasm Wind Updrafts" },
+	"Partycrashers":              { vz: 25, cycle_On: 2.0, cycle_Off: 2.0, label: "Illusion / Stage Air Jets" },
+	"Raiding the Giants' Vault":  { vz: 30, cycle_On: 2.0, cycle_Off: 3.0, label: "Vault Updraft Jets" },
+	"Multitude of Menace":        { vz: 30, cycle_On: 2.0, cycle_Off: 2.5, label: "Updraft Wind Vents" },
+	"Two-Toed Tobias":            { vz: 25, cycle_On: 2.0, cycle_Off: 2.5, label: "Geyser Vents" },
+	"Stealer of Souls":           { vz: 35, cycle_On: 2.0, cycle_Off: 3.0, label: "Elemental Air Updrafts" },
+	"Chains of Flame":            { vz: 30, cycle_On: 2.0, cycle_Off: 3.0, label: "Canyon Updraft Jets" },
+	"The Curse of Strahd":        { vz: 35, cycle_On: 2.0, cycle_Off: 3.0, label: "Castle Tower Wind Drafts" },
+	"Acute Delirium":             { vz: 30, cycle_On: 2.0, cycle_Off: 2.0, label: "Floating Platform Wind Jets" },
+	"Irestone Inlet":             { vz: 25, cycle_On: 2.0, cycle_Off: 2.0, label: "Cliffside Geyser Drafts" },
+	"Zawabi's Revenge":           { vz: 30, cycle_On: 2.0, cycle_Off: 2.5, label: "Desert Wind Updrafts" },
+	"Killing Time":               { vz: 35, cycle_On: 2.0, cycle_Off: 2.5, label: "Temporal Updraft Jets" },
+	"The Tide Turns":             { vz: 30, cycle_On: 2.0, cycle_Off: 3.0, label: "Sluice Steam Jets" },
+	"The Vault of Night":         { vz: 30, cycle_On: 2.0, cycle_Off: 3.0, label: "Vault Steam/Air Vents" },
+	"The Twilight Forge":         { vz: 30, cycle_On: 2.0, cycle_Off: 3.0, label: "Forge Air Vents" }
+};
+
+// Canonical DDO Spell Cast-Speed & Cooldown Catalog:
+// - Spell_Speed is an animation playback speed multiplier (higher = faster; NOT seconds).
+// - Sorcerer is the ONLY class with faster per-spell Spell_Speed overrides (except Meteor Swarm, which stays 0.9x with faster CD!).
+// - Quicken Spell doubles casting animation speed (2.0x) on spells/SLAs (not scrolls), bounded by the 1.0s global spell cooldown.
+const DDO_GLOBAL_SPELL_CD_SEC = 1.0;
+const DDO_SPELL_CAST_SPEED_CATALOG = {
+	dimension_door:         { label: "Dimension Door",         base_Speed: 1.30, sorc_Speed: 2.20, base_Anim_Sec: 1.75, base_CD: 60.0, sorc_CD: 30.0 },
+	teleport:               { label: "Teleport",               base_Speed: 1.30, sorc_Speed: 2.20, base_Anim_Sec: 1.75, base_CD: 10.0, sorc_CD: 6.0  },
+	greater_teleport:       { label: "Greater Teleport",       base_Speed: 1.10, sorc_Speed: 2.00, base_Anim_Sec: 1.75, base_CD: 10.0, sorc_CD: 6.0  },
+	word_of_recall:         { label: "Word of Recall",         base_Speed: 1.10, sorc_Speed: 1.10, base_Anim_Sec: 1.75, base_CD: 10.0, sorc_CD: 10.0 },
+	haste:                  { label: "Haste",                  base_Speed: 1.40, sorc_Speed: 2.30, base_Anim_Sec: 1.60, base_CD: 3.5,  sorc_CD: 2.0  },
+	magic_missile:          { label: "Magic Missile",          base_Speed: 1.30, sorc_Speed: 4.80, base_Anim_Sec: 1.50, base_CD: 2.5,  sorc_CD: 1.5  },
+	fireball:               { label: "Fireball",               base_Speed: 1.40, sorc_Speed: 2.30, base_Anim_Sec: 1.60, base_CD: 3.5,  sorc_CD: 2.0  },
+	delayed_blast_fireball: { label: "Delayed Blast Fireball", base_Speed: 0.95, sorc_Speed: 1.90, base_Anim_Sec: 1.65, base_CD: 6.0,  sorc_CD: 3.0  },
+	chain_lightning:        { label: "Chain Lightning",        base_Speed: 1.10, sorc_Speed: 2.20, base_Anim_Sec: 1.65, base_CD: 5.0,  sorc_CD: 2.75 },
+	cone_of_cold:           { label: "Cone of Cold",           base_Speed: 1.30, sorc_Speed: 2.40, base_Anim_Sec: 1.60, base_CD: 4.5,  sorc_CD: 2.5  },
+	meteor_swarm:           { label: "Meteor Swarm",           base_Speed: 0.90, sorc_Speed: 0.90, base_Anim_Sec: 1.75, base_CD: 9.0,  sorc_CD: 6.0  },
+	hold_monster_mass:      { label: "Hold Monster, Mass",     base_Speed: 0.90, sorc_Speed: 1.70, base_Anim_Sec: 1.70, base_CD: 6.5,  sorc_CD: 3.5  },
+	wail_of_the_banshee:    { label: "Wail of the Banshee",    base_Speed: 0.90, sorc_Speed: 1.70, base_Anim_Sec: 1.75, base_CD: 60.0, sorc_CD: 50.0 },
+	reconstruct:            { label: "Reconstruct",            base_Speed: 1.10, sorc_Speed: 2.00, base_Anim_Sec: 1.65, base_CD: 5.0,  sorc_CD: 2.75 },
+	power_word_kill:        { label: "Power Word: Kill",       base_Speed: 2.00, sorc_Speed: 1.70, base_Anim_Sec: 1.50, base_CD: 60.0, sorc_CD: 45.0 }
+};
+
+function compute_Spell_Cast_Time_Sec(spell_Key, opts)
+{
+	const o = opts || {};
+	const sp = DDO_SPELL_CAST_SPEED_CATALOG[spell_Key] || { label: spell_Key, base_Speed: 1.30, sorc_Speed: 2.20, base_Anim_Sec: 1.75, base_CD: 6.0, sorc_CD: 3.0 };
+	const is_Scroll = Boolean(o.is_Scroll);
+	const is_Non_Class_SLA = Boolean(o.is_Non_Class_SLA);
+	const is_Sorc = Boolean(o.caster_Speed === "sorcerer" || o.is_Sorcerer) && !is_Scroll && !is_Non_Class_SLA;
+	const quicken = Boolean(o.has_Quicken) && !is_Scroll;
+
+	const speed_Mult = (is_Sorc ? sp.sorc_Speed : sp.base_Speed) * (quicken ? 2.0 : 1.0);
+	const raw_Windup = sp.base_Anim_Sec / Math.max(0.25, speed_Mult);
+	// Windup floors around ~0.40s even at 4.4x speed; chaining multiple spells is always bounded by the 1.0s global spell cooldown
+	const cast_Sec = Math.max(0.40, raw_Windup);
+	const chain_Cadence_Sec = Math.max(DDO_GLOBAL_SPELL_CD_SEC, cast_Sec);
+	const cd_Sec = is_Sorc ? sp.sorc_CD : sp.base_CD;
+	return {
+		spell: sp.label,
+		speed_Mult: Number(speed_Mult.toFixed(2)),
+		cast_Sec: Number(cast_Sec.toFixed(2)),
+		chain_Cadence_Sec: Number(chain_Cadence_Sec.toFixed(2)),
+		cooldown_Sec: Number(cd_Sec.toFixed(2)),
+		is_Sorcerer: is_Sorc,
+		is_Quickened: quicken
+	};
+}
+
+// Dimension Door Quest Routing Catalog & Restrictions:
+// - Standard player portals last 30s and vanish early if the caster exits/recalls out of the instance.
+// - Mikayl the Pious (L11 Fighter Hireling) casts a persistent portal via Lesser Dragonmark of Passage + Extra Dragonmark Use I (3 casts/rest, 60s CD; survives caster recall up to ~2m unattended cleanup).
+// - Shadowdancer Core 2 (60s CD) & Horizon Walker Core 5 (1/rest, 600s CD, 0 SP) both use base 1.3x cast speed (30s portal).
+// - Lesser Dragonmark of Passage grants 2 base Dimension Door uses per rest (60s CD); Mikayl also has Extra Dragonmark Use I (+1 use -> 3/rest).
+const DDO_DDOOR_SOURCE_CATALOG = {
+	none:           { label: "Off",                             enabled: false, is_Scroll: false, is_Non_Class_SLA: false, is_Hireling: false, cd_Override: 0,   charges: 0,  step_In_Sec: 0.8, note: "Personal Dimension Door shortcuts disabled (quest-local trinkets like Death's Door still apply)" },
+	scroll:         { label: "Dimension Door Scrolls",          enabled: true,  is_Scroll: true,  is_Non_Class_SLA: true,  is_Hireling: false, cd_Override: 60,  charges: 99, step_In_Sec: 0.8, note: "Rare Arcane/UMD Scroll (1.35s cast, 60s CD, not quickenable) — routed only when time saved beats your Scroll Weight Cost" },
+	spell:          { label: "Dimension Door Spell",            enabled: true,  is_Scroll: false, is_Non_Class_SLA: false, is_Hireling: false, cd_Override: 0,   charges: 99, step_In_Sec: 0.8, note: "Wizard / Sorcerer / Bard / Warlock Spell (Sorcerer 2.2x / 30s CD; quickenable)" },
+	sla:            { label: "Archmage Conjuration SLA",        enabled: true,  is_Scroll: false, is_Non_Class_SLA: true,  is_Hireling: false, cd_Override: 15,  charges: 99, step_In_Sec: 0.8, note: "Archmage Conjuration IV SLA (10 SP, 15s CD, base 1.3x speed, quickenable)" },
+	dragonmark:     { label: "Dragonmark of Passage (2/rest)",  enabled: true,  is_Scroll: false, is_Non_Class_SLA: true,  is_Hireling: false, cd_Override: 60,  charges: 2,  step_In_Sec: 0.8, note: "Lesser Dragonmark of Passage (2 base uses per rest, 60s CD, base 1.3x speed, quickenable)" },
+	shadowdancer:   { label: "Shadowdancer (60s CD)",           enabled: true,  is_Scroll: false, is_Non_Class_SLA: true,  is_Hireling: false, cd_Override: 60,  charges: 99, step_In_Sec: 0.8, note: "Shadowdancer Step through Shadow (0 SP, 60s CD, base 1.3x speed)" },
+	horizon_walker: { label: "Horizon Walker (1/rest · 10m)",   enabled: true,  is_Scroll: false, is_Non_Class_SLA: true,  is_Hireling: false, cd_Override: 600, charges: 1,  step_In_Sec: 0.8, note: "Horizon Walker Core 5 (1 use per rest, 0 SP, 10 min cooldown, base 1.3x speed)" },
+	shadow_hw:      { label: "Shadowdancer (60s CD)",           enabled: true,  is_Scroll: false, is_Non_Class_SLA: true,  is_Hireling: false, cd_Override: 60,  charges: 99, step_In_Sec: 0.8, note: "Shadowdancer Step through Shadow (0 SP, 60s CD, base 1.3x speed)" },
+	hireling:       { label: "Mikayl Hireling (3/rest · Pers.)",enabled: true,  is_Scroll: false, is_Non_Class_SLA: true,  is_Hireling: true,  cd_Override: 60,  charges: 3,  step_In_Sec: 1.4, note: "Mikayl the Pious (L11 Fighter) — persistent portal survives owner recall (2 base Lesser Dragonmark + 1 Extra Dragonmark Use I = 3 uses/rest, 60s CD)" }
+};
+
+// Quests & raids where Dimensional Anchor / planar lock blocks Dimension Door
+const DDO_DDOOR_RESTRICTED_QUESTS = new Set([
+	"Housekeeping",
+	"The Curse of Strahd",
+	"Old Baba's Hut",
+	"Caught in the Web",
+	"Beyond the Rift",
+	"The Shroud",
+	"The Legendary Shroud",
+	"Tower of Despair",
+	"Ascension Chamber",
+	"The Master Artificer",
+	"The Lord of Blades",
+	"Project Nemesis",
+	"Too Hot to Handle",
+	"The Dryad and the Demigod",
+	"Hunt or Be Hunted",
+	"Skeletons in the Closet",
+	"Fire Over Morgrave",
+	"Threats Old and New",
+	"Den of Vipers",
+	"Killing Time",
+	"Defiler of the Just",
+	"Fire on Thunder Peak",
+	"Temple of the Deathwyrm",
+	"Fall of Truth",
+	"Legendary Vision of Destruction",
+	"Vision of Destruction",
+	"The Hound of Xoriat",
+	"Legendary Hound of Xoriat"
+]);
+
+function is_Quest_Dimension_Door_Allowed(quest_Name, quest_Obj)
+{
+	const qn = String(quest_Name || (quest_Obj && quest_Obj.quest_Name) || "").trim();
+	if(!qn) { return { allowed: true, reason: "" }; }
+	if(DDO_DDOOR_RESTRICTED_QUESTS.has(qn))
+	{
+		return { allowed: false, reason: "Dimension Door is blocked in " + qn + " (dimensional anchor / raid restriction)" };
+	}
+	const area_N = (quest_Obj && quest_Obj.area_Name) ? quest_Obj.area_Name : qn;
+	if(typeof is_Dat_Area_Teleport_Restricted === "function" && (is_Dat_Area_Teleport_Restricted(area_N) || is_Dat_Area_Teleport_Restricted(qn)))
+	{
+		return { allowed: false, reason: "Dimension Door is restricted in this dungeon" };
+	}
+	return { allowed: true, reason: "" };
+}
+
+function get_Dimension_Door_Profile(source_Key = "none", caster_Speed = "standard", has_Quicken = false)
+{
+	const key = DDO_DDOOR_SOURCE_CATALOG[source_Key] ? source_Key : "none";
+	const def = DDO_DDOOR_SOURCE_CATALOG[key];
+	if(!def.enabled)
+	{
+		return {
+			enabled: false,
+			source: "none",
+			label: def.label,
+			cast_Sec: 0,
+			step_In_Sec: 0,
+			total_InBlock_Sec: 0,
+			cross_Block_Load_Sec: 2.5,
+			cooldown_Sec: 0,
+			charges: 0,
+			persistent: false,
+			note: def.note
+		};
+	}
+	const cast_Info = def.is_Hireling
+		? { cast_Sec: 1.50, cooldown_Sec: def.cd_Override, speed_Mult: 1.30, is_Sorcerer: false, is_Quickened: false }
+		: compute_Spell_Cast_Time_Sec("dimension_door", {
+			caster_Speed: caster_Speed,
+			has_Quicken: has_Quicken,
+			is_Scroll: def.is_Scroll,
+			is_Non_Class_SLA: def.is_Non_Class_SLA
+		});
+	const cd_Sec = def.cd_Override > 0 ? def.cd_Override : cast_Info.cooldown_Sec;
+	const tot_InBlock = Number((cast_Info.cast_Sec + def.step_In_Sec).toFixed(2));
+	return {
+		enabled: true,
+		source: key,
+		label: def.label,
+		cast_Sec: cast_Info.cast_Sec,
+		step_In_Sec: def.step_In_Sec,
+		total_InBlock_Sec: tot_InBlock,
+		cross_Block_Load_Sec: 2.5, // Brief same-instance landblock transition when entrance is in a distant block/chamber
+		cooldown_Sec: cd_Sec,
+		charges: def.charges,
+		is_Scroll: Boolean(def.is_Scroll),
+		persistent: Boolean(def.is_Hireling),
+		is_Sorcerer: Boolean(cast_Info.is_Sorcerer),
+		is_Quickened: Boolean(cast_Info.is_Quickened),
+		note: def.note
+	};
+}
+
 function get_Tumble_Mechanics_Profile(mobility_Cfg)
 {
 	const cfg = Object.assign({}, DDO_MOBILITY_DEFAULTS, mobility_Cfg || {});
@@ -2596,7 +3089,7 @@ function get_Tumble_Mechanics_Profile(mobility_Cfg)
 }
 
 // Built-in hub portal coordinates in DDO global meters (populated via /loc imports; merged with user travel_Map.portal_Coords)
-const DDO_BUILTIN_PORTAL_COORDS = {"Marketplace":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":72,"lx":365,"ly":1650,"ox":114.58,"oy":40.52,"oz":143.14,"x":7314.58,"y":33000.52,"z":143.14},"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":72,"lx":366,"ly":1654,"ox":125.17,"oy":120.67,"oz":143.44,"x":7325.17,"y":33080.67,"z":143.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":72,"lx":366,"ly":1654,"ox":131.1,"oy":138.22,"oz":143.44,"x":7331.1,"y":33098.22,"z":143.44},"Harbor":{"label":"Harbor","r":1,"area_I":72,"lx":366,"ly":1644,"ox":136.48,"oy":91.37,"oz":134.21,"x":7336.48,"y":32891.37,"z":134.21},"The Twelve":{"label":"The Twelve","r":1,"area_I":72,"lx":361,"ly":1645,"ox":25.44,"oy":106.99,"oz":138.12,"x":7225.44,"y":32906.99,"z":138.12},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":72,"lx":360,"ly":1646,"ox":17.9,"oy":136.36,"oz":131.02,"x":7217.9,"y":32936.36,"z":131.02},"Lordsmarch Bank":{"label":"Lordsmarch Bank","r":1,"area_I":72,"lx":361,"ly":1649,"ox":24.26,"oy":39.6,"oz":142.49,"x":7224.26,"y":32999.6,"z":142.49},"House Phiarlan":{"label":"House Phiarlan","r":1,"area_I":72,"lx":361,"ly":1654,"ox":30.79,"oy":125.3,"oz":132.12,"x":7230.79,"y":33085.3,"z":132.12},"House Jorasco":{"label":"House Jorasco","r":1,"area_I":72,"lx":368,"ly":1653,"ox":19.38,"oy":102.97,"oz":134.07,"x":7379.38,"y":33062.97,"z":134.07},"House Kundarak":{"label":"House Kundarak","r":1,"area_I":72,"lx":370,"ly":1651,"ox":57.43,"oy":79.06,"oz":134.07,"x":7417.43,"y":33039.06,"z":134.07},"House Deneith":{"label":"House Deneith","r":1,"area_I":72,"lx":364,"ly":1655,"ox":84.87,"oy":149.48,"oz":134.32,"x":7284.87,"y":33109.48,"z":134.32},"Hall of Heroes":{"label":"Hall of Heroes","r":1,"area_I":72,"lx":364,"ly":1650,"ox":80.31,"oy":43.93,"oz":126.2,"x":7280.31,"y":33003.93,"z":126.2},"The Catacombs":{"label":"The Catacombs","r":1,"area_I":72,"lx":373,"ly":1650,"ox":109.63,"oy":58.84,"oz":130.27,"x":7469.63,"y":33018.84,"z":130.27},"House Cannith":{"label":"House Cannith","r":1,"area_I":72,"lx":373,"ly":1649,"ox":110.73,"oy":28.37,"oz":130.27,"x":7470.73,"y":32988.37,"z":130.27},"Steam Tunnels":{"label":"Steam Tunnels","r":1,"area_I":72,"lx":370,"ly":1645,"ox":49.85,"oy":118.18,"oz":118.86,"x":7409.85,"y":32918.18,"z":118.86},"The Subterrane":{"label":"The Subterrane","r":1,"area_I":72,"lx":367,"ly":1650,"ox":149.13,"oy":40.36,"oz":139.5,"x":7349.13,"y":33000.36,"z":139.5},"Searing Heights":{"label":"Searing Heights","r":1,"area_I":72,"lx":362,"ly":1644,"ox":58.14,"oy":95.08,"oz":134.25,"x":7258.14,"y":32895.08,"z":134.25},"Gianthold":{"label":"Gianthold","r":1,"area_I":72,"lx":362,"ly":1648,"ox":43.48,"oy":13.51,"oz":138.25,"x":7243.48,"y":32973.51,"z":138.25},"Sands of Menechtarun":{"label":"Sands of Menechtarun","r":1,"area_I":72,"lx":364,"ly":1654,"ox":99.05,"oy":126.38,"oz":135.32,"x":7299.05,"y":33086.38,"z":135.32},"Restless Isles":{"label":"Restless Isles","r":1,"area_I":72,"lx":365,"ly":1652,"ox":116.04,"oy":98.74,"oz":134.22,"x":7316.04,"y":33058.74,"z":134.22},"Reaver\u0027s Refuge":{"label":"Reaver\u0027s Refuge","r":1,"area_I":72,"lx":366,"ly":1655,"ox":124.54,"oy":144.31,"oz":164.09,"x":7324.54,"y":33104.31,"z":164.09}},"Harbor":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":12,"lx":516,"ly":1559,"ox":98.67,"oy":152.57,"oz":178.33,"x":10338.67,"y":31192.57,"z":178.33},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":12,"lx":512,"ly":1554,"ox":13.92,"oy":54.8,"oz":181.56,"x":10253.92,"y":31094.8,"z":181.56},"Marketplace":{"label":"Marketplace","r":1,"area_I":12,"lx":512,"ly":1550,"ox":11.4,"oy":131.87,"oz":176.13,"x":10251.4,"y":31011.87,"z":176.13},"Korthos":{"label":"Korthos","r":1,"area_I":12,"lx":526,"ly":1551,"ox":121.53,"oy":149.98,"oz":143.9,"x":10521.53,"y":31029.98,"z":143.9},"Waterworks":{"label":"Waterworks","r":1,"area_I":12,"lx":516,"ly":1550,"ox":90.66,"oy":136.46,"oz":145.3,"x":10330.66,"y":31016.46,"z":145.3},"Inspired Quarter":{"label":"Inspired Quarter","r":1,"area_I":12,"lx":516,"ly":1559,"ox":99.21,"oy":158.37,"oz":178.32,"x":10339.21,"y":31198.37,"z":178.32},"Spinner\u0027s Prison":{"label":"Spinner\u0027s Prison","r":1,"area_I":12,"lx":517,"ly":1553,"ox":108.93,"oy":21.49,"oz":145.41,"x":10348.93,"y":31061.49,"z":145.41},"Hut from Beyond":{"label":"Hut from Beyond","r":1,"area_I":12,"lx":520,"ly":1559,"ox":12.42,"oy":147.1,"oz":144.91,"x":10412.42,"y":31187.1,"z":144.91},"Cerulean Hills":{"label":"Cerulean Hills","r":1,"area_I":12,"lx":520,"ly":1546,"ox":11.97,"oy":47.41,"oz":143.69,"x":10411.97,"y":30927.41,"z":143.69},"Three-Barrel Cove":{"label":"Three-Barrel Cove","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.78,"oy":130.85,"oz":143.42,"x":10405.78,"y":31010.85,"z":143.42},"Ataraxia\u0027s Haven":{"label":"Ataraxia\u0027s Haven","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.81,"oy":130.81,"oz":143.42,"x":10405.81,"y":31010.81,"z":143.42},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":12,"lx":514,"ly":1553,"ox":42.2,"oy":28.19,"oz":146.22,"x":10282.2,"y":31068.19,"z":146.22},"Gatekeeper\u0027s Grove":{"label":"Gatekeeper\u0027s Grove","r":1,"area_I":12,"lx":523,"ly":1548,"ox":63.85,"oy":85.91,"oz":143.43,"x":10463.85,"y":30965.91,"z":143.43},"Isle of Dread":{"label":"Isle of Dread","r":1,"area_I":12,"lx":525,"ly":1559,"ox":116.89,"oy":150.8,"oz":144.64,"x":10516.89,"y":31190.8,"z":144.64},"Isle of Dread::in":{"label":"Isle of Dread","r":1,"area_I":12,"lx":522,"ly":1559,"ox":50.69,"oy":151.36,"oz":144.69,"x":10450.69,"y":31191.36,"z":144.69},"Sharn":{"label":"Sharn","r":1,"area_I":12,"lx":522,"ly":1555,"ox":44.65,"oy":70.03,"oz":144.8,"x":10444.65,"y":31110.03,"z":144.8},"The Wayward Lobster":{"label":"The Wayward Lobster","r":1,"area_I":12,"lx":515,"ly":1548,"ox":66.7,"oy":98.13,"oz":163.27,"x":10306.7,"y":30978.13,"z":163.27},"The Leaky Dinghy":{"label":"The Leaky Dinghy","r":1,"area_I":12,"lx":522,"ly":1557,"ox":57.27,"oy":116.51,"oz":159.19,"x":10457.27,"y":31156.51,"z":159.19}},"Eveningstar":{"__Teleport__":{"label":"Teleport Spawn","r":2,"area_I":92,"lx":1007,"ly":1058,"ox":156.84,"oy":40.43,"oz":218.86,"x":20156.84,"y":21160.43,"z":218.86},"Eveningstar Cavern":{"label":"Eveningstar Cavern","r":2,"area_I":92,"lx":1008,"ly":1041,"ox":9.72,"oy":25.14,"oz":189.95,"x":20169.72,"y":20825.14,"z":189.95},"Hall of Heroes":{"label":"Hall of Heroes","r":2,"area_I":92,"lx":1008,"ly":1059,"ox":2.36,"oy":70.4,"oz":214.84,"x":20162.36,"y":21190.4,"z":214.84},"King\u0027s Forest":{"label":"King\u0027s Forest","r":2,"area_I":92,"lx":1001,"ly":1057,"ox":23.29,"oy":28.26,"oz":208.29,"x":20023.29,"y":21148.26,"z":208.29},"The High Road":{"label":"The High Road","r":2,"area_I":92,"lx":1000,"ly":1057,"ox":18.66,"oy":23.96,"oz":208.42,"x":20018.66,"y":21143.96,"z":208.42},"Wheloon":{"label":"Wheloon","r":2,"area_I":92,"lx":1003,"ly":1066,"ox":66.96,"oy":47.84,"oz":191.73,"x":20066.96,"y":21327.84,"z":191.73},"Storm Horns":{"label":"Storm Horns","r":2,"area_I":92,"lx":1021,"ly":1070,"ox":112.26,"oy":124.85,"oz":208.52,"x":20432.26,"y":21404.85,"z":208.52},"Tethyamar":{"label":"Tethyamar","r":2,"area_I":92,"lx":1005,"ly":1057,"ox":103.61,"oy":20.51,"oz":212.35,"x":20103.61,"y":21140.51,"z":212.35},"Thunderholme":{"label":"Thunderholme","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":122.75,"oy":119.19,"oz":208.01,"x":20442.75,"y":21399.19,"z":208.01},"Myth Drannor":{"label":"Myth Drannor","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":133.21,"oy":109.59,"oz":208.4,"x":20453.21,"y":21389.59,"z":208.4}},"Sharn":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"__Teleport_Alt__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1570,"ly":1882,"ox":44.09,"oy":42.32,"oz":632.9,"x":31404.09,"y":37642.32,"z":632.9},"__Guild_Airship__::in":{"label":"Airship Tower","r":1,"area_I":115,"lx":1583,"ly":1883,"ox":148.2,"oy":76.1,"oz":653.44,"x":31668.2,"y":37676.1,"z":653.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":115,"lx":1585,"ly":1883,"ox":22.86,"oy":79.31,"oz":652.36,"x":31702.86,"y":37679.31,"z":652.36},"The Cogs":{"label":"The Cogs","r":1,"area_I":115,"lx":1572,"ly":1882,"ox":84.23,"oy":57.4,"oz":620.98,"x":31444.23,"y":37657.4,"z":620.98},"Morgrave University":{"label":"Morgrave University","r":1,"area_I":115,"lx":1582,"ly":1882,"ox":139.37,"oy":45.66,"oz":653.44,"x":31659.37,"y":37645.66,"z":653.44},"Morgrave University::upper":{"label":"Morgrave University - Upper","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Harbor":{"label":"Harbor","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Sharn Cliffside Docks":{"label":"Sharn Cliffside Docks","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48}},"The Twelve":{"Marketplace":{"label":"Marketplace","r":1,"area_I":62,"lx":436,"ly":1493,"ox":80.49,"oy":109.99,"oz":165.01,"x":8720.49,"y":29869.99,"z":165.01},"Tower of the Twelve":{"label":"Tower of the Twelve","r":1,"area_I":62,"lx":436,"ly":1484,"ox":86.71,"oy":93.54,"oz":163.7,"x":8726.71,"y":29693.54,"z":163.7},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":62,"lx":434,"ly":1492,"ox":41.01,"oy":85.51,"oz":159.92,"x":8681.01,"y":29845.51,"z":159.92}},"Gatekeeper\u0027s Grove":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":84,"lx":1333,"ly":1430,"ox":102.07,"oy":123.7,"oz":188.53,"x":26662.07,"y":28603.7,"z":188.53},"__Guild_Airship__":{"label":"Guild Airship","r":1,"area_I":84,"lx":1333,"ly":1427,"ox":104.03,"oy":75.53,"oz":188.5,"x":26664.03,"y":28555.53,"z":188.5},"Wheloon":{"label":"Wheloon Docks","r":1,"area_I":84,"lx":1333,"ly":1425,"ox":105.43,"oy":39.97,"oz":188.52,"x":26665.43,"y":28519.97,"z":188.52},"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":84,"lx":1333,"ly":1427,"ox":104.03,"oy":75.53,"oz":188.5,"x":26664.03,"y":28555.53,"z":188.5},"Harbor":{"label":"Harbor","r":1,"area_I":84,"lx":1333,"ly":1431,"ox":100.42,"oy":147.36,"oz":192.66,"x":26660.42,"y":28627.36,"z":192.66},"Temple of Elemental Evil::in":{"label":"Temple of Elemental Evil","r":1,"area_I":84,"lx":1334,"ly":1429,"ox":132.36,"oy":111.15,"oz":188.59,"x":26692.36,"y":28591.15,"z":188.59},"Temple of Elemental Evil":{"label":"Temple of Elemental Evil","r":1,"area_I":84,"lx":1335,"ly":1429,"ox":147.07,"oy":109.87,"oz":189.39,"x":26707.07,"y":28589.87,"z":189.39}},"House Phiarlan":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":41,"lx":592,"ly":1562,"ox":15.04,"oy":46.3,"oz":153.36,"x":11855.04,"y":31246.3,"z":153.36},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":41,"lx":586,"ly":1553,"ox":47.93,"oy":38.64,"oz":153.74,"x":11727.93,"y":31078.64,"z":153.74},"Marketplace":{"label":"Marketplace","r":1,"area_I":41,"lx":592,"ly":1554,"ox":6.76,"oy":43.1,"oz":140.06,"x":11846.76,"y":31083.1,"z":140.06},"The Necropolis":{"label":"The Necropolis","r":1,"area_I":41,"lx":590,"ly":1565,"ox":132.13,"oy":117.56,"oz":151.95,"x":11812.13,"y":31317.56,"z":151.95}},"House Jorasco":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":28,"lx":570,"ly":1584,"ox":59.53,"oy":0.6,"oz":133.72,"x":11419.53,"y":31680.6,"z":133.72},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":28,"lx":574,"ly":1581,"ox":128.29,"oy":102.16,"oz":158.3,"x":11488.29,"y":31622.16,"z":158.3},"Marketplace":{"label":"Marketplace","r":1,"area_I":28,"lx":564,"ly":1579,"ox":96.08,"oy":68.32,"oz":161.42,"x":11296.08,"y":31588.32,"z":161.42}},"House Kundarak":{"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":108,"lx":595,"ly":1533,"ox":77.38,"oy":116.53,"oz":142.68,"x":11917.38,"y":30676.53,"z":142.68},"Marketplace":{"label":"Marketplace","r":1,"area_I":108,"lx":588,"ly":1526,"ox":81.7,"oy":125.62,"oz":140.06,"x":11761.7,"y":30525.62,"z":140.06},"Black Anvil Forest":{"label":"Black Anvil Forest","r":1,"area_I":108,"lx":594,"ly":1541,"ox":52.17,"oy":100.29,"oz":147.26,"x":11892.17,"y":30820.29,"z":147.26}},"House Deneith":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":89,"lx":552,"ly":1558,"ox":11.85,"oy":138.96,"oz":160.11,"x":11051.85,"y":31178.96,"z":160.11},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":89,"lx":542,"ly":1556,"ox":133.52,"oy":83.78,"oz":161.69,"x":10853.52,"y":31123.78,"z":161.69},"Marketplace":{"label":"Marketplace","r":1,"area_I":89,"lx":549,"ly":1548,"ox":100.18,"oy":92.13,"oz":148.22,"x":10980.18,"y":30972.13,"z":148.22},"Searing Heights::in":{"label":"Searing Heights Arrival (Marketplace Gate)","r":1,"area_I":89,"lx":549,"ly":1548,"ox":100.18,"oy":92.13,"oz":148.22,"x":10980.18,"y":30972.13,"z":148.22}},"Lordsmarch Plaza":{"Harbor":{"label":"Harbor","r":1,"area_I":62,"lx":605,"ly":1753,"ox":106.33,"oy":22.09,"oz":131.24,"x":12106.33,"y":35062.09,"z":131.24},"Marketplace":{"label":"Marketplace","r":1,"area_I":62,"lx":606,"ly":1756,"ox":135.12,"oy":80.11,"oz":131.15,"x":12135.12,"y":35120.11,"z":131.15},"The Twelve":{"label":"The Twelve","r":1,"area_I":62,"lx":604,"ly":1752,"ox":80.74,"oy":14.78,"oz":131.24,"x":12080.74,"y":35054.78,"z":131.24}},"House Cannith":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":94,"lx":716,"ly":1597,"ox":89.16,"oy":116.53,"oz":210.31,"x":14329.16,"y":31956.53,"z":210.31},"Marketplace":{"label":"Marketplace","r":1,"area_I":94,"lx":712,"ly":1595,"ox":2.29,"oy":61.79,"oz":200.53,"x":14242.29,"y":31901.79,"z":200.53},"Gatekeeper\u0027s Grove":{"label":"Gatekeeper\u0027s Grove","r":1,"area_I":94,"lx":712,"ly":1594,"ox":7.47,"oy":47.3,"oz":200.53,"x":14247.47,"y":31887.3,"z":200.53}},"Hall of Heroes":{"__Guild_Airship__":{"label":"Guild Airship","r":1,"area_I":20,"lx":472,"ly":40,"ox":221.33,"oy":89.18,"oz":-139.07,"x":9661.33,"y":889.18,"z":-139.07},"Marketplace":{"label":"Marketplace","r":1,"area_I":20,"lx":472,"ly":40,"ox":259.19,"oy":32.55,"oz":-142.25,"x":9699.19,"y":832.55,"z":-142.25}},"Eveningstar Cavern":{"Eveningstar":{"label":"Eveningstar","r":2,"area_I":2050,"lx":0,"ly":40,"ox":1.72,"oy":-76.14,"oz":-189.94,"x":1.72,"y":723.86,"z":-189.94},"The Underdark":{"label":"The Underdark","r":2,"area_I":2050,"lx":0,"ly":40,"ox":-13.89,"oy":14.65,"oz":-199.92,"x":-13.89,"y":814.65,"z":-199.92},"Sschindylryn":{"label":"Sschindylryn","r":2,"area_I":2050,"lx":0,"ly":40,"ox":45.95,"oy":-15.71,"oz":-199.53,"x":45.95,"y":784.29,"z":-199.53}},"The Necropolis":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":140,"lx":1186,"ly":1970,"ox":58.62,"oy":42.68,"oz":999.38,"x":23738.62,"y":39402.68,"z":999.38},"House Phiarlan":{"label":"House Phiarlan","r":1,"area_I":140,"lx":1188,"ly":1964,"ox":89.53,"oy":90.3,"oz":999.88,"x":23769.53,"y":39290.3,"z":999.88},"Orchard of the Macabre":{"label":"Orchard of the Macabre","r":1,"area_I":140,"lx":1182,"ly":1982,"ox":135.29,"oy":134.37,"oz":1002.13,"x":23655.29,"y":39654.37,"z":1002.13},"The Necropolis":{"label":"Farshifter (From Upper Necropolis) Arrival","r":1,"area_I":140,"lx":1186,"ly":1970,"ox":58.62,"oy":42.68,"oz":999.38,"x":23738.62,"y":39402.68,"z":999.38}},"Sharn Cliffside Docks":{"Harbor":{"label":"Harbor","r":1,"area_I":96,"lx":1549,"ly":1879,"ox":111.25,"oy":147.66,"oz":66.85,"x":30991.25,"y":37587.66,"z":66.85},"Sharn":{"label":"Sharn","r":1,"area_I":96,"lx":1550,"ly":1881,"ox":124.69,"oy":20.03,"oz":66.81,"x":31004.69,"y":37620.03,"z":66.81},"__Teleport__":{"label":"Sharn Docks Teleport Arrival Location","r":1,"area_I":96,"lx":1549,"ly":1879,"ox":111.32,"oy":147.72,"oz":66.85,"x":30991.32,"y":37587.72,"z":66.85}}};
+const DDO_BUILTIN_PORTAL_COORDS = {"Marketplace":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":72,"lx":365,"ly":1650,"ox":114.58,"oy":40.52,"oz":143.14,"x":7314.58,"y":33000.52,"z":143.14},"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":72,"lx":366,"ly":1654,"ox":125.17,"oy":120.67,"oz":143.44,"x":7325.17,"y":33080.67,"z":143.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":72,"lx":366,"ly":1654,"ox":131.1,"oy":138.22,"oz":143.44,"x":7331.1,"y":33098.22,"z":143.44},"Harbor":{"label":"Harbor","r":1,"area_I":72,"lx":366,"ly":1644,"ox":136.48,"oy":91.37,"oz":134.21,"x":7336.48,"y":32891.37,"z":134.21},"The Twelve":{"label":"The Twelve","r":1,"area_I":72,"lx":361,"ly":1645,"ox":25.44,"oy":106.99,"oz":138.12,"x":7225.44,"y":32906.99,"z":138.12},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":72,"lx":360,"ly":1646,"ox":17.9,"oy":136.36,"oz":131.02,"x":7217.9,"y":32936.36,"z":131.02},"Lordsmarch Bank":{"label":"Lordsmarch Bank","r":1,"area_I":72,"lx":361,"ly":1649,"ox":24.26,"oy":39.6,"oz":142.49,"x":7224.26,"y":32999.6,"z":142.49},"House Phiarlan":{"label":"House Phiarlan","r":1,"area_I":72,"lx":361,"ly":1654,"ox":30.79,"oy":125.3,"oz":132.12,"x":7230.79,"y":33085.3,"z":132.12},"House Jorasco":{"label":"House Jorasco","r":1,"area_I":72,"lx":368,"ly":1653,"ox":19.38,"oy":102.97,"oz":134.07,"x":7379.38,"y":33062.97,"z":134.07},"House Kundarak":{"label":"House Kundarak","r":1,"area_I":72,"lx":370,"ly":1651,"ox":57.43,"oy":79.06,"oz":134.07,"x":7417.43,"y":33039.06,"z":134.07},"House Deneith":{"label":"House Deneith","r":1,"area_I":72,"lx":364,"ly":1655,"ox":84.87,"oy":149.48,"oz":134.32,"x":7284.87,"y":33109.48,"z":134.32},"Hall of Heroes":{"label":"Hall of Heroes","r":1,"area_I":72,"lx":364,"ly":1650,"ox":80.31,"oy":43.93,"oz":126.2,"x":7280.31,"y":33003.93,"z":126.2},"The Catacombs":{"label":"The Catacombs","r":1,"area_I":72,"lx":373,"ly":1650,"ox":109.63,"oy":58.84,"oz":130.27,"x":7469.63,"y":33018.84,"z":130.27},"House Cannith":{"label":"House Cannith","r":1,"area_I":72,"lx":373,"ly":1649,"ox":110.73,"oy":28.37,"oz":130.27,"x":7470.73,"y":32988.37,"z":130.27},"Steam Tunnels":{"label":"Steam Tunnels","r":1,"area_I":72,"lx":370,"ly":1645,"ox":49.85,"oy":118.18,"oz":118.86,"x":7409.85,"y":32918.18,"z":118.86},"The Subterrane":{"label":"The Subterrane","r":1,"area_I":72,"lx":367,"ly":1650,"ox":149.13,"oy":40.36,"oz":139.5,"x":7349.13,"y":33000.36,"z":139.5},"Searing Heights":{"label":"Searing Heights","r":1,"area_I":72,"lx":362,"ly":1644,"ox":58.14,"oy":95.08,"oz":134.25,"x":7258.14,"y":32895.08,"z":134.25},"Gianthold":{"label":"Gianthold","r":1,"area_I":72,"lx":362,"ly":1648,"ox":43.48,"oy":13.51,"oz":138.25,"x":7243.48,"y":32973.51,"z":138.25},"Sands of Menechtarun":{"label":"Sands of Menechtarun","r":1,"area_I":72,"lx":364,"ly":1654,"ox":99.05,"oy":126.38,"oz":135.32,"x":7299.05,"y":33086.38,"z":135.32},"Restless Isles":{"label":"Restless Isles","r":1,"area_I":72,"lx":365,"ly":1652,"ox":116.04,"oy":98.74,"oz":134.22,"x":7316.04,"y":33058.74,"z":134.22},"Reaver\u0027s Refuge":{"label":"Reaver\u0027s Refuge","r":1,"area_I":72,"lx":366,"ly":1655,"ox":124.54,"oy":144.31,"oz":164.09,"x":7324.54,"y":33104.31,"z":164.09}},"Harbor":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":12,"lx":516,"ly":1559,"ox":98.67,"oy":152.57,"oz":178.33,"x":10338.67,"y":31192.57,"z":178.33},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":12,"lx":512,"ly":1554,"ox":13.92,"oy":54.8,"oz":181.56,"x":10253.92,"y":31094.8,"z":181.56},"Marketplace":{"label":"Marketplace","r":1,"area_I":12,"lx":512,"ly":1550,"ox":11.4,"oy":131.87,"oz":176.13,"x":10251.4,"y":31011.87,"z":176.13},"Korthos":{"label":"Korthos","r":1,"area_I":12,"lx":526,"ly":1551,"ox":121.53,"oy":149.98,"oz":143.9,"x":10521.53,"y":31029.98,"z":143.9},"Waterworks":{"label":"Waterworks","r":1,"area_I":12,"lx":516,"ly":1550,"ox":90.66,"oy":136.46,"oz":145.3,"x":10330.66,"y":31016.46,"z":145.3},"Inspired Quarter":{"label":"Inspired Quarter","r":1,"area_I":12,"lx":516,"ly":1559,"ox":99.21,"oy":158.37,"oz":178.32,"x":10339.21,"y":31198.37,"z":178.32},"Spinner\u0027s Prison":{"label":"Spinner\u0027s Prison","r":1,"area_I":12,"lx":517,"ly":1553,"ox":108.93,"oy":21.49,"oz":145.41,"x":10348.93,"y":31061.49,"z":145.41},"Hut from Beyond":{"label":"Hut from Beyond","r":1,"area_I":12,"lx":520,"ly":1559,"ox":12.42,"oy":147.1,"oz":144.91,"x":10412.42,"y":31187.1,"z":144.91},"Cerulean Hills":{"label":"Cerulean Hills","r":1,"area_I":12,"lx":520,"ly":1546,"ox":11.97,"oy":47.41,"oz":143.69,"x":10411.97,"y":30927.41,"z":143.69},"Three-Barrel Cove":{"label":"Three-Barrel Cove","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.78,"oy":130.85,"oz":143.42,"x":10405.78,"y":31010.85,"z":143.42},"Ataraxia\u0027s Haven":{"label":"Ataraxia\u0027s Haven","r":1,"area_I":12,"lx":520,"ly":1550,"ox":5.81,"oy":130.81,"oz":143.42,"x":10405.81,"y":31010.81,"z":143.42},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":12,"lx":514,"ly":1553,"ox":42.2,"oy":28.19,"oz":146.22,"x":10282.2,"y":31068.19,"z":146.22},"Gatekeeper\u0027s Grove":{"label":"Gatekeeper\u0027s Grove","r":1,"area_I":12,"lx":523,"ly":1548,"ox":63.85,"oy":85.91,"oz":143.43,"x":10463.85,"y":30965.91,"z":143.43},"Isle of Dread":{"label":"Isle of Dread","r":1,"area_I":12,"lx":525,"ly":1559,"ox":116.89,"oy":150.8,"oz":144.64,"x":10516.89,"y":31190.8,"z":144.64},"Isle of Dread::in":{"label":"Isle of Dread","r":1,"area_I":12,"lx":522,"ly":1559,"ox":50.69,"oy":151.36,"oz":144.69,"x":10450.69,"y":31191.36,"z":144.69},"Sharn":{"label":"Sharn","r":1,"area_I":12,"lx":522,"ly":1555,"ox":44.65,"oy":70.03,"oz":144.8,"x":10444.65,"y":31110.03,"z":144.8},"The Wayward Lobster":{"label":"The Wayward Lobster","r":1,"area_I":12,"lx":515,"ly":1548,"ox":66.7,"oy":98.13,"oz":163.27,"x":10306.7,"y":30978.13,"z":163.27},"The Leaky Dinghy":{"label":"The Leaky Dinghy","r":1,"area_I":12,"lx":522,"ly":1557,"ox":57.27,"oy":116.51,"oz":159.19,"x":10457.27,"y":31156.51,"z":159.19}},"Eveningstar":{"__Teleport__":{"label":"Teleport Spawn","r":2,"area_I":92,"lx":1007,"ly":1058,"ox":156.84,"oy":40.43,"oz":218.86,"x":20156.84,"y":21160.43,"z":218.86},"Eveningstar Cavern":{"label":"Eveningstar Cavern","r":2,"area_I":92,"lx":1008,"ly":1041,"ox":9.72,"oy":25.14,"oz":189.95,"x":20169.72,"y":20825.14,"z":189.95},"Hall of Heroes":{"label":"Hall of Heroes","r":2,"area_I":92,"lx":1008,"ly":1059,"ox":2.36,"oy":70.4,"oz":214.84,"x":20162.36,"y":21190.4,"z":214.84},"King\u0027s Forest":{"label":"King\u0027s Forest","r":2,"area_I":92,"lx":1001,"ly":1057,"ox":23.29,"oy":28.26,"oz":208.29,"x":20023.29,"y":21148.26,"z":208.29},"The High Road":{"label":"The High Road","r":2,"area_I":92,"lx":1000,"ly":1057,"ox":18.66,"oy":23.96,"oz":208.42,"x":20018.66,"y":21143.96,"z":208.42},"Wheloon":{"label":"Wheloon","r":2,"area_I":92,"lx":1003,"ly":1066,"ox":66.96,"oy":47.84,"oz":191.73,"x":20066.96,"y":21327.84,"z":191.73},"Storm Horns":{"label":"Storm Horns","r":2,"area_I":92,"lx":1021,"ly":1070,"ox":112.26,"oy":124.85,"oz":208.52,"x":20432.26,"y":21404.85,"z":208.52},"Tethyamar":{"label":"Tethyamar","r":2,"area_I":92,"lx":1005,"ly":1057,"ox":103.61,"oy":20.51,"oz":212.35,"x":20103.61,"y":21140.51,"z":212.35},"Thunderholme":{"label":"Thunderholme","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":122.75,"oy":119.19,"oz":208.01,"x":20442.75,"y":21399.19,"z":208.01},"Myth Drannor":{"label":"Myth Drannor","r":2,"area_I":92,"lx":1022,"ly":1069,"ox":133.21,"oy":109.59,"oz":208.4,"x":20453.21,"y":21389.59,"z":208.4}},"Sharn":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"__Teleport_Alt__":{"label":"Teleport Spawn","r":1,"area_I":115,"lx":1570,"ly":1882,"ox":44.09,"oy":42.32,"oz":632.9,"x":31404.09,"y":37642.32,"z":632.9},"__Guild_Airship__::in":{"label":"Airship Tower","r":1,"area_I":115,"lx":1583,"ly":1883,"ox":148.2,"oy":76.1,"oz":653.44,"x":31668.2,"y":37676.1,"z":653.44},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":115,"lx":1585,"ly":1883,"ox":22.86,"oy":79.31,"oz":652.36,"x":31702.86,"y":37679.31,"z":652.36},"The Cogs":{"label":"The Cogs","r":1,"area_I":115,"lx":1572,"ly":1882,"ox":84.23,"oy":57.4,"oz":620.98,"x":31444.23,"y":37657.4,"z":620.98},"Morgrave University":{"label":"Morgrave University","r":1,"area_I":115,"lx":1582,"ly":1882,"ox":139.37,"oy":45.66,"oz":653.44,"x":31659.37,"y":37645.66,"z":653.44},"Morgrave University::upper":{"label":"Morgrave University - Upper","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Harbor":{"label":"Harbor","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48},"Sharn Cliffside Docks":{"label":"Sharn Cliffside Docks","r":1,"area_I":115,"lx":1581,"ly":1881,"ox":115.71,"oy":32.62,"oz":653.48,"x":31635.71,"y":37632.62,"z":653.48}},"The Twelve":{"Marketplace":{"label":"Marketplace","r":1,"area_I":62,"lx":436,"ly":1493,"ox":80.49,"oy":109.99,"oz":165.01,"x":8720.49,"y":29869.99,"z":165.01},"Tower of the Twelve":{"label":"Tower of the Twelve","r":1,"area_I":62,"lx":436,"ly":1484,"ox":86.71,"oy":93.54,"oz":163.7,"x":8726.71,"y":29693.54,"z":163.7},"Lordsmarch Plaza":{"label":"Lordsmarch Plaza","r":1,"area_I":62,"lx":434,"ly":1492,"ox":41.01,"oy":85.51,"oz":159.92,"x":8681.01,"y":29845.51,"z":159.92}},"Gatekeeper\u0027s Grove":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":84,"lx":1333,"ly":1430,"ox":102.07,"oy":123.7,"oz":188.53,"x":26662.07,"y":28603.7,"z":188.53},"__Guild_Airship__":{"label":"Guild Airship","r":1,"area_I":84,"lx":1333,"ly":1427,"ox":104.03,"oy":75.53,"oz":188.5,"x":26664.03,"y":28555.53,"z":188.5},"Wheloon":{"label":"Wheloon Docks","r":1,"area_I":84,"lx":1333,"ly":1425,"ox":105.43,"oy":39.97,"oz":188.52,"x":26665.43,"y":28519.97,"z":188.52},"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":84,"lx":1333,"ly":1427,"ox":104.03,"oy":75.53,"oz":188.5,"x":26664.03,"y":28555.53,"z":188.5},"Harbor":{"label":"Harbor","r":1,"area_I":84,"lx":1333,"ly":1431,"ox":100.42,"oy":147.36,"oz":192.66,"x":26660.42,"y":28627.36,"z":192.66},"Temple of Elemental Evil::in":{"label":"Temple of Elemental Evil","r":1,"area_I":84,"lx":1334,"ly":1429,"ox":132.36,"oy":111.15,"oz":188.59,"x":26692.36,"y":28591.15,"z":188.59},"Temple of Elemental Evil":{"label":"Temple of Elemental Evil","r":1,"area_I":84,"lx":1335,"ly":1429,"ox":147.07,"oy":109.87,"oz":189.39,"x":26707.07,"y":28589.87,"z":189.39}},"House Phiarlan":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":41,"lx":592,"ly":1562,"ox":15.04,"oy":46.3,"oz":153.36,"x":11855.04,"y":31246.3,"z":153.36},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":41,"lx":586,"ly":1553,"ox":47.93,"oy":38.64,"oz":153.74,"x":11727.93,"y":31078.64,"z":153.74},"Marketplace":{"label":"Marketplace","r":1,"area_I":41,"lx":592,"ly":1554,"ox":6.76,"oy":43.1,"oz":140.06,"x":11846.76,"y":31083.1,"z":140.06},"The Necropolis":{"label":"The Necropolis","r":1,"area_I":41,"lx":590,"ly":1565,"ox":132.13,"oy":117.56,"oz":151.95,"x":11812.13,"y":31317.56,"z":151.95}},"House Jorasco":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":28,"lx":570,"ly":1584,"ox":59.53,"oy":0.6,"oz":133.72,"x":11419.53,"y":31680.6,"z":133.72},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":28,"lx":574,"ly":1581,"ox":128.29,"oy":102.16,"oz":158.3,"x":11488.29,"y":31622.16,"z":158.3},"Marketplace":{"label":"Marketplace","r":1,"area_I":28,"lx":564,"ly":1579,"ox":96.08,"oy":68.32,"oz":161.42,"x":11296.08,"y":31588.32,"z":161.42}},"House Kundarak":{"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":108,"lx":595,"ly":1533,"ox":77.38,"oy":116.53,"oz":142.68,"x":11917.38,"y":30676.53,"z":142.68},"Marketplace":{"label":"Marketplace","r":1,"area_I":108,"lx":588,"ly":1526,"ox":81.7,"oy":125.62,"oz":140.06,"x":11761.7,"y":30525.62,"z":140.06},"Black Anvil Forest":{"label":"Black Anvil Forest","r":1,"area_I":108,"lx":594,"ly":1541,"ox":52.17,"oy":100.29,"oz":147.26,"x":11892.17,"y":30820.29,"z":147.26}},"House Deneith":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":89,"lx":552,"ly":1558,"ox":11.85,"oy":138.96,"oz":160.11,"x":11051.85,"y":31178.96,"z":160.11},"__Guild_Airship__":{"label":"Airship Tower","r":1,"area_I":89,"lx":542,"ly":1556,"ox":133.52,"oy":83.78,"oz":161.69,"x":10853.52,"y":31123.78,"z":161.69},"Marketplace":{"label":"Marketplace","r":1,"area_I":89,"lx":549,"ly":1548,"ox":100.18,"oy":92.13,"oz":148.22,"x":10980.18,"y":30972.13,"z":148.22},"Searing Heights::in":{"label":"Searing Heights Arrival (Marketplace Gate)","r":1,"area_I":89,"lx":549,"ly":1548,"ox":100.18,"oy":92.13,"oz":148.22,"x":10980.18,"y":30972.13,"z":148.22}},"Lordsmarch Plaza":{"Harbor":{"label":"Harbor","r":1,"area_I":62,"lx":605,"ly":1753,"ox":106.33,"oy":22.09,"oz":131.24,"x":12106.33,"y":35062.09,"z":131.24},"Marketplace":{"label":"Marketplace","r":1,"area_I":62,"lx":606,"ly":1756,"ox":135.12,"oy":80.11,"oz":131.15,"x":12135.12,"y":35120.11,"z":131.15},"The Twelve":{"label":"The Twelve","r":1,"area_I":62,"lx":604,"ly":1752,"ox":80.74,"oy":14.78,"oz":131.24,"x":12080.74,"y":35054.78,"z":131.24}},"House Cannith":{"__Teleporter__":{"label":"Stormreach Teleporter","r":1,"area_I":94,"lx":716,"ly":1597,"ox":89.16,"oy":116.53,"oz":210.31,"x":14329.16,"y":31956.53,"z":210.31},"Marketplace":{"label":"Marketplace","r":1,"area_I":94,"lx":712,"ly":1595,"ox":2.29,"oy":61.79,"oz":200.53,"x":14242.29,"y":31901.79,"z":200.53},"Gatekeeper\u0027s Grove":{"label":"Gatekeeper\u0027s Grove","r":1,"area_I":94,"lx":712,"ly":1594,"ox":7.47,"oy":47.3,"oz":200.53,"x":14247.47,"y":31887.3,"z":200.53}},"Hall of Heroes":{"__Guild_Airship__":{"label":"Guild Airship","r":1,"area_I":20,"lx":472,"ly":40,"ox":221.33,"oy":89.18,"oz":-139.07,"x":9661.33,"y":889.18,"z":-139.07},"Marketplace":{"label":"Marketplace","r":1,"area_I":20,"lx":472,"ly":40,"ox":259.19,"oy":32.55,"oz":-142.25,"x":9699.19,"y":832.55,"z":-142.25}},"Eveningstar Cavern":{"Eveningstar":{"label":"Eveningstar","r":2,"area_I":2050,"lx":0,"ly":40,"ox":1.72,"oy":-76.14,"oz":-189.94,"x":1.72,"y":723.86,"z":-189.94},"The Underdark":{"label":"The Underdark","r":2,"area_I":2050,"lx":0,"ly":40,"ox":-13.89,"oy":14.65,"oz":-199.92,"x":-13.89,"y":814.65,"z":-199.92},"Sschindylryn":{"label":"Sschindylryn","r":2,"area_I":2050,"lx":0,"ly":40,"ox":45.95,"oy":-15.71,"oz":-199.53,"x":45.95,"y":784.29,"z":-199.53}},"The Necropolis":{"__Teleport__":{"label":"Teleport Spawn","r":1,"area_I":140,"lx":1186,"ly":1970,"ox":58.62,"oy":42.68,"oz":999.38,"x":23738.62,"y":39402.68,"z":999.38},"House Phiarlan":{"label":"House Phiarlan","r":1,"area_I":140,"lx":1188,"ly":1964,"ox":89.53,"oy":90.3,"oz":999.88,"x":23769.53,"y":39290.3,"z":999.88},"Upper Necropolis":{"label":"Upper Necropolis Gate","r":1,"area_I":140,"lx":1182,"ly":1982,"ox":135.29,"oy":134.37,"oz":1002.13,"x":23655.29,"y":39654.37,"z":1002.13},"__Necro_Farshifter_Up__":{"label":"Farshifter (Gavonn Monthip)","r":1,"area_I":140,"lx":1186,"ly":1970,"ox":57.7,"oy":37.5,"oz":999.7,"x":23737.7,"y":39397.5,"z":999.7}},"Sharn Cliffside Docks":{"Harbor":{"label":"Harbor","r":1,"area_I":96,"lx":1549,"ly":1879,"ox":111.25,"oy":147.66,"oz":66.85,"x":30991.25,"y":37587.66,"z":66.85},"Sharn":{"label":"Sharn","r":1,"area_I":96,"lx":1550,"ly":1881,"ox":124.69,"oy":20.03,"oz":66.81,"x":31004.69,"y":37620.03,"z":66.81},"__Teleport__":{"label":"Sharn Docks Teleport Arrival Location","r":1,"area_I":96,"lx":1549,"ly":1879,"ox":111.32,"oy":147.72,"oz":66.85,"x":30991.32,"y":37587.72,"z":66.85}}};
 
 function make_Turn_Travel_Key(arr_Portal, through_Zone, exit_Node)
 {
@@ -3050,11 +3543,46 @@ function simulate_Distance_Transit_Seconds(raw_Meters, zone_Node, mobility_Cfg, 
 	return sim_Res;
 }
 
+const _shortest_Travel_Paths_LRU = new Map();
+const _SHORTEST_TRAVEL_LRU_MAX = 64;
+
+function invalidate_Shortest_Travel_Paths_Cache()
+{
+	_shortest_Travel_Paths_LRU.clear();
+}
+
+function _build_Travel_Paths_Cache_Key(start_Nodes, cfg, rules, travel_Map, mob, start_Entry_Portal)
+{
+	const starts = Array.isArray(start_Nodes) ? start_Nodes.join(",") : String(start_Nodes || "");
+	const cfg_Keys = Object.keys(DDO_TRAVEL_ACCESS_DEFAULTS);
+	let cfg_Bits = "";
+	for(let i = 0; i < cfg_Keys.length; i++) { cfg_Bits += cfg[cfg_Keys[i]] ? "1" : "0"; }
+	const gh_St = (typeof get_Gianthold_Farshift_Unlock_States === "function") ? get_Gianthold_Farshift_Unlock_States() : null;
+	const gh_Sig = gh_St ? ((gh_St.stormheart && gh_St.stormheart.unlocked ? "1" : "0") + (gh_St.dragonscale && gh_St.dragonscale.unlocked ? "1" : "0") + (gh_St.elf && gh_St.elf.unlocked ? "1" : "0")) : "";
+	const ov_Sig = travel_Map ? (
+		(travel_Map.method_Costs ? JSON.stringify(travel_Map.method_Costs) : "")
+		+ "|" + (travel_Map.edge_Overrides ? Object.keys(travel_Map.edge_Overrides).length : 0)
+		+ "|" + (travel_Map.turn_Overrides ? Object.keys(travel_Map.turn_Overrides).length : 0)
+		+ "|" + (travel_Map.portal_Coords ? Object.keys(travel_Map.portal_Coords).length : 0)
+	) : "";
+	const mob_Sig = mob ? (mob.sustained_Speed_Pct + "," + mob.mount_Speed_Pct + "," + mob.sprint_Boost_Pct + "," + mob.leap_Type + "," + mob.jump_Skill + "," + mob.swim_Skill + "," + (mob.feather_Fall ? 1 : 0)) : "";
+	const rules_Sig = rules.min_Per_Load + "," + rules.walk_Extra_Min + "," + (rules.teleport_Overhead_Sec ?? "") + "," + (rules.hall_Of_Heroes_Overhead_Sec ?? "");
+	return starts + "|" + (start_Entry_Portal || "") + "|" + cfg_Bits + "|" + gh_Sig + "|" + rules_Sig + "|" + mob_Sig + "|" + ov_Sig;
+}
+
 function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules, travel_Map, mobility_Cfg, start_Entry_Portal = "")
 {
 	const cfg = Object.assign({}, DDO_TRAVEL_ACCESS_DEFAULTS, access_Cfg || {});
 	const rules = Object.assign({}, DDO_PROXIMITY_TIME_DEFAULTS, time_Rules || {});
 	const mob = Object.assign({}, DDO_MOBILITY_DEFAULTS, mobility_Cfg || {});
+	const _tp_Cache_Key = _build_Travel_Paths_Cache_Key(start_Nodes, cfg, rules, travel_Map, mob, start_Entry_Portal);
+	if(_shortest_Travel_Paths_LRU.has(_tp_Cache_Key))
+	{
+		const hit = _shortest_Travel_Paths_LRU.get(_tp_Cache_Key);
+		_shortest_Travel_Paths_LRU.delete(_tp_Cache_Key);
+		_shortest_Travel_Paths_LRU.set(_tp_Cache_Key, hit);
+		return hit;
+	}
 	const min_Per_Load = Math.max(0, Number(rules.min_Per_Load));
 	const walk_Extra_Min = Math.max(0, Number(rules.walk_Extra_Min));
 	const tp_Over_Min = Math.max(0, Number(rules.teleport_Overhead_Sec !== undefined ? rules.teleport_Overhead_Sec : DDO_PROXIMITY_TIME_DEFAULTS.teleport_Overhead_Sec)) / 60.0;
@@ -3260,7 +3788,7 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 	if(cfg.feywild_Tuning_Fork) { add_Global(["The Feywild"], "Feywild Tuning Fork", exp_Cost); }
 	if(cfg.saltmarsh_Teleport) { add_Global(["Saltmarsh"], "Saltmarsh Teleport", exp_Cost); }
 	if(cfg.isle_Of_Dread_Teleport) { add_Global(["Isle of Dread"], "Isle of Dread Teleport", exp_Cost); }
-	if(cfg.morgrave_Teleport) { add_Global(["Morgrave University"], "Morgrave Teleport", exp_Cost); }
+	if(cfg.morgrave_Teleport) { add_Global(["Morgrave University", "Morgrave Lower Quad"], "Morgrave Teleport", exp_Cost); }
 	if(cfg.myth_Drannor_Teleport) { add_Global(["Myth Drannor"], "Myth Drannor Teleport", exp_Cost); }
 	if(cfg.lamordia_Teleport)
 	{
@@ -3518,6 +4046,12 @@ function compute_Shortest_Travel_Paths_From(start_Nodes, access_Cfg, time_Rules,
 			route_Text: route_Str
 		});
 	}
+	if(_shortest_Travel_Paths_LRU.size >= _SHORTEST_TRAVEL_LRU_MAX)
+	{
+		const oldest_K = _shortest_Travel_Paths_LRU.keys().next().value;
+		if(oldest_K !== undefined) { _shortest_Travel_Paths_LRU.delete(oldest_K); }
+	}
+	_shortest_Travel_Paths_LRU.set(_tp_Cache_Key, result);
 	return result;
 }
 
@@ -3745,8 +4279,11 @@ function get_Standard_DR_Note_For_Pill(bypass, kind, pct, custom_Detail)
 	const crystal_Suffix = /\bCrystal\b/.test(bypass)
 		? " (both Gem and Glass weapons count as Crystal)"
 		: "";
-	if(kind === "mat") { return "50% physical DR (bypass: " + bypass + crystal_Suffix + ")" + epic_Suffix; }
-	return pct + "% physical DR (bypass: " + bypass + ")" + epic_Suffix;
+	let bypass_Phrase = "bypass: " + bypass;
+	if(/\s+OR\s+/.test(bypass)) { bypass_Phrase = "bypassed by EITHER " + bypass.replace(/\s+OR\s+/g, " or ") + " — only one required"; }
+	else if(/\s+AND\s+/.test(bypass)) { bypass_Phrase = "requires BOTH " + bypass.replace(/\s+AND\s+/g, " and ") + " simultaneously"; }
+	if(kind === "mat") { return "50% physical DR (" + bypass_Phrase + crystal_Suffix + ")" + epic_Suffix; }
+	return pct + "% physical DR (" + bypass_Phrase + crystal_Suffix + ")" + epic_Suffix;
 }
 
 /* Canonical Affinities Ordering (shared by Affinities column AND Monsters column mini-icons):
@@ -3867,6 +4404,12 @@ function compare_Affinity_Entries(a, b)
 function get_Quest_Modern_DR_Entries(row)
 {
 	if(!row) { return []; }
+	const has_Wiki_DR = typeof DEFAULT_QUEST_WIKI_DR !== "undefined";
+	const dr_Sig = (has_Wiki_DR ? "1|" : "0|") + (row.monster_Kills_Manual === true ? JSON.stringify(row.monster_Kills || {}) : "def");
+	if(row._dr_Entries_Cache && row._dr_Entries_Cache.sig === dr_Sig)
+	{
+		return row._dr_Entries_Cache.list;
+	}
 	const by_Bypass = new Map();
 	const normalize_Key = (entry) =>
 	{
@@ -3990,7 +4533,19 @@ function get_Quest_Modern_DR_Entries(row)
 		if(by_Bypass.has(h_Key)) { by_Bypass.delete(heals_Override[h_Key]); }
 	}
 
-	return Array.from(by_Bypass.values()).sort(compare_Affinity_Entries);
+	const raw_Entries = Array.from(by_Bypass.values());
+	const keyed = raw_Entries.map(e => ({ e: e, t: get_Affinity_Sort_Tuple(e.bypass, e.kind, e.pct, e.detail || e.note || "") }));
+	keyed.sort((a, b) =>
+	{
+		for(let i = 0; i < 4; i++)
+		{
+			if(a.t[i] !== b.t[i]) { return a.t[i] - b.t[i]; }
+		}
+		return String(a.t[4]).localeCompare(String(b.t[4]));
+	});
+	const sorted = keyed.map(x => x.e);
+	row._dr_Entries_Cache = { sig: dr_Sig, list: sorted };
+	return sorted;
 }
 
 function get_Quest_Modern_DR_Summary_Text(row)
@@ -4137,7 +4692,10 @@ function compute_Raw_Combat_Lethality_Score(row)
 
 	// 4. Combat Pace (Kills / In-Quest Minute — avoids punishing single-room wave quests unfairly!) (0..12)
 	let s_Pace = 0;
-	const base_Min = Math.max(1.5, Number(row.base_Time || 8));
+	const raw_BT = (row.base_Time && typeof row.base_Time === "object")
+		? (row.base_Time[typeof active_Timing_Profile_Name !== "undefined" ? active_Timing_Profile_Name : "Default"] ?? row.base_Time.Default ?? 8)
+		: (row.base_Time || 8);
+	const base_Min = Math.max(1.5, Number(raw_BT) || 8);
 	const conq_K = k_Tot && k_Tot[2] > 0 ? Number(k_Tot[2]) : (k_Tot && k_Tot[0] > 0 ? Number(k_Tot[0]) : 0);
 	const kpm = conq_K > 0 ? (conq_K / base_Min) : 0;
 	if(kpm > 1.5)

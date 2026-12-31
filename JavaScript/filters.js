@@ -20,9 +20,10 @@ function toggle_Collapse_Target_Element(triggering_Button, toggled_Element_ID_St
 			filter_Group_Stats_Dirty = false;
 			if(typeof update_Filter_Group_Weight_Over_Time_Stats === "function") { update_Filter_Group_Weight_Over_Time_Stats(); }
 		}
-		if(toggled_Element_ID_String === "monster_Manual_Section" && typeof render_Monster_Manual_Tracker === "function")
+		if(toggled_Element_ID_String === "monster_Manual_Section")
 		{
-			render_Monster_Manual_Tracker();
+			if(typeof init_Monster_Manual_Tracker === "function") { init_Monster_Manual_Tracker(); }
+			else if(typeof render_Monster_Manual_Tracker === "function") { render_Monster_Manual_Tracker(); }
 		}
 	}
 	if(toggled_Element_ID_String === "table_Options_Holder" && typeof sync_View_Mode_Quick_Bar === "function")
@@ -935,14 +936,16 @@ function update_Filter_Group_Weight_Over_Time_Stats()
 
 function set_Row_Filtered_State(tr, is_Filtered, visible_Index)
 {
+	if(!tr) { return false; }
+	const was_Filtered = tr.classList.contains("is_Filtered");
 	if(is_Filtered)
 	{
-		tr.classList.add("is_Filtered");
+		if(!was_Filtered) { tr.classList.add("is_Filtered"); }
 		tr.classList.remove("zebra_Alt");
 	}
 	else
 	{
-		tr.classList.remove("is_Filtered");
+		if(was_Filtered) { tr.classList.remove("is_Filtered"); }
 		if((visible_Index & 1) === 1)
 		{
 			tr.classList.add("zebra_Alt");
@@ -952,6 +955,7 @@ function set_Row_Filtered_State(tr, is_Filtered, visible_Index)
 			tr.classList.remove("zebra_Alt");
 		}
 	}
+	return was_Filtered !== is_Filtered;
 }
 
 function build_Item_Search_Text(row)
@@ -1132,6 +1136,38 @@ function filter_Table_Rows(options = null)
 	const active_Chain_Obj = (active_Chain_Filter_ID && typeof QUEST_CHAIN_BY_ID !== "undefined") ? QUEST_CHAIN_BY_ID.get(active_Chain_Filter_ID) : null;
 	const active_Chain_Set = active_Chain_Obj ? new Set(active_Chain_Obj.prereqs.concat(active_Chain_Obj.targets)) : null;
 
+	// Hoist all checkbox exclusions & active modal filters ONCE outside the 968-row loop!
+	const _build_Checked_Set = (cb_Map) =>
+	{
+		if(!cb_Map || cb_Map.size === 0) { return null; }
+		let s = null;
+		for(const [k, cb] of cb_Map.entries())
+		{
+			if(cb && cb.checked === true)
+			{
+				if(!s) { s = new Set(); }
+				s.add(k);
+			}
+		}
+		return s;
+	};
+	const excl_Tier_Set      = _build_Checked_Set(adventure_Tier_Name_To_Checkbox_Element_Map);
+	const excl_Avail_Set     = _build_Checked_Set(available_Adventure_Tiers_Name_To_Checkbox_Element_Map);
+	const excl_Type_Set      = _build_Checked_Set(adventure_Type_Name_To_Checkbox_Element_Map);
+	const excl_Pack_Set      = _build_Checked_Set(adventure_Pack_Name_To_Checkbox_Element_Map);
+	const excl_Patron_Set    = _build_Checked_Set(patron_Name_To_Checkbox_Element_Map);
+	const excl_Location_Set  = _build_Checked_Set(location_Name_To_Checkbox_Element_Map);
+	const excl_Tag_Set       = _build_Checked_Set(quest_Tag_Name_To_Checkbox_Element_Map);
+	const excl_Saga_Set      = _build_Checked_Set(saga_Name_To_Checkbox_Element_Map);
+	const has_HC_Filter      = (typeof is_Row_Filtered_By_Hardcore_Lockout === "function");
+	const has_Guide_Filter   = (typeof is_Row_Filtered_By_Active_Guide === "function");
+	const has_Set_Filter     = (typeof active_Set_Bonus_Filter !== "undefined" && Boolean(active_Set_Bonus_Filter) && typeof is_Row_Filtered_By_Set_Bonus === "function");
+	const loot_ML_Slot_Cfg   = (typeof get_Active_Loot_ML_Slot_Filter === "function") ? get_Active_Loot_ML_Slot_Filter() : null;
+	const has_ML_Slot_Filter = Boolean(loot_ML_Slot_Cfg && loot_ML_Slot_Cfg.active && typeof is_Row_Filtered_By_Item_ML_Or_Slot === "function");
+	const has_Hub_Filter     = (typeof is_Row_Filtered_By_Hub_Filter === "function");
+	const wl_Row_Set         = (typeof wishlist_Filter_Only_Active !== "undefined" && wishlist_Filter_Only_Active && typeof get_Wishlist_Row_ID_Set === "function") ? get_Wishlist_Row_ID_Set() : null;
+	const has_LFM_Filter     = (typeof live_LFM_Filter_Only_Active !== "undefined" && live_LFM_Filter_Only_Active && typeof is_Row_Filtered_By_Live_LFM === "function");
+
 	const row_Count = table_Row_Elements.length;
 	adventure_Entry_Loop: for(let i = 0; i < row_Count; i++)
 	{
@@ -1142,129 +1178,131 @@ function filter_Table_Rows(options = null)
 
 		if(hide_Skip_This_Life && row.skip_This_Life === true)
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
 		if(max_Combat_Difficulty < 5 && typeof get_Effective_Combat_Difficulty === "function" && get_Effective_Combat_Difficulty(row).rating > max_Combat_Difficulty)
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(typeof is_Row_Filtered_By_Hardcore_Lockout === "function" && is_Row_Filtered_By_Hardcore_Lockout(row))
+		if(has_HC_Filter && is_Row_Filtered_By_Hardcore_Lockout(row))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
 
 		if(active_Chain_Set && !active_Chain_Set.has(row.adventure_Name))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(typeof is_Row_Filtered_By_Active_Guide === "function" && is_Row_Filtered_By_Active_Guide(row))
+		if(has_Guide_Filter && is_Row_Filtered_By_Active_Guide(row))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(typeof is_Row_Filtered_By_Set_Bonus === "function" && is_Row_Filtered_By_Set_Bonus(row))
+		if(has_Set_Filter && is_Row_Filtered_By_Set_Bonus(row))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(typeof is_Row_Filtered_By_Item_ML_Or_Slot === "function" && is_Row_Filtered_By_Item_ML_Or_Slot(row))
+		if(has_ML_Slot_Filter && is_Row_Filtered_By_Item_ML_Or_Slot(row, loot_ML_Slot_Cfg))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(typeof is_Row_Filtered_By_Hub_Filter === "function" && is_Row_Filtered_By_Hub_Filter(row))
+		if(has_Hub_Filter && is_Row_Filtered_By_Hub_Filter(row))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(typeof is_Row_Filtered_By_Wishlist === "function" && is_Row_Filtered_By_Wishlist(row))
+		if(wl_Row_Set && !wl_Row_Set.has(get_Row_ID(row)))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(typeof is_Row_Filtered_By_Live_LFM === "function" && is_Row_Filtered_By_Live_LFM(row))
+		if(has_LFM_Filter && is_Row_Filtered_By_Live_LFM(row))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(is_Row_Filtered_By_Completion(row, filter_Completed_Mode))
+		if(filter_Completed_Mode !== "none" && is_Row_Filtered_By_Completion(row, filter_Completed_Mode))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(adventure_Tier_Name_To_Checkbox_Element_Map.has(row.adventure_Tier) && adventure_Tier_Name_To_Checkbox_Element_Map.get(row.adventure_Tier).checked === true)
+		if(excl_Tier_Set && excl_Tier_Set.has(row.adventure_Tier))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(available_Adventure_Tiers_Name_To_Checkbox_Element_Map.has(row.available_Adventure_Tiers) && available_Adventure_Tiers_Name_To_Checkbox_Element_Map.get(row.available_Adventure_Tiers).checked === true)
+		if(excl_Avail_Set && excl_Avail_Set.has(row.available_Adventure_Tiers))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(adventure_Type_Name_To_Checkbox_Element_Map.has(row.adventure_Type) && adventure_Type_Name_To_Checkbox_Element_Map.get(row.adventure_Type).checked === true)
+		if(excl_Type_Set && excl_Type_Set.has(row.adventure_Type))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(adventure_Pack_Name_To_Checkbox_Element_Map.has(row.adventure_Pack) && adventure_Pack_Name_To_Checkbox_Element_Map.get(row.adventure_Pack).checked === true)
+		if(excl_Pack_Set && excl_Pack_Set.has(row.adventure_Pack))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(patron_Name_To_Checkbox_Element_Map.has(row.patron) && patron_Name_To_Checkbox_Element_Map.get(row.patron).checked === true)
+		if(excl_Patron_Set && excl_Patron_Set.has(row.patron))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(location_Name_To_Checkbox_Element_Map.has(row.location) && location_Name_To_Checkbox_Element_Map.get(row.location).checked === true)
+		if(excl_Location_Set && excl_Location_Set.has(row.location))
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
-		if(Array.isArray(row.quest_Tags) && row.quest_Tags.length > 0 && quest_Tag_Name_To_Checkbox_Element_Map.size > 0)
+		if(excl_Tag_Set && Array.isArray(row.quest_Tags) && row.quest_Tags.length > 0)
 		{
 			for(let t_Idx = 0; t_Idx < row.quest_Tags.length; t_Idx++)
 			{
-				const t_Cb = quest_Tag_Name_To_Checkbox_Element_Map.get(row.quest_Tags[t_Idx]);
-				if(t_Cb && t_Cb.checked === true)
+				if(excl_Tag_Set.has(row.quest_Tags[t_Idx]))
 				{
-					set_Row_Filtered_State(tr, true, 0);
+					if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 					number_Of_Items_Filtered++;
 					continue adventure_Entry_Loop;
 				}
 			}
 		}
 
-		const saga_Contribution_Titles = row.saga_Contribution.split(", ");
-		for(let j = 0; j < saga_Contribution_Titles.length; j++)
+		if(excl_Saga_Set && row.saga_Contribution)
 		{
-			if(saga_Name_To_Checkbox_Element_Map.has(saga_Contribution_Titles[j]) && saga_Name_To_Checkbox_Element_Map.get(saga_Contribution_Titles[j]).checked === true)
+			const saga_Contribution_Titles = row._saga_Titles || (row._saga_Titles = row.saga_Contribution.split(", "));
+			for(let j = 0; j < saga_Contribution_Titles.length; j++)
 			{
-				set_Row_Filtered_State(tr, true, 0);
-				number_Of_Items_Filtered++;
-				continue adventure_Entry_Loop;
+				if(excl_Saga_Set.has(saga_Contribution_Titles[j]))
+				{
+					if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
+					number_Of_Items_Filtered++;
+					continue adventure_Entry_Loop;
+				}
 			}
 		}
 
@@ -1278,7 +1316,7 @@ function filter_Table_Rows(options = null)
 			|| row.total_Weight_Over_Time < min_Weight_Over_Time
 		)
 		{
-			set_Row_Filtered_State(tr, true, 0);
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
@@ -1301,7 +1339,7 @@ function filter_Table_Rows(options = null)
 			{
 				if(search_Text.includes(contains_Phrases_Array[j]) === false)
 				{
-					set_Row_Filtered_State(tr, true, 0);
+					if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 					number_Of_Items_Filtered++;
 					continue adventure_Entry_Loop;
 				}
@@ -1310,13 +1348,13 @@ function filter_Table_Rows(options = null)
 			{
 				if(search_Text.includes(does_Not_Contain_Phrases_Array[j]) === true)
 				{
-					set_Row_Filtered_State(tr, true, 0);
+					if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
 					number_Of_Items_Filtered++;
 					continue adventure_Entry_Loop;
 				}
 			}
 		}
-		set_Row_Filtered_State(tr, false, visible_Count);
+		if(set_Row_Filtered_State(tr, false, visible_Count)) { visibility_Changed = true; }
 		if(tr && typeof sync_Row_Monster_Kills_Width_If_Stale === "function")
 		{
 			sync_Row_Monster_Kills_Width_If_Stale(tr);
@@ -1333,8 +1371,10 @@ function filter_Table_Rows(options = null)
 	}
 
 	number_Of_Items_Sorted_Element.textContent = number_Of_Items_Filtered + " Items Filtered";
-	if(!skip_Prox && typeof rebuild_Hub_Proximity_Cache === "function")
+	const force_Prox = Boolean(options && options.force_Proximity_Rebuild);
+	if(!skip_Prox && (visibility_Changed || force_Prox || !window._hub_Proximity_Initialized) && typeof rebuild_Hub_Proximity_Cache === "function")
 	{
+		window._hub_Proximity_Initialized = true;
 		rebuild_Hub_Proximity_Cache();
 		vis_Weight = 0;
 		vis_Time = 0;
@@ -1353,6 +1393,7 @@ function filter_Table_Rows(options = null)
 	if(skip_Hint) { skip_Hint.textContent = "(" + total_Skipped_This_Life + " skipped)"; }
 	const skip_Clr_Btn = document.getElementById("clear_All_Skip_This_Life_Btn");
 	if(skip_Clr_Btn) { skip_Clr_Btn.style.display = total_Skipped_This_Life > 0 ? "inline-block" : "none"; }
+	if(typeof hydrate_Top_Visible_Rows === "function") { hydrate_Top_Visible_Rows(45); }
 
 	update_Filtered_Summary_Bar(visible_Count, row_Count, vis_XP, vis_RXP, vis_Favor, vis_SXP, vis_Frags, vis_Weight, vis_Time, vis_Active_Time);
 	const cur_Phrase_Q = (include_Item_Search && contains_Phrases_Input_Box_Element) ? String(contains_Phrases_Input_Box_Element.value || "").trim().toLowerCase() : "";
@@ -1508,10 +1549,11 @@ function sync_Table_Column_Visibility_CSS()
 		if(column_Properties[c].visible === false)
 		{
 			const nth = c + 1;
-			rules.push("#table_Header_Row th:nth-child(" + nth + "), #table_Body td:nth-child(" + nth + ") { display: none !important; }");
+			rules.push("#table_Col_Group col:nth-child(" + nth + "), #table_Header_Row th:nth-child(" + nth + "), #table_Body td:nth-child(" + nth + ") { display: none !important; }");
 		}
 	}
 	table_Col_Visibility_Style_El.textContent = rules.join("\n");
+	if(typeof recalculate_Table_Width === "function") { recalculate_Table_Width(); }
 }
 
 function get_Current_Column_Index_By_Orig(orig_Idx)

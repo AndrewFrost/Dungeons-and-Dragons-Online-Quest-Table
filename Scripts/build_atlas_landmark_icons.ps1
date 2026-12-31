@@ -22,6 +22,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
 
 public struct AtlasDatEnt {
     public uint Flags, Did, Size, DiskSize;
@@ -110,15 +111,18 @@ public class AtlasDatReader {
         if (w <= 0 || h <= 0 || w > 2048 || h > 2048) return null;
         var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
         int off = 24;
+        byte[] bgra = new byte[w * h * 4];
         if (fmt == 0x15 || fmt == 0x16) {
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
                 int p = off + (y * w + x) * 4; if (p + 3 >= b.Length) break;
-                bmp.SetPixel(x, y, Color.FromArgb(fmt == 0x16 ? 255 : b[p+3], b[p+2], b[p+1], b[p]));
+                int q = (y * w + x) * 4;
+                bgra[q] = b[p]; bgra[q+1] = b[p+1]; bgra[q+2] = b[p+2]; bgra[q+3] = (fmt == 0x16) ? (byte)255 : b[p+3];
             }
         } else if (fmt == 0x14) {
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
                 int p = off + (y * w + x) * 3; if (p + 2 >= b.Length) break;
-                bmp.SetPixel(x, y, Color.FromArgb(255, b[p+2], b[p+1], b[p]));
+                int q = (y * w + x) * 4;
+                bgra[q] = b[p]; bgra[q+1] = b[p+1]; bgra[q+2] = b[p+2]; bgra[q+3] = 255;
             }
         } else if (fmt == 0x31545844 || fmt == 0x33545844 || fmt == 0x35545844) {
             bool isDxt1 = (fmt == 0x31545844), isDxt3 = (fmt == 0x33545844);
@@ -153,10 +157,15 @@ public class AtlasDatReader {
                 for (int py=0; py<4; py++) for (int px=0; px<4; px++) {
                     int gx = bx*4+px, gy = by*4+py; if (gx >= w || gy >= h) continue;
                     int ci = (int)((idx >> (2*(py*4+px))) & 3);
-                    bmp.SetPixel(gx, gy, Color.FromArgb(isDxt1 ? col[ci,3] : alphas[py*4+px], col[ci,0], col[ci,1], col[ci,2]));
+                    int q = (gy * w + gx) * 4;
+                    bgra[q]   = (byte)col[ci,2]; bgra[q+1] = (byte)col[ci,1]; bgra[q+2] = (byte)col[ci,0];
+                    bgra[q+3] = (byte)(isDxt1 ? col[ci,3] : alphas[py*4+px]);
                 }
             }
         } else { bmp.Dispose(); return null; }
+        var bd = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+        Marshal.Copy(bgra, 0, bd.Scan0, bgra.Length);
+        bmp.UnlockBits(bd);
         return bmp;
     }
 }
@@ -167,24 +176,25 @@ public static class AtlasSpriteBuilder {
     // Applies crisp anti-aliased circular clip + subtle dark inner rim so every icon seats cleanly inside its colored node circle!
     static Bitmap FinalizeCircular(Bitmap raw96, bool boostContrast) {
         var dst = new Bitmap(OUT_SZ, OUT_SZ, PixelFormat.Format32bppArgb);
+        var sbd = raw96.LockBits(new Rectangle(0, 0, OUT_SZ, OUT_SZ), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        byte[] srcBuf = new byte[OUT_SZ * OUT_SZ * 4];
+        Marshal.Copy(sbd.Scan0, srcBuf, 0, srcBuf.Length);
+        raw96.UnlockBits(sbd);
+        byte[] dstBuf = new byte[OUT_SZ * OUT_SZ * 4];
         float cx = (OUT_SZ - 1) / 2f, cy = (OUT_SZ - 1) / 2f;
         float rad = OUT_SZ * 0.485f;
         for (int y = 0; y < OUT_SZ; y++) {
             for (int x = 0; x < OUT_SZ; x++) {
                 float dx = x - cx, dy = y - cy;
                 float dist = (float)Math.Sqrt(dx * dx + dy * dy);
-                if (dist > rad + 1.0f) {
-                    dst.SetPixel(x, y, Color.Transparent);
-                    continue;
-                }
-                var c = raw96.GetPixel(x, y);
-                float r = c.R, g = c.G, b = c.B;
+                if (dist > rad + 1.0f) continue;
+                int o = (y * OUT_SZ + x) * 4;
+                float b = srcBuf[o], g = srcBuf[o + 1], r = srcBuf[o + 2];
                 if (boostContrast) {
                     r = Math.Max(0, Math.Min(255, (r - 120f) * 1.12f + 132f));
                     g = Math.Max(0, Math.Min(255, (g - 120f) * 1.12f + 132f));
                     b = Math.Max(0, Math.Min(255, (b - 120f) * 1.12f + 132f));
                 }
-                // Subtle dark rim on outermost 2.2px so icons pop sharply against Blue/Green/Red/Orange node bezels
                 if (dist > rad - 2.3f) {
                     float rimT = Math.Max(0f, Math.Min(1f, (dist - (rad - 2.3f)) / 2.3f));
                     r = r * (1f - 0.62f * rimT) + 12f * (0.62f * rimT);
@@ -192,10 +202,13 @@ public static class AtlasSpriteBuilder {
                     b = b * (1f - 0.62f * rimT) + 32f * (0.62f * rimT);
                 }
                 float aa = Math.Max(0f, Math.Min(1f, rad + 0.6f - dist));
-                int a = (int)Math.Round(255f * aa);
-                dst.SetPixel(x, y, Color.FromArgb(a, (int)r, (int)g, (int)b));
+                dstBuf[o] = (byte)b; dstBuf[o + 1] = (byte)g; dstBuf[o + 2] = (byte)r;
+                dstBuf[o + 3] = (byte)Math.Round(255f * aa);
             }
         }
+        var dbd = dst.LockBits(new Rectangle(0, 0, OUT_SZ, OUT_SZ), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+        Marshal.Copy(dstBuf, 0, dbd.Scan0, dstBuf.Length);
+        dst.UnlockBits(dbd);
         return dst;
     }
 
@@ -745,8 +758,17 @@ try {
             $outBmp = [AtlasSpriteBuilder]::ProcessDatTexture($srcBmp, $mode)
             $srcBmp.Dispose()
         }
-        $outPath = Join-Path $outDir ($fname + ".png")
-        $outBmp.Save($outPath, [System.Drawing.Imaging.ImageFormat]::Png)
+        $cwebp = Join-Path $PSScriptRoot ".tools\cwebp.exe"
+        if (Test-Path $cwebp) {
+            $tmpPng = Join-Path ([IO.Path]::GetTempPath()) ("atlas_" + $fname + ".png")
+            $outBmp.Save($tmpPng, [System.Drawing.Imaging.ImageFormat]::Png)
+            $outPath = Join-Path $outDir ($fname + ".webp")
+            & $cwebp -quiet -q 84 -alpha_q 95 $tmpPng -o $outPath
+            Remove-Item -Force -ErrorAction SilentlyContinue $tmpPng
+        } else {
+            $outPath = Join-Path $outDir ($fname + ".png")
+            $outBmp.Save($outPath, [System.Drawing.Imaging.ImageFormat]::Png)
+        }
         $previewList.Add([Tuple]::Create($id, $fname, $ntype, $outBmp))
     }
     if (-not [string]::IsNullOrWhiteSpace($PreviewOutPath)) {

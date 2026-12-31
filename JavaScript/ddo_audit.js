@@ -183,11 +183,23 @@ function format_Countdown_Min_Sec(remaining_Ms)
 
 function sync_Active_Party_Bar_Ticker()
 {
-	const needs_Tick = (active_Party_Quests.size > 0 || held_Party_Quests.size > 0);
+	let needs_Tick = false;
+	for(const entry of active_Party_Quests.values())
+	{
+		if(entry && (entry.status === "waiting" || entry.start_Ms > 0)) { needs_Tick = true; break; }
+	}
+	if(!needs_Tick)
+	{
+		for(const entry of held_Party_Quests.values())
+		{
+			if(entry && (entry.status === "waiting_for_party" || entry.quest_Start_Ms > 0)) { needs_Tick = true; break; }
+		}
+	}
 	if(needs_Tick && active_Party_Bar_Ticker_ID === "")
 	{
 		active_Party_Bar_Ticker_ID = setInterval(function()
 		{
+			if(typeof document !== "undefined" && document.hidden) { return; }
 			const now_Ms = Date.now();
 			for(const [loc_Key, entry] of Array.from(active_Party_Quests.entries()))
 			{
@@ -611,12 +623,65 @@ function get_Other_Party_Location_IDs(group, self_Name, self_ID = null)
 	return locs;
 }
 
+let _loc_Poll_Timeout_ID = null;
+let _loc_Poll_In_Flight = false;
+let _loc_Poll_Abort_Ctrl = null;
+let _loc_Visibility_Bound = false;
+
+function _stop_Location_Poll_Loop()
+{
+	if(_loc_Poll_Timeout_ID !== null) { clearTimeout(_loc_Poll_Timeout_ID); _loc_Poll_Timeout_ID = null; }
+	if(_loc_Poll_Abort_Ctrl) { try { _loc_Poll_Abort_Ctrl.abort(); } catch(e) {} _loc_Poll_Abort_Ctrl = null; }
+	if(location_Retrieval_Interval_ID !== "" && location_Retrieval_Interval_ID !== "active")
+	{
+		clearInterval(location_Retrieval_Interval_ID);
+	}
+	location_Retrieval_Interval_ID = "";
+	_loc_Poll_In_Flight = false;
+}
+
+function _schedule_Next_Location_Poll(delay_Ms = 4000)
+{
+	if(location_Retrieval_Interval_ID === "") { return; }
+	if(_loc_Poll_Timeout_ID !== null) { clearTimeout(_loc_Poll_Timeout_ID); }
+	_loc_Poll_Timeout_ID = setTimeout(function()
+	{
+		_loc_Poll_Timeout_ID = null;
+		if(location_Retrieval_Interval_ID === "") { return; }
+		if(typeof document !== "undefined" && document.hidden)
+		{
+			_schedule_Next_Location_Poll(4000);
+			return;
+		}
+		retrieve_Character_Location();
+	}, delay_Ms);
+}
+
+function _ensure_Audit_Visibility_Listener()
+{
+	if(_loc_Visibility_Bound || typeof document === "undefined") { return; }
+	_loc_Visibility_Bound = true;
+	document.addEventListener("visibilitychange", function()
+	{
+		if(!document.hidden)
+		{
+			if(location_Retrieval_Interval_ID !== "" && !_loc_Poll_In_Flight)
+			{
+				retrieve_Character_Location();
+			}
+			if(typeof live_LFM_Interval_ID !== "undefined" && live_LFM_Interval_ID !== "")
+			{
+				poll_Live_LFMs_Now(false);
+			}
+		}
+	});
+}
+
 function failed_Location_Retrieval(error_Message, disable_Checks)
 {
 	if(disable_Checks === true)
 	{
-		clearInterval(location_Retrieval_Interval_ID);
-		location_Retrieval_Interval_ID = "";
+		_stop_Location_Poll_Loop();
 		autocomplete_Adventures_On_Exit_Checkbox_Element.checked = false;
 		held_Party_Quests.clear();
 		active_Party_Quests.clear();
@@ -667,20 +732,214 @@ function failed_Location_Retrieval(error_Message, disable_Checks)
 		filter_Table_Rows();
 	}
 	if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
+	if(typeof sync_Map_Quick_Audit_UI === "function") { sync_Map_Quick_Audit_UI(); }
+}
+
+let _last_Tracked_Audit_Identity = "";
+
+function reset_Live_Tracking_Session_State()
+{
+	last_Location_ID_Entered = "";
+	last_Location_Entered_String = "";
+	is_Tracked_Character_Online = false;
+	current_Adventure_Entered_String = "";
+	last_Adventure_Time_Entered_String = "";
+	if(typeof current_Adventure_Start_Ms !== "undefined") { current_Adventure_Start_Ms = 0; }
+	if(typeof current_Wilderness_Row_ID !== "undefined") { current_Wilderness_Row_ID = ""; }
+	if(typeof current_Wilderness_Start_Ms !== "undefined") { current_Wilderness_Start_Ms = 0; }
+	if(typeof active_Held_Return_Location_ID !== "undefined") { active_Held_Return_Location_ID = ""; }
+	if(typeof held_Party_Quests !== "undefined" && held_Party_Quests && typeof held_Party_Quests.clear === "function") { held_Party_Quests.clear(); }
+	if(typeof active_Party_Quests !== "undefined" && active_Party_Quests && typeof active_Party_Quests.clear === "function") { active_Party_Quests.clear(); }
+	if(typeof party_Quest_Start_Times !== "undefined" && party_Quest_Start_Times && typeof party_Quest_Start_Times.clear === "function") { party_Quest_Start_Times.clear(); }
+	if(typeof hub_Map_Live_Inside_Quest !== "undefined") { hub_Map_Live_Inside_Quest = null; }
+}
+
+function sync_Map_Quick_Audit_UI()
+{
+	const srv_Sel = document.getElementById("hm_Audit_Server_Select");
+	const chr_Inp = document.getElementById("hm_Audit_Char_Input");
+	const trk_Btn = document.getElementById("hm_Audit_Track_Btn");
+	const st_El   = document.getElementById("hm_Audit_Quick_Status");
+	if(srv_Sel && server_Dropdown_Menu_Element && srv_Sel.value !== server_Dropdown_Menu_Element.value)
+	{
+		srv_Sel.value = server_Dropdown_Menu_Element.value;
+	}
+	if(chr_Inp && character_Name_Input_Box_Element && document.activeElement !== chr_Inp && chr_Inp.value !== character_Name_Input_Box_Element.value)
+	{
+		chr_Inp.value = character_Name_Input_Box_Element.value;
+	}
+	const is_Active = Boolean(location_Retrieval_Interval_ID !== "");
+	if(trk_Btn)
+	{
+		trk_Btn.classList.toggle("is_Tracking", is_Active);
+		trk_Btn.textContent = is_Active ? "● Live" : "Track";
+		trk_Btn.title = is_Active ? "Live DDO Audit tracking active — click to stop" : "Start live DDO Audit tracking & auto-jump to your current map";
+	}
+	if(st_El)
+	{
+		const err_Txt = (autocomplete_Adventures_Error_Message_Element && autocomplete_Adventures_Error_Message_Element.innerText) ? autocomplete_Adventures_Error_Message_Element.innerText.trim() : "";
+		if(is_Active && typeof is_Tracked_Character_Online !== "undefined" && is_Tracked_Character_Online)
+		{
+			const loc_Txt = (current_Adventure_Element && current_Adventure_Element.textContent && current_Adventure_Element.textContent !== "None")
+				? current_Adventure_Element.textContent
+				: ((current_Location_Element && current_Location_Element.textContent && current_Location_Element.textContent !== "Unknown Location") ? current_Location_Element.textContent : "Online");
+			st_El.classList.remove("is_Error");
+			st_El.textContent = loc_Txt;
+			st_El.title = "Live DDO Audit location: " + loc_Txt;
+			st_El.style.display = "inline-block";
+		}
+		else if(err_Txt)
+		{
+			st_El.classList.add("is_Error");
+			st_El.textContent = "Offline / Check Name";
+			st_El.title = err_Txt;
+			st_El.style.display = "inline-block";
+		}
+		else
+		{
+			st_El.classList.remove("is_Error");
+			st_El.textContent = "";
+			st_El.style.display = "none";
+		}
+	}
+}
+
+function on_Autocomplete_Options_Identity_Changed(server_Changed)
+{
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	const cur_Ident = String((server_Dropdown_Menu_Element && server_Dropdown_Menu_Element.value) || "") + "|" + String((character_Name_Input_Box_Element && character_Name_Input_Box_Element.value) || "").trim().toLowerCase();
+	if(server_Changed)
+	{
+		if(location_Retrieval_Interval_ID !== "" && cur_Ident !== _last_Tracked_Audit_Identity)
+		{
+			reset_Live_Tracking_Session_State();
+			_last_Tracked_Audit_Identity = cur_Ident;
+			retrieve_Character_Location();
+		}
+		if(typeof live_LFM_Interval_ID !== "undefined" && live_LFM_Interval_ID !== "" && typeof poll_Live_LFMs_Now === "function")
+		{
+			poll_Live_LFMs_Now(false);
+		}
+	}
+	if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
+	sync_Map_Quick_Audit_UI();
+}
+
+function on_Map_Quick_Audit_Server_Changed(server_Val)
+{
+	const prev_Srv = server_Dropdown_Menu_Element ? server_Dropdown_Menu_Element.value : "";
+	if(server_Dropdown_Menu_Element && server_Val)
+	{
+		server_Dropdown_Menu_Element.value = server_Val;
+	}
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	if(server_Val && server_Val !== prev_Srv)
+	{
+		if(location_Retrieval_Interval_ID !== "")
+		{
+			reset_Live_Tracking_Session_State();
+			_last_Tracked_Audit_Identity = server_Val + "|" + String((character_Name_Input_Box_Element && character_Name_Input_Box_Element.value) || "").trim().toLowerCase();
+			retrieve_Character_Location();
+		}
+		if(typeof live_LFM_Interval_ID !== "undefined" && live_LFM_Interval_ID !== "" && typeof poll_Live_LFMs_Now === "function")
+		{
+			poll_Live_LFMs_Now(false);
+		}
+	}
+	if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
+	sync_Map_Quick_Audit_UI();
+}
+
+function on_Map_Quick_Audit_Name_Changed(name_Val)
+{
+	if(character_Name_Input_Box_Element)
+	{
+		character_Name_Input_Box_Element.value = String(name_Val || "");
+	}
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
+}
+
+function on_Map_Quick_Audit_Toggle_Track(force_Start)
+{
+	const chr_Inp = document.getElementById("hm_Audit_Char_Input");
+	if(chr_Inp && character_Name_Input_Box_Element)
+	{
+		const trimmed = chr_Inp.value.trim();
+		chr_Inp.value = trimmed;
+		character_Name_Input_Box_Element.value = trimmed;
+	}
+	const srv_Sel = document.getElementById("hm_Audit_Server_Select");
+	if(srv_Sel && server_Dropdown_Menu_Element)
+	{
+		server_Dropdown_Menu_Element.value = srv_Sel.value;
+	}
+	const cur_Ident = String((server_Dropdown_Menu_Element && server_Dropdown_Menu_Element.value) || "") + "|" + String((character_Name_Input_Box_Element && character_Name_Input_Box_Element.value) || "").trim().toLowerCase();
+	const name_Ok = Boolean(character_Name_Input_Box_Element && character_Name_Input_Box_Element.value.trim().length > 0);
+	const currently_On = Boolean(location_Retrieval_Interval_ID !== "");
+	if(force_Start === true)
+	{
+		if(!name_Ok)
+		{
+			if(typeof show_Toast_Message === "function") { show_Toast_Message("Enter your DDO character name first to start live tracking.", 2400); }
+			if(chr_Inp) { chr_Inp.focus(); }
+			return;
+		}
+		if(typeof hub_Map_User_Locked_View_Layer !== "undefined") { hub_Map_User_Locked_View_Layer = false; }
+		if(autocomplete_Adventures_On_Exit_Checkbox_Element) { autocomplete_Adventures_On_Exit_Checkbox_Element.checked = true; }
+		if(!currently_On)
+		{
+			_last_Tracked_Audit_Identity = cur_Ident;
+			toggle_Location_Retrieval();
+		}
+		else
+		{
+			if(_last_Tracked_Audit_Identity && _last_Tracked_Audit_Identity !== cur_Ident)
+			{
+				reset_Live_Tracking_Session_State();
+			}
+			_last_Tracked_Audit_Identity = cur_Ident;
+			if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+			retrieve_Character_Location();
+			sync_Map_Quick_Audit_UI();
+		}
+		return;
+	}
+	if(!currently_On && !name_Ok)
+	{
+		if(typeof show_Toast_Message === "function") { show_Toast_Message("Enter your DDO character name first to start live tracking.", 2400); }
+		if(chr_Inp) { chr_Inp.focus(); }
+		return;
+	}
+	if(!currently_On && typeof hub_Map_User_Locked_View_Layer !== "undefined")
+	{
+		hub_Map_User_Locked_View_Layer = false;
+	}
+	if(autocomplete_Adventures_On_Exit_Checkbox_Element)
+	{
+		autocomplete_Adventures_On_Exit_Checkbox_Element.checked = !currently_On;
+	}
+	toggle_Location_Retrieval();
 }
 
 function toggle_Location_Retrieval()
 {
 	if(location_Retrieval_Interval_ID === "")
 	{
-		autocomplete_Adventures_Error_Message_Element.innerText = "";
-		location_Retrieval_Interval_ID = setInterval(retrieve_Character_Location, 4000);
+		autocomplete_Adventures_Error_Message_Element.textContent = "";
+		_last_Tracked_Audit_Identity = String((server_Dropdown_Menu_Element && server_Dropdown_Menu_Element.value) || "") + "|" + String((character_Name_Input_Box_Element && character_Name_Input_Box_Element.value) || "").trim().toLowerCase();
+		if(typeof hub_Map_User_Locked_View_Layer !== "undefined") { hub_Map_User_Locked_View_Layer = false; }
+		location_Retrieval_Interval_ID = "active";
+		_ensure_Audit_Visibility_Listener();
 		retrieve_Character_Location();
 	}
 	else
 	{
 		failed_Location_Retrieval("", true);
 	}
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
+	sync_Map_Quick_Audit_UI();
 }
 
 let last_Location_ID_Entered = "";
@@ -764,16 +1023,24 @@ function should_Update_Time(existing_Min, measured_Min, is_Travel = false)
 
 async function retrieve_Character_Location()
 {
+	if(_loc_Poll_In_Flight) { return; }
 	if(character_Name_Input_Box_Element.value === "")
 	{
 		failed_Location_Retrieval("Character name must be at least one character.", false);
+		return;
 	}
-	else
+	_loc_Poll_In_Flight = true;
+	const abort_Ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+	_loc_Poll_Abort_Ctrl = abort_Ctrl;
+	const fetch_Timeout = abort_Ctrl ? setTimeout(function() { try { abort_Ctrl.abort(); } catch(e) {} }, 10000) : null;
+	const fetch_Opts = abort_Ctrl ? { signal: abort_Ctrl.signal } : undefined;
 	{
-		const url = "https://api.ddoaudit.com/v1/characters/" + server_Dropdown_Menu_Element.value + "/" + character_Name_Input_Box_Element.value;
+		const safe_Srv = encodeURIComponent(String(server_Dropdown_Menu_Element.value || "Cormyr").trim());
+		const safe_Chr = encodeURIComponent(String(character_Name_Input_Box_Element.value || "").trim());
+		const url = "https://api.ddoaudit.com/v1/characters/" + safe_Srv + "/" + safe_Chr;
 		try
 		{
-			const response = await fetch(url);
+			const response = await fetch(url, fetch_Opts);
 			if(response.ok === false)
 			{
 				throw new Error(response.status);
@@ -783,7 +1050,7 @@ async function retrieve_Character_Location()
 			let group_Fetch_Succeeded = false;
 			if(result.data.group_id !== null && result.data.group_id !== 0)
 			{
-				const group_Response = await fetch("https://api.ddoaudit.com/v1/characters/by-group-id/" + result.data.group_id);
+				const group_Response = await fetch("https://api.ddoaudit.com/v1/characters/by-group-id/" + result.data.group_id, fetch_Opts);
 				if(group_Response.ok === true)
 				{
 					group = await group_Response.json();
@@ -801,9 +1068,11 @@ async function retrieve_Character_Location()
 			const prev_Live_Loaded = Boolean(typeof has_Live_Character_Loaded !== "undefined" && has_Live_Character_Loaded);
 			const prev_Classes_Sig = JSON.stringify(current_Character_Classes || []);
 			has_Live_Character_Loaded = true;
-			current_Character_Name_Element.innerText = result.data.name;
+			const next_Char_Name = String(result.data.name || "");
+			if(current_Character_Name_Element.textContent !== next_Char_Name) { current_Character_Name_Element.textContent = next_Char_Name; }
 			current_Character_Level = result.data.total_level;
-			current_Character_Level_Element.innerText = current_Character_Level;
+			const next_Lvl_Str = String(current_Character_Level);
+			if(current_Character_Level_Element.textContent !== next_Lvl_Str) { current_Character_Level_Element.textContent = next_Lvl_Str; }
 			if(Array.isArray(result.data.classes))
 			{
 				current_Character_Classes = result.data.classes
@@ -1387,7 +1656,7 @@ async function retrieve_Character_Location()
 				}
 				if(current_Adventure_Entered_String !== "" && typeof on_Live_Quest_Entered_Update_Hub_Map === "function")
 				{
-					on_Live_Quest_Entered_Update_Hub_Map(current_Adventure_Entered_String);
+					on_Live_Quest_Entered_Update_Hub_Map(current_Adventure_Entered_String, last_Public_Travel_Node || last_Location_Entered_String || "");
 				}
 			}
 			// Drop any party-held quest if all party members left before the character returned
@@ -1519,11 +1788,12 @@ async function retrieve_Character_Location()
 			{
 				current_Adventure_Tier = "Legendary";
 			}
-			autocomplete_Adventures_Error_Message_Element.innerText = "";
+			if(autocomplete_Adventures_Error_Message_Element.textContent !== "") { autocomplete_Adventures_Error_Message_Element.textContent = ""; }
 			retrieve_Character_Location_Error_Counter = 0;
 			if(result.data.is_online === false)
 			{
-				current_Character_Name_Element.innerText = current_Character_Name_Element.innerText + ". Character is currently offline or location retrieval is experiencing issues and real-time character tracking may be offline";
+				const off_Txt = String(result.data.name || "") + ". Character is currently offline or location retrieval is experiencing issues and real-time character tracking may be offline";
+				if(current_Character_Name_Element.textContent !== off_Txt) { current_Character_Name_Element.textContent = off_Txt; }
 			}
 			let levels_Changed = (!prev_Live_Loaded) || (prev_Character_Level !== current_Character_Level) || classes_Changed;
 			if(group !== null)
@@ -1557,9 +1827,14 @@ async function retrieve_Character_Location()
 				on_Level_Settings_Changed();
 			}
 			if(typeof sync_View_Mode_Quick_Bar === "function") { sync_View_Mode_Quick_Bar(); }
+			if(typeof sync_Map_Quick_Audit_UI === "function") { sync_Map_Quick_Audit_UI(); }
 		}
 		catch(DDO_Audit_Error_Response)
 		{
+			if(DDO_Audit_Error_Response && DDO_Audit_Error_Response.name === "AbortError" && location_Retrieval_Interval_ID === "")
+			{
+				return;
+			}
 			retrieve_Character_Location_Error_Counter = retrieve_Character_Location_Error_Counter + 1;
 			if(DDO_Audit_Error_Response.message === "404")
 			{
@@ -1574,6 +1849,13 @@ async function retrieve_Character_Location()
 				retrieve_Character_Location_Error_Counter = 0;
 				failed_Location_Retrieval("An error was encountered repeatedly- real-time character tracking may be offline.", false);
 			}
+		}
+		finally
+		{
+			if(fetch_Timeout !== null) { clearTimeout(fetch_Timeout); }
+			if(_loc_Poll_Abort_Ctrl === abort_Ctrl) { _loc_Poll_Abort_Ctrl = null; }
+			_loc_Poll_In_Flight = false;
+			if(location_Retrieval_Interval_ID !== "") { _schedule_Next_Location_Poll(4000); }
 		}
 	}
 }
@@ -1594,9 +1876,10 @@ function resolve_LFM_Quest_Name(entry)
 {
 	if(!entry || typeof entry !== "object") { return ""; }
 	const q_Id = entry.quest_id !== undefined ? entry.quest_id : (entry.adventure_id !== undefined ? entry.adventure_id : entry.location_id);
-	if(q_Id !== undefined && q_Id !== null && typeof DDO_Audit_Location_ID_To_Adventure_Name_Map !== "undefined" && DDO_Audit_Location_ID_To_Adventure_Name_Map[String(q_Id)])
+	if(q_Id !== undefined && q_Id !== null)
 	{
-		return String(DDO_Audit_Location_ID_To_Adventure_Name_Map[String(q_Id)]);
+		const mapped = (typeof get_Adventure_Name_For_Location_ID === "function") ? get_Adventure_Name_For_Location_ID(q_Id) : "";
+		if(mapped) { return mapped; }
 	}
 	if(typeof entry.quest === "string" && entry.quest.trim()) { return entry.quest.trim(); }
 	if(entry.quest && typeof entry.quest === "object" && entry.quest.name) { return String(entry.quest.name).trim(); }
@@ -1625,7 +1908,7 @@ function extract_LFM_Array_From_Payload(payload)
 function get_Live_LFMs_For_Row(row)
 {
 	if(!row || live_LFMs_By_Quest_Lower.size === 0) { return []; }
-	const key = normalize_LFM_Quest_Name(row.adventure_Name);
+	const key = row._norm_LFM_Name || (row._norm_LFM_Name = normalize_LFM_Quest_Name(row.adventure_Name));
 	const list = live_LFMs_By_Quest_Lower.get(key);
 	if(!list || list.length === 0) { return []; }
 	const q_Lvl = Number(row.level || 1);
@@ -1676,14 +1959,34 @@ function toggle_Live_LFM_Only_Filter(checked)
 	filter_Table_Rows();
 }
 
-function refresh_All_LFM_Badges_In_Table()
+let _working_LFM_Endpoint_Idx = 0;
+let _prev_LFM_Sig_By_Key = new Map(); // normalized quest key -> compact signature string
+
+function refresh_All_LFM_Badges_In_Table(changed_Norm_Keys = null)
 {
 	if(table_Body_Loaded !== true) { return; }
+	const name_Col = column_Name_To_Array_Index.adventure_Name;
+	if(changed_Norm_Keys instanceof Set)
+	{
+		if(changed_Norm_Keys.size === 0) { return; }
+		for(let i = 0; i < table_Body_Array.length; i++)
+		{
+			const r = table_Body_Array[i];
+			const nk = r._norm_LFM_Name || (r._norm_LFM_Name = normalize_LFM_Quest_Name(r.adventure_Name));
+			if(!changed_Norm_Keys.has(nk)) { continue; }
+			if(table_Row_Elements[i])
+			{
+				const td = table_Row_Elements[i].children[name_Col];
+				if(td) { td.innerHTML = build_Adventure_Name_Cell_HTML(r); }
+			}
+		}
+		return;
+	}
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
 		if(table_Row_Elements[i])
 		{
-			const td = table_Row_Elements[i].children[column_Name_To_Array_Index.adventure_Name];
+			const td = table_Row_Elements[i].children[name_Col];
 			if(td) { td.innerHTML = build_Adventure_Name_Cell_HTML(table_Body_Array[i]); }
 		}
 	}
@@ -1691,17 +1994,21 @@ function refresh_All_LFM_Badges_In_Table()
 
 async function poll_Live_LFMs_Now(is_Manual = false)
 {
+	if(!is_Manual && typeof document !== "undefined" && document.hidden) { return; }
 	const server = server_Dropdown_Menu_Element ? server_Dropdown_Menu_Element.value : "Cormyr";
 	const status_El = document.getElementById("live_LFM_Status_Text");
-	if(status_El) { status_El.textContent = "Checking " + server + " LFMs…"; }
+	if(is_Manual && status_El) { status_El.textContent = "Checking " + server + " LFMs…"; }
 
 	const endpoints = [
 		"https://api.ddoaudit.com/v1/groups/" + encodeURIComponent(server),
 		"https://api.ddoaudit.com/v1/lfms/" + encodeURIComponent(server)
 	];
 	let raw_List = null;
-	for(let e = 0; e < endpoints.length; e++)
+	// Try last working endpoint first so we don't pay a failed 404 request on every 30s tick!
+	const order = _working_LFM_Endpoint_Idx === 1 ? [1, 0] : [0, 1];
+	for(let oi = 0; oi < order.length; oi++)
 	{
+		const e = order[oi];
 		try
 		{
 			const resp = await fetch(endpoints[e]);
@@ -1709,6 +2016,7 @@ async function poll_Live_LFMs_Now(is_Manual = false)
 			{
 				const json = await resp.json();
 				raw_List = extract_LFM_Array_From_Payload(json);
+				_working_LFM_Endpoint_Idx = e;
 				break;
 			}
 		}
@@ -1728,7 +2036,7 @@ async function poll_Live_LFMs_Now(is_Manual = false)
 		return;
 	}
 
-	live_LFMs_By_Quest_Lower = new Map();
+	const next_Map = new Map();
 	let matched = 0;
 	for(let i = 0; i < raw_List.length; i++)
 	{
@@ -1755,18 +2063,38 @@ async function poll_Live_LFMs_Now(is_Manual = false)
 			members: mems,
 			comment: String(g.comment || "")
 		};
-		if(!live_LFMs_By_Quest_Lower.has(key)) { live_LFMs_By_Quest_Lower.set(key, []); }
-		live_LFMs_By_Quest_Lower.get(key).push(entry);
+		if(!next_Map.has(key)) { next_Map.set(key, []); }
+		next_Map.get(key).push(entry);
 		matched++;
 	}
+
+	// Diff against previous LFM snapshot so we ONLY touch table rows whose LFM actually changed!
+	const next_Sig_By_Key = new Map();
+	const changed_Keys = new Set();
+	next_Map.forEach((arr, key) =>
+	{
+		const sig = arr.map(e => e.leader + "|" + e.difficulty + "|" + e.members + "|" + e.min_Level + "-" + e.max_Level + "|" + e.comment).join(";");
+		next_Sig_By_Key.set(key, sig);
+		if(_prev_LFM_Sig_By_Key.get(key) !== sig) { changed_Keys.add(key); }
+	});
+	_prev_LFM_Sig_By_Key.forEach((_, key) =>
+	{
+		if(!next_Sig_By_Key.has(key)) { changed_Keys.add(key); }
+	});
+
+	live_LFMs_By_Quest_Lower = next_Map;
+	_prev_LFM_Sig_By_Key = next_Sig_By_Key;
 	live_LFMs_Total_Matched = matched;
 	if(status_El)
 	{
 		const ts = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 		status_El.textContent = matched + " quest LFMs on " + server + " (" + ts + ")";
 	}
-	refresh_All_LFM_Badges_In_Table();
-	if(live_LFM_Filter_Only_Active) { filter_Table_Rows(); }
+	if(changed_Keys.size > 0)
+	{
+		refresh_All_LFM_Badges_In_Table(changed_Keys);
+		if(live_LFM_Filter_Only_Active) { filter_Table_Rows(); }
+	}
 }
 
 function toggle_Live_LFM_Polling(enabled)
@@ -1779,15 +2107,18 @@ function toggle_Live_LFM_Polling(enabled)
 	const status_El = document.getElementById("live_LFM_Status_Text");
 	if(enabled)
 	{
+		_ensure_Audit_Visibility_Listener();
 		poll_Live_LFMs_Now(false);
 		live_LFM_Interval_ID = setInterval(function(){ poll_Live_LFMs_Now(false); }, 30000);
 	}
 	else
 	{
+		const prev_Keys = new Set(_prev_LFM_Sig_By_Key.keys());
 		live_LFMs_By_Quest_Lower = new Map();
+		_prev_LFM_Sig_By_Key = new Map();
 		live_LFMs_Total_Matched = 0;
 		if(status_El) { status_El.textContent = "Off"; }
-		refresh_All_LFM_Badges_In_Table();
+		if(prev_Keys.size > 0) { refresh_All_LFM_Badges_In_Table(prev_Keys); }
 		if(live_LFM_Filter_Only_Active) { filter_Table_Rows(); }
 	}
 }

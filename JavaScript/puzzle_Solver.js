@@ -400,87 +400,113 @@ function get_All_Reaver_Codes(allow_Dupes)
 	return _reaver_All_Codes_Cache.filter(x => x[0] !== x[1] && x[0] !== x[2] && x[0] !== x[3] && x[1] !== x[2] && x[1] !== x[3] && x[2] !== x[3]);
 }
 
+const _mm_SCnt = new Uint8Array(6);
+const _mm_GCnt = new Uint8Array(6);
+const _mm_Pool_Flags = new Uint8Array(1296);
+
 function score_Reaver_Mastermind(secret, guess)
 {
 	let white = 0;
-	const s_Cnt = [0, 0, 0, 0, 0, 0];
-	const g_Cnt = [0, 0, 0, 0, 0, 0];
+	_mm_SCnt.fill(0);
+	_mm_GCnt.fill(0);
 	for(let i = 0; i < 4; i++)
 	{
-		if(secret[i] === guess[i]) { white++; }
+		const s = secret[i], g = guess[i];
+		if(s === g) { white++; }
 		else
 		{
-			s_Cnt[secret[i]]++;
-			g_Cnt[guess[i]]++;
+			_mm_SCnt[s]++;
+			_mm_GCnt[g]++;
 		}
 	}
 	let black = 0;
-	for(let c = 0; c < 6; c++) { black += Math.min(s_Cnt[c], g_Cnt[c]); }
+	for(let c = 0; c < 6; c++)
+	{
+		const a = _mm_SCnt[c], b = _mm_GCnt[c];
+		black += a < b ? a : b;
+	}
 	return white * 5 + black; // compact unique key (0..20)
 }
 
 function compute_Reaver_Recommendation()
 {
+	const hist = pz_Reaver_State.history;
+	const cache_Key = (pz_Reaver_State.allow_Dupes ? "1|" : "0|") + hist.map(h => h.guess.join("") + ":" + h.white + h.black).join(";");
+	if(pz_Reaver_State._rec_Cache_Key === cache_Key && pz_Reaver_State._rec_Cache_Val)
+	{
+		return pz_Reaver_State._rec_Cache_Val;
+	}
 	const all_Codes = get_All_Reaver_Codes(pz_Reaver_State.allow_Dupes);
 	let pool = all_Codes;
-	for(let h = 0; h < pz_Reaver_State.history.length; h++)
+	for(let h = 0; h < hist.length; h++)
 	{
-		const rec = pz_Reaver_State.history[h];
+		const rec = hist[h];
 		const target = rec.white * 5 + rec.black;
 		pool = pool.filter(code => score_Reaver_Mastermind(code, rec.guess) === target);
 	}
+	let result = null;
 	if(pool.length === 0)
 	{
-		return { remaining: 0, solved: false, best_Guess: null, sample_Pool: [], msg: "0 possible combinations remain — one of the White/Black counts entered above contradicts an earlier turn." };
+		result = { remaining: 0, solved: false, best_Guess: null, sample_Pool: [], msg: "0 possible combinations remain — one of the White/Black counts entered above contradicts an earlier turn." };
 	}
-	if(pool.length === 1)
+	else if(pool.length === 1)
 	{
-		return { remaining: 1, solved: true, best_Guess: pool[0].slice(), sample_Pool: pool, msg: "Solved! Only 1 valid combination remains — enter this rune sequence to unlock the lever!" };
+		result = { remaining: 1, solved: true, best_Guess: pool[0].slice(), sample_Pool: pool, msg: "Solved! Only 1 valid combination remains — enter this rune sequence to unlock the lever!" };
 	}
-	if(pz_Reaver_State.history.length === 0)
+	else if(hist.length === 0)
 	{
 		const opener = pz_Reaver_State.allow_Dupes ? [0, 0, 1, 1] : [0, 1, 2, 3];
-		return { remaining: pool.length, solved: false, best_Guess: opener, sample_Pool: pool.slice(0, 8), msg: "Optimal Knuth opening guess — guarantees a solve in at most 4–5 turns." };
+		result = { remaining: pool.length, solved: false, best_Guess: opener, sample_Pool: pool.slice(0, 8), msg: "Optimal Knuth opening guess — guarantees a solve in at most 4–5 turns." };
 	}
-
-	// Minimax search: pick the guess minimizing the worst-case remaining pool (preferring guesses inside the remaining pool!)
-	const pool_Key_Set = new Set(pool.map(x => x.join(",")));
-	const cand_Space = pool.length <= 250 ? all_Codes : pool;
-	let best_Guess = pool[0];
-	let best_Worst = Infinity;
-	let best_In_Pool = false;
-	const buckets = new Int32Array(25);
-
-	for(let i = 0; i < cand_Space.length; i++)
+	else
 	{
-		const g = cand_Space[i];
-		buckets.fill(0);
-		let worst = 0;
+		// Zero-allocation minimax search using integer code IDs (a*216 + b*36 + c*6 + d)
+		_mm_Pool_Flags.fill(0);
 		for(let j = 0; j < pool.length; j++)
 		{
-			const sc = score_Reaver_Mastermind(pool[j], g);
-			const cnt = ++buckets[sc];
-			if(cnt > worst)
+			const p = pool[j];
+			_mm_Pool_Flags[p[0] * 216 + p[1] * 36 + p[2] * 6 + p[3]] = 1;
+		}
+		const cand_Space = pool.length <= 250 ? all_Codes : pool;
+		let best_Guess = pool[0];
+		let best_Worst = Infinity;
+		let best_In_Pool = false;
+		const buckets = new Int32Array(25);
+
+		for(let i = 0; i < cand_Space.length; i++)
+		{
+			const g = cand_Space[i];
+			buckets.fill(0);
+			let worst = 0;
+			for(let j = 0; j < pool.length; j++)
 			{
-				worst = cnt;
-				if(worst > best_Worst) { break; }
+				const sc = score_Reaver_Mastermind(pool[j], g);
+				const cnt = ++buckets[sc];
+				if(cnt > worst)
+				{
+					worst = cnt;
+					if(worst > best_Worst) { break; }
+				}
+			}
+			const in_P = _mm_Pool_Flags[g[0] * 216 + g[1] * 36 + g[2] * 6 + g[3]] === 1;
+			if(worst < best_Worst || (worst === best_Worst && in_P && !best_In_Pool))
+			{
+				best_Worst = worst;
+				best_Guess = g;
+				best_In_Pool = in_P;
 			}
 		}
-		const in_P = pool_Key_Set.has(g.join(","));
-		if(worst < best_Worst || (worst === best_Worst && in_P && !best_In_Pool))
-		{
-			best_Worst = worst;
-			best_Guess = g;
-			best_In_Pool = in_P;
-		}
+		result = {
+			remaining: pool.length,
+			solved: false,
+			best_Guess: best_Guess.slice(),
+			sample_Pool: pool.slice(0, 12),
+			msg: pool.length + " candidate" + (pool.length === 1 ? "" : "s") + " remain · Recommended next guess shrinks worst-case pool to ≤ " + best_Worst + "."
+		};
 	}
-	return {
-		remaining: pool.length,
-		solved: false,
-		best_Guess: best_Guess.slice(),
-		sample_Pool: pool.slice(0, 12),
-		msg: pool.length + " candidate" + (pool.length === 1 ? "" : "s") + " remain · Recommended next guess shrinks worst-case pool to ≤ " + best_Worst + "."
-	};
+	pz_Reaver_State._rec_Cache_Key = cache_Key;
+	pz_Reaver_State._rec_Cache_Val = result;
+	return result;
 }
 
 function cycle_Reaver_Draft_Slot(slot_Idx)
@@ -641,65 +667,80 @@ function solve_Monastery_Safe_Path()
 		return { reachable: false, path: [], distinct_Only: false, msg: "Set both Start and Goal on non-blank rune tiles." };
 	}
 
-	// Dijkstra prioritizing: (1) fewest repeated symbols along path, (2) shortest orthogonal step count!
-	// State: (cell, used_Sym_Bitmask) — max 6 symbols -> 64 masks × 25 cells = 1,600 states (instant!)
+	// Dial's / bucketed BFS (0-repeat vs +1-repeat buckets) on flat typed arrays — O(V), zero sorting or Map churn!
+	const MAX_ST = R * C * 128;
+	const dist = new Int32Array(MAX_ST);
+	dist.fill(0x3FFFFFFF);
+	const parent = new Int32Array(MAX_ST);
+	parent.fill(-1);
 	const start_Mask = 1 << grid[s_Idx];
-	const dist = new Map();
-	const parent = new Map();
-	const pq = [{ idx: s_Idx, mask: start_Mask, cost: 0, steps: 0, repeats: 0 }];
-	const key_Of = (i, m) => i * 128 + m;
-	dist.set(key_Of(s_Idx, start_Mask), 0);
+	const start_Key = s_Idx * 128 + start_Mask;
+	dist[start_Key] = 0;
 
-	let best_End = null;
-	while(pq.length > 0)
+	const buckets = new Map(); // repeats -> Int32Array-like queue of state keys
+	const get_B = (rep) => { let q = buckets.get(rep); if(!q) { q = []; buckets.set(rep, q); } return q; };
+	get_B(0).push(start_Key);
+	let cur_Rep = 0;
+	let best_Key = -1;
+	let best_Repeats = 0;
+	const dirs = [-C, C, -1, 1];
+
+	while(cur_Rep <= 25 && best_Key < 0)
 	{
-		pq.sort((a, b) => a.cost - b.cost);
-		const cur = pq.shift();
-		const ck = key_Of(cur.idx, cur.mask);
-		if(cur.cost > (dist.get(ck) ?? Infinity)) { continue; }
-		if(cur.idx === g_Idx) { best_End = cur; break; }
-		const cr = Math.floor(cur.idx / C), cc = cur.idx % C;
-		const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-		for(let d = 0; d < 4; d++)
+		const q = buckets.get(cur_Rep);
+		if(!q || q.length === 0) { cur_Rep++; continue; }
+		for(let h = 0; h < q.length; h++)
 		{
-			const nr = cr + dirs[d][0], nc = cc + dirs[d][1];
-			if(nr < 0 || nr >= R || nc < 0 || nc >= C) { continue; }
-			const ni = nr * C + nc;
-			const sym = grid[ni];
-			if(sym === 0) { continue; }
-			const bit = 1 << sym;
-			const is_Rep = (cur.mask & bit) !== 0;
-			const n_Mask = cur.mask | bit;
-			const n_Cost = cur.cost + 1 + (is_Rep ? 100 : 0);
-			const nk = key_Of(ni, n_Mask);
-			if(n_Cost < (dist.get(nk) ?? Infinity))
+			const ck = q[h];
+			const c_Cost = dist[ck];
+			if(Math.floor(c_Cost / 100) !== cur_Rep) { continue; }
+			const c_Idx = ck >> 7;
+			const c_Mask = ck & 127;
+			if(c_Idx === g_Idx) { best_Key = ck; best_Repeats = cur_Rep; break; }
+			const cr = (c_Idx / C) | 0, cc = c_Idx - cr * C;
+			for(let d = 0; d < 4; d++)
 			{
-				dist.set(nk, n_Cost);
-				parent.set(nk, ck);
-				pq.push({ idx: ni, mask: n_Mask, cost: n_Cost, steps: cur.steps + 1, repeats: cur.repeats + (is_Rep ? 1 : 0) });
+				if(d === 0 && cr === 0) { continue; }
+				if(d === 1 && cr + 1 >= R) { continue; }
+				if(d === 2 && cc === 0) { continue; }
+				if(d === 3 && cc + 1 >= C) { continue; }
+				const ni = c_Idx + dirs[d];
+				const sym = grid[ni];
+				if(sym === 0) { continue; }
+				const bit = 1 << sym;
+				const is_Rep = (c_Mask & bit) !== 0 ? 1 : 0;
+				const n_Cost = c_Cost + 1 + (is_Rep ? 100 : 0);
+				const nk = (ni << 7) | (c_Mask | bit);
+				if(n_Cost < dist[nk])
+				{
+					dist[nk] = n_Cost;
+					parent[nk] = ck;
+					get_B(cur_Rep + is_Rep).push(nk);
+				}
 			}
 		}
+		cur_Rep++;
 	}
 
-	if(!best_End)
+	if(best_Key < 0)
 	{
 		return { reachable: false, path: [], distinct_Only: false, msg: "No orthogonal path connects Start to Goal (check blank walls)." };
 	}
 	const path = [];
-	let k = key_Of(best_End.idx, best_End.mask);
-	while(k !== undefined)
+	let k = best_Key;
+	while(k >= 0)
 	{
-		path.push(Math.floor(k / 128));
-		k = parent.get(k);
+		path.push(k >> 7);
+		k = parent[k];
 	}
 	path.reverse();
 	return {
 		reachable: true,
 		path: path,
-		repeats: best_End.repeats,
-		msg: best_End.repeats === 0
+		repeats: best_Repeats,
+		msg: best_Repeats === 0
 			? ("Zero-repeat safe path found in " + (path.length - 1) + " steps!")
-			: ("Shortest path found in " + (path.length - 1) + " steps (" + best_End.repeats + " repeated symbol" + (best_End.repeats === 1 ? "" : "s") + ").")
+			: ("Shortest path found in " + (path.length - 1) + " steps (" + best_Repeats + " repeated symbol" + (best_Repeats === 1 ? "" : "s") + ").")
 	};
 }
 
@@ -1111,8 +1152,90 @@ function solve_Pipe_Grid_Min_Clicks(rows, cols, tiles)
 		rot_Indices.push(i);
 	}
 
+	// Precompute per-tile non-wall neighbor mask & valid rotation deltas + zero-allocation typed-array power trace!
+	const work_Masks = new Int32Array(n);
+	const work_Rots = new Int32Array(init_Rots);
+	const src_Indices = [];
+	const gate_Flags = new Uint8Array(n);
+	let gates_Total = 0;
+	for(let i = 0; i < n; i++)
+	{
+		const t = tiles[i];
+		work_Masks[i] = get_Tile_Pipe_Mask(t, init_Rots[i]);
+		if(t && t.t === "S") { src_Indices.push(i); }
+		else if(t && t.t === "G") { gate_Flags[i] = 1; gates_Total++; }
+	}
+	// Precompute candidate (delta, rotatedMask) for each rotatable tile, pruning orientations that connect to 0 active neighbors
+	const valid_Rot_Opts = new Array(rot_Indices.length);
+	for(let ri = 0; ri < rot_Indices.length; ri++)
+	{
+		const idx = rot_Indices[ri];
+		const t = tiles[idx];
+		const r0 = (idx / cols) | 0, c0 = idx - r0 * cols;
+		let open_Nbr_Mask = 0;
+		if(r0 > 0 && conn.has(idx - cols)) { open_Nbr_Mask |= 1; }
+		if(c0 + 1 < cols && conn.has(idx + 1)) { open_Nbr_Mask |= 2; }
+		if(r0 + 1 < rows && conn.has(idx + cols)) { open_Nbr_Mask |= 4; }
+		if(c0 > 0 && conn.has(idx - 1)) { open_Nbr_Mask |= 8; }
+		const max_Delta = t.t === "I" ? 1 : 3;
+		const base_R = init_Rots[idx];
+		const opts = [];
+		for(let d = 0; d <= max_Delta; d++)
+		{
+			const r_Val = (base_R + d) & 3;
+			const m_Val = get_Tile_Pipe_Mask(t, r_Val);
+			// Always allow d=0 (don't touch decoy tile); prune non-zero clicks that leave <2 useful connections on non-deadend tiles
+			const conn_Arms = m_Val & open_Nbr_Mask;
+			const arm_Cnt = ((conn_Arms & 1) ? 1 : 0) + ((conn_Arms & 2) ? 1 : 0) + ((conn_Arms & 4) ? 1 : 0) + ((conn_Arms & 8) ? 1 : 0);
+			if(d === 0 || arm_Cnt >= 2) { opts.push({ d: d, r: r_Val, m: m_Val }); }
+		}
+		valid_Rot_Opts[ri] = opts;
+	}
+
+	const bfs_Q = new Int32Array(n);
+	const bfs_Vis = new Uint32Array(n);
+	let bfs_Gen = 1;
+	function is_Circuit_Solved_Fast()
+	{
+		if(++bfs_Gen >= 0x7FFFFFFF) { bfs_Vis.fill(0); bfs_Gen = 1; }
+		const g = bfs_Gen;
+		let head = 0, tail = 0, lit_G = 0;
+		for(let s = 0; s < src_Indices.length; s++)
+		{
+			const si = src_Indices[s];
+			bfs_Vis[si] = g;
+			bfs_Q[tail++] = si;
+		}
+		while(head < tail)
+		{
+			const cur = bfs_Q[head++];
+			const m = work_Masks[cur];
+			const cr = (cur / cols) | 0, cc = cur - cr * cols;
+			if((m & 1) && cr > 0)
+			{
+				const ni = cur - cols;
+				if(bfs_Vis[ni] !== g && (work_Masks[ni] & 4)) { bfs_Vis[ni] = g; bfs_Q[tail++] = ni; if(gate_Flags[ni]) { lit_G++; } }
+			}
+			if((m & 2) && cc + 1 < cols)
+			{
+				const ni = cur + 1;
+				if(bfs_Vis[ni] !== g && (work_Masks[ni] & 8)) { bfs_Vis[ni] = g; bfs_Q[tail++] = ni; if(gate_Flags[ni]) { lit_G++; } }
+			}
+			if((m & 4) && cr + 1 < rows)
+			{
+				const ni = cur + cols;
+				if(bfs_Vis[ni] !== g && (work_Masks[ni] & 1)) { bfs_Vis[ni] = g; bfs_Q[tail++] = ni; if(gate_Flags[ni]) { lit_G++; } }
+			}
+			if((m & 8) && cc > 0)
+			{
+				const ni = cur - 1;
+				if(bfs_Vis[ni] !== g && (work_Masks[ni] & 2)) { bfs_Vis[ni] = g; bfs_Q[tail++] = ni; if(gate_Flags[ni]) { lit_G++; } }
+			}
+		}
+		return lit_G === gates_Total;
+	}
+
 	// Iterative deepening on total click budget (0..18) guarantees PROVABLY minimum clicks!
-	const work_Rots = init_Rots.slice();
 	let best_Rots = null;
 	let nodes = 0;
 	const MAX_NODES = 65000;
@@ -1122,23 +1245,25 @@ function solve_Pipe_Grid_Min_Clicks(rows, cols, tiles)
 		if(nodes++ > MAX_NODES) { return false; }
 		if(rem_Clicks === 0)
 		{
-			const tr = trace_Pipe_Power(rows, cols, tiles, work_Rots);
-			if(tr.solved) { best_Rots = work_Rots.slice(); return true; }
+			if(is_Circuit_Solved_Fast()) { best_Rots = Array.from(work_Rots); return true; }
 			return false;
 		}
 		if(pos >= rot_Indices.length) { return false; }
 		const idx = rot_Indices[pos];
-		const t = tiles[idx];
-		const max_Delta = t.t === "I" ? 1 : 3;
-		const base_R = init_Rots[idx];
+		const opts = valid_Rot_Opts[pos];
+		const orig_R = work_Rots[idx];
+		const orig_M = work_Masks[idx];
 
-		// Try 0 clicks first, then 1, 2, 3 up to rem_Clicks
-		for(let d = 0; d <= max_Delta && d <= rem_Clicks; d++)
+		for(let oi = 0; oi < opts.length; oi++)
 		{
-			work_Rots[idx] = (base_R + d) % 4;
-			if(dfs(pos + 1, rem_Clicks - d)) { return true; }
+			const op = opts[oi];
+			if(op.d > rem_Clicks) { continue; }
+			work_Rots[idx] = op.r;
+			work_Masks[idx] = op.m;
+			if(dfs(pos + 1, rem_Clicks - op.d)) { return true; }
 		}
-		work_Rots[idx] = base_R;
+		work_Rots[idx] = orig_R;
+		work_Masks[idx] = orig_M;
 		return false;
 	}
 
@@ -1301,7 +1426,6 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		level: "H1",
 		type: "Static Floor-Tile Circuit",
 		est_Save: "~30–45s · 4 tiles",
-		dat_Proof: "0x80210E08 · 4 rot overrides, 1 self-powering source, 84 explicit wire links, Randomize=0",
 		blueprint: { kind: "pipe_preset", preset_Id: "storehouse", caption: "Top-Down Cellar Pipe Grid — Click ONLY the 6 badged tiles (or toggle Solved View)" },
 		steps: [
 			"Clear the cellar crates & Sahuagin in front of the glowing wall conduit (⚡ Source on West side).",
@@ -1316,7 +1440,6 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		level: "H1",
 		type: "Static Floor-Tile Circuit",
 		est_Save: "~30–60s",
-		dat_Proof: "0x80211208 · 26 tile rot overrides, 6 power sources, Randomize=0",
 		blueprint: { kind: "pipe_preset", preset_Id: "redemption", caption: "Korthos Shrine Barrier Circuit — Route power across upper bridge to Gate" },
 		steps: [
 			"Ignore the unlit southern decoy row — power only needs to flow up and across the top 2 rows.",
@@ -1331,7 +1454,6 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		level: "H2",
 		type: "Static Split-Gate Floor Circuit",
 		est_Save: "~1 min",
-		dat_Proof: "0x80211408 · 50 tile rot overrides, 16 power sources, Randomize=0",
 		blueprint: { kind: "pipe_preset", preset_Id: "sahuagin", caption: "Twin-Gate Split Circuit — Orient central T-junction to power BOTH East gates" },
 		steps: [
 			"Align the West-to-Center straight pipe from the power source into the central T-junction.",
@@ -1346,7 +1468,6 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		level: "H7 / E20",
 		type: "Static Vault Floor Circuit",
 		est_Save: "~1–2 min",
-		dat_Proof: "0x80210B1D · 14 tile rot overrides, 11 power sources, Randomize=0",
 		blueprint: { kind: "pipe_preset", preset_Id: "tide_turns", caption: "Sentinels Vault Floor — Loop power cleanly around the center pillar to the vault gate" },
 		steps: [
 			"Clear the trap control box on the wall first (or evasion-jump past the fire jets).",
@@ -1357,12 +1478,11 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 	{
 		quest: "Housekeeping",
 		aliases: ["housekeeping"],
-		hub: "Sharn",
-		level: "H16 / L32",
+		hub: "Harbor (The Lost Gatekeepers)",
+		level: "H3 / E31",
 		type: "Static Floor-Tile Vault",
 		est_Save: "~1–2 min",
-		dat_Proof: "0x8021A204 · 13 rot overrides, 2 power sources, 35 Auto-Linkless props, Randomize=0",
-		blueprint: { kind: "pipe_preset", preset_Id: "housekeeping", caption: "Sharn Twin-Source Vault — Converge Left & Right feeds into the South lock" },
+		blueprint: { kind: "pipe_preset", preset_Id: "housekeeping", caption: "Lost Gatekeepers Twin-Source Vault — Converge Left & Right feeds into the South lock" },
 		steps: [
 			"Both NW and NE power conduits are fixed sources — turn the top two elbows down into the vertical straight channels.",
 			"Turn the lower-left & lower-right elbows inward into the central T-junction (2×) pointing straight South into the vault lock.",
@@ -1376,7 +1496,6 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		level: "H7",
 		type: "Static Vertical Valves & Furnaces",
 		est_Save: "~6–10 min saved",
-		dat_Proof: "0x80215802 · 50 floor-tile + 6 wheel overrides, Randomize=0",
 		blueprint: { kind: "schematic", svg_Key: "pit", caption: "Vertical Progression Blueprint — Exact 4-Breaker Order (Security → F1 → F2 → F3 → Main Breaker → Abyss)" },
 		steps: [
 			"Start at Security Center: jump up the crates to flip the Security Console & open the Main Shaft.",
@@ -1393,7 +1512,6 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		level: "H9",
 		type: "Static Color-Wing Portal Graph",
 		est_Save: "~4–6 min saved",
-		dat_Proof: "100% Static RGB wing connectivity — 8 gears needed in 1 continuous loop",
 		blueprint: { kind: "schematic", svg_Key: "shadow_crypt", caption: "RGB 1-Loop Gear Circuit — Chain matching-colored side portals directly without recalling to center" },
 		steps: [
 			"Assign colors immediately in the central hub (Red, Green, Blue wings) — every gear's color maps strictly to the same colored side-wing portal.",
@@ -1409,7 +1527,6 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		level: "H14 / E25",
 		type: "Static 4-Gate Maze, Agility & Swim",
 		est_Save: "~5–8 min saved",
-		dat_Proof: "0x80219402 · Static maze gate graph + 1 wheel override, Randomize=0",
 		blueprint: { kind: "schematic", svg_Key: "crucible", caption: "Crucible Maze 1-Pass Compass Loop — NE → NW → SW → SE → Central Horn" },
 		steps: [
 			"Maze Switch Sequence (exact 1-pass order): enter the maze and push NE Gate → grab Green/Blue/Red crests as you go → NW Switch → SW Switch → SE Switch → open the central Horn alcove.",
@@ -1425,7 +1542,6 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		level: "H8",
 		type: "Static 4-Plate Pressure Room & Pipes",
 		est_Save: "~3–4 min saved",
-		dat_Proof: "0x80214E02 · 73 floor-tile overrides, 1 source, Randomize=0",
 		blueprint: { kind: "schematic", svg_Key: "xorian", caption: "4-Plate Solo Placement Blueprint — Depress all 4 simultaneously to permanently lock open" },
 		steps: [
 			"4-Plate Pressure Room (Soloable!): drop a Hireling on Plate 1, a Summon/Pet/Gold-Seal on Plate 2, stand on Plate 3, or use the Skeleton Key / 2+ party members — remember plates lock permanently once all 4 are depressed simultaneously!",
@@ -1439,7 +1555,6 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		level: "H16 / E21",
 		type: "Static Floor Rune Paths & Trim Skip",
 		est_Save: "~1–2 min saved",
-		dat_Proof: "Static corridor trim + archway symbol match",
 		blueprint: { kind: "schematic", svg_Key: "lords_of_dust", caption: "Corridor 1 Archway Symbol Rule + Corridor 2 Jump-40 Outer Trim Bypass" },
 		steps: [
 			"Corridor 1 (Silver Flame / Dog / Eye): trace ONLY the matching symbol shown on the archway stone directly above the entrance door — all other tiles trigger fire jets.",
@@ -1453,7 +1568,6 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		level: "H5 / E20",
 		type: "Static Concentric Rune Wheels",
 		est_Save: "~2 min saved",
-		dat_Proof: "0x80210929..0x80210A29 · 76 Rune Wheel overrides across 4 blocks, Randomize=0",
 		blueprint: { kind: "schematic", svg_Key: "big_top", caption: "Concentric Rune-Wheel Order — Lock Outer Ring first, then Middle, then Center Core" },
 		steps: [
 			"Always solve concentric rune wheels OUTSIDE-IN: rotate the outer ring to align with the fixed wall marker first.",
@@ -1467,7 +1581,6 @@ const DDO_STATIC_PUZZLE_GUIDES = [
 		level: "H10 / E22",
 		type: "Static 4-Wing Raid Puzzle",
 		est_Save: "~5 min saved",
-		dat_Proof: "0x80219202 · 231 floor-tile overrides, 8 power sources, 3 wheels, Randomize=0",
 		blueprint: { kind: "schematic", svg_Key: "von5", caption: "VoN 5 Raid Synchronization — North (STR/WIS) + South (Tiles/Traps) → Central Vault Ring" },
 		steps: [
 			"Split into North Wing (STR + WIS rune switches & Iron Golem levers) and South Wing (trap gauntlet + floor-tile room).",
@@ -1816,20 +1929,35 @@ function render_Puzzle_Guides_Tab()
 			+ "</div>";
 	}).join("");
 
-	host.innerHTML = "<div class = \"pz_Controls_Row\">"
-		+ "<input type = \"text\" id = \"pz_Guide_Search_Input\" class = \"filter_Text_Input\" style = \"flex:1; min-width:220px;\" placeholder = \"Search visual blueprints &amp; guides (e.g. Storehouse, Redemption, Pit, Shadow Crypt, Crucible, Housekeeping, VoN)...\" value = \"" + escape_HTML_Attribute(pz_Guide_Search_Text) + "\" oninput = \"on_Puzzle_Guide_Search_Input(this.value)\">"
-		+ "<span class = \"option_Inline_Hint\">Showing " + filtered.length + " / " + DDO_STATIC_PUZZLE_GUIDES.length + " visual guides</span>"
-		+ "</div>"
-		+ "<div class=\"pz_Legend_Bar_Mini\">"
-		+ "<span><strong>Visual Blueprint Key:</strong></span>"
-		+ "<span class=\"pz_Turn_Pill is_1\">1× = Click Once</span>"
-		+ "<span class=\"pz_Turn_Pill is_2\">2× = Click Twice</span>"
-		+ "<span class=\"pz_Turn_Pill is_3\">3× = Click 3×</span>"
-		+ "<span class=\"pz_Turn_Pill is_Src\">⚡ Power Source</span>"
-		+ "<span class=\"pz_Turn_Pill is_Gate\">🚪 Exit Gate</span>"
-		+ "<span class=\"pz_Sub_Hint\">Unbadged tiles = leave alone!</span>"
-		+ "</div>"
-		+ "<div class = \"pz_Guides_List\">" + (cards_HTML || "<div class = \"pz_Sub_Hint\">No matching puzzle guides.</div>") + "</div>";
+	// Keep the search <input> mounted across keystrokes so typing never loses focus or cursor position!
+	let list_El = document.getElementById("pz_Guides_List_Host");
+	let cnt_El = document.getElementById("pz_Guides_Count_Hint");
+	if(!list_El)
+	{
+		host.innerHTML = "<div class = \"pz_Controls_Row\">"
+			+ "<input type = \"text\" id = \"pz_Guide_Search_Input\" class = \"filter_Text_Input\" style = \"flex:1; min-width:220px;\" placeholder = \"Search visual blueprints &amp; guides (e.g. Storehouse, Redemption, Pit, Shadow Crypt, Crucible, Housekeeping, VoN)...\" value = \"" + escape_HTML_Attribute(pz_Guide_Search_Text) + "\" oninput = \"on_Puzzle_Guide_Search_Input(this.value)\">"
+			+ "<span id = \"pz_Guides_Count_Hint\" class = \"option_Inline_Hint\"></span>"
+			+ "</div>"
+			+ "<div class=\"pz_Legend_Bar_Mini\">"
+			+ "<span><strong>Visual Blueprint Key:</strong></span>"
+			+ "<span class=\"pz_Turn_Pill is_1\">1× = Click Once</span>"
+			+ "<span class=\"pz_Turn_Pill is_2\">2× = Click Twice</span>"
+			+ "<span class=\"pz_Turn_Pill is_3\">3× = Click 3×</span>"
+			+ "<span class=\"pz_Turn_Pill is_Src\">⚡ Power Source</span>"
+			+ "<span class=\"pz_Turn_Pill is_Gate\">🚪 Exit Gate</span>"
+			+ "<span class=\"pz_Sub_Hint\">Unbadged tiles = leave alone!</span>"
+			+ "</div>"
+			+ "<div id = \"pz_Guides_List_Host\" class = \"pz_Guides_List\"></div>";
+		list_El = document.getElementById("pz_Guides_List_Host");
+		cnt_El = document.getElementById("pz_Guides_Count_Hint");
+	}
+	else
+	{
+		const inp = document.getElementById("pz_Guide_Search_Input");
+		if(inp && document.activeElement !== inp && inp.value !== pz_Guide_Search_Text) { inp.value = pz_Guide_Search_Text; }
+	}
+	if(cnt_El) { cnt_El.textContent = "Showing " + filtered.length + " / " + DDO_STATIC_PUZZLE_GUIDES.length + " visual guides"; }
+	if(list_El) { list_El.innerHTML = cards_HTML || "<div class = \"pz_Sub_Hint\">No matching puzzle guides.</div>"; }
 }
 
 /* ---------- 6. Complete .dat Static vs. Dynamic Puzzle Atlas (All 16 DDO Archives) ---------- */
@@ -1878,7 +2006,7 @@ function render_Puzzle_Atlas_Tab()
 	if(!host) { return; }
 	if(typeof DDO_DAT_PUZZLE_ATLAS === "undefined" || !DDO_DAT_PUZZLE_ATLAS || !Array.isArray(DDO_DAT_PUZZLE_ATLAS.quests))
 	{
-		host.innerHTML = "<div class=\"pz_Status_Card is_Err\">DDO_DAT_PUZZLE_ATLAS not loaded. Run Scripts/build_dat_puzzle_atlas.ps1.</div>";
+		host.innerHTML = "<div class=\"pz_Status_Card is_Err\">Puzzle Atlas data is currently unavailable.</div>";
 		return;
 	}
 	const meta = DDO_DAT_PUZZLE_ATLAS.meta || {};
@@ -1970,32 +2098,46 @@ function render_Puzzle_Atlas_Tab()
 		"<button type=\"button\" class=\"inline_Small_Button" + (pz_Atlas_State.cls_Filter === id ? " primary_Action_Btn" : "") + "\" onclick=\"set_Puzzle_Atlas_Filter('cls_Filter','" + id + "')\">" + lbl + "</button>"
 	).join("");
 
-	host.innerHTML = "<div class=\"pz_Atlas_KPI_Bar\">"
-		+ "<span><strong>" + all_Q.length + "</strong> Puzzle Quests Indexed</span>"
-		+ "<span class=\"pz_Cls_Badge is_Static\">" + (meta.staticCount || 0) + " Static Fixed</span>"
-		+ "<span class=\"pz_Cls_Badge is_Dynamic\">" + (meta.dynamicCount || 0) + " Dynamic / Randomized</span>"
-		+ "<span class=\"pz_Cls_Badge is_Hybrid\">" + (meta.hybridCount || 0) + " Hybrid</span>"
-		+ "<span class=\"pz_Cls_Badge is_Verify\">" + (meta.verifyCount || 0) + " Scripted</span>"
-		+ "</div>"
-		+ "<div class=\"pz_Note_Text\">🧭 " + escape_HTML_Attribute(meta.engineNotes || "") + "</div>"
-		+ "<div class=\"pz_Controls_Row\">"
-		+ "<input type=\"text\" class=\"filter_Text_Input\" style=\"flex:1; min-width:200px;\" placeholder=\"Search all 144 DDO puzzle quests by name, hub, pack, or mechanic...\" value=\"" + escape_HTML_Attribute(pz_Atlas_State.search) + "\" oninput=\"pz_Atlas_State.search=this.value; render_Puzzle_Atlas_Tab();\">"
-		+ "<select onchange=\"set_Puzzle_Atlas_Filter('type_Filter', this.value)\">"
-		+ "<option value=\"all\"" + (pz_Atlas_State.type_Filter === "all" ? " selected" : "") + ">All Mechanics</option>"
-		+ "<option value=\"guide\"" + (pz_Atlas_State.type_Filter === "guide" ? " selected" : "") + ">Has Visual Guide / Solver</option>"
-		+ "<option value=\"tile\"" + (pz_Atlas_State.type_Filter === "tile" ? " selected" : "") + ">Floor Tile (Pipe/Light)</option>"
-		+ "<option value=\"wheel\"" + (pz_Atlas_State.type_Filter === "wheel" ? " selected" : "") + ">Rune Wheel</option>"
-		+ "<option value=\"lights\"" + (pz_Atlas_State.type_Filter === "lights" ? " selected" : "") + ">Lights-Out Grid</option>"
-		+ "<option value=\"balance\"" + (pz_Atlas_State.type_Filter === "balance" ? " selected" : "") + ">Balance / Mastermind</option>"
-		+ "<option value=\"mirror\"" + (pz_Atlas_State.type_Filter === "mirror" ? " selected" : "") + ">Mirror / Prism</option>"
-		+ "</select>"
-		+ "</div>"
-		+ "<div class=\"pz_Controls_Row\">" + cls_Btns + "<span class=\"option_Inline_Hint\">Showing " + filtered.length + " quests</span></div>"
-		+ "<div class=\"history_Table_Wrap\" style=\"max-height:46vh;\">"
-		+ "<table class=\"history_Table pz_Atlas_Table\">"
-		+ "<thead><tr><th>Quest (Hub · Lvl)</th><th>Class</th><th>Mechanic</th><th>Puzzle Details</th><th>Notes</th><th>Tool</th></tr></thead>"
-		+ "<tbody>" + (rows_HTML || "<tr><td colspan=\"6\">No puzzles match current filter.</td></tr>") + "</tbody>"
-		+ "</table></div>";
+	// Preserve mounted search input & filter bar across keystrokes so typing never drops focus!
+	let tbody_El = document.getElementById("pz_Atlas_TBody_Host");
+	let cls_Host = document.getElementById("pz_Atlas_Cls_Bar");
+	if(!tbody_El)
+	{
+		host.innerHTML = "<div class=\"pz_Atlas_KPI_Bar\">"
+			+ "<span><strong>" + all_Q.length + "</strong> Puzzle Quests Indexed</span>"
+			+ "<span class=\"pz_Cls_Badge is_Static\">" + (meta.staticCount || 0) + " Static Fixed</span>"
+			+ "<span class=\"pz_Cls_Badge is_Dynamic\">" + (meta.dynamicCount || 0) + " Dynamic / Randomized</span>"
+			+ "<span class=\"pz_Cls_Badge is_Hybrid\">" + (meta.hybridCount || 0) + " Hybrid</span>"
+			+ "<span class=\"pz_Cls_Badge is_Verify\">" + (meta.verifyCount || 0) + " Scripted</span>"
+			+ "</div>"
+			+ "<div class=\"pz_Note_Text\">🧭 " + escape_HTML_Attribute(meta.engineNotes || "") + "</div>"
+			+ "<div class=\"pz_Controls_Row\">"
+			+ "<input type=\"text\" id=\"pz_Atlas_Search_Input\" class=\"filter_Text_Input\" style=\"flex:1; min-width:200px;\" placeholder=\"Search all 144 DDO puzzle quests by name, hub, pack, or mechanic...\" value=\"" + escape_HTML_Attribute(pz_Atlas_State.search) + "\" oninput=\"pz_Atlas_State.search=this.value; render_Puzzle_Atlas_Tab();\">"
+			+ "<select id=\"pz_Atlas_Type_Sel\" onchange=\"set_Puzzle_Atlas_Filter('type_Filter', this.value)\">"
+			+ "<option value=\"all\">All Mechanics</option>"
+			+ "<option value=\"guide\">Has Visual Guide / Solver</option>"
+			+ "<option value=\"tile\">Floor Tile (Pipe/Light)</option>"
+			+ "<option value=\"wheel\">Rune Wheel</option>"
+			+ "<option value=\"lights\">Lights-Out Grid</option>"
+			+ "<option value=\"balance\">Balance / Mastermind</option>"
+			+ "<option value=\"mirror\">Mirror / Prism</option>"
+			+ "</select>"
+			+ "</div>"
+			+ "<div id=\"pz_Atlas_Cls_Bar\" class=\"pz_Controls_Row\"></div>"
+			+ "<div class=\"history_Table_Wrap\" style=\"max-height:46vh;\">"
+			+ "<table class=\"history_Table pz_Atlas_Table\">"
+			+ "<thead><tr><th>Quest (Hub · Lvl)</th><th>Class</th><th>Mechanic</th><th>Puzzle Details</th><th>Notes</th><th>Tool</th></tr></thead>"
+			+ "<tbody id=\"pz_Atlas_TBody_Host\"></tbody>"
+			+ "</table></div>";
+		tbody_El = document.getElementById("pz_Atlas_TBody_Host");
+		cls_Host = document.getElementById("pz_Atlas_Cls_Bar");
+	}
+	const s_Inp = document.getElementById("pz_Atlas_Search_Input");
+	if(s_Inp && document.activeElement !== s_Inp && s_Inp.value !== pz_Atlas_State.search) { s_Inp.value = pz_Atlas_State.search; }
+	const t_Sel = document.getElementById("pz_Atlas_Type_Sel");
+	if(t_Sel && t_Sel.value !== pz_Atlas_State.type_Filter) { t_Sel.value = pz_Atlas_State.type_Filter; }
+	if(cls_Host) { cls_Host.innerHTML = cls_Btns + "<span class=\"option_Inline_Hint\">Showing " + filtered.length + " quests</span>"; }
+	if(tbody_El) { tbody_El.innerHTML = rows_HTML || "<tr><td colspan=\"6\">No puzzles match current filter.</td></tr>"; }
 }
 
 /* ---------- 7. Modal Lifecycle & Auto-Context Launch ---------- */
@@ -2021,7 +2163,7 @@ function switch_Puzzle_Solver_Tab(tab_Name)
 
 function open_Puzzle_Solver_Modal(quest_Name = "")
 {
-	const modal = document.getElementById("puzzle_Solver_Modal");
+	const modal = (typeof ensure_Modal_Mounted === "function") ? ensure_Modal_Mounted("puzzle_Solver_Modal") : document.getElementById("puzzle_Solver_Modal");
 	if(!modal) { return; }
 	active_Puzzle_Context_Quest = String(quest_Name || "").trim();
 	const banner = document.getElementById("pz_Context_Banner");

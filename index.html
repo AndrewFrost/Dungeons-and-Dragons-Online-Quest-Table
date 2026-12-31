@@ -51,7 +51,7 @@
 			<button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('gear_planner')" title = "Open the Interactive Named Gear &amp; Set Planner (Bonus-Channel Stacking Solver, Drop Farm Time &amp; Wishlist)">⚔ Gear</button>
 			<button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('combat_calc')" title = "Open the Effective DPS &amp; Defense Calculator evaluated live against quest monster stat profiles">🎯 DPS/Def</button>
 			<button type = "button" class = "inline_Small_Button" onclick = "open_Planners_Modal('level_planner')" title = "Open the Level 1–34 Progression &amp; Class Split Planner (Feats, Gear Swaps &amp; Hub Trainer Routing)">📈 Levels</button>
-			<button type = "button" class = "inline_Small_Button" onclick = "open_Puzzle_Solver_Modal('')" title = "Open the Interactive DDO Puzzle Solver (Lights-Out / Shroud, Reaver's Fate Mastermind, Monastery of the Scorpion &amp; Static Optimal Solve Guides)">🧩 Puzzles</button>
+			<button type = "button" class = "inline_Small_Button" onclick = "lazy_Open_Puzzle_Solver('')" title = "Open the Interactive DDO Puzzle Solver (Lights-Out / Shroud, Reaver's Fate Mastermind, Monastery of the Scorpion &amp; Static Optimal Solve Guides)">🧩 Puzzles</button>
 			<button type = "button" class = "inline_Small_Button" onclick = "open_Custom_Entry_Modal(-1)" title = "Add a custom adventure or note entry">+ Custom</button>
 			<button type = "button" id = "top_Undo_Button" class = "inline_Small_Button" onclick = "perform_Undo()" title = "Undo last action (Ctrl+Z)">↶</button>
 			<button type = "button" class = "inline_Small_Button help_Legend_Btn" onclick = "open_Help_Legend_Modal()" title = "Help &amp; Legend">?</button>
@@ -199,8 +199,8 @@
 				<span class = "filter_Title has_Tooltip" title = "Multiplies each hub's smooth Cluster Density weight (log2(1 + qualifying hub minutes / 15), based on visible quests meeting your Min W/T Cutoff) into Total Weight. Works even when logged out / not tracking so rich quest-time hubs float to the top; set to 0 to disable.">Cluster Density Weight: </span><input type = "number" value = "0.5" min = "0" step = "0.25" onchange = "update_Table_Columns('total_Weight, total_Weight_Over_Time')" class = "filter_Number_Input" id = "cluster_Density_Weight_Input_Box" title = "Multiplier for Hub Cluster Density (0 = disable cluster density weighting)"><br>
 				<span class = "filter_Title has_Tooltip" title = "Hide any quest whose Weight / Total Time score falls below this threshold">Minimum Weight / Time: </span><input type = "number" value = 0 step = ".05" onchange = "filter_Table_Rows()" class = "filter_Number_Input" id = "weight_Over_Time_Lower_Limit_Input_Box" title = "Minimum Weight / Time cutoff to display a quest"><br>
 				<br>
-				<span class = "filter_Title has_Tooltip" title = "Matches quest name, pack, location, patron, saga, notes, and (when enabled below) item names &amp; stats. Separate multiple required terms with TWO spaces (e.g. 'sharn  ring').">Show only if contains phrases: </span><input type = "text" oninput = "schedule_Debounced_Filter_Rows()" onchange = "filter_Table_Rows()" class = "filter_Text_Input filter_Search_Wide" id = "contains_Phrases_Input_Box" placeholder = "Quest, pack, item, or stat (double-space separates terms)…"><br>
-				<span class = "filter_Title has_Tooltip" title = "Hides any quest matching these phrases. Separate multiple excluded terms with TWO spaces.">Show only if does not contain: </span><input type = "text" oninput = "schedule_Debounced_Filter_Rows()" onchange = "filter_Table_Rows()" class = "filter_Text_Input filter_Search_Wide" id = "does_Not_Contain_Phrases_Input_Box" placeholder = "Exclude phrases…"><br>
+				<span class = "filter_Title has_Tooltip" title = "Matches quest name, pack, location, patron, saga, notes, and (when enabled below) item names &amp; stats. Separate multiple required terms with TWO spaces (e.g. 'sharn  ring').">Show only if contains phrases: </span><input type = "text" oninput = "schedule_Debounced_Filter_Rows()" class = "filter_Text_Input filter_Search_Wide" id = "contains_Phrases_Input_Box" placeholder = "Quest, pack, item, or stat (double-space separates terms)…"><br>
+				<span class = "filter_Title has_Tooltip" title = "Hides any quest matching these phrases. Separate multiple excluded terms with TWO spaces.">Show only if does not contain: </span><input type = "text" oninput = "schedule_Debounced_Filter_Rows()" class = "filter_Text_Input filter_Search_Wide" id = "does_Not_Contain_Phrases_Input_Box" placeholder = "Exclude phrases…"><br>
 				<span class = "filter_Title has_Tooltip" title = "When checked, phrase searches also scan every quest's named items and item stats/modifiers (e.g. 'ghostly', 'insightful constitution', 'profane')">Search item names &amp; modifiers: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "search_Item_Modifiers_Checkbox" checked><br>
 				<span class = "filter_Title has_Tooltip" title = "Show only quests that drop at least one item belonging to the selected named equipment Set Bonus">Set Bonus Filter: </span><select id = "set_Bonus_Filter_Select" onchange = "on_Set_Bonus_Filter_Changed(this.value)" style = "max-width: 280px;"><option value = "">All Set Bonuses</option></select> <button type = "button" class = "inline_Small_Button" onclick = "clear_Set_Bonus_Filter()">Clear</button><br>
 				<span class = "filter_Title has_Tooltip" title = "Show only quests that drop at least one item within this Minimum Level range (and matching the Item Slot below, if chosen) — ideal for L7/L10/L15/L21/L29 gear checkpoints">Item ML Filter: </span><input type = "number" id = "loot_ML_Min_Input" class = "filter_Number_Input" min = "1" max = "36" placeholder = "Min" onchange = "filter_Table_Rows()"> to <input type = "number" id = "loot_ML_Max_Input" class = "filter_Number_Input" min = "1" max = "36" placeholder = "Max" onchange = "filter_Table_Rows()"> <span class = "option_Inline_Hint has_Tooltip" title = "Filter quests to those dropping at least one item for the chosen equipment slot (combined with Item ML Filter above)">Item Slot: </span><select id = "loot_Slot_Filter_Select" onchange = "filter_Table_Rows()">
@@ -232,20 +232,20 @@
 					<div class = "option_Subgroup">
 						<div class = "option_Section_Heading">Adventure Tier</div>
 						<div class = "filter_Group_Action"><button onclick = "invert_Checkboxes('adventure_Tier_Checkbox')" class = "invert_Group_Button">Invert all Adventure Tiers</button></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Heroic: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Adventure_Tier_Heroic_Checkbox" class = "adventure_Tier_Checkbox" value = "Heroic"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Epic: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Adventure_Tier_Epic_Checkbox" class = "adventure_Tier_Checkbox" value = "Epic"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Legendary: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Adventure_Tier_Legendary_Checkbox" class = "adventure_Tier_Checkbox" value = "Legendary"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Heroic: </span><input type = "checkbox" id = "filter_Adventure_Tier_Heroic_Checkbox" class = "adventure_Tier_Checkbox" value = "Heroic"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Epic: </span><input type = "checkbox" id = "filter_Adventure_Tier_Epic_Checkbox" class = "adventure_Tier_Checkbox" value = "Epic"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Legendary: </span><input type = "checkbox" id = "filter_Adventure_Tier_Legendary_Checkbox" class = "adventure_Tier_Checkbox" value = "Legendary"></div>
 					</div>
 					<div class = "option_Subgroup">
 						<div class = "option_Section_Heading">Available Adventure Tiers</div>
 						<div class = "filter_Group_Action"><button onclick = "invert_Checkboxes('available_Adventure_Tiers_Checkbox')" class = "invert_Group_Button">Invert all Available Tiers</button></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Heroic only: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Available_Adventure_Tiers_Heroic_Only_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Heroic"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Heroic and Epic: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Available_Adventure_Tiers_Heroic_And_Epic_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Heroic, Epic"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Heroic and Legendary: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Available_Adventure_Tiers_Heroic_And_Legendary_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Heroic, Legendary"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Heroic, Epic, and Legendary: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Available_Adventure_Tiers_Heroic_Epic_Legendary_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Heroic, Epic, Legendary"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Epic only: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Available_Adventure_Tiers_Epic_Only_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Epic"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Epic and Legendary: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Available_Adventure_Tiers_Epic_And_Legendary_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Epic, Legendary"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Legendary only: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Available_Adventure_Tiers_Legendary_Only_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Legendary"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Heroic only: </span><input type = "checkbox" id = "filter_Available_Adventure_Tiers_Heroic_Only_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Heroic"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Heroic and Epic: </span><input type = "checkbox" id = "filter_Available_Adventure_Tiers_Heroic_And_Epic_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Heroic, Epic"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Heroic and Legendary: </span><input type = "checkbox" id = "filter_Available_Adventure_Tiers_Heroic_And_Legendary_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Heroic, Legendary"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Heroic, Epic, and Legendary: </span><input type = "checkbox" id = "filter_Available_Adventure_Tiers_Heroic_Epic_Legendary_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Heroic, Epic, Legendary"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Epic only: </span><input type = "checkbox" id = "filter_Available_Adventure_Tiers_Epic_Only_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Epic"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Epic and Legendary: </span><input type = "checkbox" id = "filter_Available_Adventure_Tiers_Epic_And_Legendary_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Epic, Legendary"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Legendary only: </span><input type = "checkbox" id = "filter_Available_Adventure_Tiers_Legendary_Only_Checkbox" class = "available_Adventure_Tiers_Checkbox" value = "Legendary"></div>
 					</div>
 				</div>
 				<br>
@@ -254,10 +254,10 @@
 					<div class = "option_Subgroup">
 						<div class = "option_Section_Heading">Adventure Types</div>
 						<div class = "filter_Group_Action"><button onclick = "invert_Checkboxes('adventure_Type_Checkbox')" class = "invert_Group_Button">Invert all Adventure Types</button></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Standard: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Standard_Checkbox" class = "adventure_Type_Checkbox" value = "Standard"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Raid: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Raid_Checkbox" class = "adventure_Type_Checkbox" value = "Raid"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Solo Quest: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Solo_Quest_Checkbox" class = "adventure_Type_Checkbox" value = "Solo Quest"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Reaper Unavailable: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Reaper_Unavailable_Checkbox" class = "adventure_Type_Checkbox" value = "Reaper Unavailable"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Standard: </span><input type = "checkbox" id = "filter_Standard_Checkbox" class = "adventure_Type_Checkbox" value = "Standard"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Raid: </span><input type = "checkbox" id = "filter_Raid_Checkbox" class = "adventure_Type_Checkbox" value = "Raid"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Solo Quest: </span><input type = "checkbox" id = "filter_Solo_Quest_Checkbox" class = "adventure_Type_Checkbox" value = "Solo Quest"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Reaper Unavailable: </span><input type = "checkbox" id = "filter_Reaper_Unavailable_Checkbox" class = "adventure_Type_Checkbox" value = "Reaper Unavailable"></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Challenge: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Challenge_Checkbox" class = "adventure_Type_Checkbox" value = "Challenge"></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Non-Adventure: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Non_Adventure_Checkbox" class = "adventure_Type_Checkbox" value = "Non-Adventure" checked></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Adventure Area: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Adventure_Area_Checkbox" class = "adventure_Type_Checkbox" value = "Adventure Area" checked></div>
@@ -465,46 +465,13 @@
 				</div>
 				<div class = "option_Subgroup" id = "travel_Access_Subgroup">
 					<div class = "option_Section_Heading">Travel &amp; Teleport Access (Optimal Loading-Zone Pathing)</div>
-					<div class = "option_Row" style = "margin-bottom: 4px; gap: 6px; flex-wrap: wrap;">
-						<span class = "option_Inline_Hint" style = "margin-left: 0;">Stormreach public teleporters are always included. Uncheck any items you don't own; level-gated items auto-activate at their ML (or when DDO Audit sees Wizard/Sorcerer spell levels):</span>
-						<button type = "button" class = "inline_Small_Button" onclick = "set_All_Expansion_Teleports(true)">All Expansion Teleports</button>
-						<button type = "button" class = "inline_Small_Button" onclick = "set_All_Expansion_Teleports(false)">Clear Expansion Teleports</button>
+					<div class = "option_Row" style = "gap: 8px; flex-wrap: wrap; align-items: center;">
+						<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "open_Travel_Access_Settings()">🌀 Manage Teleports &amp; Airship Access…</button>
+						<button type = "button" class = "inline_Small_Button" onclick = "set_All_Expansion_Teleports(true)">All Expansions</button>
+						<button type = "button" class = "inline_Small_Button" onclick = "set_All_Expansion_Teleports(false)">Clear Expansions</button>
+						<span id = "travel_Access_Status_Hint" class = "option_Inline_Hint" style = "font-weight: 600; margin-left: 0;"></span>
 					</div>
-					<div class = "option_Row" style = "margin-bottom: 5px; gap: 8px; flex-wrap: wrap;">
-						<span class = "option_Inline_Hint has_Tooltip" style = "margin-left: 0;" title = "Seconds spent recalling/exiting after finishing a quest before its loading screen (default 6s; lower to ~2–3s if using Dimension Door or a recall bypass). Since both Recall and casting Teleport from inside a quest share 1 dungeon-exit loading screen, direct Teleport beats Recall+walk whenever (TP Cast − Recall) + Walk(Spawn→Next) is faster than Walk(Exit→Next)!">Quest Recall / Exit (s):</span>
-						<input type = "number" id = "proximity_Recall_Overhead_Sec_Input" class = "filter_Number_Input" value = "6" min = "0" max = "60" step = "1" onchange = "on_Travel_Access_Settings_Changed()" title = "Default 6s (+ 1 loading screen); lower to 2–3s with Dimension Door">
-						<span class = "option_Inline_Hint has_Tooltip" title = "Average cast/clicky + menu overhead added on top of 1 loading screen for normal Teleports (Teleport, D12, Royal Guard Mask, Belt of Braided Beards, Dragonmark, Expansion items; default 6s). Standard Teleport &amp; D12 automatically include the 3% sky-mishap recovery (~+0.46s avg at default timings; 0% on Greater Teleport &amp; Expansion items).">Teleport Cast/Menu (s):</span>
-						<input type = "number" id = "proximity_Teleport_Overhead_Sec_Input" class = "filter_Number_Input" value = "6" min = "0" max = "60" step = "1" onchange = "on_Travel_Access_Settings_Changed()" title = "Default 6s (+ 1 loading screen; standard Teleport &amp; D12 include 3% sky-mishap recovery)">
-						<span class = "option_Inline_Hint has_Tooltip" title = "Extra overhead added on top of 1 loading screen for Hall of Heroes Passport, since you have to log out to character select and log back in (default 25s)">Hall of Heroes Logout/Relog (s):</span>
-						<input type = "number" id = "proximity_HoH_Overhead_Sec_Input" class = "filter_Number_Input" value = "25" min = "0" max = "120" step = "1" onchange = "on_Travel_Access_Settings_Changed()" title = "Default 25s (+ 1 loading screen)">
-						<span id = "travel_Access_Status_Hint" class = "option_Inline_Hint" style = "font-weight: 600;"></span>
-					</div>
-					<div class = "travel_Access_Grid">
-						<label class = "inline_Check_Label" title = "Guild Airship master access (GL 10+ for Platinum Windspyre Sparrow, or GL 1 for Astral Shard ships; built-in Captain covers 11 two-way Spire Towers + 8 boarding-only portals/exits with no per-destination Guild Level gate; destination pack/VIP &amp; min char level still apply, e.g. 3BC L3+; 3s Buff Bar on Arrival Deck; default ON)"><input type = "checkbox" id = "ta_Guild_Airship" onchange = "on_Travel_Access_Settings_Changed()" checked> Guild Airship (Captain)</label>
-						<label class = "inline_Check_Label" title = "Farshifter's Chamber (Hold Amenity Room, Guild Level 11): installs Trathimis for 1-way drop-offs to all 7 outer adventure hubs (Gianthold, Zawabi's Refuge, Orchard of the Macabre, Meridia, Restless Isles, Reaver's Refuge, &amp; interplanar Amrath / Shavarath) with NO Explorer quest prerequisites (pack/VIP &amp; min char level still apply)"><input type = "checkbox" id = "ta_Guild_Airship_Farshifter" onchange = "on_Travel_Access_Settings_Changed()" checked> Farshifter's Chamber (7 Outer Drop-Offs)</label>
-						<label class = "inline_Check_Label" title = "Legacy Cargo Hold Crew: Airship Navigator — Pawlo Mapmaker (completed Explorer quest + min char level), Artleblart (possessed/completed Explorer quest + min char level), or Xathrizopkrsis (no Explorer quest, min char level only). Unlocks 6 Eberron outer 1-way drop-offs without needing Farshifter's Chamber"><input type = "checkbox" id = "ta_Guild_Airship_Navigator" onchange = "on_Travel_Access_Settings_Changed()"> Navigator Crew (6 Eberron Drop-Offs)</label>
-						<label class = "inline_Check_Label" title = "Legacy Cargo Hold Crew: Twelve Planescaller (Maurelius Tablar / Ella of the Planes) — pairs with Cargo Hold Navigator crew to unlock interplanar drop-off to Amrath (Shavarath). Not needed with Farshifter's Chamber (GL 11)"><input type = "checkbox" id = "ta_Guild_Airship_Planescaller" onchange = "on_Travel_Access_Settings_Changed()"> Twelve Planescaller Crew (+Amrath)</label>
-						<label class = "inline_Check_Label" title = "Guild Airship Stormreach Teleporter amenity (bundled in Farshifter's Chamber at Guild Level 11 or standalone in Cargo Hold; outbound-only in a 3rd loading zone, ~10s walk; adds outbound access to Marketplace, Houses, Inspired Quarter, Hall of Heroes, &amp; Gatekeeper's Grove; default ON)"><input type = "checkbox" id = "ta_Guild_Airship_Teleporter" onchange = "on_Travel_Access_Settings_Changed()" checked> Airship Stormreach Teleporter</label>
-						<label class = "inline_Check_Label" title = "Guild Airship Beacon (consumable item, opt-in): summons a 3-minute Guild Airship portal anywhere outside raids (requires Guild Airship access)"><input type = "checkbox" id = "ta_Guild_Airship_Beacon" onchange = "on_Travel_Access_Settings_Changed()"> Guild Airship Beacon (Consumable)</label>
-						<label class = "inline_Check_Label" title = "Commemorative Stormreach D12 (ML 1): direct jump to Marketplace from anywhere (3% sky-mishap rate; ~+0.46s avg recovery at default timings)"><input type = "checkbox" id = "ta_Marketplace_D12" onchange = "on_Travel_Access_Settings_Changed()" checked> Marketplace D12 (L1+)</label>
-						<label class = "inline_Check_Label" title = "Teleport Spell / Scrolls (activates at Level 7+, or automatically for Wizard 9+ / Sorcerer 10+): Harbor, Marketplace, Houses, Twelve, Gatekeeper's Grove, Lower Necropolis, Meridia (3% sky-mishap rate; ~+0.46s avg recovery at default timings)"><input type = "checkbox" id = "ta_Teleport_Spell" onchange = "on_Travel_Access_Settings_Changed()" checked> Teleport Spell / Scrolls (L7+)</label>
-						<label class = "inline_Check_Label" title = "Royal Guard Mask (ML 11 clicky, 1/rest Teleport): activates at Level 11+ for standard Teleport destinations (recharges automatically as you teleport out of a finished quest; 3% sky-mishap rate)"><input type = "checkbox" id = "ta_Royal_Guard_Mask" onchange = "on_Travel_Access_Settings_Changed()" checked> Royal Guard Mask (L11+, 1/rest)</label>
-						<label class = "inline_Check_Label" title = "Belt of Braided Beards (ML 26 raid clicky, 3/rest Teleport): activates at Level 26+ for standard Teleport destinations with 3 charges per rest (3% sky-mishap rate)"><input type = "checkbox" id = "ta_Belt_Braided_Beards" onchange = "on_Travel_Access_Settings_Changed()" checked> Belt of Braided Beards (L26+, 3/rest)</label>
-						<label class = "inline_Check_Label" title = "Word of Recall (activates at Level 11+ via Scrolls, or automatically for Cleric 11+ / Druid 11+ / Favored Soul 12+): direct teleport to the Temple of the Sovereign Host in House Deneith (0% sky mishap)"><input type = "checkbox" id = "ta_Word_Of_Recall" onchange = "on_Travel_Access_Settings_Changed()" checked> Word of Recall (L11+ · Deneith)</label>
-						<label class = "inline_Check_Label" title = "Greater Teleport (activates at Level 11+, or automatically for Wizard 13+ / Sorcerer 14+): separate outer-hub list — Gianthold, Zawabi's Refuge (Sands), Upper Necropolis / Orchard, Restless Isles (+ Twilight Forge), Meridia, &amp; Portable Hole (0% sky mishap; does NOT cover Stormreach wards)"><input type = "checkbox" id = "ta_Greater_Teleport" onchange = "on_Travel_Access_Settings_Changed()" checked> Greater Teleport (L11+)</label>
-						<label class = "inline_Check_Label" title = "Human Dragonmark of Passage (Greater Dragonmark): manual opt-in, grants Teleport destinations from Level 1+ (3% sky-mishap rate)"><input type = "checkbox" id = "ta_Dragonmark_Passage" onchange = "on_Travel_Access_Settings_Changed()"> Dragonmark of Passage (Teleport)</label>
-						<label class = "inline_Check_Label" title = "Key to the City - Eveningstar: direct jump to Eveningstar from anywhere"><input type = "checkbox" id = "ta_Key_Eveningstar" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Key to Eveningstar</label>
-						<label class = "inline_Check_Label" title = "Hall of Heroes Passport (or VIP): unlocks the Character Selection screen 'Transport to Eberron' / 'Transport to Forgotten Realms' button to log directly into either Hall of Heroes wing (the two Halls are not physically linked; weighted at customizable 25s + loading screen)"><input type = "checkbox" id = "ta_Hall_Of_Heroes_Passport" onchange = "on_Travel_Access_Settings_Changed()" checked> Hall of Heroes Passport (25s+load)</label>
-						<label class = "inline_Check_Label" title = "Ravenloft expansion item: direct jump to Barovia"><input type = "checkbox" id = "ta_Bottle_Of_Mist" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Bottle of Mist (Barovia)</label>
-						<label class = "inline_Check_Label" title = "Masterminds of Sharn item: direct jump to Sharn"><input type = "checkbox" id = "ta_Sharn_Boarding_Pass" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Sharn Boarding Pass</label>
-						<label class = "inline_Check_Label" title = "Fables of the Feywild item: direct jump to The Feywild"><input type = "checkbox" id = "ta_Feywild_Tuning_Fork" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Feywild Tuning Fork</label>
-						<label class = "inline_Check_Label" title = "Sinister Secret of Saltmarsh item: direct jump to Saltmarsh"><input type = "checkbox" id = "ta_Saltmarsh_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Saltmarsh Teleport</label>
-						<label class = "inline_Check_Label" title = "Isle of Dread item: direct jump to Village of Tanaroa / Isle of Dread"><input type = "checkbox" id = "ta_Isle_Of_Dread_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Isle of Dread Teleport</label>
-						<label class = "inline_Check_Label" title = "Vecna Unleashed item: direct jump to Morgrave University"><input type = "checkbox" id = "ta_Morgrave_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Morgrave / Vecna Teleport</label>
-						<label class = "inline_Check_Label" title = "Magic of Myth Drannor item: direct jump to Ruins of Myth Drannor"><input type = "checkbox" id = "ta_Myth_Drannor_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Myth Drannor Teleport</label>
-						<label class = "inline_Check_Label" title = "Chill of Ravenloft item: direct jump to Lamordia"><input type = "checkbox" id = "ta_Lamordia_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Lamordia Teleport</label>
-						<label class = "inline_Check_Label" title = "Terror of Demogorgon item: direct jump to The Darklake"><input type = "checkbox" id = "ta_Darklake_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked> Darklake Teleport</label>
-					</div>
+					<div id = "travel_Access_Compact_Summary" class = "ta_Compact_Summary"></div>
 				</div>
 				<div class = "option_Subgroup">
 					<div class = "option_Section_Heading">Smart Defaults &amp; Optional Rules</div>
@@ -620,8 +587,8 @@
 			<div class = "options_Section_Row"><button onclick = "toggle_Collapse_Target_Element(this, 'autocomplete_Section')" class = "collapse_Toggle_Button">Hide Autocomplete Options</button></div>
 			<div id = "autocomplete_Section" class = "expandable_Element expanded_Element">
 				<div class = "option_Subgroup">
-					<div class = "option_Row" title = "Your in-game DDO character name (must not be set to Anonymous in DDO for live tracking)"><span class = "option_Label_Short has_Tooltip">Character Name: </span><input type = "text" id = "character_Name_Input_Box" class = "filter_Text_Input"></div>
-					<div class = "option_Row" title = "DDO game server your character is logged into (also used for Live LFM highlighting)"><span class = "option_Label_Short has_Tooltip">Character Server: </span><select id = "server_Dropdown_Menu">
+					<div class = "option_Row" title = "Your in-game DDO character name (must not be set to Anonymous in DDO for live tracking)"><span class = "option_Label_Short has_Tooltip">Character Name: </span><input type = "text" id = "character_Name_Input_Box" class = "filter_Text_Input" oninput = "on_Autocomplete_Options_Identity_Changed(false)"></div>
+					<div class = "option_Row" title = "DDO game server your character is logged into (also used for Live LFM highlighting)"><span class = "option_Label_Short has_Tooltip">Character Server: </span><select id = "server_Dropdown_Menu" onchange = "on_Autocomplete_Options_Identity_Changed(true)">
 						<button><selectedcontent></selectedcontent></button>
 						<option value = "Cormyr">Cormyr</option>
 						<option value = "Moonsea">Moonsea</option>
@@ -741,15 +708,17 @@
 				</div>
 			</div>
 		</div>
-		<table><!--Columns and initial entries are overwritten in the generate_Table_Headers and generate_Initial_Table functions, but are copied here to give a smoother page start. Update by copying the initial landing page table elements from the browser into these sections-->
-			<caption></caption><!--Update the following from the supporting code in generate_Static_HTML.js-->
-						<thead>
-				<tr id="table_Header_Row"><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(0);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(0);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Completed" tabindex="0" class="ascending_Column" style="width: 120px; min-width: 120px;">Completed</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(1);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(1);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Level" tabindex="0" class="numerical_Column ascending_Column last_Sorted_Header">Level</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(2);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(2);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Tier" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Tier</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(3);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(3);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Tiers" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Available Tiers</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(4);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(4);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Name" tabindex="0" class="alphabetical_Column ascending_Column">Adventure Name</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(5);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(5);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Adventure Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(6);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(6);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Type" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Type</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(7);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(7);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Length" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Length</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(8);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(8);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Location" tabindex="0" class="alphabetical_Column ascending_Column">Location</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(9);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(9);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Location Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Location Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(10);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(10);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Pack" tabindex="0" class="alphabetical_Column ascending_Column">Adventure Pack</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(11);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(11);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Adventure Pack Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Adventure Pack Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(12);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(12);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Patron" tabindex="0" class="alphabetical_Column ascending_Column">Patron</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(13);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(13);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Chest Properties" tabindex="0" class="object_List_Column ascending_Column">Chest Properties</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(14);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(14);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Items" tabindex="0" class="object_List_Column ascending_Column">Available Items</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(15);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(15);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga" tabindex="0" class="alphabetical_Column ascending_Column">Saga</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(16);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(16);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga Link" tabindex="0" class="alphabetical_Column ascending_Column" style="display: none;">Saga Link</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(17);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(17);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Saga Experience" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Saga Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(18);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(18);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Base Experience" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Base Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(19);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(19);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Experience Modifiers" tabindex="0" class="object_List_Column ascending_Column">Experience Modifiers</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(20);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(20);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Optionals" tabindex="0" class="object_List_Column ascending_Column" style="width: 440px; min-width: 440px;">Optionals</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(21);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(21);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Monsters" tabindex="0" class="object_List_Column descending_Column">Monsters</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(22);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(22);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Experience" tabindex="0" class="numerical_Column descending_Column">Total Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(23);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(23);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Reaper Experience" tabindex="0" class="numerical_Column descending_Column">Reaper Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(24);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(24);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Favor" tabindex="0" class="numerical_Column descending_Column" style="display: none;">Total Favor</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(25);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(25);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Available Favor" tabindex="0" class="numerical_Column descending_Column">Available Favor</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(26);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(26);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Collectables" tabindex="0" class="numerical_Column descending_Column">Collectables</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(27);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(27);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Sentient Experience" tabindex="0" class="numerical_Column descending_Column">Sentient Experience</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(28);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(28);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Reaper Fragments" tabindex="0" class="numerical_Column descending_Column">Reaper Fragments</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(29);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(29);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Custom Weight" tabindex="0" class="numerical_Column descending_Column">Custom Weight</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(30);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(30);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Cluster Density" tabindex="0" class="numerical_Column descending_Column">Cluster Density</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(31);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(31);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Weight" tabindex="0" class="numerical_Column descending_Column">Total Weight</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(32);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(32);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Base Time" tabindex="0" class="numerical_Column ascending_Column">Base Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(33);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(33);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Proximity" tabindex="0" class="numerical_Column ascending_Column">Proximity</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(34);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(34);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Travel Time" tabindex="0" class="numerical_Column ascending_Column">Travel Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(35);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(35);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Total Time" tabindex="0" class="numerical_Column ascending_Column">Total Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(36);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(36);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Weight / Time" tabindex="0" class="numerical_Column descending_Column">Weight / Time</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(37);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(37);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Affinities" tabindex="0" class="alphabetical_Column ascending_Column">Affinities</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(38);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(38);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Notes" tabindex="0" class="alphabetical_Column ascending_Column">Notes</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(39);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(39);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Tags" tabindex="0" class="alphabetical_Column ascending_Column">Tags</th><th onclick="if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(40);}else{console.warn('Table is not ready for sorting.');}" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); if(typeof table_Body_Loaded !== 'undefined' &amp;&amp; table_Body_Loaded === true){sort_Table(40);}else{console.warn('Table is not ready for sorting.');}}" data-text_content="Combat Difficulty" tabindex="0" class="numerical_Column ascending_Column">Combat Difficulty</th></tr>
+		<table id = "main_Quest_Table">
+			<caption></caption>
+			<colgroup id = "table_Col_Group"></colgroup>
+			<thead>
+				<tr id="table_Header_Row"></tr>
 			</thead>
 			<tbody id="table_Body" style="display: table-row-group">
-				<tr><td colspan="41" style="padding: 12px; text-align: left;">Loading quests…</td></tr>
+				<tr><td colspan="43" style="padding: 12px; text-align: left;">Loading quests…</td></tr>
 			</tbody>
 		</table>
+		<template id = "tpl_custom_Entry_Modal">
 		<div id = "custom_Entry_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this){close_Custom_Entry_Modal();}">
 			<div class = "modal_Card">
 				<div class = "modal_Header">
@@ -780,6 +749,8 @@
 				</div>
 			</div>
 		</div>
+		</template>
+		<template id = "tpl_edit_Snapshot_Modal">
 		<div id = "edit_Snapshot_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this){close_Edit_Snapshot_Modal();}">
 			<div class = "modal_Card">
 				<div class = "modal_Header">
@@ -811,6 +782,8 @@
 				</div>
 			</div>
 		</div>
+		</template>
+		<template id = "tpl_completion_History_Modal">
 		<div id = "completion_History_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this){close_Completion_History_Modal();}">
 			<div class = "modal_Card modal_Card_Wide">
 				<div class = "modal_Header">
@@ -854,6 +827,8 @@
 				</div>
 			</div>
 		</div>
+		</template>
+		<template id = "tpl_new_Life_Modal">
 		<div id = "new_Life_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this){close_New_Life_Modal();}">
 			<div class = "modal_Card">
 				<div class = "modal_Header">
@@ -895,6 +870,8 @@
 				</div>
 			</div>
 		</div>
+		</template>
+		<template id = "tpl_help_Legend_Modal">
 		<div id = "help_Legend_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this){close_Help_Legend_Modal();}">
 			<div class = "modal_Card modal_Card_Wide">
 				<div class = "modal_Header">
@@ -962,6 +939,7 @@
 				</div>
 			</div>
 		</div>
+		</template>
 		<div id = "quest_Guides_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this){close_Quest_Guides_Modal();}">
 			<div class = "modal_Card modal_Card_Wide">
 				<div class = "modal_Header">
@@ -1006,6 +984,7 @@
 						</select></label>
 						<label class = "inline_Check_Label" style = "align-self: end; padding-bottom: 6px;"><input type = "checkbox" id = "qg_Gen_Stop_At_Target"> Stop once Target Level XP is reached</label>
 						<label class = "inline_Check_Label" style = "align-self: end; padding-bottom: 6px;"><input type = "checkbox" id = "qg_Gen_Include_Prereqs" checked> Auto-include chain flagging prerequisites</label>
+						<label class = "inline_Check_Label" style = "align-self: end; padding-bottom: 6px;" title = "Skip auto-inserting prereqs for non-raid chain finales that a flagged party member or alt can open (Shadow Crypt, Bloody/Cursed Crypt, Gianthold Tor, Litany, Stealer of Souls, etc.)"><input type = "checkbox" id = "qg_Gen_Opener_Bypass_Cb"> Party opener available (skip non-raid prereqs)</label>
 					</div>
 					<div class = "modal_Footer">
 						<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "generate_Suggested_Quest_Guide_From_Form()">Generate &amp; Activate Guide</button>
@@ -1204,6 +1183,7 @@
 							<label class = "inline_Check_Label"><input type = "checkbox" id = "opt_Route_Skip_Raids_Cb" checked> Skip Locked Raids</label>
 							<label class = "inline_Check_Label"><input type = "checkbox" id = "opt_Route_Skip_Ransack_Cb" checked> Skip Ransacked (7/7)</label>
 							<label class = "inline_Check_Label"><input type = "checkbox" id = "opt_Route_Flag_First_Cb" checked> Respect Flag Prereqs</label>
+							<label class = "inline_Check_Label" title = "A flagged party member or alt account can open non-raid chain finales (Shadow Crypt, Bloody/Cursed Crypt, Gianthold Tor, Litany, Stealer of Souls, etc.) for full XP, Favor &amp; Loot without prereqs. Hard-flagged raids still require flagging."><input type = "checkbox" id = "opt_Route_Opener_Bypass_Cb"> Party Opener</label>
 							<button type = "button" class = "inline_Small_Button" onclick = "var p = document.getElementById('fc_Options_Panel'); if(p){ p.style.display = p.style.display === 'none' ? 'block' : 'none'; update_Full_Cycle_Capacity_Hint(); }" title = "Configure Full-Cycle Level Banking, Guild Airship Buff Duration (3–5h), Store/Coin Lords Inventory Tabs, Reserved Slots, and Chest/Loot Policies">⚙ Cycle / Airship / Bag Options</button>
 							<button type = "button" class = "inline_Small_Button primary_Action_Btn" onclick = "generate_And_Render_Optimal_Route()">Suggest Optimal Route</button>
 							<button type = "button" id = "opt_Route_View_Map_Btn" class = "inline_Small_Button" onclick = "open_Optimal_Route_On_World_Atlas()" style = "display: none;" title = "Trace this multi-hub route across the World Atlas and click any hub pass to inspect its street-level sweep &amp; Exit Handoff">🗺 View Route on Map</button>
@@ -1363,14 +1343,17 @@
 				<div id = "pl_Panel_hub_map" class = "qg_Tab_Panel" style = "display: none;">
 					<div id = "hub_Map_Workspace" class = "hub_Map_Workspace">
 					<div id = "hm_Unified_Header" class = "hm_Unified_Header">
-						<span class = "hm_Header_Brand" title = "Interactive DDO World Atlas, 3D Hub Street Maps &amp; Quest Interiors">🗺️</span>
-						<span class = "hm_Layer_Switch_Group">
-							<button type = "button" id = "hm_Mode_Btn_world" class = "inline_Small_Button primary_Action_Btn" onclick = "set_Hub_Map_View_Layer('world')" title = "Zoomed-out World Atlas showing all 5 DDO Realms, physical gates, cross-hub routes, Live LFMs, and Wishlist items">🌐 Atlas</button>
-							<button type = "button" id = "hm_Mode_Btn_hub" class = "inline_Small_Button" onclick = "set_Hub_Map_View_Layer('hub')" title = "Zoomed-in street-level Hub Map with individual quest doors, NPCs, Extreme Challenge warnings, and obstacle-aware sweep lines">🗺️ Hub</button>
-							<button type = "button" id = "hm_Mode_Btn_quest" class = "inline_Small_Button" onclick = "set_Hub_Map_View_Layer('quest')" title = "3D Multi-Floor Quest Interior Map &amp; Weighted Route Solver (doors, keys, levers, crests, optionals, chests &amp; collectables)">🏰 Quest</button>
-						</span>
-						<span id = "hm_Hub_Picker_Wrap" class = "hm_Hdr_Group" style = "display: inline-flex; align-items: center; gap: 4px;">
-							<select id = "hm_Hub_Select" onchange = "on_Hub_Map_Hub_Changed(this.value)" style = "max-width: 195px;" title = "Jump directly to a mapped Hub"></select>
+						<span id = "hm_Audit_Quick_Bar" class = "hm_Audit_Quick_Bar" title = "DDO Audit Live Tracking — enter your Server &amp; Character Name to auto-follow your live zone, hub &amp; quest maps">
+							<span class = "hm_Audit_Quick_Badge">📡 Audit</span>
+							<select id = "hm_Audit_Server_Select" onchange = "on_Map_Quick_Audit_Server_Changed(this.value)" title = "DDO Server for live character &amp; LFM tracking">
+								<option value = "Cormyr">Cormyr</option>
+								<option value = "Moonsea">Moonsea</option>
+								<option value = "Shadowdale">Shadowdale</option>
+								<option value = "Thrane">Thrane</option>
+							</select>
+							<input type = "text" id = "hm_Audit_Char_Input" class = "hm_Audit_Char_Input" placeholder = "Character Name…" oninput = "on_Map_Quick_Audit_Name_Changed(this.value)" onkeydown = "if(event.key === 'Enter'){ on_Map_Quick_Audit_Toggle_Track(true); }" title = "Your DDO character name (must not be Anonymous in-game)">
+							<button type = "button" id = "hm_Audit_Track_Btn" class = "inline_Small_Button hm_Audit_Track_Btn" onclick = "on_Map_Quick_Audit_Toggle_Track()" title = "Start or stop live DDO Audit tracking &amp; automatic map navigation">Track</button>
+							<span id = "hm_Audit_Quick_Status" class = "hm_Audit_Quick_Status" style = "display: none;"></span>
 						</span>
 						<span id = "hm_World_Inline_Controls" class = "hm_Hdr_Group" style = "display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap;">
 							<select id = "hm_World_Route_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 168px;" title = "Route overlay drawn across the World Atlas">
@@ -1404,23 +1387,31 @@
 								<option value = "required_only">Pickups: Non-Shareable</option>
 								<option value = "solo">Pickups: Solo Bestow</option>
 							</select>
-							<button type = "button" id = "hm_Pin_Filters_Btn" class = "inline_Small_Button" onclick = "toggle_Hub_Map_Pin_Filters_Bar()" title = "Show or hide groups of pins (quests, quest givers, gates, taverns, shops, collectors, crafting, banks, patrons) and routing toggles">📌 Pins ▾</button>
+							<button type = "button" id = "hm_Pin_Filters_Btn" class = "inline_Small_Button" onclick = "toggle_Hub_Map_Pin_Filters_Bar()" title = "Expand or collapse the interactive map pin Legend &amp; individual toggles">🗺 Legend ▾</button>
 							<button type = "button" id = "hm_Trainer_Plan_Btn" class = "inline_Small_Button" onclick = "toggle_Hub_Map_Trainer_Plan_Bar()" title = "Filter individual Class Trainers by your character's planned classes and highlight/route directly to your ideal trainer">🎓 Trainers</button>
 							<button type = "button" id = "hm_Hub_Route_Opts_Btn" class = "inline_Small_Button" onclick = "toggle_Map_Header_Drawer('hm_Hub_Route_Options_Drawer', this)" title = "Show or hide Skip Rules, Min W/T, and Hub Pass Navigation controls">⚙ Route ▾</button>
 							<button type = "button" id = "hm_Clear_Hub_Skips_Btn" class = "inline_Small_Button" onclick = "clear_Skip_This_Life_In_Active_Hub()" style = "display: none;" title = "Restore all quests in this hub that were marked Skip This Life">Restore Skipped (0)</button>
 						</span>
 						<span id = "hm_Quest_Header_Controls" class = "hm_Hdr_Group" style = "display: none; align-items: center; gap: 5px; flex-wrap: wrap;">
-							<button type = "button" class = "inline_Small_Button" onclick = "exit_Quest_Interior_To_Hub()" title = "Return to parent Hub Map">← Hub</button>
-							<select id = "qm_Quest_Select" onchange = "on_Quest_Interior_Select_Changed(this.value)" style = "max-width: 215px;" title = "Select mapped Quest Interior"></select>
 							<select id = "qm_Route_Mode_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 148px;" title = "Auto includes optional bosses, chests &amp; collectables whose ΔWeight/ΔTime beats threshold; Speedrun visits mandatory objectives only; Full Clear visits every reachable goal">
 								<option value = "auto" selected>Auto (Optimal)</option>
 								<option value = "speedrun">Speedrun</option>
 								<option value = "full">Full Clear</option>
 							</select>
-							<select id = "qm_Floor_Select" onchange = "render_Hub_Map_Tab()" style = "max-width: 165px;" title = "Active dungeon floor"></select>
 							<button type = "button" id = "qm_Skills_Opts_Btn" class = "inline_Small_Button" onclick = "toggle_Map_Header_Drawer('hm_Quest_Skills_Drawer', this)" title = "Toggle Open Lock, Search, Stat Runes, Traps, Collectables &amp; Unlock Wiring">⚙ Skills ▾</button>
 							<button type = "button" id = "qm_Pit_Schematic_Btn" class = "inline_Small_Button" style = "display: none;" onclick = "toggle_Pit_Vertical_Schematic()" title = "Switch between The Pit's specialized 5-tier color-coded Vertical Elevation Schematic and its 3D Z-sliced Floor Map">📐 Schematic</button>
-							<button type = "button" id = "qm_Open_Puzzle_Solver_Btn" class = "inline_Small_Button" style = "display: none;" onclick = "open_Puzzle_Solver_Modal(active_Quest_Interior_Key)" title = "Open the Interactive Puzzle Solver &amp; Optimal Solve Guide for this quest">🧩 Puzzle</button>
+							<button type = "button" id = "qm_Open_Puzzle_Solver_Btn" class = "inline_Small_Button" style = "display: none;" onclick = "lazy_Open_Puzzle_Solver(active_Quest_Interior_Key)" title = "Open the Interactive Puzzle Solver &amp; Optimal Solve Guide for this quest">🧩 Puzzle</button>
+						</span>
+						<span class = "hm_Download_Wrap">
+							<button type = "button" id = "hm_Download_Btn" class = "inline_Small_Button" onclick = "lazy_Toggle_Map_Download_Menu(event)" title = "Download the current hi-res map image or export a full batch ZIP of generated maps">⬇ Maps ▾</button>
+							<div id = "hm_Download_Menu" class = "hm_Download_Menu" style = "display: none;" onclick = "event.stopPropagation();">
+								<button type = "button" id = "hm_Download_Current_Btn" class = "hm_Download_Item primary_Action_Btn" onclick = "lazy_Download_Current_Map()">⬇ Download Current Map</button>
+								<button type = "button" id = "hm_Download_All_Zip_Btn" class = "hm_Download_Item" onclick = "lazy_Download_Batch_Maps('all')">📦 All Maps ZIP</button>
+								<button type = "button" id = "hm_Download_Hubs_Zip_Btn" class = "hm_Download_Item" onclick = "lazy_Download_Batch_Maps('hubs')">🗺️ All Hubs &amp; Wilds ZIP</button>
+								<button type = "button" id = "hm_Download_Quests_Zip_Btn" class = "hm_Download_Item" onclick = "lazy_Download_Batch_Maps('quests')">🧭 All Quest Maps ZIP</button>
+								<button type = "button" id = "hm_Download_Cancel_Btn" class = "hm_Download_Item" style = "display: none;" onclick = "cancel_Batch_Maps_ZIP()">✕ Cancel Archive</button>
+								<div id = "hm_Download_Progress_Text" class = "hm_Download_Progress_Text" style = "display: none;"></div>
+							</div>
 						</span>
 						<span class = "hm_Inline_Only_Actions">
 							<button type = "button" id = "hm_Dock_Height_Btn" class = "inline_Small_Button" onclick = "toggle_Inline_Map_Height()" title = "Switch inline map height between Standard and Tall">↕ Tall</button>
@@ -1445,6 +1436,11 @@
 							</select>
 							<span class = "option_Inline_Hint" style = "margin-left: 0;">Min W/T:</span>
 							<input type = "number" id = "hm_Min_WT_Input" class = "filter_Number_Input" style = "width: 50px;" value = "0" min = "0" max = "50" step = "0.1" onchange = "render_Hub_Map_Tab()" title = "Quickly filter out low W/T quests from the map route without changing global settings">
+							<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Show_Route_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Route Lines</label>
+							<label class = "inline_Check_Label" title = "Automatically use your enabled hub Teleports mid-sweep whenever teleporting to Spawn saves ≥ 1.5s over walking"><input type = "checkbox" id = "hm_Mid_Hub_TP_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Mid-Hub TP</label>
+							<label class = "inline_Check_Label" title = "Route return visits to Quest Giver / Chain NPCs whenever a quest must be turned in to advance to the next quest in the chain"><input type = "checkbox" id = "hm_Route_Chain_Turnins_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Chain Turn-Ins</label>
+							<label class = "inline_Check_Label" title = "When a quest is completed (live DDO Audit or on the map), automatically advance the sweep start point to its recommended exit"><input type = "checkbox" id = "hm_Auto_Advance_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Auto-Advance</label>
+							<label class = "inline_Check_Label" title = "Show only quests currently passing your active table filters"><input type = "checkbox" id = "hm_Visible_Only_Cb" onchange = "on_Hub_Map_Pin_Filter_Changed()"> Table Filters Only</label>
 							<span id = "hm_Hub_Route_Nav_Bar" class = "hm_Hub_Route_Nav_Bar">
 								<button type = "button" id = "hm_Jump_Start_Hub_Btn" class = "inline_Small_Button primary_Action_Btn" onclick = "jump_To_Suggested_Route_Start_Hub()" title = "Jump to the suggested starting hub &amp; active pass of your planned route">🎯 Start Hub</button>
 								<button type = "button" id = "hm_Prev_Hub_Btn" class = "inline_Small_Button" onclick = "navigate_Route_Hub_Pass(-1)" title = "Jump to the previous hub pass in your planned route" disabled>◀ Prev</button>
@@ -1461,34 +1457,6 @@
 								</span>
 							</span>
 						</div>
-						<div id = "hm_Pin_Filters_Bar" class = "hm_Pin_Filters_Bar" style = "display: none;">
-							<div class = "hm_Pin_Filter_Group">
-								<span class = "hm_Pin_Filter_Label">Quests &amp; Route:</span>
-								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Show_Route_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Route Lines</label>
-								<label class = "inline_Check_Label" title = "Automatically use your enabled hub Teleports mid-sweep whenever teleporting to Spawn saves ≥ 1.5s over walking"><input type = "checkbox" id = "hm_Mid_Hub_TP_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Mid-Hub Teleports</label>
-								<label class = "inline_Check_Label" title = "Route return visits to Quest Giver / Chain NPCs whenever a quest must be turned in to advance to the next quest in the chain"><input type = "checkbox" id = "hm_Route_Chain_Turnins_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Chain Turn-Ins</label>
-								<label class = "inline_Check_Label" title = "When a quest is completed (live DDO Audit or on the map), automatically advance the sweep start point to its recommended exit"><input type = "checkbox" id = "hm_Auto_Advance_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Auto-Advance on ✓</label>
-								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Done_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Completed Quests</label>
-								<label class = "inline_Check_Label" title = "Show quests marked 'Skip This Life' (right-click any quest pin to toggle)"><input type = "checkbox" id = "hm_Pin_Show_Skip_Life_Cb" onchange = "on_Hub_Map_Pin_Filter_Changed()"> Skipped (This Life)</label>
-								<label class = "inline_Check_Label" title = "Show lower-value quests marked Better to Skip (red ✕)"><input type = "checkbox" id = "hm_Pin_Show_Low_Skip_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Low-W/T Skip (✕)</label>
-								<label class = "inline_Check_Label" title = "Show only quests currently passing your active table filters"><input type = "checkbox" id = "hm_Visible_Only_Cb" onchange = "on_Hub_Map_Pin_Filter_Changed()"> Table Filters Only</label>
-							</div>
-							<div class = "hm_Pin_Filter_Group">
-								<span class = "hm_Pin_Filter_Label">Pin Groups:</span>
-								<label class = "inline_Check_Label" title = "Show golden Quest Giver NPC chalice pins on hub maps"><input type = "checkbox" id = "hm_Pin_Show_Quest_Givers_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Quest Givers</label>
-								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Gates_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Hub &amp; Wilderness Gates</label>
-								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Transits_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Airship &amp; Teleporters</label>
-								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Taverns_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Taverns</label>
-								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Bank_Auction_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Bank / Auction / Mail</label>
-								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Shops_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Shops &amp; Hirelings</label>
-								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Collectors_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Collectors &amp; Traders</label>
-								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Crafting_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Crafting &amp; Shrines</label>
-								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Patrons_NPCs_Cb" checked onchange = "on_Hub_Map_Pin_Filter_Changed()"> Patrons &amp; NPCs</label>
-								<label class = "inline_Check_Label"><input type = "checkbox" id = "hm_Pin_Show_Trainers_Cb" checked onchange = "on_Hub_Map_Pin_Trainers_Quick_Changed()"> Class Trainers</label>
-								<button type = "button" class = "inline_Small_Button" onclick = "apply_Hub_Map_Pin_Filter_Preset('all')" title = "Show all pin groups">All Pins</button>
-								<button type = "button" class = "inline_Small_Button" onclick = "apply_Hub_Map_Pin_Filter_Preset('clean')" title = "Hide non-essential service pins (keep Quests, Gates, Airship &amp; Teleporters)">Quests + Gates Only</button>
-							</div>
-						</div>
 						<div id = "hm_Trainer_Plan_Bar" class = "hm_Trainer_Plan_Bar" style = "display: none;">
 							<div class = "hm_Trainer_Plan_Top">
 								<span><strong>🎓 Class Trainers &amp; Build Plan:</strong></span>
@@ -1504,10 +1472,12 @@
 							</div>
 							<div id = "hm_Trainer_Class_Pills" class = "hm_Class_Pills_Wrap"></div>
 						</div>
+						<div id = "hm_Subzone_Pill_Bar" class = "hm_Subzone_Pill_Bar" style = "display: none;"></div>
 						<div id = "hm_Hub_Pass_Bar" class = "hm_Hub_Pass_Bar" style = "display: none;"></div>
 						<div id = "hm_Route_Resource_Bar" class = "hm_Route_Resource_Bar" style = "display: none;"></div>
 					</div>
 					<div id = "hm_Quest_Controls" style = "display: none;">
+						<div id = "qm_Live_Stats_Bar" class = "qm_Live_Stats_Bar" style = "display: none;"></div>
 						<div id = "hm_Quest_Skills_Drawer" class = "hm_Header_Drawer" style = "display: none;">
 							<label class = "inline_Check_Label" title = "Use Open Lock (~3.0s) to bypass pickable locked doors instead of detouring for keys (key-only doors still route for their key!)"><input type = "checkbox" id = "qm_Open_Lock_Cb" checked onchange = "render_Hub_Map_Tab()"> 🔓 Open Lock</label>
 							<label class = "inline_Check_Label" title = "Allow Search (~3.0s) to find secret doors directly"><input type = "checkbox" id = "qm_Search_Cb" checked onchange = "render_Hub_Map_Tab()"> 🔎 Search</label>
@@ -1515,13 +1485,55 @@
 							<label class = "inline_Check_Label" title = "Include ~3.0s per trap control panel encountered along the routed path"><input type = "checkbox" id = "qm_Traps_Cb" onchange = "render_Hub_Map_Tab()"> ⚙️ Disarm Traps</label>
 							<label class = "inline_Check_Label" title = "Include collectable nodes (~0.2s pickup) when their live Collectable Weight / detour time beats threshold"><input type = "checkbox" id = "qm_Collectables_Cb" checked onchange = "render_Hub_Map_Tab()"> 📦 Collectables</label>
 							<label class = "inline_Check_Label" title = "Show dashed dependency wiring lines connecting Keys/Levers/Crests/Encounters to the doors &amp; chests they unlock"><input type = "checkbox" id = "qm_Links_Cb" checked onchange = "render_Hub_Map_Tab()"> 🔗 Unlock Wiring</label>
+							<span class = "qm_Drawer_Sep" aria-hidden = "true">|</span>
+							<label class = "inline_Check_Label" title = "Allow the quest router to jump back to the quest entrance via Dimension Door whenever faster than walking (automatically disabled in dimensionally anchored quests &amp; raids)">🌀 DDoor:
+								<select id = "qm_DDoor_Select" class = "qm_Inline_Select" onchange = "render_Hub_Map_Tab()">
+									<option value = "none">Off</option>
+									<option value = "scroll">Scrolls (60s CD · Wt Cost)</option>
+									<option value = "spell" selected>Spell (Wiz/Sorc/Brd/Wlk)</option>
+									<option value = "sla">Archmage SLA (15s CD)</option>
+									<option value = "dragonmark">Dragonmark of Passage (2/rest)</option>
+									<option value = "shadowdancer">Shadowdancer (60s CD)</option>
+									<option value = "horizon_walker">Horizon Walker (1/rest · 10m)</option>
+									<option value = "hireling">Mikayl Hireling (3/rest · Pers.)</option>
+								</select>
+							</label>
+							<label class = "inline_Check_Label" title = "Weight cost assigned to consuming 1 rare Dimension Door scroll (scroll is only routed when saved_Minutes × Route_W/T exceeds this value)">📜 Scroll Wt:
+								<input type = "number" id = "qm_DDoor_Scroll_Wt_Input" class = "qm_Inline_Num" min = "0" max = "50" step = "0.1" value = "0.5" onchange = "set_Quest_DDoor_Option_Inline('scroll_weight', this.value)" style = "width:52px;">
+							</label>
+							<label class = "inline_Check_Label" title = "Sorcerer casts class spells faster (e.g. Dimension Door 2.2x / 30s CD vs standard 1.3x / 60s CD); Scrolls and non-class SLAs always use base speed">⚡ Cast:
+								<select id = "qm_Caster_Speed_Select" class = "qm_Inline_Select" onchange = "render_Hub_Map_Tab()">
+									<option value = "standard" selected>Standard</option>
+									<option value = "sorcerer">Sorcerer (Fast)</option>
+								</select>
+							</label>
+							<label class = "inline_Check_Label" title = "Quicken Spell doubles spell/SLA casting speed (uninterruptible; bounded by 1.0s global spell cooldown; does not affect scrolls)"><input type = "checkbox" id = "qm_Quicken_Cb" onchange = "render_Hub_Map_Tab()"> ⚡ Quicken</label>
+							<label class = "inline_Check_Label" title = "Longstrider negates shallow water wading slowdown (Freedom of Movement prevents slippery terrain, not wading)"><input type = "checkbox" id = "qm_Longstrider_Cb" checked onchange = "render_Hub_Map_Tab()"> 🥾 Longstrider</label>
 						</div>
 					</div>
-					<div id = "hm_World_Network_Strip" class = "hm_World_Network_Strip" style = "display: none;"></div>
-					<div id = "hm_World_View_Options_Bar" class = "hm_World_View_Options_Bar" style = "display: none;"></div>
 					<div id = "hm_World_Viewport" class = "hm_World_Viewport">
 						<div id = "hm_World_Zoom_Stage" class = "hm_Zoom_Stage">
 							<svg id = "hm_World_SVG" class = "hm_World_SVG" xmlns = "http://www.w3.org/2000/svg"></svg>
+						</div>
+						<div class = "hm_Viewport_TopLeft_Bar">
+							<div class = "hm_TopLeft_Nav_Row">
+								<button type = "button" id = "hm_World_Hist_Back_Btn" class = "inline_Small_Button hm_Floating_Back_Btn hm_Hist_Back_Btn" onclick = "navigate_Map_History_Back()" oncontextmenu = "open_Map_History_Context_Menu(event)" title = "Back to previous map page (Right-click for traversal history)" disabled>←</button>
+								<div id = "hm_World_Title_Badge" class = "hm_Viewport_Title_Badge is_World_Badge">🌐 DDO World Atlas</div>
+								<div class = "hm_Area_Search_Wrap" onclick = "event.stopPropagation();" onmousedown = "event.stopPropagation();">
+									<input type = "text" id = "hm_World_Area_Search" class = "hm_Area_Search_Input" placeholder = "Jump to area or quest…" autocomplete = "off" oninput = "on_Map_Area_Search_Input('world')" onfocus = "on_Map_Area_Search_Input('world')" onkeydown = "on_Map_Area_Search_Keydown(event, 'world')">
+									<div id = "hm_World_Area_Search_List" class = "hm_Area_Search_Dropdown" style = "display: none;"></div>
+								</div>
+							</div>
+						</div>
+						<div class = "hm_Atlas_Right_Views_Dock" onclick = "event.stopPropagation();" onmousedown = "event.stopPropagation();">
+							<div id = "hm_World_Network_Strip" class = "hm_World_Network_Strip is_Atlas_Overlay" style = "display: none;"></div>
+							<div id = "hm_World_View_Options_Bar" class = "hm_World_View_Options_Bar is_Atlas_Overlay" style = "display: none;"></div>
+						</div>
+						<div class = "hm_Left_Net_Dock" title = "Open interactive radial transport networks (Right-click nodes inside to toggle ownership)">
+							<button type = "button" class = "hm_Left_Net_Btn hm_Net_Quick_Btn is_TP_Net" onclick = "event.stopPropagation(); open_Hub_Map_Radial_Selector('teleporter', event)" title = "Open Stormreach Teleporters radial network (9 hubs + Airship outbound)"><img class = "hm_Left_Net_Icon" src = "Images/AtlasLandmarks/stormreach_teleporters.png" alt = ""> Stormreach Teleporters</button>
+							<button type = "button" class = "hm_Left_Net_Btn hm_Net_Quick_Btn is_Airship_Net" onclick = "event.stopPropagation(); open_Hub_Map_Radial_Selector('airship_captain', event)" title = "Open Guild Airship radial network (11 Spire Towers &amp; 7 Farshifter/Navigator drop-offs)"><img class = "hm_Left_Net_Icon" src = "Images/AtlasLandmarks/guild_airship.webp" alt = ""> Guild Airship</button>
+							<button type = "button" class = "hm_Left_Net_Btn hm_Net_Quick_Btn is_Spell_Net" onclick = "event.stopPropagation(); open_Hub_Map_Radial_Selector('teleport_spells', event)" title = "Open Spell Teleports radial network (Teleport, Greater Teleport, Word of Recall &amp; D12)"><img class = "hm_Left_Net_Icon" src = "Images/AtlasLandmarks/spell_teleports.png" alt = ""> Spell Teleports</button>
+							<button type = "button" class = "hm_Left_Net_Btn hm_Net_Quick_Btn is_Item_Net" onclick = "event.stopPropagation(); open_Hub_Map_Radial_Selector('teleport_items', event)" title = "Open Other Teleports radial network (D12, Eveningstar Key, Hall of Heroes Passport, Airship Beacon &amp; Expansion items)"><img class = "hm_Left_Net_Icon" src = "Images/AtlasLandmarks/other_teleports.png" alt = ""> Other Teleports</button>
 						</div>
 						<div class = "hm_Zoom_Controls" title = "Scroll wheel to zoom · Click &amp; drag to pan">
 							<button type = "button" class = "inline_Small_Button" onclick = "adjust_World_Atlas_Zoom(1.28)">+</button>
@@ -1534,8 +1546,28 @@
 						<div id = "hm_Zoom_Stage" class = "hm_Zoom_Stage">
 							<svg id = "hm_Overlay_SVG" class = "hm_Overlay_SVG" xmlns = "http://www.w3.org/2000/svg"></svg>
 						</div>
-						<button type = "button" id = "hm_Floating_Back_Btn" class = "inline_Small_Button hm_Floating_Back_Btn" onclick = "on_Hub_Map_Floating_Back_Click()" title = "Zoom back out to the previous map layer">← World Atlas</button>
-						<div id = "qm_Optionals_Overlay" class = "qm_Optionals_Overlay" style = "display: none;"></div>
+						<div class = "hm_Viewport_TopLeft_Bar is_Vertical_Stack">
+							<div class = "hm_TopLeft_Nav_Row">
+								<button type = "button" id = "hm_Hist_Back_Btn" class = "inline_Small_Button hm_Floating_Back_Btn hm_Hist_Back_Btn" onclick = "navigate_Map_History_Back()" oncontextmenu = "open_Map_History_Context_Menu(event)" title = "Back to previous map page (Right-click for traversal history)" disabled>←</button>
+								<button type = "button" id = "hm_Floating_Back_Btn" class = "inline_Small_Button hm_Floating_Back_Btn" onclick = "on_Hub_Map_Floating_Back_Click()" title = "Go up to the containing parent map">↑ World Atlas</button>
+								<div id = "hm_Viewport_Title_Badge" class = "hm_Viewport_Title_Badge"></div>
+								<div class = "hm_Area_Search_Wrap" onclick = "event.stopPropagation();" onmousedown = "event.stopPropagation();">
+									<input type = "text" id = "hm_Map_Area_Search" class = "hm_Area_Search_Input" placeholder = "Jump to area or quest…" autocomplete = "off" oninput = "on_Map_Area_Search_Input('map')" onfocus = "on_Map_Area_Search_Input('map')" onkeydown = "on_Map_Area_Search_Keydown(event, 'map')">
+									<div id = "hm_Map_Area_Search_List" class = "hm_Area_Search_Dropdown" style = "display: none;"></div>
+								</div>
+							</div>
+							<div id = "hm_Viewport_Route_Dur_Badge" class = "hm_Viewport_Route_Dur_Badge" style = "display: none;"></div>
+							<div id = "qm_Optionals_Overlay" class = "qm_Optionals_Overlay is_TopLeft_Dock" style = "display: none;"></div>
+							<div id = "hm_Legend_Dock" class = "hm_Legend_Dock is_Collapsed" style = "display: none;"></div>
+						</div>
+						<div id = "qm_Floor_Pill_Bar" class = "qm_Floor_Pill_Bar is_OnMap_TopRight" style = "display: none;"></div>
+						<div class = "hm_Left_Net_Dock" title = "Open interactive radial transport networks (Right-click nodes inside to toggle ownership)">
+							<button type = "button" class = "hm_Left_Net_Btn hm_Net_Quick_Btn is_TP_Net" onclick = "event.stopPropagation(); open_Hub_Map_Radial_Selector('teleporter', event)" title = "Open Stormreach Teleporters radial network (9 hubs + Airship outbound)"><img class = "hm_Left_Net_Icon" src = "Images/AtlasLandmarks/stormreach_teleporters.png" alt = ""> Stormreach Teleporters</button>
+							<button type = "button" class = "hm_Left_Net_Btn hm_Net_Quick_Btn is_Airship_Net" onclick = "event.stopPropagation(); open_Hub_Map_Radial_Selector('airship_captain', event)" title = "Open Guild Airship radial network (11 Spire Towers &amp; 7 Farshifter/Navigator drop-offs)"><img class = "hm_Left_Net_Icon" src = "Images/AtlasLandmarks/guild_airship.webp" alt = ""> Guild Airship</button>
+							<button type = "button" class = "hm_Left_Net_Btn hm_Net_Quick_Btn is_Spell_Net" onclick = "event.stopPropagation(); open_Hub_Map_Radial_Selector('teleport_spells', event)" title = "Open Spell Teleports radial network (Teleport, Greater Teleport, Word of Recall &amp; D12)"><img class = "hm_Left_Net_Icon" src = "Images/AtlasLandmarks/spell_teleports.png" alt = ""> Spell Teleports</button>
+							<button type = "button" class = "hm_Left_Net_Btn hm_Net_Quick_Btn is_Item_Net" onclick = "event.stopPropagation(); open_Hub_Map_Radial_Selector('teleport_items', event)" title = "Open Other Teleports radial network (D12, Eveningstar Key, Hall of Heroes Passport, Airship Beacon &amp; Expansion items)"><img class = "hm_Left_Net_Icon" src = "Images/AtlasLandmarks/other_teleports.png" alt = ""> Other Teleports</button>
+						</div>
+						<div id = "hm_Radial_Selector_Overlay" class = "hm_Radial_Selector_Overlay" style = "display: none;" onclick = "close_Hub_Map_Radial_Selector()"></div>
 						<div class = "hm_Zoom_Controls" title = "Scroll wheel to zoom · Click &amp; drag to pan">
 							<button type = "button" class = "inline_Small_Button" onclick = "adjust_Hub_Map_Zoom(1.3)">+</button>
 							<button type = "button" class = "inline_Small_Button" onclick = "adjust_Hub_Map_Zoom(1 / 1.3)">−</button>
@@ -1770,6 +1802,7 @@
 				</div>
 			</div>
 		</div>
+		<template id = "tpl_puzzle_Solver_Modal">
 		<div id = "puzzle_Solver_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this) close_Puzzle_Solver_Modal();">
 			<div class = "modal_Card modal_Card_Wide pz_Modal_Dialog">
 				<div class = "modal_Header">
@@ -1795,6 +1828,8 @@
 				</div>
 			</div>
 		</div>
+		</template>
+		<template id = "tpl_chest_Drop_Modal">
 		<div id = "chest_Drop_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this){close_Chest_Drop_Modal();}">
 			<div class = "modal_Card modal_Card_Wide cdm_Modal_Card">
 				<div class = "modal_Header">
@@ -1808,6 +1843,8 @@
 				<div id = "cdm_Body" class = "modal_Body" style = "max-height: 74vh; overflow-y: auto; padding-right: 4px;"></div>
 			</div>
 		</div>
+		</template>
+		<template id = "tpl_item_Inspector_Modal">
 		<div id = "item_Inspector_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this){close_Item_Inspector_Modal();}">
 			<div class = "modal_Card modal_Card_Wide ii_Modal_Card">
 				<div class = "modal_Header">
@@ -1820,20 +1857,92 @@
 				<div id = "ii_Body" class = "modal_Body" style = "max-height: 78vh; overflow-y: auto; padding-right: 4px;"></div>
 			</div>
 		</div>
+		</template>
+		<div id = "hm_Travel_Access_Modal" class = "modal_Backdrop" style = "display: none;" onclick = "if(event.target === this){close_Travel_Access_Modal();}">
+			<div class = "modal_Card modal_Card_Wide ta_Modal_Card" onclick = "event.stopPropagation();">
+				<div class = "modal_Header">
+					<div style = "display:flex; align-items:center; gap:8px; min-width:0;">
+						<img src = "Images/AtlasLandmarks/other_teleports.png" alt = "" style = "width:24px; height:24px; border-radius:50%;">
+						<h3 style = "margin:0;">Travel &amp; Teleport Access</h3>
+						<span id = "ta_Modal_Level_Pill" class = "ta_Modal_Level_Pill"></span>
+					</div>
+					<div style = "display:flex; align-items:center; gap:6px;">
+						<button type = "button" class = "inline_Small_Button" onclick = "set_All_Expansion_Teleports(true)">Enable All Expansions</button>
+						<button type = "button" class = "inline_Small_Button" onclick = "set_All_Expansion_Teleports(false)">Clear Expansions</button>
+						<button type = "button" class = "inline_Small_Button" onclick = "close_Travel_Access_Modal()" aria-label = "Close">✕</button>
+					</div>
+				</div>
+				<div class = "modal_Body ta_Modal_Body">
+					<div class = "ta_Modal_Subtitle">Stormreach public teleporters are always available. Toggle the travel items, spells, and airship amenities you own — level-gated spells &amp; clickies automatically activate at their ML or class level.</div>
+					<div class = "ta_Modal_Cards_Grid">
+						<div class = "ta_Access_Card is_Airship_Card">
+							<div class = "ta_Card_Hdr"><img src = "Images/AtlasLandmarks/guild_airship.webp" alt = ""><span>Guild Airship &amp; Crew</span></div>
+							<div class = "ta_Card_Items">
+								<label class = "ta_Toggle_Row" title = "Guild Airship master access (11 two-way Spire Towers + 8 boarding-only exits; 3s Buff Bar)"><input type = "checkbox" id = "ta_Guild_Airship" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Guild Airship (Captain)</strong><small>11 Spire Towers + Boarding exits</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Farshifter's Chamber (GL 11): 1-way drop-offs to all 7 outer adventure hubs"><input type = "checkbox" id = "ta_Guild_Airship_Farshifter" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Farshifter's Chamber</strong><small>All 7 outer drop-offs (incl. Amrath)</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Legacy Cargo Hold Navigator crew: 6 Eberron outer 1-way drop-offs"><input type = "checkbox" id = "ta_Guild_Airship_Navigator" onchange = "on_Travel_Access_Settings_Changed()"><span><strong>Navigator Crew</strong><small>6 Eberron drop-offs (legacy)</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Legacy Cargo Hold Twelve Planescaller crew: adds Amrath drop-off"><input type = "checkbox" id = "ta_Guild_Airship_Planescaller" onchange = "on_Travel_Access_Settings_Changed()"><span><strong>Twelve Planescaller Crew</strong><small>+Amrath with Navigator</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Outbound Stormreach Teleporter amenity on Airship"><input type = "checkbox" id = "ta_Guild_Airship_Teleporter" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Airship Stormreach Teleporter</strong><small>Outbound to all 9 Stormreach wards</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Consumable Guild Airship Beacon: summons 3m Airship portal outside raids"><input type = "checkbox" id = "ta_Guild_Airship_Beacon" onchange = "on_Travel_Access_Settings_Changed()"><span><strong>Guild Airship Beacon</strong><small>Consumable summonable portal</small></span></label>
+							</div>
+						</div>
+						<div class = "ta_Access_Card is_Spell_Card">
+							<div class = "ta_Card_Hdr"><img src = "Images/AtlasLandmarks/spell_teleports.png" alt = ""><span>Spell Teleports &amp; Clickies</span></div>
+							<div class = "ta_Card_Items">
+								<label class = "ta_Toggle_Row" title = "Teleport Spell / Scrolls (ML 7+, or Wiz 9 / Sorc 10): Stormreach wards, Twelve, Lower Necro, Meridia"><input type = "checkbox" id = "ta_Teleport_Spell" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Teleport Spell / Scrolls</strong><small>L7+ · Core hubs (3% mishap)</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Greater Teleport (ML 11+, or Wiz 13 / Sorc 14): Gianthold, Sands, Upper Necro, Restless Isles, Meridia, Portable Hole"><input type = "checkbox" id = "ta_Greater_Teleport" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Greater Teleport</strong><small>L11+ · Outer hubs (0% mishap)</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Word of Recall (ML 11+ Scrolls, or Clr/Drd 11 / FvS 12): direct to House Deneith Temple"><input type = "checkbox" id = "ta_Word_Of_Recall" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Word of Recall</strong><small>L11+ · House Deneith (0% mishap)</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Royal Guard Mask (ML 11 clicky, 1/rest Teleport)"><input type = "checkbox" id = "ta_Royal_Guard_Mask" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Royal Guard Mask</strong><small>ML 11 · 1/rest Teleport clicky</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Belt of Braided Beards (ML 26 raid clicky, 3/rest Teleport)"><input type = "checkbox" id = "ta_Belt_Braided_Beards" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Belt of Braided Beards</strong><small>ML 26 · 3/rest Teleport clicky</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Human Greater Dragonmark of Passage (Teleport from Level 1+)"><input type = "checkbox" id = "ta_Dragonmark_Passage" onchange = "on_Travel_Access_Settings_Changed()"><span><strong>Dragonmark of Passage</strong><small>L1+ · Teleport SLA</small></span></label>
+							</div>
+						</div>
+						<div class = "ta_Access_Card is_Passport_Card">
+							<div class = "ta_Card_Hdr"><img src = "Images/AtlasLandmarks/stormreach_teleporters.png" alt = ""><span>Hub Keys &amp; Passports</span></div>
+							<div class = "ta_Card_Items">
+								<label class = "ta_Toggle_Row" title = "Commemorative Stormreach D12 (ML 1): direct jump to Marketplace"><input type = "checkbox" id = "ta_Marketplace_D12" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Marketplace D12</strong><small>ML 1 · Marketplace (3% mishap)</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Key to the City - Eveningstar: direct jump to Eveningstar"><input type = "checkbox" id = "ta_Key_Eveningstar" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Key to Eveningstar</strong><small>Direct jump to Eveningstar</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Hall of Heroes Passport (or VIP): Character Select transport to Eberron or FR Hall of Heroes"><input type = "checkbox" id = "ta_Hall_Of_Heroes_Passport" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Hall of Heroes Passport</strong><small>Char Select → Eberron / FR Hall</small></span></label>
+							</div>
+							<div class = "ta_Card_Sub_Hdr">⏱ Transit Overheads</div>
+							<div class = "ta_Timings_Grid">
+								<label title = "Seconds spent recalling/exiting after finishing a quest before its loading screen (default 6s)"><span>Quest Recall (s):</span><input type = "number" id = "proximity_Recall_Overhead_Sec_Input" class = "filter_Number_Input" value = "6" min = "0" max = "60" step = "1" onchange = "on_Travel_Access_Settings_Changed()"></label>
+								<label title = "Average cast/clicky + menu overhead added on top of 1 loading screen (default 6s)"><span>TP Cast/Menu (s):</span><input type = "number" id = "proximity_Teleport_Overhead_Sec_Input" class = "filter_Number_Input" value = "6" min = "0" max = "60" step = "1" onchange = "on_Travel_Access_Settings_Changed()"></label>
+								<label title = "Extra overhead for Hall of Heroes logout/relog (default 25s)"><span>HoH Relog (s):</span><input type = "number" id = "proximity_HoH_Overhead_Sec_Input" class = "filter_Number_Input" value = "25" min = "0" max = "120" step = "1" onchange = "on_Travel_Access_Settings_Changed()"></label>
+							</div>
+						</div>
+						<div class = "ta_Access_Card is_Exp_Card">
+							<div class = "ta_Card_Hdr"><img src = "Images/AtlasLandmarks/other_teleports.png" alt = ""><span>Expansion Teleport Items</span></div>
+							<div class = "ta_Card_Items ta_Exp_TwoCol">
+								<label class = "ta_Toggle_Row" title = "Masterminds of Sharn: The Cogs, Sharn Docks, Sharn Clifftop"><input type = "checkbox" id = "ta_Sharn_Boarding_Pass" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Sharn Boarding Pass</strong><small>Cogs · Docks · Clifftop</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Vecna Unleashed: Morgrave Lower Quad &amp; Upper Commons"><input type = "checkbox" id = "ta_Morgrave_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Morgrave Papers</strong><small>Lower Quad · Upper</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Mists of Ravenloft: Blood on the Vine Tavern, Barovia"><input type = "checkbox" id = "ta_Bottle_Of_Mist" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Bottle of Mist</strong><small>Barovia</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Chill of Ravenloft: Ludendorf City Hall, Lamordia"><input type = "checkbox" id = "ta_Lamordia_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Frozen Bottle of Mist</strong><small>Lamordia</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Magic of Myth Drannor: Ruins of Myth Drannor"><input type = "checkbox" id = "ta_Myth_Drannor_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Book of Legends</strong><small>Myth Drannor</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Terror of Demogorgon: Gravenhollow Library, The Darklake"><input type = "checkbox" id = "ta_Darklake_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Chaos Ritual Tome</strong><small>The Darklake</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Fables of the Feywild: Hut from Beyond (pre-intro) / Wynwood Hall"><input type = "checkbox" id = "ta_Feywild_Tuning_Fork" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Feywild Tuning Fork</strong><small>Hut · The Feywild</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Isle of Dread: Village of Tanaroa"><input type = "checkbox" id = "ta_Isle_Of_Dread_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Dread Treasure Map</strong><small>Isle of Dread</small></span></label>
+								<label class = "ta_Toggle_Row" title = "Sinister Secret of Saltmarsh: The Snapping Line Inn"><input type = "checkbox" id = "ta_Saltmarsh_Teleport" class = "ta_Exp_Cb" onchange = "on_Travel_Access_Settings_Changed()" checked><span><strong>Saltmarsh Compass</strong><small>Saltmarsh</small></span></label>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
 		<div id = "hm_Context_Menu" class = "hm_Context_Menu" style = "display: none;"></div>
 		<script type = "text/javascript" src = "JavaScript/JSON_Table.js">//Creates a global variable table_Body_Array which is the starting point for the table if no local changes have been saved along with column_Properties and supporting variables
 		</script>
 		<script type = "text/javascript" src = "JavaScript/dat_Loot_Data.js"></script>
 		<script type = "text/javascript" src = "JavaScript/dat_Chest_Generic_And_Plat.js"></script>
-		<script type = "text/javascript" src = "JavaScript/dat_Area_And_Quest_Meta.js"></script>
 		<script type = "text/javascript" src = "JavaScript/difficulty_XP.js"></script>
 		<script type = "text/javascript" src = "JavaScript/monster_Manual.js"></script>
 		<script type = "text/javascript" src = "JavaScript/game_Reference.js"></script>
+		<script type = "text/javascript" src = "JavaScript/quest_Combat_Sim.js"></script>
 		<script type = "text/javascript" src = "JavaScript/hub_Maps.js"></script>
-		<script type = "text/javascript" src = "JavaScript/hub_Maps_3D_Data.js"></script>
-		<script type = "text/javascript" src = "JavaScript/tier2_Hub_Wild_Data.js"></script>
+		<script type = "text/javascript" src = "JavaScript/hub_Map_Manifest.js"></script>
+		<script type = "text/javascript" src = "JavaScript/quest_Map_Manifest.js"></script>
+		<script type = "text/javascript" src = "JavaScript/map_Data_Loader.js"></script>
 		<script type = "text/javascript" src = "JavaScript/dat_Quest_Givers.js"></script>
-		<script type = "text/javascript" src = "JavaScript/quest_Interior_Data.js"></script>
 		<script type = "text/javascript" src = "JavaScript/quest_Interior_Maps.js"></script>
 		<script type = "text/javascript" src = "JavaScript/quest_Meta.js"></script>
 		<script type = "text/javascript" src = "JavaScript/DDO_Audit_Location_ID_To_Adventure_Name_Map.js">//Creates a global variable DDO_Audit_Location_ID_To_Adventure_Name_Map for converting DDO Audit's Location ID into properly tracked Adventures
@@ -1852,11 +1961,6 @@
 	<script type = "text/javascript" src = "JavaScript/travel_Proximity.js"></script>
 	<script type = "text/javascript" src = "JavaScript/hub_Map_UI.js"></script>
 		<script type = "text/javascript" src = "JavaScript/full_Cycle_Router.js"></script>
-		<script type = "text/javascript" src = "JavaScript/gear_Planner.js"></script>
-		<script type = "text/javascript" src = "JavaScript/combat_Calculator.js"></script>
-		<script type = "text/javascript" src = "JavaScript/level_Planner.js"></script>
-		<script type = "text/javascript" src = "JavaScript/dat_Puzzle_Atlas.js"></script>
-		<script type = "text/javascript" src = "JavaScript/puzzle_Solver.js"></script>
 		<script type = "text/javascript" src = "JavaScript/main.js"></script>
 		<script type = "text/javascript" src = "JavaScript/item_Tooltips.js" defer></script>
 		<!--<script type = "text/javascript" src = "JavaScript/adventure_Name_To_DDO_Audit_Location_ID_Map.js">//Use when updating DDO Audit's Location Mapping. Creates a global variable adventure_Name_To_DDO_Audit_Location_ID_Map for converting adventure names to DDO Audit's Location IDs and logs some information to the console

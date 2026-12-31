@@ -1,157 +1,7 @@
 /* Interactive Hub Maps Data, Calibrated Quest/Portal Coordinates & Obstacle-Aware Road Waypoint Router */
 
-const DDO_HUB_MAP_DATA = {
-	"Marketplace": {
-		id: "Marketplace",
-		label: "The Marketplace",
-		image: "Images/Maps/marketplace_3d_ortho.jpg",
-		ortho_Image: "Images/Maps/marketplace_3d_ortho.jpg",
-		width: 810,
-		height: 695,
-		crop_X: 150,
-		crop_Y: 0,
-		calibration: { ax: 0.51068, bx: 7048.14, ay: -0.50288, by: 33175.45, mean_Residual_M: 3.48 },
-		attribution: "Map render © Standing Stone Games (via DDO Compendium)",
-		default_Arrival: "__Teleport__",
-		// Walkable street, ramp, plaza, and bridge junctions in cropped image coordinates (u, v)
-		waypoints: {
-			deneith:    { u: 315, v: 118 },
-			n_plaza:    { u: 320, v: 165 },
-			phiarlan:   { u: 206, v: 183 },
-			airship:    { u: 401, v: 154 },
-			teleporter: { u: 389, v: 200 },
-			nw_bend:    { u: 215, v: 240 },
-			mid_n:      { u: 320, v: 245 },
-			w_bank:     { u: 200, v: 345 },
-			bridge_w:   { u: 260, v: 350 },
-			bridge_e:   { u: 340, v: 350 },
-			tent_n:     { u: 425, v: 290 },
-			mid_ne:     { u: 500, v: 295 },
-			tent_w:     { u: 365, v: 350 },
-			tent_c:     { u: 434, v: 350 },
-			tent_e:     { u: 510, v: 355 },
-			tent_s:     { u: 435, v: 425 },
-			ne_arch:    { u: 560, v: 325 },
-			catacombs:  { u: 676, v: 307 },
-			cannith:    { u: 680, v: 385 },
-			sw_bank:    { u: 210, v: 395 },
-			w_sane:     { u: 132, v: 406 },
-			n11_plaza:  { u: 250, v: 445 },
-			lordsmarch: { u: 182, v: 472 },
-			twelve:     { u: 201, v: 532 },
-			sw_road:    { u: 325, v: 485 },
-			harbor:     { u: 410, v: 564 },
-			se_tavern:  { u: 525, v: 455 },
-			se_alcove:  { u: 568, v: 490 }
-		},
-		waypoint_Edges: [
-			["deneith", "n_plaza"], ["deneith", "airship"], ["n_plaza", "phiarlan"], ["n_plaza", "airship"],
-			["n_plaza", "teleporter"], ["n_plaza", "mid_n"], ["airship", "teleporter"], ["teleporter", "tent_n"],
-			["phiarlan", "nw_bend"], ["nw_bend", "w_bank"], ["nw_bend", "mid_n"],
-			["mid_n", "teleporter"], ["mid_n", "bridge_e"], ["mid_n", "tent_n"],
-			["w_bank", "bridge_w"], ["bridge_w", "bridge_e"], ["bridge_e", "tent_w"],
-			["tent_w", "tent_c"], ["tent_c", "tent_n"], ["tent_c", "tent_e"], ["tent_c", "tent_s"],
-			["tent_n", "mid_ne"], ["mid_ne", "ne_arch"], ["mid_ne", "tent_e"], ["tent_e", "ne_arch"],
-			["tent_e", "tent_s"], ["tent_e", "se_tavern"],
-			["ne_arch", "catacombs"], ["ne_arch", "cannith"], ["catacombs", "cannith"],
-			["w_bank", "sw_bank"], ["sw_bank", "w_sane"], ["sw_bank", "n11_plaza"], ["sw_bank", "lordsmarch"],
-			["n11_plaza", "lordsmarch"], ["n11_plaza", "sw_road"],
-			["lordsmarch", "twelve"], ["twelve", "sw_road"],
-			["bridge_e", "sw_road"], ["sw_road", "tent_s"], ["sw_road", "harbor"],
-			["tent_s", "harbor"], ["tent_s", "se_tavern"], ["se_tavern", "se_alcove"]
-		],
-		portals: [
-			{ key: "__Teleport__",        label: "Teleport Spawn",                          u: 371.7, v: 347.9, oz: 143.1, z: 1, kind: "teleport"   },
-			{ key: "__Teleporter__",      label: "Marketplace (North) Teleporter",          u: 392.5, v: 188.5, oz: 143.4, disp_U: 388.9, disp_V: 201.1, kind: "teleporter" },
-			{ key: "__Teleporter_South__",label: "Marketplace South Teleporter (1-way · Harbor Gate)", u: 414.6, v: 564.9, oz: 134.2, disp_U: 409.8, disp_V: 564.0, kind: "teleporter", arrival_Only: true },
-			{ key: "__Guild_Airship__",   label: "Airship Tower",                           u: 404.1, v: 153.6, oz: 143.4, disp_U: 401.8, disp_V: 154.6, kind: "airship"    },
-			{ key: "Harbor",              label: "Harbor",                u: 414.6, v: 564.9, oz: 134.2, disp_U: 409.8, disp_V: 564.0, kind: "hub"        },
-			{ key: "The Twelve",          label: "The Twelve",            u: 197.2, v: 533.8, oz: 138.1, disp_U: 200.8, disp_V: 532.2, kind: "hub"        },
-			{ key: "Lordsmarch Plaza",    label: "Lordsmarch Plaza",      u: 175.7, v: 475.4, oz: 130.7, disp_U: 181.8, disp_V: 471.8, kind: "hub"        },
-			{ key: "Lordsmarch Bank",     label: "Lordsmarch Bank",       u: 194.9, v: 349.7, oz: 142.5, kind: "hub"        },
-			{ key: "House Phiarlan",      label: "House Phiarlan",        u: 207.7, v: 179.3, oz: 132.1, disp_U: 205.9, disp_V: 183.0, kind: "hub"        },
-			{ key: "House Jorasco",       label: "House Jorasco",         u: 498.6, v: 223.7, oz: 134.1, kind: "hub"        },
-			{ key: "House Kundarak",      label: "House Kundarak",        u: 573.1, v: 271.2, oz: 134.1, kind: "hub"        },
-			{ key: "House Deneith",       label: "House Deneith",         u: 313.6, v: 131.2, oz: 134.3, disp_U: 315.0, disp_V: 119.0, kind: "hub"        },
-			{ key: "Hall of Heroes",      label: "Hall of Heroes",        u: 312.9, v: 345.1, oz: 127.7, disp_U: 309.0, disp_V: 335.8, kind: "hub"        },
-			{ key: "The Catacombs",       label: "The Catacombs",         u: 675.4, v: 311.4, oz: 130.3, disp_U: 675.8, disp_V: 307.2, kind: "hub"        },
-			{ key: "House Cannith",       label: "House Cannith",         u: 677.5, v: 372.0, oz: 130.3, disp_U: 679.8, disp_V: 384.8, kind: "hub"        },
-			{ key: "Steam Tunnels",       label: "Steam Tunnels",         u: 558.3, v: 511.6, oz: 118.9, disp_U: 564.1, disp_V: 504.2, kind: "wilderness" },
-			{ key: "The Subterrane",      label: "The Subterrane",        u: 439.4, v: 348.2, oz: 139.5, disp_U: 434.0, disp_V: 349.8, z: 1, kind: "wilderness" },
-			{ key: "Searing Heights",     label: "Searing Heights",       u: 261.2, v: 557.5, oz: 134.3, disp_U: 263.9, disp_V: 545.8, kind: "wilderness" },
-			{ key: "Gianthold",           label: "Gianthold",             u: 226.5, v: 400.2, oz: 138.2, disp_U: 232.5, disp_V: 401.6, kind: "hub"        },
-			{ key: "Sands of Menechtarun",label: "Sands of Menechtarun",  u: 345.4, v: 179.6, oz: 135.4, disp_U: 341.3, disp_V: 177.1, kind: "hub"        },
-			{ key: "Restless Isles",      label: "Restless Isles",        u: 377.1, v: 228.1, oz: 134.3, disp_U: 373.8, disp_V: 238.2, kind: "hub"        },
-			{ key: "Reaver's Refuge",     label: "Reaver's Refuge",       u: 391.2, v: 141.5, oz: 164.1, kind: "hub"        }
-		],
-		pois: [
-			{ name: "Thyra d'Kundarak (Marketplace Bank)", category: "Bank",      u: 184.0, v: 351.0, oz: 142.5, r: 11, detail: "Kundarak Bank branch, Shared Bank & Reincarnation Cache (right beside Lordsmarch Bank entrance)." },
-			{ name: "Marketplace Mailbox",                 category: "Mailbox",   u: 193.0, v: 361.0, oz: 142.4, r: 9,  detail: "Mailbox — send and receive mail & Auction House returns." },
-			{ name: "Stone of Change (Crafting)",          category: "Crafting",  u: 204.0, v: 323.0, oz: 138.2, r: 10, detail: "Altar of Change — bind & attune items, Force/Adamantine rituals, and basic crafting." },
-			{ name: "Montague Goudreau (Coin Lords)",      category: "Patron",    u: 191.8, v: 337.2, oz: 142.4, r: 10, detail: "Coin Lords Patron — Inventory Tab #1 (75 favor), Tab #2 prereq (150 favor), and Finishing School (+2 HP/feat at 400)." },
-			{ name: "Genecia (Argonnessen Patron)",        category: "Patron",    u: 239.0, v: 409.1, oz: 138.2, r: 9,  detail: "Agents of Argonnessen Patron representative near the Gianthold plaza." },
-			{ name: "Astra Quinlin (Silver Flame Patron)", category: "Patron",    u: 633.7, v: 325.3, oz: 130.2, r: 11, detail: "Silver Flame Favor rewards & vendors inside the Catacombs courtyard." },
-			{ name: "Sigyrd Ironcarver (Auctioneer)",      category: "Auction",   u: 394.7, v: 241.8, oz: 134.1, r: 11, detail: "Auction House & Astral Shard Exchange right beside the Stormreach Teleporter." },
-			{ name: "Bazaar General & Scroll Vendors",     category: "Shops",     u: 417.7, v: 363.7, oz: 137.1, r: 14, detail: "Potions, Arcane/Divine Scrolls (levels 1–4), Wands, Spell Components, Arrows & Repairs." },
-			{ name: "Pawn Shop Brokers",                   category: "Shops",     u: 425.0, v: 465.0, oz: 127.0, r: 15, detail: "Weapons, Armor, Clothing & Jewelry Pawn Brokers — buy/sell high-value random loot." },
-			{ name: "Hireling Contract Vendors",           category: "Hirelings", u: 485.0, v: 476.0, oz: 126.7, r: 14, detail: "Contract vendors for Heroic Hirelings (L1–L20 Clerics, Fighters, Wizards, Rogues, Favored Souls, etc.)." },
-			{ name: "The Phoenix Tavern",                  category: "Tavern",    u: 567.4, v: 457.8, oz: 121.5, r: 11, detail: "Rest, Tavern Food/Drink, Spirit Binder & tavern vendor on the SE plaza." },
-			{ name: "Lockania (Mark of the Dragon)",       category: "Quest NPC", u: 354.5, v: 234.9, oz: 133.8, r: 11, detail: "Special Dragonmark feat quest giver & entrance (grants access to Dragonmark feats)." },
-			{ name: "NW Collectable Traders",              category: "Traders",   u: 247.9, v: 200.6, oz: 132.1, r: 12, detail: "Collectable turn-in NPCs & specialty traders along the NW Bazaar ramp." },
-			{ name: "Bazaar North Traders",                category: "Traders",   u: 349.9, v: 169.7, oz: 135.5, r: 12, detail: "Guild/Specialty traders & quest givers north of the central Bazaar." },
-			{ name: "Heroic Hound of Xoriat Giver",        category: "Raid NPC",  u: 439.0, v: 335.0, oz: 137.1, r: 9,  detail: "Quest giver for Heroic Hound of Xoriat (L18). Actual raid entrance requires traversing deep into The Subterrane." },
-			// Individual Class Trainers (names verified from client_gamelogic.dat 0x790032FB..3339 + exact .dat Fatespinner)
-			{ name: "The Fatespinner (Epic Trainer)",          category: "Trainers", trainer_Class: "Epic",         class_Short: "Epic", u: 350.8, v: 440.6, oz: 127.6, r: 10, detail: "Epic Level Trainer (L21–L36) & Epic Destinies manager." },
-			{ name: "Daven d'Deneith (Fighter Trainer)",       category: "Trainers", trainer_Class: "Fighter",      class_Short: "Ftr",  u: 373.1, v: 504.3, oz: 133.5, r: 8,  detail: "Fighter Class Trainer — level up Fighter, reset Fighter enhancements & swap feats." },
-			{ name: "Syahzer Swiftpalm (Monk Trainer)",        category: "Trainers", trainer_Class: "Monk",         class_Short: "Mnk",  u: 370.3, v: 527.1, oz: 134.0, r: 8,  detail: "Monk Class Trainer — level up Monk and manage Ki/stance enhancements." },
-			{ name: "Galoman Fayrwind (Wizard Trainer)",       category: "Trainers", trainer_Class: "Wizard",       class_Short: "Wiz",  u: 374.8, v: 540.8, oz: 134.2, r: 8,  detail: "Wizard Class Trainer — level up Wizard, learn bonus metamagic feats & enhancements." },
-			{ name: "Alchemist Trainer",                       category: "Trainers", trainer_Class: "Alchemist",    class_Short: "Alc",  u: 391.0, v: 508.3, oz: 133.5, r: 8,  detail: "Alchemist Class Trainer — level up Alchemist and manage Apothecary/Bombardier enhancements." },
-			{ name: "Artificer Trainer",                       category: "Trainers", trainer_Class: "Artificer",    class_Short: "Art",  u: 405.7, v: 512.3, oz: 133.5, r: 8,  detail: "Artificer Class Trainer — level up Artificer and manage Rune Arm/Iron Defender upgrades." },
-			{ name: "Forsith d'Phiarlan (Bard Trainer)",       category: "Trainers", trainer_Class: "Bard",         class_Short: "Brd",  u: 387.5, v: 546.0, oz: 134.2, r: 8,  detail: "Bard Class Trainer — level up Bard, swap spells & manage songs/enhancements." },
-			{ name: "Warlock Trainer",                         category: "Trainers", trainer_Class: "Warlock",      class_Short: "Wlk",  u: 398.5, v: 547.5, oz: 134.2, r: 8,  detail: "Warlock Class Trainer — level up Warlock, swap spells & pact enhancements." },
-			{ name: "Jandon Plainsrunner (Barbarian Trainer)", category: "Trainers", trainer_Class: "Barbarian",    class_Short: "Brb",  u: 420.8, v: 507.4, oz: 133.5, r: 8,  detail: "Barbarian Class Trainer — level up Barbarian and manage Rage/Frenzied Berserker trees." },
-			{ name: "Druid Trainer",                           category: "Trainers", trainer_Class: "Druid",        class_Short: "Drd",  u: 433.5, v: 511.0, oz: 133.5, r: 8,  detail: "Druid Class Trainer — level up Druid, Wild Shape forms & Nature's Warrior/Season's Herald." },
-			{ name: "Sergeant Recurve (Ranger Trainer)",       category: "Trainers", trainer_Class: "Ranger",       class_Short: "Rgr",  u: 444.0, v: 517.5, oz: 133.8, r: 8,  detail: "Ranger Class Trainer — level up Ranger, Favored Enemies & Tempest/Deepwood trees." },
-			{ name: "Favored Soul Trainer",                    category: "Trainers", trainer_Class: "Favored Soul", class_Short: "FvS",  u: 445.5, v: 526.5, oz: 134.0, r: 8,  detail: "Favored Soul Class Trainer — level up Favored Soul, swap spells & Beacon/Angel trees." },
-			{ name: "Anxel Billuck (Rogue Trainer)",           category: "Trainers", trainer_Class: "Rogue",        class_Short: "Rog",  u: 442.5, v: 536.0, oz: 134.2, r: 8,  detail: "Rogue Class Trainer — level up Rogue and manage Assassin/Mechanic/Acrobat trees." },
-			{ name: "Daetra ir'Fyren (Sorcerer Trainer)",      category: "Trainers", trainer_Class: "Sorcerer",     class_Short: "Sor",  u: 439.0, v: 543.5, oz: 134.2, r: 8,  detail: "Sorcerer Class Trainer — level up Sorcerer, swap spells & Savant trees." },
-			{ name: "Garoudry Wynn (Cleric Trainer)",          category: "Trainers", trainer_Class: "Cleric",       class_Short: "Clr",  u: 431.5, v: 547.5, oz: 134.2, r: 8,  detail: "Cleric Class Trainer — level up Cleric, Domains & Radiant Servant/Warpriest trees." },
-			{ name: "Mara Cullych (Paladin Trainer)",          category: "Trainers", trainer_Class: "Paladin",      class_Short: "Pal",  u: 423.0, v: 548.5, oz: 134.2, r: 8,  detail: "Paladin Class Trainer — level up Paladin and manage Knight of the Chalice/Sacred Defender." }
-		],
-		quests: [
-			{ name: "Come Out and Slay",               u: 240.4, v: 143.8, oz: 132.0, disp_U: 245.6, disp_V: 160.6, kind: "door" },
-			{ name: "The Bookbinder Rescue",           u: 175.8, v: 220.6, oz: 131.8, disp_U: 183.3, disp_V: 228.0, kind: "door" },
-			{ name: "The Stormreaver Fresco",          u: 167.5, v: 313.4, oz: 141.2, disp_U: 177.2, disp_V: 315.0, kind: "door" },
-			{ name: "Repossession",                    u: 345.1, v: 328.0, oz: 126.2, disp_U: 332.4, disp_V: 326.0, kind: "door" },
-			{ name: "Freshen The Air",                 u: 518.3, v: 360.0, oz: 133.7, disp_U: 511.3, disp_V: 365.7, kind: "door" },
-			{ name: "Dirty Laundry",                   u: 362.5, v: 380.3, oz: 126.4, disp_U: 350.4, disp_V: 380.0, kind: "door" },
-			{ name: "Redfang the Unruled",             u: 550.1, v: 385.1, oz: 132.9, disp_U: 535.7, disp_V: 386.2, kind: "door" },
-			{ name: "The Swiped Signet",               u: 334.3, v: 399.0, oz: 126.2, disp_U: 335.4, disp_V: 399.9, kind: "door" },
-			{ name: "The Sane Asylum",                 u: 116.1, v: 408.3, oz: 143.2, disp_U: 125.4, disp_V: 405.8, kind: "door" },
-			{ name: "Missing in Action",               u: 592.9, v: 487.8, oz: 117.8, disp_U: 583.4, disp_V: 485.0, kind: "door" },
-			{ name: "Stand Your Ground",               u: 303.1, v: 497.7, oz: 126.3, disp_U: 303.9, disp_V: 485.3, kind: "door" },
-			{ name: "Devil Assault",                   u: 353.6, v: 494.8, oz: 126.3, disp_U: 346.5, disp_V: 486.6, kind: "door" },
-			{ name: "The Sunken Sewer",                u: 568.0, v: 492.0, oz: 117.8, disp_U: 568.2, disp_V: 489.9, kind: "door" },
-			{ name: "The Covered Culvert",             u: 552.1, v: 496.7, oz: 117.8, disp_U: 558.7, disp_V: 496.9, kind: "npc" },
-			{ name: "Proof is in the Poison",          u: 350.7, v: 526.0, oz: 137.4, disp_U: 347.2, disp_V: 522.9, kind: "door" },
-			{ name: "The Chronoscope",                 u: 382.1, v: 121.7, oz: 144.2, disp_U: 387.3, disp_V: 137.1, kind: "raid_npc" },
-			{ name: "The Chronoscope (Legendary)",     u: 368.7, v: 128.7, oz: 144.0, disp_U: 371.6, disp_V: 150.7, kind: "raid_npc" },
-			{ name: "Legendary Vision of Destruction", u: 431.0, v: 308.2, oz: 137.6, disp_U: 421.1, disp_V: 304.8, z: 1, kind: "raid_npc" },
-			{ name: "A Vision of Destruction",         u: 415.7, v: 302.2, oz: 137.8, disp_U: 407.6, disp_V: 307.6, z: 1, kind: "raid_npc" },
-			{ name: "Legendary Hound of Xoriat",       u: 449.5, v: 338.5, oz: 137.1, disp_U: 441.0, disp_V: 334.0, z: 1, kind: "raid_npc" },
-			{ name: "Gladewatch Outpost Defense",      u: 298.2, v: 127.5, oz: 134.2, disp_U: 301.5, disp_V: 141.0, kind: "npc" },
-			{ name: "Archer Point Defense",            u: 331.4, v: 128.4, oz: 134.4, disp_U: 327.5, disp_V: 145.0, kind: "npc" },
-			{ name: "Catastrophe",                     u: 235.5, v: 181.3, oz: 132.1, disp_U: 230.2, disp_V: 194.5, kind: "npc" },
-			{ name: "The Newcomers",                   u: 234.3, v: 429.6, oz: 138.3, disp_U: 241.0, disp_V: 439.5, kind: "npc" },
-			{ name: "Riding the Storm Out",            u: 239.4, v: 431.2, oz: 138.2, disp_U: 249.0, disp_V: 440.5, kind: "raid_npc" },
-			{ name: "Killing Time",                    u: 242.6, v: 431.2, oz: 138.2, disp_U: 255.0, disp_V: 438.5, kind: "raid_npc" },
-			{ name: "Black and Blue",                  u: 247.7, v: 429.4, oz: 138.2, disp_U: 261.0, disp_V: 438.5, kind: "npc" },
-			{ name: "Tower of Frost",                  u: 238.1, v: 439.6, oz: 135.5, disp_U: 251.0, disp_V: 450.0, kind: "npc" }
-		],
-		// Hydrated at startup by JavaScript/hub_Maps_3D_Data.js with the full 5px 162x139 Havok 3D NavGrid
-		navGrid: null
-	}
-};
+// Populated on demand by JavaScript/map_Data_Loader.js from JavaScript/Map_Data/hubs/<slug>.js
+const DDO_HUB_MAP_DATA = {};
 
 // Bundled authentic in-game DDO pixel-art map legend icons (Images/Icons/Map/*.png)
 const DDO_HUB_MAP_ICON_SPRITES = {
@@ -164,6 +14,7 @@ const DDO_HUB_MAP_ICON_SPRITES = {
 	raid:       "Images/Icons/Map/raid.png",
 	raid_npc:   "Images/Icons/Map/raid.png",
 	npc:        "Images/Icons/Map/npc.png",
+	saga:       "Images/Icons/Map/saga.png",
 	challenge:  "Images/Icons/Map/challenge.png",
 	tavern:     "Images/Icons/Map/tavern.png",
 	trainer:    "Images/Icons/Map/trainer.png",
@@ -174,7 +25,11 @@ const DDO_HUB_MAP_ICON_SPRITES = {
 	mailbox:    "Images/Icons/Map/mailbox.png",
 	crafting:   "Images/Icons/Map/crafting.png",
 	shrine:     "Images/Icons/Map/shrine.png",
-	vendor:     "Images/Icons/Map/vendor.png"
+	vendor:     "Images/Icons/Map/vendor.png",
+	pawn:       "Images/Icons/Map/pawn.png",
+	hireling:   "Images/Icons/Map/hireling.png",
+	landmark:   "Images/Icons/Map/landmark.png",
+	chest:      "Images/Icons/Map/chest.png"
 };
 
 let active_Hub_Map_Pin_Style = "pixel"; // "pixel" (Original DDO .dat icons) | "vector" (Remastered SVG)
@@ -192,14 +47,25 @@ function get_Hub_POI_Sprite_Key(category)
 	if(cat.includes("collector")) { return "collector"; }
 	if(cat.includes("bank")) { return "bank"; }
 	if(cat.includes("auction")) { return "auction"; }
+	if(cat.includes("saga")) { return "saga"; }
 	if(cat.includes("patron") || cat.includes("event") || cat.includes("reward")) { return "patron"; }
 	if(cat.includes("mail")) { return "mailbox"; }
-	if(cat.includes("craft") || cat.includes("alter") || cat.includes("altar")) { return "crafting"; }
+	if(cat.includes("craft") || cat.includes("alter") || cat.includes("altar") || cat.includes("forge")) { return "crafting"; }
 	if(cat.includes("shrine")) { return "shrine"; }
+	if(cat.includes("pawn")) { return "pawn"; }
+	if(cat.includes("hireling")) { return "hireling"; }
 	if(cat.includes("raid")) { return "raid"; }
+	if(cat.includes("challenge")) { return "challenge"; }
+	if(cat.includes("quest entrance")) { return "door"; }
 	if(cat.includes("quest")) { return "npc"; }
-	if(cat.includes("shop") || cat.includes("vendor") || cat.includes("hireling") || cat.includes("trader")) { return "vendor"; }
-	return "vendor";
+	if(cat.includes("wilderness")) { return "wilderness"; }
+	if(cat.includes("hub gate")) { return "hub"; }
+	if(cat.includes("airship")) { return "airship"; }
+	if(cat.includes("teleporter")) { return "teleporter"; }
+	if(cat.includes("chest")) { return "chest"; }
+	if(cat.includes("landmark") || cat === "poi") { return "landmark"; }
+	if(cat.includes("shop") || cat.includes("vendor") || cat.includes("trader")) { return "vendor"; }
+	return "landmark";
 }
 
 function get_Hub_Display_UV(pt)
@@ -216,8 +82,8 @@ function convert_Hub_UV_To_Meters(hub_Data, u, v)
 	const orig_U = Number(u) + Number(hub_Data.crop_X || 0);
 	const orig_V = Number(v) + Number(hub_Data.crop_Y || 0);
 	return {
-		x: Number((cal.ax * orig_U + cal.bx).toFixed(1)),
-		y: Number((cal.ay * orig_V + cal.by).toFixed(1))
+		x: Math.round((cal.ax * orig_U + cal.bx) * 10) / 10,
+		y: Math.round((cal.ay * orig_V + cal.by) * 10) / 10
 	};
 }
 
@@ -243,10 +109,12 @@ function invalidate_Hub_Obstacle_Route_Cache(hub_Name = "")
 		_hub_NavGrid_Parsed_Cache.clear();
 		_hub_NavGrid_Field_Cache.clear();
 		_hub_Vector_Carto_Cache.clear();
+		if(typeof _hub_TP_Gate_Alias_Cache !== "undefined") { _hub_TP_Gate_Alias_Cache.clear(); }
 		return;
 	}
 	_hub_Waypoint_Matrix_Cache.delete(hub_Name);
 	_hub_NavGrid_Parsed_Cache.delete(hub_Name);
+	if(typeof _hub_TP_Gate_Alias_Cache !== "undefined") { _hub_TP_Gate_Alias_Cache.delete(hub_Name); }
 	const pfx = hub_Name + "|";
 	for(const k of Array.from(_hub_Route_Leg_Cache.keys()))
 	{
@@ -283,6 +151,81 @@ const _Z3D_DECODE = (function()
 	return lut;
 })();
 
+function _decode_RLE_Cell_Row(line, out_Arr, offset, cols, map_Ch)
+{
+	if(line.length === cols)
+	{
+		for(let x = 0; x < cols; x++) { out_Arr[offset + x] = map_Ch[line[x]] || 0; }
+		return;
+	}
+	let x = 0, i = 0, len = line.length;
+	while(i < len && x < cols)
+	{
+		const cc = line.charCodeAt(i);
+		let cnt = 0;
+		while(i < len && line.charCodeAt(i) >= 48 && line.charCodeAt(i) <= 57)
+		{
+			cnt = cnt * 10 + (line.charCodeAt(i) - 48);
+			i++;
+		}
+		if(i >= len) { break; }
+		const code = map_Ch[line[i++]] || 0;
+		const run = cnt > 0 ? cnt : 1;
+		const end = Math.min(cols, x + run);
+		if(code !== 0)
+		{
+			for(; x < end; x++) { out_Arr[offset + x] = code; }
+		}
+		else
+		{
+			x = end;
+		}
+	}
+}
+
+function _decode_RLE_Z_Row(line, out_Arr, offset, cols, z_Base, z_Step)
+{
+	if(line.length === cols && line.indexOf("~") < 0)
+	{
+		for(let x = 0; x < cols; x++)
+		{
+			const c0 = line.charCodeAt(x);
+			const idx0 = (c0 < 128) ? _Z3D_DECODE[c0] : -1;
+			if(idx0 >= 0) { out_Arr[offset + x] = z_Base + idx0 * z_Step; }
+		}
+		return;
+	}
+	let x = 0, i = 0, len = line.length;
+	while(i < len && x < cols)
+	{
+		let run = 1;
+		if(line.charCodeAt(i) === 126) // '~' RLE escape: ~<count><char>
+		{
+			i++;
+			let cnt = 0;
+			while(i < len && line.charCodeAt(i) >= 48 && line.charCodeAt(i) <= 57)
+			{
+				cnt = cnt * 10 + (line.charCodeAt(i) - 48);
+				i++;
+			}
+			run = cnt > 0 ? cnt : 1;
+			if(i >= len) { break; }
+		}
+		const c0 = line.charCodeAt(i++);
+		const idx0 = (c0 < 128) ? _Z3D_DECODE[c0] : -1;
+		const end = Math.min(cols, x + run);
+		if(idx0 >= 0)
+		{
+			const val = z_Base + idx0 * z_Step;
+			for(; x < end; x++) { out_Arr[offset + x] = val; }
+		}
+		else
+		{
+			x = end;
+		}
+	}
+}
+
 function get_Parsed_Hub_NavGrid(hub_Name)
 {
 	if(_hub_NavGrid_Parsed_Cache.has(hub_Name))
@@ -297,8 +240,8 @@ function get_Parsed_Hub_NavGrid(hub_Name)
 	}
 	const ng = hub.navGrid;
 	const cs = Number(ng.cellSize || 10);
-	const rows = ng.grid.length;
-	const cols = ng.grid[0].length;
+	const rows = Number(ng.rows || ng.grid.length);
+	const cols = Number(ng.cols || ng.grid[0].length);
 	const total = rows * cols;
 	const cells = new Uint8Array(total);
 	// Code enum: 0='.', 1='o', 2='r', 3='w', 4='b', 5='u', 6='s', 7='j', 8='l'
@@ -306,11 +249,7 @@ function get_Parsed_Hub_NavGrid(hub_Name)
 	for(let y = 0; y < rows; y++)
 	{
 		const line = ng.grid[y];
-		const off = y * cols;
-		for(let x = 0; x < cols; x++)
-		{
-			cells[off + x] = map_Ch[line[x]] || 0;
-		}
+		if(line) { _decode_RLE_Cell_Row(line, cells, y * cols, cols, map_Ch); }
 	}
 	// Decode optional 3D elevation grids (zBase + zStep * index) into flat Float32Arrays
 	const has_3D = Boolean(ng.is3D && Array.isArray(ng.zGrid) && ng.zGrid.length === rows);
@@ -330,18 +269,8 @@ function get_Parsed_Hub_NavGrid(hub_Name)
 			const z_Row = ng.zGrid[y];
 			const t_Row = has_Top ? ng.zTopGrid[y] : null;
 			const off = y * cols;
-			for(let x = 0; x < cols; x++)
-			{
-				const c0 = z_Row.charCodeAt(x);
-				const idx0 = (c0 < 128) ? _Z3D_DECODE[c0] : -1;
-				if(idx0 >= 0) { z0[off + x] = z_Base + idx0 * z_Step; }
-				if(t_Row)
-				{
-					const c1 = t_Row.charCodeAt(x);
-					const idx1 = (c1 < 128) ? _Z3D_DECODE[c1] : -1;
-					if(idx1 >= 0) { z1[off + x] = z_Base + idx1 * z_Step; }
-				}
-			}
+			if(z_Row) { _decode_RLE_Z_Row(z_Row, z0, off, cols, z_Base, z_Step); }
+			if(t_Row) { _decode_RLE_Z_Row(t_Row, z1, off, cols, z_Base, z_Step); }
 		}
 	}
 	// Pre-tag which 'j' cells are stepped terrace collars adjacent (within 2 cells) to raised 'b' platforms (lower climb threshold!)
@@ -369,7 +298,53 @@ function get_Parsed_Hub_NavGrid(hub_Name)
 	const step_Mx = Math.abs(Number(cal.ax || 0.5)) * cs;
 	const step_My = Math.abs(Number(cal.ay || 0.5)) * cs;
 	const step_M = (step_Mx + step_My) * 0.5;
-	const parsed = { cs: cs, cols: cols, rows: rows, total: total, cells: cells, is_Terrace: is_Terrace, step_M: step_M, has_3D: has_3D, z0: z0, z1: z1 };
+	// Optional in-hub deck / floor teleporters (e.g. Guild Airship Top Deck <-> Below-Deck Cargo Hold lift)
+	let teleport_Links = null;
+	let teleport_Edge_Cost = null;
+	if(Array.isArray(hub.teleports) && hub.teleports.length > 0)
+	{
+		teleport_Links = new Map();
+		teleport_Edge_Cost = new Map();
+		const snap_Walkable_Flat = (u_Px, v_Px) =>
+		{
+			const gx0 = Math.max(0, Math.min(cols - 1, Math.floor(Number(u_Px || 0) / cs)));
+			const gy0 = Math.max(0, Math.min(rows - 1, Math.floor(Number(v_Px || 0) / cs)));
+			const f0 = gy0 * cols + gx0;
+			if(cells[f0] !== 0) { return f0; }
+			for(let rad = 1; rad <= 6; rad++)
+			{
+				for(let dy = -rad; dy <= rad; dy++)
+				{
+					const ny = gy0 + dy;
+					if(ny < 0 || ny >= rows) { continue; }
+					for(let dx = -rad; dx <= rad; dx++)
+					{
+						const nx = gx0 + dx;
+						if(nx >= 0 && nx < cols && cells[ny * cols + nx] !== 0) { return ny * cols + nx; }
+					}
+				}
+			}
+			return f0;
+		};
+		const add_TP_Link = (fa, fb, cost_M, lbl) =>
+		{
+			if(fa === fb || fa < 0 || fb < 0) { return; }
+			if(!teleport_Links.has(fa)) { teleport_Links.set(fa, []); }
+			teleport_Links.get(fa).push({ to_Flat: fb, cost_M: cost_M, label: lbl || "Teleporter" });
+			teleport_Edge_Cost.set(fa + "|" + fb, cost_M);
+		};
+		for(let ti = 0; ti < hub.teleports.length; ti++)
+		{
+			const tp = hub.teleports[ti];
+			if(!tp) { continue; }
+			const fa = snap_Walkable_Flat(tp.from_U, tp.from_V);
+			const fb = snap_Walkable_Flat(tp.to_U, tp.to_V);
+			const cost_M = Math.max(2.0, Number(tp.cost_Sec || 2) * 8.0);
+			add_TP_Link(fa, fb, cost_M, tp.label);
+			if(tp.bidirectional !== false) { add_TP_Link(fb, fa, cost_M, tp.label); }
+		}
+	}
+	const parsed = { cs: cs, cols: cols, rows: rows, total: total, cells: cells, is_Terrace: is_Terrace, step_M: step_M, has_3D: has_3D, z0: z0, z1: z1, teleport_Links: teleport_Links, teleport_Edge_Cost: teleport_Edge_Cost };
 	_hub_NavGrid_Parsed_Cache.set(hub_Name, parsed);
 	return parsed;
 }
@@ -506,63 +481,73 @@ function snap_Hub_Point_To_NavGrid_Node(ng, pt, jump_Prof)
 	return -1;
 }
 
+// Module-level reusable typed-array scratch buffers for NavGrid Dijkstra / A* (eliminates 1.8 MB heap alloc per call!)
+let _ng_Scratch_Heap_N = new Int32Array(4096);
+let _ng_Scratch_Heap_C = new Float32Array(4096);
+let _ng_Scratch_Closed = new Uint8Array(4096);
+const _HUB_NAVGRID_FIELD_LRU_MAX = 28;
+
 function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 {
 	const j_Tag = jump_Prof ? jump_Prof.cache_Tag : "RF";
 	const key = hub_Name + "|" + start_Id + "|" + j_Tag;
 	const cached = _hub_NavGrid_Field_Cache.get(key);
-	if(cached) { return cached; }
+	if(cached)
+	{
+		// True LRU refresh
+		_hub_NavGrid_Field_Cache.delete(key);
+		_hub_NavGrid_Field_Cache.set(key, cached);
+		return cached;
+	}
 
 	const N = ng.total * 2;
 	const dist = new Float32Array(N);
 	dist.fill(1e9);
 	const prev = new Int32Array(N);
 	prev.fill(-1);
-	const closed = new Uint8Array(N);
+	if(_ng_Scratch_Closed.length < N) { _ng_Scratch_Closed = new Uint8Array(N); }
+	else { _ng_Scratch_Closed.fill(0, 0, N); }
+	const closed = _ng_Scratch_Closed;
 
-	// Compact binary min-heap (flat typed arrays — zero GC churn; 4x capacity handles duplicate pushes cleanly)
-	let h_Cap = Math.max(256, N * 4);
-	let h_Nodes = new Int32Array(h_Cap);
-	let h_Costs = new Float32Array(h_Cap);
 	let h_Size = 0;
 	const heap_Push = (node, cost) =>
 	{
-		if(h_Size >= h_Cap)
+		if(h_Size >= _ng_Scratch_Heap_N.length)
 		{
-			h_Cap *= 2;
-			const nn = new Int32Array(h_Cap); nn.set(h_Nodes); h_Nodes = nn;
-			const nc = new Float32Array(h_Cap); nc.set(h_Costs); h_Costs = nc;
+			const new_Cap = Math.max(h_Size * 2, N * 2);
+			const nn = new Int32Array(new_Cap); nn.set(_ng_Scratch_Heap_N); _ng_Scratch_Heap_N = nn;
+			const nc = new Float32Array(new_Cap); nc.set(_ng_Scratch_Heap_C); _ng_Scratch_Heap_C = nc;
 		}
 		let idx = h_Size++;
 		while(idx > 0)
 		{
 			const par = (idx - 1) >> 1;
-			if(h_Costs[par] <= cost) { break; }
-			h_Nodes[idx] = h_Nodes[par];
-			h_Costs[idx] = h_Costs[par];
+			if(_ng_Scratch_Heap_C[par] <= cost) { break; }
+			_ng_Scratch_Heap_N[idx] = _ng_Scratch_Heap_N[par];
+			_ng_Scratch_Heap_C[idx] = _ng_Scratch_Heap_C[par];
 			idx = par;
 		}
-		h_Nodes[idx] = node;
-		h_Costs[idx] = cost;
+		_ng_Scratch_Heap_N[idx] = node;
+		_ng_Scratch_Heap_C[idx] = cost;
 	};
 	const heap_Pop = () =>
 	{
-		const top = h_Nodes[0];
-		const last_N = h_Nodes[--h_Size];
-		const last_C = h_Costs[h_Size];
+		const top = _ng_Scratch_Heap_N[0];
+		const last_N = _ng_Scratch_Heap_N[--h_Size];
+		const last_C = _ng_Scratch_Heap_C[h_Size];
 		let idx = 0;
 		const half = h_Size >> 1;
 		while(idx < half)
 		{
 			let child = (idx << 1) + 1;
-			if(child + 1 < h_Size && h_Costs[child + 1] < h_Costs[child]) { child++; }
-			if(last_C <= h_Costs[child]) { break; }
-			h_Nodes[idx] = h_Nodes[child];
-			h_Costs[idx] = h_Costs[child];
+			if(child + 1 < h_Size && _ng_Scratch_Heap_C[child + 1] < _ng_Scratch_Heap_C[child]) { child++; }
+			if(last_C <= _ng_Scratch_Heap_C[child]) { break; }
+			_ng_Scratch_Heap_N[idx] = _ng_Scratch_Heap_N[child];
+			_ng_Scratch_Heap_C[idx] = _ng_Scratch_Heap_C[child];
 			idx = child;
 		}
-		h_Nodes[idx] = last_N;
-		h_Costs[idx] = last_C;
+		_ng_Scratch_Heap_N[idx] = last_N;
+		_ng_Scratch_Heap_C[idx] = last_C;
 		return top;
 	};
 
@@ -630,6 +615,24 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 					dist[v_Vert] = nd;
 					prev[v_Vert] = u;
 					heap_Push(v_Vert, nd);
+				}
+			}
+		}
+
+		// 1B. In-hub deck / room teleporter bridges (e.g. Guild Airship Top Deck <-> Cargo Hold)
+		if(ng.teleport_Links && ng.teleport_Links.has(flat))
+		{
+			const tp_List = ng.teleport_Links.get(flat);
+			for(let ti = 0; ti < tp_List.length; ti++)
+			{
+				const tpe = tp_List[ti];
+				const v_TP = tpe.to_Flat;
+				const nd = du + tpe.cost_M;
+				if(!closed[v_TP] && nd < dist[v_TP])
+				{
+					dist[v_TP] = nd;
+					prev[v_TP] = u;
+					heap_Push(v_TP, nd);
 				}
 			}
 		}
@@ -794,38 +797,279 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 		}
 	}
 
-	if(_hub_NavGrid_Field_Cache.size > 120) { _hub_NavGrid_Field_Cache.clear(); }
+	if(_hub_NavGrid_Field_Cache.size >= _HUB_NAVGRID_FIELD_LRU_MAX)
+	{
+		const oldest_K = _hub_NavGrid_Field_Cache.keys().next().value;
+		if(oldest_K !== undefined) { _hub_NavGrid_Field_Cache.delete(oldest_K); }
+	}
 	const res = { dist: dist, prev: prev };
 	_hub_NavGrid_Field_Cache.set(key, res);
 	return res;
 }
 
+// Goal-directed A* for one-off hover tooltip ETAs (never pollutes the Dijkstra field cache and stops immediately at target!)
+let _ng_AStar_G = new Float32Array(4096);
+let _ng_AStar_Stamp = new Uint32Array(4096);
+let _ng_AStar_Gen = 1;
+
+function compute_Hub_NavGrid_AStar_Meters(hub_Name, hub, ng, pt_A, pt_B, mob_Cfg, is_Mounted = false)
+{
+	const jump_Prof = get_Effective_NavGrid_Jump_Profile(mob_Cfg, is_Mounted);
+	const start_Id = snap_Hub_Point_To_NavGrid_Node(ng, pt_A, jump_Prof);
+	const end_Id = snap_Hub_Point_To_NavGrid_Node(ng, pt_B, jump_Prof);
+	if(start_Id === -1 || end_Id === -1 || start_Id === end_Id)
+	{
+		return Math.round(hub_UV_Distance_Meters(hub, pt_A, pt_B) * 10) / 10;
+	}
+	// If a full Dijkstra field from start_Id is already cached, O(1) instant read!
+	const field_Key = hub_Name + "|" + start_Id + "|" + (jump_Prof ? jump_Prof.cache_Tag : "RF");
+	const cached_F = _hub_NavGrid_Field_Cache.get(field_Key);
+	if(cached_F)
+	{
+		const d0 = cached_F.dist[end_Id];
+		if(d0 < 1e8) { return Math.round(d0 * 10) / 10; }
+	}
+
+	const N = ng.total * 2;
+	if(_ng_AStar_G.length < N)
+	{
+		_ng_AStar_G = new Float32Array(N);
+		_ng_AStar_Stamp = new Uint32Array(N);
+	}
+	if(_ng_Scratch_Closed.length < N) { _ng_Scratch_Closed = new Uint8Array(N); }
+	else { _ng_Scratch_Closed.fill(0, 0, N); }
+	const closed = _ng_Scratch_Closed;
+	if(++_ng_AStar_Gen >= 0x7FFFFFFF) { _ng_AStar_Stamp.fill(0); _ng_AStar_Gen = 1; }
+	const gen = _ng_AStar_Gen;
+	const g_Arr = _ng_AStar_G;
+	const stamp = _ng_AStar_Stamp;
+
+	const cols = ng.cols, rows = ng.rows, total = ng.total, cells = ng.cells, is_Terrace = ng.is_Terrace, step_M = ng.step_M;
+	const end_Flat = end_Id >= total ? (end_Id - total) : end_Id;
+	const end_GX = end_Flat % cols, end_GY = (end_Flat / cols) | 0;
+	const alt_End = end_Id >= total ? end_Flat : (end_Flat + total);
+
+	const h_Est = (flat) =>
+	{
+		const gy = (flat / cols) | 0;
+		const gx = flat - gy * cols;
+		return Math.hypot(gx - end_GX, gy - end_GY) * step_M;
+	};
+
+	let h_Size = 0;
+	const heap_Push = (node, f_Score) =>
+	{
+		if(h_Size >= _ng_Scratch_Heap_N.length)
+		{
+			const new_Cap = Math.max(h_Size * 2, N * 2);
+			const nn = new Int32Array(new_Cap); nn.set(_ng_Scratch_Heap_N); _ng_Scratch_Heap_N = nn;
+			const nc = new Float32Array(new_Cap); nc.set(_ng_Scratch_Heap_C); _ng_Scratch_Heap_C = nc;
+		}
+		let idx = h_Size++;
+		while(idx > 0)
+		{
+			const par = (idx - 1) >> 1;
+			if(_ng_Scratch_Heap_C[par] <= f_Score) { break; }
+			_ng_Scratch_Heap_N[idx] = _ng_Scratch_Heap_N[par];
+			_ng_Scratch_Heap_C[idx] = _ng_Scratch_Heap_C[par];
+			idx = par;
+		}
+		_ng_Scratch_Heap_N[idx] = node;
+		_ng_Scratch_Heap_C[idx] = f_Score;
+	};
+	const heap_Pop = () =>
+	{
+		const top = _ng_Scratch_Heap_N[0];
+		const ln = _ng_Scratch_Heap_N[--h_Size];
+		const lc = _ng_Scratch_Heap_C[h_Size];
+		let idx = 0;
+		const half = h_Size >> 1;
+		while(idx < half)
+		{
+			let child = (idx << 1) + 1;
+			if(child + 1 < h_Size && _ng_Scratch_Heap_C[child + 1] < _ng_Scratch_Heap_C[child]) { child++; }
+			if(lc <= _ng_Scratch_Heap_C[child]) { break; }
+			_ng_Scratch_Heap_N[idx] = _ng_Scratch_Heap_N[child];
+			_ng_Scratch_Heap_C[idx] = _ng_Scratch_Heap_C[child];
+			idx = child;
+		}
+		_ng_Scratch_Heap_N[idx] = ln;
+		_ng_Scratch_Heap_C[idx] = lc;
+		return top;
+	};
+
+	const has_3D = Boolean(ng.has_3D && ng.z0);
+	const z0_Arr = ng.z0, z1_Arr = ng.z1;
+	const direct_Jump_M = jump_Prof ? Number(jump_Prof.direct_Height_M || 3.75) : 3.75;
+	const ledge_Grab_M = jump_Prof ? Number(jump_Prof.ledge_Grab_M || 5.80) : 5.80;
+	const DROP_PENALTY_M = jump_Prof ? Number(jump_Prof.drop_Penalty_M || 1.2) : 1.2;
+	const is_Mounted_Prof = Boolean(jump_Prof && jump_Prof.is_Mounted);
+	const has_FF_Prof = !jump_Prof || jump_Prof.feather_Fall !== false;
+	const has_TP = Boolean(ng.teleport_Links && ng.teleport_Links.size > 0);
+	const DIRS = [
+		[1, 0, 1.0], [-1, 0, 1.0], [0, 1, 1.0], [0, -1, 1.0],
+		[1, 1, 1.41421356], [-1, 1, 1.41421356], [1, -1, 1.41421356], [-1, -1, 1.41421356]
+	];
+
+	stamp[start_Id] = gen;
+	g_Arr[start_Id] = 0;
+	heap_Push(start_Id, has_TP ? 0 : h_Est(start_Id >= total ? (start_Id - total) : start_Id));
+
+	let pops = 0;
+	while(h_Size > 0 && pops++ < N)
+	{
+		const u = heap_Pop();
+		if(closed[u]) { continue; }
+		closed[u] = 1;
+		const du = g_Arr[u];
+		if(u === end_Id || u === alt_End)
+		{
+			return Math.round(du * 10) / 10;
+		}
+		const z = u >= total ? 1 : 0;
+		const flat = z === 1 ? (u - total) : u;
+		const gy = (flat / cols) | 0;
+		const gx = flat - gy * cols;
+		const cu = cells[flat];
+		const wu = navGrid_Cell_Search_Weight(cu, z, is_Terrace[flat], jump_Prof);
+		const zu_M = has_3D ? ((z === 1 && z1_Arr && z1_Arr[flat] > -500) ? z1_Arr[flat] : z0_Arr[flat]) : 0;
+
+		const relax = (v_Node, v_Flat, nd) =>
+		{
+			if(closed[v_Node]) { return; }
+			if(stamp[v_Node] !== gen || nd < g_Arr[v_Node])
+			{
+				stamp[v_Node] = gen;
+				g_Arr[v_Node] = nd;
+				heap_Push(v_Node, nd + (has_TP ? 0 : h_Est(v_Flat)));
+			}
+		};
+
+		if(cu === 6)
+		{
+			let ok = true;
+			if(has_3D && z0_Arr[flat] > -500 && z1_Arr && z1_Arr[flat] > -500 && Math.abs(z1_Arr[flat] - z0_Arr[flat]) > 5.5) { ok = false; }
+			if(ok) { relax((1 - z) * total + flat, flat, du + 1.5); }
+		}
+		if(has_TP && ng.teleport_Links.has(flat))
+		{
+			const tp_List = ng.teleport_Links.get(flat);
+			for(let ti = 0; ti < tp_List.length; ti++) { relax(tp_List[ti].to_Flat, tp_List[ti].to_Flat, du + tp_List[ti].cost_M); }
+		}
+
+		for(let d = 0; d < 8; d++)
+		{
+			const dx = DIRS[d][0], dy = DIRS[d][1], mult = DIRS[d][2];
+			const nx = gx + dx, ny = gy + dy;
+			if(nx < 0 || nx >= cols || ny < 0 || ny >= rows) { continue; }
+			const n_Flat = ny * cols + nx;
+			const cv = cells[n_Flat];
+			if(cv === 0) { continue; }
+			const nv_Terr = is_Terrace[n_Flat];
+			const horiz_M = step_M * mult;
+			let same_Z_OK = navGrid_Can_Walk(cv, z, jump_Prof, nv_Terr);
+			if(same_Z_OK && dx !== 0 && dy !== 0)
+			{
+				const f1 = gy * cols + nx, f2 = ny * cols + gx;
+				if(!navGrid_Can_Walk(cells[f1], z, jump_Prof, is_Terrace[f1]) && !navGrid_Can_Walk(cells[f2], z, jump_Prof, is_Terrace[f2])) { same_Z_OK = false; }
+			}
+			if(same_Z_OK)
+			{
+				let vert_Extra = (z === 1 && cu === 7 && (cv === 4 || cv === 5)) ? 1.5 : 0;
+				let blocked_3D = false;
+				if(has_3D && zu_M > -500)
+				{
+					const zv_M = (z === 1 && z1_Arr && z1_Arr[n_Flat] > -500) ? z1_Arr[n_Flat] : z0_Arr[n_Flat];
+					if(zv_M > -500)
+					{
+						const dz = zv_M - zu_M;
+						if(dz > 0.40)
+						{
+							const on_St = (cu === 6 || cv === 6);
+							const slope = dz / Math.max(1.0, horiz_M);
+							const d_Slp = (z === 0 && cv === 2), s_Slp = (z === 0 && cu === 2);
+							if(((on_St || (z === 1 && (cu === 5 || cv === 5))) && dz <= 6.5) || (!d_Slp && slope <= 0.85) || (d_Slp && slope <= 0.90) || dz <= 1.25) { vert_Extra += dz * 0.35; }
+							else if(!d_Slp && dz <= direct_Jump_M) { vert_Extra += 2.5; }
+							else if(!d_Slp && !s_Slp && dz <= ledge_Grab_M) { vert_Extra += 4.5; }
+							else { blocked_3D = true; }
+						}
+						else if(dz < -2.6 && cu !== 6 && cv !== 6)
+						{
+							const drop_Sec = (typeof compute_Vertical_Drop_Sec === "function") ? compute_Vertical_Drop_Sec(-dz, is_Mounted_Prof, has_FF_Prof) : Math.sqrt((2.0 * (-dz)) / 27.5);
+							const ref_MPS = is_Mounted_Prof ? 12.6 : 9.2;
+							vert_Extra += Math.max(DROP_PENALTY_M, Math.max(0, drop_Sec - horiz_M / ref_MPS) * ref_MPS);
+						}
+					}
+				}
+				if(!blocked_3D)
+				{
+					const wv = navGrid_Cell_Search_Weight(cv, z, nv_Terr, jump_Prof);
+					relax(z * total + n_Flat, n_Flat, du + horiz_M * ((wu + wv) * 0.5) + vert_Extra);
+				}
+			}
+			if(z === 1 && (cu === 4 || cu === 5 || cu === 6 || cu === 7) && (cv === 1 || cv === 2 || cv === 3 || cv === 5 || cv === 6))
+			{
+				const wv0 = navGrid_Cell_Search_Weight(cv, 0, 0, jump_Prof);
+				relax(n_Flat, n_Flat, du + horiz_M * ((1.0 + wv0) * 0.5) + DROP_PENALTY_M);
+			}
+			if(z === 0 && (cu === 1 || cu === 2 || cu === 5 || cu === 6) && (cv === 7 || (has_3D && (cv === 4 || cv === 5 || cv === 6))))
+			{
+				const wv1 = navGrid_Cell_Search_Weight(cv, 1, nv_Terr, jump_Prof);
+				relax(total + n_Flat, n_Flat, du + horiz_M * ((wu + wv1) * 0.5) + 2.5);
+			}
+		}
+	}
+	return Math.round((hub_UV_Distance_Meters(hub, pt_A, pt_B) * 2.0 + 25) * 10) / 10;
+}
+
+function compute_Hub_Quick_Hover_Leg(hub_Name, pt_A, pt_B, mob_Cfg)
+{
+	const hub = DDO_HUB_MAP_DATA[hub_Name];
+	const ng = hub ? get_Parsed_Hub_NavGrid(hub_Name) : null;
+	if(!hub || !ng)
+	{
+		return compute_Hub_Best_Ground_Leg(hub_Name, pt_A, pt_B, mob_Cfg);
+	}
+	const foot_M = compute_Hub_NavGrid_AStar_Meters(hub_Name, hub, ng, pt_A, pt_B, mob_Cfg, false);
+	const foot_Sim = (typeof simulate_Distance_Transit_Seconds === "function")
+		? simulate_Distance_Transit_Seconds(foot_M, hub_Name, mob_Cfg, { force_Mode: "foot", raw_Path_Exact: true })
+		: { seconds: Math.round((foot_M / 9.0) * 10) / 10, mode: "foot" };
+	let best_M = foot_M, best_Sim = foot_Sim;
+	const cfg = Object.assign({}, typeof DDO_MOBILITY_DEFAULTS !== "undefined" ? DDO_MOBILITY_DEFAULTS : {}, mob_Cfg || {});
+	const can_Mount_Hub = foot_M >= 25 && Number(cfg.mount_Speed_Pct || 0) > 0 && !(typeof DDO_INDOOR_NO_MOUNT_NODES !== "undefined" && DDO_INDOOR_NO_MOUNT_NODES.has(hub_Name));
+	if(can_Mount_Hub && typeof simulate_Distance_Transit_Seconds === "function")
+	{
+		const tavern_Delay_M = get_Hub_Tavern_Mount_Suppression_Meters(hub_Name, pt_A);
+		const mount_Sim = simulate_Distance_Transit_Seconds(foot_M, hub_Name, mob_Cfg, { force_Mode: "mount", raw_Path_Exact: true, tavern_Delay_M: tavern_Delay_M });
+		if(Number.isFinite(mount_Sim.seconds) && mount_Sim.seconds < Number(foot_Sim.seconds || Infinity))
+		{
+			best_Sim = mount_Sim;
+		}
+	}
+	return { route: { points: [], meters: best_M }, sim: best_Sim };
+}
+
 function navGrid_Has_SameZ_LOS(ng, x0, y0, x1, y1, z, allow_Water, jump_Prof, allow_Lava = false)
 {
-	const dx = x1 - x0;
-	const dy = y1 - y0;
-	const cell_Dist = Math.hypot(dx, dy);
-	const steps = Math.max(2, Math.ceil(cell_Dist * 2.5));
-	const sample_M = Math.max(0.5, (cell_Dist * ng.step_M) / steps);
+	// Exact grid DDA (supercover) — visits each grid cell once instead of 2.5x oversampling!
 	const cols = ng.cols, rows = ng.rows, cells = ng.cells, is_Terrace = ng.is_Terrace;
 	const has_3D = Boolean(ng.has_3D && ng.z0);
 	const z_Arr = (z === 1 && ng.z1) ? ng.z1 : ng.z0;
-	let prev_Z = -9999;
-	let prev_F = -1;
-	if(has_3D)
+	let gx = x0 | 0, gy = y0 | 0;
+	const ex = x1 | 0, ey = y1 | 0;
+	if(gx === ex && gy === ey) { return true; }
+	const dx = ex - gx, dy = ey - gy;
+	const adx = Math.abs(dx), ady = Math.abs(dy);
+	const sx = dx > 0 ? 1 : (dx < 0 ? -1 : 0);
+	const sy = dy > 0 ? 1 : (dy < 0 ? -1 : 0);
+	const step_M = ng.step_M || 3.0;
+	let prev_F = gy * cols + gx;
+	let prev_Z = has_3D ? ((z_Arr[prev_F] > -500) ? z_Arr[prev_F] : ng.z0[prev_F]) : -9999;
+
+	const check_Cell = (cx, cy) =>
 	{
-		prev_F = Math.max(0, Math.min(rows - 1, Math.floor(y0 + 0.5))) * cols + Math.max(0, Math.min(cols - 1, Math.floor(x0 + 0.5)));
-		prev_Z = (z_Arr[prev_F] > -500) ? z_Arr[prev_F] : ng.z0[prev_F];
-	}
-	for(let s = 1; s < steps; s++)
-	{
-		const t = s / steps;
-		const fx = x0 + dx * t;
-		const fy = y0 + dy * t;
-		const gx = Math.floor(fx + 0.5);
-		const gy = Math.floor(fy + 0.5);
-		if(gx < 0 || gx >= cols || gy < 0 || gy >= rows) { return false; }
-		const f = gy * cols + gx;
+		if(cx < 0 || cx >= cols || cy < 0 || cy >= rows) { return false; }
+		const f = cy * cols + cx;
 		const c = cells[f];
 		if(!navGrid_Can_Walk(c, z, jump_Prof, is_Terrace[f])) { return false; }
 		if(z === 0 && c === 3 && !allow_Water) { return false; }
@@ -836,11 +1080,32 @@ function navGrid_Has_SameZ_LOS(ng, x0, y0, x1, y1, z, allow_Water, jump_Prof, al
 			if(prev_Z > -500 && cz > -500)
 			{
 				const dz = cz - prev_Z;
-				if(dz > 5.0 || (c !== 6 && dz > 1.35 && (dz / Math.max(sample_M, ng.step_M * 0.7)) > 0.80)) { return false; }
+				if(dz > 5.0 || (c !== 6 && dz > 1.35 && (dz / step_M) > 0.80)) { return false; }
 			}
 			if(cz > -500) { prev_Z = cz; }
 			prev_F = f;
 		}
+		return true;
+	};
+
+	let err = adx - ady;
+	let guard = adx + ady + 4;
+	while((gx !== ex || gy !== ey) && guard-- > 0)
+	{
+		const e2 = err << 1;
+		const step_X = e2 > -ady;
+		const step_Y = e2 < adx;
+		if(step_X && step_Y)
+		{
+			// Diagonal corner check: prevent squeezing between two blocked corners
+			if(!check_Cell(gx + sx, gy) && !check_Cell(gx, gy + sy)) { return false; }
+			err -= ady; err += adx;
+			gx += sx; gy += sy;
+		}
+		else if(step_X) { err -= ady; gx += sx; }
+		else if(step_Y) { err += adx; gy += sy; }
+		if(gx === ex && gy === ey) { break; }
+		if(!check_Cell(gx, gy)) { return false; }
 	}
 	return true;
 }
@@ -947,7 +1212,13 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 	{
 		const seg_Z = raw[seg_Start].z;
 		let seg_End = seg_Start;
-		while(seg_End + 1 < raw.length && raw[seg_End + 1].z === seg_Z) { seg_End++; }
+		while(seg_End + 1 < raw.length && raw[seg_End + 1].z === seg_Z)
+		{
+			const step_DX = Math.abs(raw[seg_End + 1].gx - raw[seg_End].gx);
+			const step_DY = Math.abs(raw[seg_End + 1].gy - raw[seg_End].gy);
+			if(step_DX > 1 || step_DY > 1) { break; }
+			seg_End++;
+		}
 
 		let i = seg_Start;
 		if(smoothed_Cells.length === 0 || smoothed_Cells[smoothed_Cells.length - 1] !== raw[i])
@@ -956,14 +1227,38 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 		}
 		while(i < seg_End)
 		{
+			// Galloping forward + binary-search string-pulling: O(L log L) instead of O(L^3)!
 			let farthest = i + 1;
-			for(let j = seg_End; j > i + 1; j--)
+			if(seg_End > i + 1 && navGrid_Has_SameZ_LOS(ng, raw[i].gx, raw[i].gy, raw[seg_End].gx, raw[seg_End].gy, seg_Z, uses_Water, jump_Prof, uses_Lava))
 			{
-				if(navGrid_Has_SameZ_LOS(ng, raw[i].gx, raw[i].gy, raw[j].gx, raw[j].gy, seg_Z, uses_Water, jump_Prof, uses_Lava))
+				farthest = seg_End;
+			}
+			else if(seg_End > i + 2)
+			{
+				let lo = i + 1;
+				let step = 1;
+				let hi = Math.min(seg_End - 1, lo + step);
+				while(hi < seg_End && navGrid_Has_SameZ_LOS(ng, raw[i].gx, raw[i].gy, raw[hi].gx, raw[hi].gy, seg_Z, uses_Water, jump_Prof, uses_Lava))
 				{
-					farthest = j;
-					break;
+					lo = hi;
+					step <<= 1;
+					hi = Math.min(seg_End, i + 1 + step);
 				}
+				// Binary search in (lo, hi) for exact last visible waypoint
+				let r_Hi = Math.min(seg_End - 1, hi - 1);
+				while(lo < r_Hi)
+				{
+					const mid = (lo + r_Hi + 1) >> 1;
+					if(navGrid_Has_SameZ_LOS(ng, raw[i].gx, raw[i].gy, raw[mid].gx, raw[mid].gy, seg_Z, uses_Water, jump_Prof, uses_Lava))
+					{
+						lo = mid;
+					}
+					else
+					{
+						r_Hi = mid - 1;
+					}
+				}
+				farthest = lo;
 			}
 			smoothed_Cells.push(raw[farthest]);
 			i = farthest;
@@ -1017,7 +1312,16 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 	let phys_M = drop_Count * Number(jump_Prof.drop_Penalty_M || 1.2) + jump_Count * 3.0;
 	for(let k = 0; k < pts.length - 1; k++)
 	{
-		phys_M += hub_UV_Distance_Meters(hub, pts[k], pts[k + 1]);
+		const a_Pt = pts[k], b_Pt = pts[k + 1];
+		let used_TP_Cost = -1;
+		if(ng.teleport_Edge_Cost && ng.teleport_Edge_Cost.size > 0)
+		{
+			const ga = Math.max(0, Math.min(ng.rows - 1, Math.floor(a_Pt.v / cs))) * cols + Math.max(0, Math.min(cols - 1, Math.floor(a_Pt.u / cs)));
+			const gb = Math.max(0, Math.min(ng.rows - 1, Math.floor(b_Pt.v / cs))) * cols + Math.max(0, Math.min(cols - 1, Math.floor(b_Pt.u / cs)));
+			const tp_C = ng.teleport_Edge_Cost.get(ga + "|" + gb);
+			if(tp_C !== undefined) { used_TP_Cost = tp_C; }
+		}
+		phys_M += (used_TP_Cost >= 0) ? used_TP_Cost : hub_UV_Distance_Meters(hub, a_Pt, b_Pt);
 	}
 	if(uses_Water)
 	{
@@ -1034,7 +1338,7 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 	}
 	return {
 		points: pts,
-		meters: Number(phys_M.toFixed(1)),
+		meters: Math.round(phys_M * 10) / 10,
 		has_Drop: has_Drop,
 		has_Jump: has_Jump,
 		uses_Water: uses_Water,
@@ -1042,9 +1346,89 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 	};
 }
 
+let _map_Compass_Scale_Overlay_Visible = (function()
+{
+	try
+	{
+		const v = localStorage.getItem("ddo_map_compass_scale_visible");
+		return v === null ? true : (v === "true");
+	}
+	catch(e) { return true; }
+})();
+
+function is_Map_Compass_Scale_Overlay_Visible()
+{
+	return Boolean(_map_Compass_Scale_Overlay_Visible);
+}
+
+function toggle_Map_Compass_Scale_Overlay(force_Val)
+{
+	_map_Compass_Scale_Overlay_Visible = (typeof force_Val === "boolean") ? force_Val : !_map_Compass_Scale_Overlay_Visible;
+	try { localStorage.setItem("ddo_map_compass_scale_visible", _map_Compass_Scale_Overlay_Visible ? "true" : "false"); } catch(e) {}
+	if(typeof _hub_Vector_Carto_Cache !== "undefined" && _hub_Vector_Carto_Cache && _hub_Vector_Carto_Cache.clear)
+	{
+		_hub_Vector_Carto_Cache.clear();
+	}
+	if(typeof render_Hub_Map_Tab === "function") { render_Hub_Map_Tab(); }
+}
+
+// Unified toggleable SVG Compass Rose + True-Metric Scale Bar overlay (side-by-side in one compact bottom-right badge).
+// Applied cleanly on BOTH Hub maps and Quest Interior maps — never baked into .webp basemaps!
+function render_Map_Compass_Scale_Overlay_SVG(W, H, m_Per_Px_Raw, dark_Theme = true)
+{
+	if(!is_Map_Compass_Scale_Overlay_Visible()) { return ""; }
+	const width = Number(W || 1000);
+	const height = Number(H || 750);
+	const m_Per_Px = Math.max(0.04, Math.abs(Number(m_Per_Px_Raw || 0.45)));
+	const cand_Meters = [5, 10, 20, 25, 50, 100, 250, 500];
+	let bar_Meters = 50;
+	for(let i = 0; i < cand_Meters.length; i++)
+	{
+		const px = cand_Meters[i] / m_Per_Px;
+		bar_Meters = cand_Meters[i];
+		if(px >= 42 && px <= 115) { break; }
+	}
+	const px_Bar = Math.max(34, Math.min(118, bar_Meters / m_Per_Px));
+	const hud_BG = dark_Theme ? "rgba(11, 17, 32, 0.86)" : "rgba(248, 250, 252, 0.90)";
+	const hud_Border = dark_Theme ? "rgba(148, 163, 184, 0.45)" : "rgba(71, 85, 105, 0.48)";
+	const hud_Accent = dark_Theme ? "#38bdf8" : "#0284c7";
+	const hud_Text = dark_Theme ? "#e2e8f0" : "#0f172a";
+
+	// Place Compass Rose and True-Metric Scale Bar directly side-by-side in the bottom-right corner!
+	const comp_R = 13.5;
+	const box_H = 30;
+	const pad_X = 9;
+	const gap = 10;
+	const box_W = pad_X + (comp_R * 2) + gap + px_Bar + pad_X;
+	const bx = Math.max(10, width - box_W - 12);
+	const by = Math.max(10, height - box_H - 10);
+	const cx = bx + pad_X + comp_R;
+	const cy = by + box_H * 0.5 + 1.2;
+	const bar_X0 = bx + pad_X + (comp_R * 2) + gap;
+	const bar_Y = by + 20.5;
+
+	return "<g class = \"hm_Carto_HUD\" opacity = \"0.93\" pointer-events = \"none\">"
+		+ "<rect x = \"" + bx.toFixed(1) + "\" y = \"" + by.toFixed(1) + "\" width = \"" + box_W.toFixed(1) + "\" height = \"" + box_H + "\" rx = \"7\" fill = \"" + hud_BG + "\" stroke = \"" + hud_Border + "\" stroke-width = \"1.1\"/>"
+		// Side-by-side Compass Rose (left inside pill)
+		+ "<g transform = \"translate(" + cx.toFixed(1) + "," + cy.toFixed(1) + ")\">"
+		+ "<circle cx = \"0\" cy = \"0\" r = \"" + comp_R + "\" fill = \"none\" stroke = \"" + hud_Border + "\" stroke-width = \"0.85\"/>"
+		+ "<polygon points = \"0,-9.5 2.8,-0.8 0,2.0 -2.8,-0.8\" fill = \"" + hud_Accent + "\"/>"
+		+ "<polygon points = \"0,9.5 2.2,0.8 0,-1.4 -2.2,0.8\" fill = \"" + hud_Text + "\" opacity = \"0.52\"/>"
+		+ "<line x1 = \"-7.5\" y1 = \"0\" x2 = \"7.5\" y2 = \"0\" stroke = \"" + hud_Text + "\" stroke-width = \"0.8\" opacity = \"0.48\"/>"
+		+ "<text x = \"0\" y = \"-10.2\" text-anchor = \"middle\" font-size = \"6.8\" font-weight = \"800\" fill = \"" + hud_Accent + "\">N</text>"
+		+ "</g>"
+		// Side-by-side True-Metric Scale Bar (right inside pill)
+		+ "<text x = \"" + (bar_X0 + px_Bar * 0.5).toFixed(1) + "\" y = \"" + (by + 12.2).toFixed(1) + "\" text-anchor = \"middle\" font-size = \"8.8\" font-weight = \"800\" fill = \"" + hud_Text + "\">" + bar_Meters + "m</text>"
+		+ "<line x1 = \"" + bar_X0.toFixed(1) + "\" y1 = \"" + bar_Y.toFixed(1) + "\" x2 = \"" + (bar_X0 + px_Bar).toFixed(1) + "\" y2 = \"" + bar_Y.toFixed(1) + "\" stroke = \"" + hud_Accent + "\" stroke-width = \"2\"/>"
+		+ "<line x1 = \"" + bar_X0.toFixed(1) + "\" y1 = \"" + (bar_Y - 4).toFixed(1) + "\" x2 = \"" + bar_X0.toFixed(1) + "\" y2 = \"" + (bar_Y + 2.6).toFixed(1) + "\" stroke = \"" + hud_Accent + "\" stroke-width = \"1.4\"/>"
+		+ "<line x1 = \"" + (bar_X0 + px_Bar * 0.5).toFixed(1) + "\" y1 = \"" + (bar_Y - 2.6).toFixed(1) + "\" x2 = \"" + (bar_X0 + px_Bar * 0.5).toFixed(1) + "\" y2 = \"" + (bar_Y + 2.0).toFixed(1) + "\" stroke = \"" + hud_Text + "\" stroke-width = \"1\"/>"
+		+ "<line x1 = \"" + (bar_X0 + px_Bar).toFixed(1) + "\" y1 = \"" + (bar_Y - 4).toFixed(1) + "\" x2 = \"" + (bar_X0 + px_Bar).toFixed(1) + "\" y2 = \"" + (bar_Y + 2.6).toFixed(1) + "\" stroke = \"" + hud_Accent + "\" stroke-width = \"1.4\"/>"
+		+ "</g>";
+}
+
 function render_Hub_Vector_3D_Cartography_SVG(hub_Name, dark_Theme = true, is_Blend_Overlay = false)
 {
-	// Procedural 100% Pin-Free Architectural 3D Vector Cartography generated directly from each hub's .dat NavGrid & Z elevation mesh.
+	// Procedural 100% Pin-Free Architectural 3D Vector Cartography generated directly from each hub's NavGrid & Z elevation mesh.
 	// Crisp at 600% zoom, zero baked-in raster pins, run-length merged & cached per (hub, theme, blend) for <0.2ms redraws!
 	const hub = DDO_HUB_MAP_DATA[hub_Name];
 	const ng = get_Parsed_Hub_NavGrid(hub_Name);
@@ -1065,81 +1449,85 @@ function render_Hub_Vector_3D_Cartography_SVG(hub_Name, dark_Theme = true, is_Bl
 	const W = Number(hub.width || (cols * cs));
 	const H = Number(hub.height || (rows * cs));
 
-	// Compute walkable ground Z range for clean 6-band elevation contour shading
+	// Fast exit for Blend Overlay mode: skip 940k cell classification passes & SVG patterns and emit only the metric HUD!
 	let z_Min = Infinity;
 	let z_Max = -Infinity;
-	if(has_3D)
+	let z_Span = 10.0;
+	let is_Building = null;
+	let is_Shallow_Water = null;
+	if(!is_Blend_Overlay)
 	{
-		for(let i = 0; i < total; i++)
+		if(has_3D)
 		{
-			const c = cells[i];
-			if(c === 1 || c === 2 || c === 4 || c === 5 || c === 6 || c === 7)
+			for(let i = 0; i < total; i++)
 			{
-				const zv = z0[i];
-				if(zv > -500)
+				const c = cells[i];
+				if(c === 1 || c === 2 || c === 4 || c === 5 || c === 6 || c === 7)
 				{
-					if(zv < z_Min) { z_Min = zv; }
-					if(zv > z_Max) { z_Max = zv; }
-				}
-			}
-		}
-	}
-	if(!Number.isFinite(z_Min) || !Number.isFinite(z_Max) || (z_Max - z_Min) < 1.0)
-	{
-		z_Min = 0;
-		z_Max = 10;
-	}
-	const z_Span = Math.max(1.0, z_Max - z_Min);
-
-	// Differentiate interior city buildings/walls (within 2 cells of playable terrain) vs outer map void
-	const is_Building = new Uint8Array(total);
-	for(let y = 0; y < rows; y++)
-	{
-		const off = y * cols;
-		for(let x = 0; x < cols; x++)
-		{
-			if(cells[off + x] !== 0) { continue; }
-			let near_Play = false;
-			for(let dy = -2; dy <= 2 && !near_Play; dy++)
-			{
-				const ny = y + dy;
-				if(ny < 0 || ny >= rows) { continue; }
-				const noff = ny * cols;
-				for(let dx = -2; dx <= 2; dx++)
-				{
-					const nx = x + dx;
-					if(nx >= 0 && nx < cols && cells[noff + nx] !== 0) { near_Play = true; break; }
-				}
-			}
-			if(near_Play) { is_Building[off + x] = 1; }
-		}
-	}
-
-	// Detect coastal vs deep water so shorelines have crisp depth framing
-	const is_Shallow_Water = new Uint8Array(total);
-	for(let y = 0; y < rows; y++)
-	{
-		const off = y * cols;
-		for(let x = 0; x < cols; x++)
-		{
-			if(cells[off + x] !== 3) { continue; }
-			let near_Land = false;
-			for(let dy = -1; dy <= 1 && !near_Land; dy++)
-			{
-				const ny = y + dy;
-				if(ny < 0 || ny >= rows) { continue; }
-				const noff = ny * cols;
-				for(let dx = -1; dx <= 1; dx++)
-				{
-					const nx = x + dx;
-					if(nx >= 0 && nx < cols)
+					const zv = z0[i];
+					if(zv > -500)
 					{
-						const nc = cells[noff + nx];
-						if(nc !== 3 && nc !== 0) { near_Land = true; break; }
+						if(zv < z_Min) { z_Min = zv; }
+						if(zv > z_Max) { z_Max = zv; }
 					}
 				}
 			}
-			if(near_Land) { is_Shallow_Water[off + x] = 1; }
+		}
+		if(!Number.isFinite(z_Min) || !Number.isFinite(z_Max) || (z_Max - z_Min) < 1.0)
+		{
+			z_Min = 0;
+			z_Max = 10;
+		}
+		z_Span = Math.max(1.0, z_Max - z_Min);
+
+		is_Building = new Uint8Array(total);
+		for(let y = 0; y < rows; y++)
+		{
+			const off = y * cols;
+			for(let x = 0; x < cols; x++)
+			{
+				if(cells[off + x] !== 0) { continue; }
+				let near_Play = false;
+				for(let dy = -2; dy <= 2 && !near_Play; dy++)
+				{
+					const ny = y + dy;
+					if(ny < 0 || ny >= rows) { continue; }
+					const noff = ny * cols;
+					for(let dx = -2; dx <= 2; dx++)
+					{
+						const nx = x + dx;
+						if(nx >= 0 && nx < cols && cells[noff + nx] !== 0) { near_Play = true; break; }
+					}
+				}
+				if(near_Play) { is_Building[off + x] = 1; }
+			}
+		}
+
+		is_Shallow_Water = new Uint8Array(total);
+		for(let y = 0; y < rows; y++)
+		{
+			const off = y * cols;
+			for(let x = 0; x < cols; x++)
+			{
+				if(cells[off + x] !== 3) { continue; }
+				let near_Land = false;
+				for(let dy = -1; dy <= 1 && !near_Land; dy++)
+				{
+					const ny = y + dy;
+					if(ny < 0 || ny >= rows) { continue; }
+					const noff = ny * cols;
+					for(let dx = -1; dx <= 1; dx++)
+					{
+						const nx = x + dx;
+						if(nx >= 0 && nx < cols)
+						{
+							const nc = cells[noff + nx];
+							if(nc !== 3 && nc !== 0) { near_Land = true; break; }
+						}
+					}
+				}
+				if(near_Land) { is_Shallow_Water[off + x] = 1; }
+			}
 		}
 	}
 
@@ -1205,20 +1593,23 @@ function render_Hub_Vector_3D_Cartography_SVG(hub_Name, dark_Theme = true, is_Bl
 
 	const parts = [];
 	const pat_ID_Pfx = "hm_V3D_" + (dark_Theme ? "D" : "L") + "_";
-	parts.push("<defs>"
-		+ "<pattern id = \"" + pat_ID_Pfx + "bldg\" width = \"8\" height = \"8\" patternUnits = \"userSpaceOnUse\" patternTransform = \"rotate(45)\">"
-		+ "<line x1 = \"0\" y1 = \"0\" x2 = \"0\" y2 = \"8\" stroke = \"" + pal.bldg_Hatch + "\" stroke-width = \"2.2\"/>"
-		+ "</pattern>"
-		+ "<pattern id = \"" + pat_ID_Pfx + "water\" width = \"18\" height = \"10\" patternUnits = \"userSpaceOnUse\">"
-		+ "<path d = \"M 0,5 Q 4.5,2.5 9,5 T 18,5\" fill = \"none\" stroke = \"" + pal.water_Wave + "\" stroke-width = \"1.1\"/>"
-		+ "</pattern>"
-		+ "<pattern id = \"" + pat_ID_Pfx + "stairs\" width = \"5\" height = \"5\" patternUnits = \"userSpaceOnUse\">"
-		+ "<line x1 = \"0\" y1 = \"2.5\" x2 = \"5\" y2 = \"2.5\" stroke = \"" + pal.stair_Tread + "\" stroke-width = \"1.1\"/>"
-		+ "</pattern>"
-		+ "<pattern id = \"" + pat_ID_Pfx + "roof\" width = \"7\" height = \"7\" patternUnits = \"userSpaceOnUse\" patternTransform = \"rotate(-45)\">"
-		+ "<line x1 = \"0\" y1 = \"0\" x2 = \"0\" y2 = \"7\" stroke = \"" + pal.roof_Hatch + "\" stroke-width = \"1.8\"/>"
-		+ "</pattern>"
-		+ "</defs>");
+	if(!is_Blend_Overlay)
+	{
+		parts.push("<defs>"
+			+ "<pattern id = \"" + pat_ID_Pfx + "bldg\" width = \"8\" height = \"8\" patternUnits = \"userSpaceOnUse\" patternTransform = \"rotate(45)\">"
+			+ "<line x1 = \"0\" y1 = \"0\" x2 = \"0\" y2 = \"8\" stroke = \"" + pal.bldg_Hatch + "\" stroke-width = \"2.2\"/>"
+			+ "</pattern>"
+			+ "<pattern id = \"" + pat_ID_Pfx + "water\" width = \"18\" height = \"10\" patternUnits = \"userSpaceOnUse\">"
+			+ "<path d = \"M 0,5 Q 4.5,2.5 9,5 T 18,5\" fill = \"none\" stroke = \"" + pal.water_Wave + "\" stroke-width = \"1.1\"/>"
+			+ "</pattern>"
+			+ "<pattern id = \"" + pat_ID_Pfx + "stairs\" width = \"5\" height = \"5\" patternUnits = \"userSpaceOnUse\">"
+			+ "<line x1 = \"0\" y1 = \"2.5\" x2 = \"5\" y2 = \"2.5\" stroke = \"" + pal.stair_Tread + "\" stroke-width = \"1.1\"/>"
+			+ "</pattern>"
+			+ "<pattern id = \"" + pat_ID_Pfx + "roof\" width = \"7\" height = \"7\" patternUnits = \"userSpaceOnUse\" patternTransform = \"rotate(-45)\">"
+			+ "<line x1 = \"0\" y1 = \"0\" x2 = \"0\" y2 = \"7\" stroke = \"" + pal.roof_Hatch + "\" stroke-width = \"1.8\"/>"
+			+ "</pattern>"
+			+ "</defs>");
+	}
 
 	parts.push("<g class = \"hm_Vector_3D_Base\" pointer-events = \"none\">");
 
@@ -1419,36 +1810,16 @@ function render_Hub_Vector_3D_Cartography_SVG(hub_Name, dark_Theme = true, is_Bl
 		}
 	}
 
-	// 4. Clean Architectural Map Border, Compass Rose (top-right, clear of Zoom buttons) & True-Metric 50m Scale Bar (bottom-left)
+	// 4. Clean Architectural Map Border + Toggleable Side-by-Side Compass Rose & True-Metric Scale Bar Overlay
+	// [RETIREMENT_FLAG] Baked-in compass/scale elements are retired; always rendered as toggleable SVG overlay (and composited dynamically on download only if requested).
 	if(!is_Blend_Overlay)
 	{
 		parts.push("<rect x = \"3\" y = \"3\" width = \"" + (W - 6) + "\" height = \"" + (H - 6) + "\" rx = \"4\" fill = \"none\" stroke = \"" + pal.frame_Stroke + "\" stroke-width = \"1.5\"/>");
 	}
 	const cal_Scale = hub.calibration || { ax: 0.55 };
 	const m_Per_Px = Math.max(0.15, Math.abs(Number(cal_Scale.ax || 0.55)));
-	const bar_Meters = m_Per_Px >= 2.2 ? 250 : (m_Per_Px >= 1.1 ? 100 : 50);
-	const px_Bar = Math.max(34, Math.min(140, bar_Meters / m_Per_Px));
-	const sb_X = 14;
-	const sb_Y = H - 30;
-	const sb_W = Math.max(66, px_Bar + 24);
-	const bar_X0 = sb_X + (sb_W - px_Bar) * 0.5;
-	parts.push("<g class = \"hm_Carto_HUD\" opacity = \"0.92\">"
-		// True-metric Scale Bar (bottom-left)
-		+ "<rect x = \"" + sb_X + "\" y = \"" + sb_Y + "\" width = \"" + sb_W.toFixed(1) + "\" height = \"20\" rx = \"4\" fill = \"" + pal.hud_BG + "\" stroke = \"" + pal.hud_Border + "\" stroke-width = \"1\"/>"
-		+ "<line x1 = \"" + bar_X0.toFixed(1) + "\" y1 = \"" + (sb_Y + 13.5) + "\" x2 = \"" + (bar_X0 + px_Bar).toFixed(1) + "\" y2 = \"" + (sb_Y + 13.5) + "\" stroke = \"" + pal.hud_Accent + "\" stroke-width = \"2\"/>"
-		+ "<line x1 = \"" + bar_X0.toFixed(1) + "\" y1 = \"" + (sb_Y + 9.5) + "\" x2 = \"" + bar_X0.toFixed(1) + "\" y2 = \"" + (sb_Y + 16) + "\" stroke = \"" + pal.hud_Accent + "\" stroke-width = \"1.4\"/>"
-		+ "<line x1 = \"" + (bar_X0 + px_Bar * 0.5).toFixed(1) + "\" y1 = \"" + (sb_Y + 11) + "\" x2 = \"" + (bar_X0 + px_Bar * 0.5).toFixed(1) + "\" y2 = \"" + (sb_Y + 15.5) + "\" stroke = \"" + pal.hud_Text + "\" stroke-width = \"1\"/>"
-		+ "<line x1 = \"" + (bar_X0 + px_Bar).toFixed(1) + "\" y1 = \"" + (sb_Y + 9.5) + "\" x2 = \"" + (bar_X0 + px_Bar).toFixed(1) + "\" y2 = \"" + (sb_Y + 16) + "\" stroke = \"" + pal.hud_Accent + "\" stroke-width = \"1.4\"/>"
-		+ "<text x = \"" + (sb_X + sb_W * 0.5).toFixed(1) + "\" y = \"" + (sb_Y + 9.5) + "\" text-anchor = \"middle\" font-size = \"8.5\" font-weight = \"700\" fill = \"" + pal.hud_Text + "\">" + bar_Meters + "m</text>"
-		// Minimalist Compass Rose (bottom-right)
-		+ "<g transform = \"translate(" + (W - 28).toFixed(1) + "," + (H - 28).toFixed(1) + ")\">"
-		+ "<circle cx = \"0\" cy = \"0\" r = \"15\" fill = \"" + pal.hud_BG + "\" stroke = \"" + pal.hud_Border + "\" stroke-width = \"1\"/>"
-		+ "<polygon points = \"0,-11 3.2,-1 0,2.5 -3.2,-1\" fill = \"" + pal.hud_Accent + "\"/>"
-		+ "<polygon points = \"0,11 2.6,1 0,-1.5 -2.6,1\" fill = \"" + pal.hud_Text + "\" opacity = \"0.55\"/>"
-		+ "<line x1 = \"-9\" y1 = \"0\" x2 = \"9\" y2 = \"0\" stroke = \"" + pal.hud_Text + "\" stroke-width = \"0.9\" opacity = \"0.5\"/>"
-		+ "<text x = \"0\" y = \"-12.5\" text-anchor = \"middle\" font-size = \"7.5\" font-weight = \"800\" fill = \"" + pal.hud_Accent + "\">N</text>"
-		+ "</g>"
-		+ "</g>");
+	const hud_SVG = render_Map_Compass_Scale_Overlay_SVG(W, H, m_Per_Px, dark_Theme);
+	if(hud_SVG) { parts.push(hud_SVG); }
 
 	parts.push("</g>");
 	const out = parts.join("");
@@ -1559,9 +1930,22 @@ function find_Nearest_Two_Waypoints(mat, m_Pt)
 
 function compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B, mob_Cfg = null, is_Mounted = false)
 {
-	const hub = DDO_HUB_MAP_DATA[hub_Name];
-	if(!hub || !pt_A || !pt_B)
+	if(!pt_A || !pt_B)
 	{
+		return { points: [], meters: 0 };
+	}
+	const hub = DDO_HUB_MAP_DATA[hub_Name];
+	if(!hub)
+	{
+		const uA = Number(pt_A.u), vA = Number(pt_A.v), uB = Number(pt_B.u), vB = Number(pt_B.v);
+		if(Number.isFinite(uA) && Number.isFinite(vA) && Number.isFinite(uB) && Number.isFinite(vB))
+		{
+			const stub = (typeof DDO_HUB_MAP_MANIFEST !== "undefined" && DDO_HUB_MAP_MANIFEST && DDO_HUB_MAP_MANIFEST.uv_Stubs)
+				? DDO_HUB_MAP_MANIFEST.uv_Stubs[hub_Name]
+				: null;
+			const m_Per_U = (stub && Number(stub.m_Per_U) > 0) ? Number(stub.m_Per_U) : 0.55;
+			return { points: [{ u: uA, v: vA }, { u: uB, v: vB }], meters: Math.hypot(uB - uA, vB - vA) * m_Per_U };
+		}
 		return { points: [], meters: 0 };
 	}
 	const disp_A = get_Hub_Display_UV(pt_A);
@@ -1657,12 +2041,94 @@ function get_DDO_Wiki_Quest_Map_URL(quest_Name)
 	return "https://ddowiki.com/page/" + encodeURIComponent(clean.replace(/ /g, "_")) + "#Maps";
 }
 
+const _hub_TP_Gate_Alias_Cache = new Map();
+
+function get_Hub_Teleport_Spawn_Gate_Alias_Map(hub_Name)
+{
+	// Detects any Teleport Spawn (kind === "teleport") whose coordinates overlap an existing connection point
+	// (hub gate, wilderness gate, airship tower, or teleporter) and aliases it onto that connection point so it
+	// never creates a redundant overlapping pin or inflates a gate cluster badge.
+	if(!hub_Name) { return { tp_To_Gate: new Map(), gate_To_TPs: new Map() }; }
+	if(_hub_TP_Gate_Alias_Cache.has(hub_Name)) { return _hub_TP_Gate_Alias_Cache.get(hub_Name); }
+	const tp_To_Gate = new Map();
+	const gate_To_TPs = new Map();
+	const hub = DDO_HUB_MAP_DATA[hub_Name];
+	if(!hub || !Array.isArray(hub.portals) || hub.portals.length < 2)
+	{
+		const empty = { tp_To_Gate: tp_To_Gate, gate_To_TPs: gate_To_TPs };
+		if(hub) { _hub_TP_Gate_Alias_Cache.set(hub_Name, empty); }
+		return empty;
+	}
+	const diag = Math.hypot(Number(hub.width || 810), Number(hub.height || 695));
+	const map_Base = Math.max(0.42, Math.min(1.48, diag / 1067.3));
+	const overlap_Thresh = Math.max(11.5, 15.0 * map_Base);
+	const kind_Prio = { hub: 0, wilderness: 1, airship: 2, teleporter: 3 };
+	const gates = hub.portals.filter(p => p && !p.arrival_Only && (p.kind === "hub" || p.kind === "wilderness" || p.kind === "airship" || p.kind === "teleporter"));
+	for(let i = 0; i < hub.portals.length; i++)
+	{
+		const p = hub.portals[i];
+		if(!p || p.kind !== "teleport") { continue; }
+		if(p.arrival_Alias)
+		{
+			const explicit_Gate = hub.portals.find(g => g && g.key === p.arrival_Alias);
+			if(explicit_Gate)
+			{
+				tp_To_Gate.set(p.key, explicit_Gate);
+				if(!gate_To_TPs.has(explicit_Gate.key)) { gate_To_TPs.set(explicit_Gate.key, []); }
+				gate_To_TPs.get(explicit_Gate.key).push(p);
+				continue;
+			}
+		}
+		const dp = get_Hub_Display_UV(p);
+		let best_Gate = null;
+		let best_Score = Infinity;
+		for(let j = 0; j < gates.length; j++)
+		{
+			const g = gates[j];
+			if(g.key === p.key) { continue; }
+			const dg = get_Hub_Display_UV(g);
+			const d = Math.hypot(dp.u - dg.u, dp.v - dg.v);
+			if(d <= overlap_Thresh)
+			{
+				const prio = kind_Prio[g.kind] !== undefined ? kind_Prio[g.kind] : 4;
+				const score = prio * 100 + d;
+				if(score < best_Score)
+				{
+					best_Score = score;
+					best_Gate = g;
+				}
+			}
+		}
+		if(best_Gate)
+		{
+			tp_To_Gate.set(p.key, best_Gate);
+			if(!gate_To_TPs.has(best_Gate.key)) { gate_To_TPs.set(best_Gate.key, []); }
+			gate_To_TPs.get(best_Gate.key).push(p);
+		}
+	}
+	const res = { tp_To_Gate: tp_To_Gate, gate_To_TPs: gate_To_TPs };
+	_hub_TP_Gate_Alias_Cache.set(hub_Name, res);
+	return res;
+}
+
 function get_Hub_Map_Portal_UV(hub_Name, portal_Key)
 {
 	const hub = DDO_HUB_MAP_DATA[hub_Name];
 	if(!hub || !Array.isArray(hub.portals)) { return null; }
 	const exact = hub.portals.find(p => p.key === portal_Key);
-	if(exact) { return exact; }
+	if(exact)
+	{
+		if(exact.kind === "teleport")
+		{
+			const alias_Map = get_Hub_Teleport_Spawn_Gate_Alias_Map(hub_Name);
+			const aliased_Gate = alias_Map.tp_To_Gate.get(exact.key);
+			if(aliased_Gate && !exact.arrival_Alias)
+			{
+				return Object.assign({}, exact, { arrival_Alias: aliased_Gate.key, aliased_Gate_Label: aliased_Gate.label });
+			}
+		}
+		return exact;
+	}
 	const def_P = hub.portals.find(p => p.key === (hub.default_Arrival || "__Teleport__"));
 	return def_P || hub.portals[0] || null;
 }
@@ -1995,9 +2461,32 @@ function render_Hub_POI_Marker_SVG(category, cx, cy)
 			+ "<line x1 = \"-2.9\" y1 = \"0.2\" x2 = \"2.9\" y2 = \"0.2\" stroke = \"#1488b4\" stroke-width = \"0.85\"/>"
 			+ "</g>";
 	}
-	// Default Quest / NPC indicator dot
-	return "<g class = \"hm_POI_Glyph\" pointer-events = \"none\">"
-		+ "<circle cx = \"" + x + "\" cy = \"" + y + "\" r = \"3.2\" fill = \"#fde047\" stroke = \"#000\" stroke-width = \"1.1\"/>"
+	// Default Landmark / POI indicator target
+	if(cat.includes("saga"))
+	{
+		return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<rect x = \"-5.0\" y = \"-5.0\" width = \"10.0\" height = \"10.0\" rx = \"1.2\" fill = \"#a855f7\" stroke = \"#facc15\" stroke-width = \"1.6\" paint-order = \"stroke\"/>"
+			+ "<rect x = \"-2.4\" y = \"-2.4\" width = \"4.8\" height = \"4.8\" fill = \"#e9d5ff\"/>"
+			+ "</g>";
+	}
+	if(cat.includes("hireling"))
+	{
+		return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<rect x = \"-4.5\" y = \"-5.2\" width = \"9.0\" height = \"10.4\" rx = \"1.0\" fill = \"#3b82f6\" stroke = \"#92400e\" stroke-width = \"1.6\" paint-order = \"stroke\"/>"
+			+ "<line x1 = \"-2.4\" y1 = \"-1.8\" x2 = \"2.4\" y2 = \"-1.8\" stroke = \"#dbeafe\" stroke-width = \"1.2\"/>"
+			+ "<line x1 = \"-2.4\" y1 = \"1.4\" x2 = \"2.4\" y2 = \"1.4\" stroke = \"#dbeafe\" stroke-width = \"1.2\"/>"
+			+ "</g>";
+	}
+	if(cat.includes("pawn"))
+	{
+		return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+			+ "<rect x = \"-4.6\" y = \"-5.0\" width = \"9.2\" height = \"10.0\" rx = \"1.4\" fill = \"#dc2626\" stroke = \"#450a0a\" stroke-width = \"1.5\" paint-order = \"stroke\"/>"
+			+ "<circle cx = \"0\" cy = \"-1.8\" r = \"1.6\" fill = \"#fde68a\"/>"
+			+ "</g>";
+	}
+	return "<g class = \"hm_POI_Glyph\" transform = \"translate(" + x + "," + y + ")\" pointer-events = \"none\">"
+		+ "<circle cx = \"0\" cy = \"0\" r = \"5.0\" fill = \"#06b6d4\" stroke = \"#083344\" stroke-width = \"1.5\" paint-order = \"stroke\"/>"
+		+ "<circle cx = \"0\" cy = \"0\" r = \"2.2\" fill = \"#cffafe\"/>"
 		+ "</g>";
 }
 
@@ -2093,13 +2582,273 @@ function render_Map_Outer_Shadow_Border_SVG(w, h, id_Pfx = "hm_void", is_Light_A
 	return { defs: defs, under: under, over: over };
 }
 
-function get_Available_Mid_Hub_Teleport_Options(hub_Name, access_Cfg, time_Rules, travel_Map)
+/* ---------- Gianthold Farshifter (Narkonk) Unlockable Wilderness Encampments ---------- */
+// Each Gianthold giant territory has a single life-long Farshift unlock shared across Heroic & Epic Ruins of Gianthold:
+// visiting/running a quest in a territory during Heroic automatically unlocks that encampment on Epic!
+const DDO_GIANTHOLD_FARSHIFT_POINTS = [
+	{
+		id: "stormeye",
+		portal_Key: "__Farshift_Stormeye__",
+		label: "Storm's Eye Encampment",
+		short: "Storm's Eye",
+		u: 338.1, v: 371.2, oz: 229.7,
+		gate_Dist_M: 430,
+		unlock_Quests: ["Foundation of Discord", "The Prison of the Planes", "A Cry for Help"],
+		quest_Dist_From_Pad_M: {
+			"foundation of discord": 395,
+			"the prison of the planes": 165,
+			"a cry for help": 310
+		},
+		quest_Dist_From_Gate_M: {
+			"foundation of discord": 725,
+			"the prison of the planes": 480,
+			"a cry for help": 390
+		},
+		note: "NW Gianthold — The Prison of the Planes, Foundation of Discord & A Cry for Help"
+	},
+	{
+		id: "stormfist",
+		portal_Key: "__Farshift_Stormfist__",
+		label: "Storm's Fist Encampment",
+		short: "Storm's Fist",
+		u: 757.0, v: 243.9, oz: 223.5,
+		gate_Dist_M: 365,
+		unlock_Quests: ["A Cabal for One", "Feast or Famine", "The Crucible"],
+		quest_Dist_From_Pad_M: {
+			"a cabal for one": 185,
+			"feast or famine": 175,
+			"the crucible": 190
+		},
+		quest_Dist_From_Gate_M: {
+			"a cabal for one": 545,
+			"feast or famine": 430,
+			"the crucible": 490
+		},
+		note: "NE Gianthold — A Cabal for One, Feast or Famine & The Crucible"
+	},
+	{
+		id: "stormheart",
+		portal_Key: "__Farshift_Stormheart__",
+		label: "Storm's Heart Encampment",
+		short: "Storm's Heart",
+		u: 530.4, v: 711.9, oz: 166.8,
+		gate_Dist_M: 510,
+		unlock_Quests: ["Madstone Crater", "Trial by Fire", "The Maze of Madness"],
+		quest_Dist_From_Pad_M: {
+			"madstone crater": 265,
+			"trial by Fire": 160,
+			"trial by fire": 160,
+			"the maze of madness": 215
+		},
+		quest_Dist_From_Gate_M: {
+			"madstone crater": 675,
+			"trial by fire": 640,
+			"the maze of madness": 665
+		},
+		note: "South Gianthold — Madstone Crater, Trial by Fire & The Maze of Madness"
+	}
+];
+
+function get_Gianthold_Farshift_Point_By_Id(fid)
+{
+	const k = String(fid || "").toLowerCase();
+	for(let i = 0; i < DDO_GIANTHOLD_FARSHIFT_POINTS.length; i++)
+	{
+		if(DDO_GIANTHOLD_FARSHIFT_POINTS[i].id === k) { return DDO_GIANTHOLD_FARSHIFT_POINTS[i]; }
+	}
+	return null;
+}
+
+function get_Gianthold_Farshift_Point_By_Portal_Key(portal_Key)
+{
+	const k = String(portal_Key || "");
+	for(let i = 0; i < DDO_GIANTHOLD_FARSHIFT_POINTS.length; i++)
+	{
+		if(DDO_GIANTHOLD_FARSHIFT_POINTS[i].portal_Key === k) { return DDO_GIANTHOLD_FARSHIFT_POINTS[i]; }
+	}
+	return null;
+}
+
+function get_Gianthold_Quest_Territory_Id(quest_Name)
+{
+	const q = String(quest_Name || "").trim().toLowerCase();
+	if(!q) { return ""; }
+	for(let i = 0; i < DDO_GIANTHOLD_FARSHIFT_POINTS.length; i++)
+	{
+		const fp = DDO_GIANTHOLD_FARSHIFT_POINTS[i];
+		for(let j = 0; j < fp.unlock_Quests.length; j++)
+		{
+			if(fp.unlock_Quests[j].toLowerCase() === q) { return fp.id; }
+		}
+	}
+	return "";
+}
+
+function get_Gianthold_Farshift_Unlock_States(override_Done_Set = null)
+{
+	const saved = (typeof travel_Map_State !== "undefined" && travel_Map_State && travel_Map_State.gianthold_Farshifts)
+		? travel_Map_State.gianthold_Farshifts
+		: {};
+	const res = {};
+	for(let i = 0; i < DDO_GIANTHOLD_FARSHIFT_POINTS.length; i++)
+	{
+		const fp = DDO_GIANTHOLD_FARSHIFT_POINTS[i];
+		const mode = (saved[fp.id] === "unlocked" || saved[fp.id] === "locked") ? saved[fp.id] : "auto";
+		if(mode === "unlocked")
+		{
+			res[fp.id] = { unlocked: true, mode: "unlocked", unlocked_By: "Manual", source: "Unlocked (manual override)" };
+			continue;
+		}
+		if(mode === "locked")
+		{
+			res[fp.id] = { unlocked: false, mode: "locked", unlocked_By: "", source: "Unavailable (manual override)" };
+			continue;
+		}
+		let matched_Q = "";
+		for(let j = 0; j < fp.unlock_Quests.length; j++)
+		{
+			const qn = fp.unlock_Quests[j];
+			const done_Override = Boolean(override_Done_Set && override_Done_Set.has(qn));
+			const done_Live = (!override_Done_Set && typeof is_Quest_Name_Completed_Any_Tier === "function")
+				? is_Quest_Name_Completed_Any_Tier(qn)
+				: false;
+			if(done_Override || done_Live) { matched_Q = qn; break; }
+		}
+		res[fp.id] = {
+			unlocked: Boolean(matched_Q),
+			mode: "auto",
+			unlocked_By: matched_Q,
+			source: matched_Q
+				? ("Unlocked via " + matched_Q + " (shared across Heroic & Epic)")
+				: ("Unavailable — visit " + fp.short + " territory on Heroic or Epic to unlock")
+		};
+	}
+	return res;
+}
+
+function estimate_Gianthold_Quest_Door_Minutes(quest_Name, unlock_States = null, mob_Cfg = null, time_Rules = null)
+{
+	const terr_Id = get_Gianthold_Quest_Territory_Id(quest_Name);
+	if(!terr_Id) { return null; }
+	const fp = get_Gianthold_Farshift_Point_By_Id(terr_Id);
+	if(!fp) { return null; }
+	const states = unlock_States || get_Gianthold_Farshift_Unlock_States();
+	const rules = Object.assign({}, typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined" ? DDO_PROXIMITY_TIME_DEFAULTS : { min_Per_Load: 0.15 }, time_Rules || {});
+	const mob = mob_Cfg || ((typeof travel_Map_State !== "undefined" && travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : (typeof DDO_MOBILITY_DEFAULTS !== "undefined" ? DDO_MOBILITY_DEFAULTS : {}));
+	const load_Sec = Math.max(2, Number(rules.min_Per_Load !== undefined ? rules.min_Per_Load : 0.15) * 60);
+	const camp_To_Narkonk_Sec = 7.5; // Short run from Gianthold Camp arrival to Gianthold Farshifter (Narkonk)
+	const camp_To_Gate_Sec = 11.0;   // Short run from Gianthold Camp arrival to South Wilderness Gate
+
+	const q_LC = String(quest_Name || "").trim().toLowerCase();
+	const hub = DDO_HUB_MAP_DATA["Gianthold"];
+	const q_Node = (hub && Array.isArray(hub.quests)) ? hub.quests.find(q => String(q.name || "").toLowerCase() === q_LC) : null;
+	const gate_P = (hub && Array.isArray(hub.portals)) ? hub.portals.find(p => p.key === "Gianthold Camp") : null;
+
+	const sim_Dist_Sec = (meters) => (typeof simulate_Distance_Transit_Seconds === "function")
+		? Number(simulate_Distance_Transit_Seconds(meters, "Gianthold", mob).seconds || (meters / 11.5))
+		: (meters / 11.5);
+
+	// 1. Normal Gate path (Camp -> South Gate -> load into Wilderness -> run/mount to quest door)
+	let gate_Run_Sec = sim_Dist_Sec(Number((fp.quest_Dist_From_Gate_M && fp.quest_Dist_From_Gate_M[q_LC]) || 520));
+	if(hub && q_Node && gate_P && typeof compute_Hub_Best_Ground_Leg === "function")
+	{
+		const g = compute_Hub_Best_Ground_Leg("Gianthold", gate_P, q_Node, mob);
+		if(g && g.sim && Number.isFinite(g.sim.seconds) && g.sim.seconds > 1) { gate_Run_Sec = g.sim.seconds; }
+	}
+	const gate_Total_Sec = camp_To_Gate_Sec + load_Sec + gate_Run_Sec;
+
+	// 2. Check all currently UNLOCKED Farshifter jump points (Camp -> Narkonk -> load into encampment -> run/mount to quest door)
+	let best_Sec = gate_Total_Sec;
+	let used_FP = null;
+	for(let i = 0; i < DDO_GIANTHOLD_FARSHIFT_POINTS.length; i++)
+	{
+		const cand = DDO_GIANTHOLD_FARSHIFT_POINTS[i];
+		const st = states[cand.id];
+		if(!st || !st.unlocked) { continue; }
+		let pad_Run_Sec = 0;
+		if(hub && q_Node && typeof compute_Hub_Best_Ground_Leg === "function")
+		{
+			const pad_P = (Array.isArray(hub.portals) && hub.portals.find(p => p.key === cand.portal_Key)) || { u: cand.u, v: cand.v, oz: cand.oz };
+			const g_Pad = compute_Hub_Best_Ground_Leg("Gianthold", pad_P, q_Node, mob);
+			pad_Run_Sec = (g_Pad && g_Pad.sim && Number.isFinite(g_Pad.sim.seconds)) ? g_Pad.sim.seconds : 9999;
+		}
+		else if(cand.id === terr_Id)
+		{
+			pad_Run_Sec = sim_Dist_Sec(Number((cand.quest_Dist_From_Pad_M && cand.quest_Dist_From_Pad_M[q_LC]) || 240));
+		}
+		else
+		{
+			continue;
+		}
+		const fs_Total_Sec = camp_To_Narkonk_Sec + load_Sec + pad_Run_Sec;
+		if(fs_Total_Sec + 1.5 < best_Sec)
+		{
+			best_Sec = fs_Total_Sec;
+			used_FP = cand;
+		}
+	}
+	const gate_Min = Number((gate_Total_Sec / 60.0).toFixed(2));
+	const best_Min = Number((best_Sec / 60.0).toFixed(2));
+	return {
+		minutes: best_Min,
+		gate_Min: gate_Min,
+		saved_Min: Number(Math.max(0, gate_Min - best_Min).toFixed(2)),
+		used_Farshifter: Boolean(used_FP),
+		farshift_Id: used_FP ? used_FP.id : "",
+		farshift_Label: used_FP ? used_FP.short : "",
+		territory_Id: terr_Id,
+		unlocked_By: (used_FP && states[used_FP.id] && states[used_FP.id].unlocked_By) ? states[used_FP.id].unlocked_By : ""
+	};
+}
+
+function get_Available_Mid_Hub_Teleport_Options(hub_Name, access_Cfg, time_Rules, travel_Map, extra_Opts = null)
 {
 	const hub = DDO_HUB_MAP_DATA[hub_Name];
-	if(!hub || !Array.isArray(hub.portals)) { return []; }
+	const stub = (!hub && typeof DDO_HUB_MAP_MANIFEST !== "undefined" && DDO_HUB_MAP_MANIFEST && DDO_HUB_MAP_MANIFEST.uv_Stubs)
+		? DDO_HUB_MAP_MANIFEST.uv_Stubs[hub_Name]
+		: null;
+	if((!hub || !Array.isArray(hub.portals)) && (!stub || !stub.portals)) { return []; }
 	const cfg = Object.assign({}, typeof DDO_TRAVEL_ACCESS_DEFAULTS !== "undefined" ? DDO_TRAVEL_ACCESS_DEFAULTS : {}, access_Cfg || {});
 	const rules = Object.assign({}, typeof DDO_PROXIMITY_TIME_DEFAULTS !== "undefined" ? DDO_PROXIMITY_TIME_DEFAULTS : { min_Per_Load: 0.15, teleport_Overhead_Sec: 6, hall_Of_Heroes_Overhead_Sec: 25 }, time_Rules || {});
 	const min_Load = Math.max(0.01, Number(rules.min_Per_Load !== undefined ? rules.min_Per_Load : 0.15));
+	const recall_Sec_GH = Math.max(0, Number(rules.recall_Overhead_Sec !== undefined ? rules.recall_Overhead_Sec : 6));
+	const load_Sec_GH = Number((min_Load * 60).toFixed(1));
+
+	// Ruins of Gianthold Wilderness: include all currently UNLOCKED Gianthold Farshifter jump points (Narkonk in Gianthold Camp)!
+	if(hub_Name === "Gianthold")
+	{
+		const gh_States = (extra_Opts && extra_Opts.gh_Unlock_States) ? extra_Opts.gh_Unlock_States : get_Gianthold_Farshift_Unlock_States();
+		const gh_Out = [];
+		for(let i = 0; i < DDO_GIANTHOLD_FARSHIFT_POINTS.length; i++)
+		{
+			const fp = DDO_GIANTHOLD_FARSHIFT_POINTS[i];
+			const st = gh_States[fp.id];
+			if(!st || !st.unlocked) { continue; }
+			const p_Real = (hub && Array.isArray(hub.portals)) ? hub.portals.find(p => p.key === fp.portal_Key) : null;
+			const pu = p_Real ? p_Real.u : fp.u;
+			const pv = p_Real ? p_Real.v : fp.v;
+			const pz = p_Real ? p_Real.oz : fp.oz;
+			const dp = p_Real ? get_Hub_Display_UV(p_Real) : { u: pu, v: pv };
+			// From wilderness / inside quest: Recall to Gianthold Camp (recall + 1 load) + ~7.5s to Narkonk + 1 load into encampment
+			// Compared to walking out of a quest door (1 load into wilderness), net delta is recall_Sec + 7.5s + 1 extra load!
+			const full_Sec = Number((recall_Sec_GH + load_Sec_GH + 7.5 + load_Sec_GH).toFixed(1));
+			const in_Q_Delta = Number((recall_Sec_GH + 7.5 + load_Sec_GH).toFixed(1));
+			gh_Out.push({
+				portal_Key: fp.portal_Key,
+				label: fp.label,
+				method_Label: "Gianthold Farshifter (" + fp.short + ")",
+				farshift_Id: fp.id,
+				u: pu, v: pv, oz: pz,
+				disp_U: dp.u, disp_V: dp.v,
+				cost_Sec: full_Sec,
+				load_Sec: load_Sec_GH,
+				recall_Sec: recall_Sec_GH,
+				recall_Exit_Sec: Number((recall_Sec_GH + load_Sec_GH).toFixed(1)),
+				in_Quest_Delta_Sec: in_Q_Delta
+			});
+		}
+		return gh_Out;
+	}
 	const tp_Over_Min = Math.max(0, Number(rules.teleport_Overhead_Sec !== undefined ? rules.teleport_Overhead_Sec : 6)) / 60.0;
 	const hoh_Over_Min = Math.max(0, Number(rules.hall_Of_Heroes_Overhead_Sec !== undefined ? rules.hall_Of_Heroes_Overhead_Sec : 25)) / 60.0;
 	const std_TP_Def = min_Load + tp_Over_Min;
@@ -2131,7 +2880,7 @@ function get_Available_Mid_Hub_Teleport_Options(hub_Name, access_Cfg, time_Rules
 	if(hub_Name === "The Feywild" && cfg.feywild_Tuning_Fork) { consider("Feywild Tuning Fork", get_Cost("expansion_Teleport", std_TP_Def)); }
 	if(hub_Name === "Saltmarsh" && cfg.saltmarsh_Teleport) { consider("Saltmarsh Teleport", get_Cost("expansion_Teleport", std_TP_Def)); }
 	if(hub_Name === "Isle of Dread" && cfg.isle_Of_Dread_Teleport) { consider("Isle of Dread Teleport", get_Cost("expansion_Teleport", std_TP_Def)); }
-	if(hub_Name === "Morgrave University" && cfg.morgrave_Teleport) { consider("Morgrave Teleport", get_Cost("expansion_Teleport", std_TP_Def)); }
+	if((hub_Name === "Morgrave University" || hub_Name === "Morgrave Lower Quad") && cfg.morgrave_Teleport) { consider("Morgrave Teleport", get_Cost("expansion_Teleport", std_TP_Def)); }
 	if(hub_Name === "Myth Drannor" && cfg.myth_Drannor_Teleport) { consider("Myth Drannor Teleport", get_Cost("expansion_Teleport", std_TP_Def)); }
 	if(hub_Name === "Lamordia" && cfg.lamordia_Teleport) { consider("Lamordia Teleport", get_Cost("expansion_Teleport", std_TP_Def)); }
 	if(hub_Name === "The Darklake" && cfg.darklake_Teleport) { consider("Darklake Teleport", get_Cost("expansion_Teleport", std_TP_Def)); }
@@ -2153,7 +2902,24 @@ function get_Available_Mid_Hub_Teleport_Options(hub_Name, access_Cfg, time_Rules
 	const recall_Sec = Math.max(0, Number(rules.recall_Overhead_Sec !== undefined ? rules.recall_Overhead_Sec : 6));
 	const load_Sec = Number((min_Load * 60).toFixed(1));
 	const recall_Exit_Sec = Number((recall_Sec + load_Sec).toFixed(1));
-	const tp_Portals = hub.portals.filter(p => p.key === "__Teleport__" || p.key === "__Teleport_Alt__" || p.kind === "teleport");
+	let tp_Portals = [];
+	if(hub && Array.isArray(hub.portals))
+	{
+		tp_Portals = hub.portals.filter(p => p.key === "__Teleport__" || p.key === "__Teleport_Alt__" || p.kind === "teleport");
+	}
+	else if(stub && stub.portals)
+	{
+		const sp_Keys = ["__Teleport__", "__Teleport_Alt__"];
+		for(let s = 0; s < sp_Keys.length; s++)
+		{
+			const pk = sp_Keys[s];
+			const uv = stub.portals[pk];
+			if(Array.isArray(uv) && uv.length >= 2)
+			{
+				tp_Portals.push({ key: pk, label: pk === "__Teleport_Alt__" ? "Alternate Teleport Spawn" : "Teleport Spawn", u: uv[0], v: uv[1] });
+			}
+		}
+	}
 	const out = [];
 	for(let i = 0; i < tp_Portals.length; i++)
 	{
@@ -2215,10 +2981,13 @@ function compute_Hub_Best_Ground_Leg(hub_Name, pt_A, pt_B, mob_Cfg)
 
 	const cfg = Object.assign({}, typeof DDO_MOBILITY_DEFAULTS !== "undefined" ? DDO_MOBILITY_DEFAULTS : {}, mob_Cfg || {});
 	const can_Mount_Hub = Number(cfg.mount_Speed_Pct || 0) > 0 && !(typeof DDO_INDOOR_NO_MOUNT_NODES !== "undefined" && DDO_INDOOR_NO_MOUNT_NODES.has(hub_Name));
-	if(can_Mount_Hub && typeof simulate_Distance_Transit_Seconds === "function")
+	// Skip expensive mounted Dijkstra when path is too short (<25m) to recover the 3s mount cast,
+	// or reuse the identical ground path when the foot route used neither jumps, drops, nor water!
+	if(can_Mount_Hub && foot_Route.meters >= 25 && typeof simulate_Distance_Transit_Seconds === "function")
 	{
 		const tavern_Delay_M = get_Hub_Tavern_Mount_Suppression_Meters(hub_Name, pt_A);
-		const mount_Route = compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B, mob_Cfg, true);
+		const needs_Mount_Nav = Boolean(foot_Route.has_Jump || foot_Route.has_Drop || foot_Route.uses_Water);
+		const mount_Route = needs_Mount_Nav ? compute_Hub_Obstacle_Route(hub_Name, pt_A, pt_B, mob_Cfg, true) : foot_Route;
 		const mount_Sim = simulate_Distance_Transit_Seconds(mount_Route.meters, hub_Name, mob_Cfg, { force_Mode: "mount", raw_Path_Exact: true, tavern_Delay_M: tavern_Delay_M });
 		if(Number.isFinite(mount_Sim.seconds) && mount_Sim.seconds < Number(foot_Sim.seconds || Infinity))
 		{
@@ -2307,72 +3076,74 @@ const DDO_WORLD_ATLAS_VIEWBOX = { width: 1600, height: 896 };
 
 // Circular 96x96 official DDO Teleport, Adventure Pack/Expansion, iconic area & custom landmark sprites for all 66 World Atlas hubs
 const DDO_WORLD_ATLAS_LANDMARK_SPRITES = {
-	"Marketplace":              "Images/AtlasLandmarks/marketplace.png",
-	"Harbor":                   "Images/AtlasLandmarks/harbor.png",
-	"House Phiarlan":           "Images/AtlasLandmarks/house_phiarlan.png",
-	"House Jorasco":            "Images/AtlasLandmarks/house_jorasco.png",
-	"House Kundarak":           "Images/AtlasLandmarks/house_kundarak.png",
-	"House Deneith":            "Images/AtlasLandmarks/house_deneith.png",
-	"House Cannith":            "Images/AtlasLandmarks/house_cannith.png",
-	"The Twelve":               "Images/AtlasLandmarks/the_twelve.png",
-	"Gatekeeper's Grove":       "Images/AtlasLandmarks/gatekeepers_grove.png",
-	"The Portable Hole":        "Images/AtlasLandmarks/the_portable_hole.png",
-	"The Necropolis":           "Images/AtlasLandmarks/the_necropolis.png",
-	"Vale of Twilight":         "Images/AtlasLandmarks/vale_of_twilight.png",
-	"Sands of Menechtarun":     "Images/AtlasLandmarks/sands_of_menechtarun.png",
-	"Restless Isles":           "Images/AtlasLandmarks/restless_isles.png",
-	"Gianthold":                "Images/AtlasLandmarks/gianthold.png",
-	"Sharn Cliffside Docks":    "Images/AtlasLandmarks/sharn_cliffside_docks.png",
-	"Myth Drannor":             "Images/AtlasLandmarks/myth_drannor.png",
-	"The Darklake":             "Images/AtlasLandmarks/the_darklake.png",
-	"Sorrowdusk Isle":          "Images/AtlasLandmarks/sorrowdusk_isle.png",
-	"Tangleroot Gorge":         "Images/AtlasLandmarks/tangleroot_gorge.png",
-	"Ruins of Threnal":         "Images/AtlasLandmarks/ruins_of_threnal.png",
-	"Reaver's Refuge":          "Images/AtlasLandmarks/reavers_refuge.png",
-	"Delera's Graveyard":       "Images/AtlasLandmarks/deleras_graveyard.png",
-	"The Catacombs":            "Images/AtlasLandmarks/the_catacombs.png",
-	"Cannith Manufactury":      "Images/AtlasLandmarks/cannith_manufactury.png",
-	"Steam Tunnels":            "Images/AtlasLandmarks/steam_tunnels.png",
-	"Lordsmarch Plaza":         "Images/AtlasLandmarks/lordsmarch_plaza.png",
-	"Tower of the Twelve":      "Images/AtlasLandmarks/tower_of_the_twelve.png",
-	"Inspired Quarter":         "Images/AtlasLandmarks/inspired_quarter.png",
-	"The Red Fens":             "Images/AtlasLandmarks/the_red_fens.png",
-	"Shavarath (Amrath)":       "Images/AtlasLandmarks/shavarath_amrath.png",
-	"Three-Barrel Cove":        "Images/AtlasLandmarks/three_barrel_cove.png",
-	"The High Road":            "Images/AtlasLandmarks/the_high_road.png",
-	"King's Forest":            "Images/AtlasLandmarks/kings_forest.png",
-	"Sharn":                    "Images/AtlasLandmarks/sharn.png",
-	"Morgrave University":      "Images/AtlasLandmarks/morgrave_university.png",
-	"Cerulean Hills":           "Images/AtlasLandmarks/cerulean_hills.png",
-	"Isle of Dread":            "Images/AtlasLandmarks/isle_of_dread.png",
-	"Keep on the Borderlands":  "Images/AtlasLandmarks/keep_on_the_borderlands.png",
-	"Temple of Elemental Evil": "Images/AtlasLandmarks/temple_of_elemental_evil.png",
-	"Saltmarsh":                "Images/AtlasLandmarks/saltmarsh.png",
-	"The Feywild":              "Images/AtlasLandmarks/the_feywild.png",
-	"Court of the Wild Hunt":   "Images/AtlasLandmarks/court_of_the_wild_hunt.png",
-	"Barovia":                  "Images/AtlasLandmarks/barovia.png",
-	"Lamordia":                 "Images/AtlasLandmarks/lamordia.png",
-	"Wheloon":                  "Images/AtlasLandmarks/wheloon.png",
-	"Storm Horns":              "Images/AtlasLandmarks/storm_horns.png",
-	"Thunderholme":             "Images/AtlasLandmarks/thunderholme.png",
-	"Tethyamar":                "Images/AtlasLandmarks/tethyamar.png",
-	"The Cogs":                 "Images/AtlasLandmarks/the_cogs.png",
-	"The Underdark":            "Images/AtlasLandmarks/the_underdark.png",
-	"The Demonweb":             "Images/AtlasLandmarks/the_demonweb.png",
-	"Spinner's Prison":         "Images/AtlasLandmarks/spinners_prison.png",
-	"Waterworks":               "Images/AtlasLandmarks/waterworks.png",
-	"The Subterrane":           "Images/AtlasLandmarks/the_subterrane.png",
-	"Eveningstar":              "Images/AtlasLandmarks/eveningstar.png",
-	"__Guild_Airship__":        "Images/AtlasLandmarks/guild_airship.png",
-	"Hall of Heroes":           "Images/AtlasLandmarks/hall_of_heroes.png",
-	"Hall of Heroes (FR)":      "Images/AtlasLandmarks/hall_of_heroes_fr.png",
-	"Korthos":                  "Images/AtlasLandmarks/korthos.png",
-	"Searing Heights":          "Images/AtlasLandmarks/searing_heights.png",
-	"Black Anvil Forest":       "Images/AtlasLandmarks/black_anvil_forest.png",
-	"Ataraxia's Haven":         "Images/AtlasLandmarks/ataraxias_haven.png",
-	"Eveningstar Cavern":       "Images/AtlasLandmarks/eveningstar_cavern.png",
-	"Sschindylryn":             "Images/AtlasLandmarks/sschindylryn.png",
-	"Hut from Beyond":          "Images/AtlasLandmarks/hut_from_beyond.png"
+	"Marketplace":              "Images/AtlasLandmarks/marketplace.webp",
+	"Harbor":                   "Images/AtlasLandmarks/harbor.webp",
+	"House Phiarlan":           "Images/AtlasLandmarks/house_phiarlan.webp",
+	"House Jorasco":            "Images/AtlasLandmarks/house_jorasco.webp",
+	"House Kundarak":           "Images/AtlasLandmarks/house_kundarak.webp",
+	"House Deneith":            "Images/AtlasLandmarks/house_deneith.webp",
+	"House Cannith":            "Images/AtlasLandmarks/house_cannith.webp",
+	"The Twelve":               "Images/AtlasLandmarks/the_twelve.webp",
+	"Gatekeeper's Grove":       "Images/AtlasLandmarks/gatekeepers_grove.webp",
+	"The Portable Hole":        "Images/AtlasLandmarks/the_portable_hole.webp",
+	"The Necropolis":           "Images/AtlasLandmarks/the_necropolis.webp",
+	"Upper Necropolis":         "Images/AtlasLandmarks/upper_necropolis.webp",
+	"Vale of Twilight":         "Images/AtlasLandmarks/vale_of_twilight.webp",
+	"Sands of Menechtarun":     "Images/AtlasLandmarks/sands_of_menechtarun.webp",
+	"Restless Isles":           "Images/AtlasLandmarks/restless_isles.webp",
+	"Gianthold":                "Images/AtlasLandmarks/gianthold.webp",
+	"Sharn Cliffside Docks":    "Images/AtlasLandmarks/sharn_cliffside_docks.webp",
+	"Myth Drannor":             "Images/AtlasLandmarks/myth_drannor.webp",
+	"The Darklake":             "Images/AtlasLandmarks/the_darklake.webp",
+	"Sorrowdusk Isle":          "Images/AtlasLandmarks/sorrowdusk_isle.webp",
+	"Tangleroot Gorge":         "Images/AtlasLandmarks/tangleroot_gorge.webp",
+	"Ruins of Threnal":         "Images/AtlasLandmarks/ruins_of_threnal.webp",
+	"Reaver's Refuge":          "Images/AtlasLandmarks/reavers_refuge.webp",
+	"Delera's Graveyard":       "Images/AtlasLandmarks/deleras_graveyard.webp",
+	"The Catacombs":            "Images/AtlasLandmarks/the_catacombs.webp",
+	"Cannith Manufactury":      "Images/AtlasLandmarks/cannith_manufactury.webp",
+	"Steam Tunnels":            "Images/AtlasLandmarks/steam_tunnels.webp",
+	"Lordsmarch Plaza":         "Images/AtlasLandmarks/lordsmarch_plaza.webp",
+	"Tower of the Twelve":      "Images/AtlasLandmarks/tower_of_the_twelve.webp",
+	"Inspired Quarter":         "Images/AtlasLandmarks/inspired_quarter.webp",
+	"The Red Fens":             "Images/AtlasLandmarks/the_red_fens.webp",
+	"Shavarath (Amrath)":       "Images/AtlasLandmarks/shavarath_amrath.webp",
+	"Three-Barrel Cove":        "Images/AtlasLandmarks/three_barrel_cove.webp",
+	"The High Road":            "Images/AtlasLandmarks/the_high_road.webp",
+	"King's Forest":            "Images/AtlasLandmarks/kings_forest.webp",
+	"Sharn":                    "Images/AtlasLandmarks/sharn.webp",
+	"Morgrave University":      "Images/AtlasLandmarks/morgrave_university.webp",
+	"Morgrave Lower Quad":      "Images/AtlasLandmarks/morgrave_lower_quad.webp",
+	"Cerulean Hills":           "Images/AtlasLandmarks/cerulean_hills.webp",
+	"Isle of Dread":            "Images/AtlasLandmarks/isle_of_dread.webp",
+	"Keep on the Borderlands":  "Images/AtlasLandmarks/keep_on_the_borderlands.webp",
+	"Temple of Elemental Evil": "Images/AtlasLandmarks/temple_of_elemental_evil.webp",
+	"Saltmarsh":                "Images/AtlasLandmarks/saltmarsh.webp",
+	"The Feywild":              "Images/AtlasLandmarks/the_feywild.webp",
+	"Court of the Wild Hunt":   "Images/AtlasLandmarks/court_of_the_wild_hunt.webp",
+	"Barovia":                  "Images/AtlasLandmarks/barovia.webp",
+	"Lamordia":                 "Images/AtlasLandmarks/lamordia.webp",
+	"Wheloon":                  "Images/AtlasLandmarks/wheloon.webp",
+	"Storm Horns":              "Images/AtlasLandmarks/storm_horns.webp",
+	"Thunderholme":             "Images/AtlasLandmarks/thunderholme.webp",
+	"Tethyamar":                "Images/AtlasLandmarks/tethyamar.webp",
+	"The Cogs":                 "Images/AtlasLandmarks/the_cogs.webp",
+	"The Underdark":            "Images/AtlasLandmarks/the_underdark.webp",
+	"The Demonweb":             "Images/AtlasLandmarks/the_demonweb.webp",
+	"Spinner's Prison":         "Images/AtlasLandmarks/spinners_prison.webp",
+	"Waterworks":               "Images/AtlasLandmarks/waterworks.webp",
+	"The Subterrane":           "Images/AtlasLandmarks/the_subterrane.webp",
+	"Eveningstar":              "Images/AtlasLandmarks/eveningstar.webp",
+	"__Guild_Airship__":        "Images/AtlasLandmarks/guild_airship.webp",
+	"Hall of Heroes":           "Images/AtlasLandmarks/hall_of_heroes.webp",
+	"Hall of Heroes (FR)":      "Images/AtlasLandmarks/hall_of_heroes_fr.webp",
+	"Korthos":                  "Images/AtlasLandmarks/korthos.webp",
+	"Searing Heights":          "Images/AtlasLandmarks/searing_heights.webp",
+	"Black Anvil Forest":       "Images/AtlasLandmarks/black_anvil_forest.webp",
+	"Ataraxia's Haven":         "Images/AtlasLandmarks/ataraxias_haven.webp",
+	"Eveningstar Cavern":       "Images/AtlasLandmarks/eveningstar_cavern.webp",
+	"Sschindylryn":             "Images/AtlasLandmarks/sschindylryn.webp",
+	"Hut from Beyond":          "Images/AtlasLandmarks/hut_from_beyond.webp"
 };
 
 const DDO_WORLD_ATLAS_REGIONS = [
@@ -2389,23 +3160,25 @@ const DDO_WORLD_ATLAS_REGIONS = [
 //   - plane: continent/plane tag; crossing into a new continent/plane grants a +1 BFS size boost (capped at Tier 0).
 const DDO_WORLD_ATLAS_NODES = [
 	// --- EBERRON: Khorvaire / Sharn (NW continent — +1 size boost on crossing from Xen'drik) ---
-	{ id: "Sharn",                   label: "Sharn Clifftop",                         short: "Sharn Clifftop",            x: 104,  y: 104, region: "eberron", plane: "khorvaire", node_Type: "public",     icon: "sharn",   major: true  },
-	{ id: "Morgrave University",     label: "Morgrave University (Lower & Upper)",    short: "Morgrave\nUniversity",      x: 218,  y: 96,  region: "eberron", plane: "khorvaire", node_Type: "condensed",  icon: "spire",   major: true,  sub_Count: 2, sub_Zones: ["Morgrave Lower Quad", "Morgrave University"] },
-	{ id: "The Cogs",                label: "The Cogs & Alcorin's Forge",             short: "The Cogs",                  x: 84,   y: 182, region: "eberron", plane: "khorvaire", node_Type: "condensed",  icon: "cog",     major: true,  sub_Count: 2, sub_Zones: ["The Cogs", "Alcorin's Forge"], default_Map_ID: "The Cogs" },
-	{ id: "Sharn Cliffside Docks",   label: "Sharn Docks",                            short: "Sharn Docks",               x: 204,  y: 182, region: "eberron", plane: "khorvaire", node_Type: "public",     icon: "ship",    major: false, default_Map_ID: "Sharn Cliffside Docks" },
+	{ id: "Sharn",                   label: "Sharn Clifftop",                         short: "Sharn Clifftop",            x: 96,   y: 114, region: "eberron", plane: "khorvaire", node_Type: "public",     icon: "sharn",   major: true  },
+	{ id: "Morgrave University",     label: "Morgrave University (Upper Commons)",    short: "Morgrave\n(Upper)",         x: 214,  y: 86,  region: "eberron", plane: "khorvaire", node_Type: "public",     icon: "spire",   major: true  },
+	{ id: "Morgrave Lower Quad",     label: "Morgrave University (Lower Quad)",       short: "Morgrave\n(Lower)",         x: 226,  y: 174, region: "eberron", plane: "khorvaire", node_Type: "public",     icon: "arch",    major: true  },
+	{ id: "The Cogs",                label: "The Cogs & Alcorin's Forge",             short: "The Cogs",                  x: 78,   y: 206, region: "eberron", plane: "khorvaire", node_Type: "condensed",  icon: "cog",     major: true,  sub_Count: 2, sub_Zones: ["The Cogs", "Alcorin's Forge"], default_Map_ID: "The Cogs" },
+	{ id: "Sharn Cliffside Docks",   label: "Sharn Docks",                            short: "Sharn Docks",               x: 156,  y: 212, region: "eberron", plane: "khorvaire", node_Type: "public",     icon: "ship",    major: false, default_Map_ID: "Sharn Cliffside Docks" },
 
 	// --- Guild Airship straddling the Khorvaire <-> Xen'drik border! ---
-	{ id: "__Guild_Airship__",       label: "Guild Airship",                          short: "Guild Airship",             x: 292,  y: 130, region: "eberron", plane: "xendrik",   node_Type: "airship",    icon: "airship", major: true  },
+	{ id: "__Guild_Airship__",       label: "Guild Airship",                          short: "Guild Airship",             x: 298,  y: 130, region: "eberron", plane: "xendrik",   node_Type: "airship",    icon: "airship", major: true  },
 
 	// --- EBERRON: Xen'drik West & North Rim ---
-	{ id: "The Necropolis",          label: "The Necropolis (Lower, Upper & Orchard)",short: "The Necropolis",            x: 454,  y: 62,  region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "crypt",   major: true,  sub_Count: 3, sub_Zones: ["The Necropolis", "Upper Necropolis", "Orchard of the Macabre"], default_Map_ID: "The Necropolis" },
+	{ id: "The Necropolis",          label: "The Necropolis (Lower)",                 short: "Necropolis\n(Lower)",       x: 488,  y: 102, region: "eberron", plane: "xendrik",   node_Type: "public",     icon: "crypt",   major: true,  default_Map_ID: "The Necropolis" },
+	{ id: "Upper Necropolis",        label: "Upper Necropolis & Orchard",             short: "Upper Necro\n& Orchard",    x: 404,  y: 54,  region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "crypt",   major: true,  sub_Count: 2, sub_Zones: ["Upper Necropolis", "Orchard of the Macabre"], default_Map_ID: "Upper Necropolis" },
 	{ id: "Sorrowdusk Isle",         label: "Sorrowdusk Isle & Temple",               short: "Sorrowdusk Isle",           x: 642,  y: 62,  region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "crag",    major: false, sub_Count: 2, sub_Zones: ["Sorrowdusk Isle", "Sorrowdusk Temple"], default_Map_ID: "Sorrowdusk Isle" },
 
 	{ id: "Tangleroot Gorge",        label: "Tangleroot Gorge & Splinterskull",       short: "Tangleroot\nGorge",         x: 362,  y: 168, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "tree",    major: false, sub_Count: 2, sub_Zones: ["Tangleroot Gorge", "Outer Splinterskull"], default_Map_ID: "Tangleroot Gorge" },
-	{ id: "Ruins of Threnal",        label: "Ruins of Threnal & Southern Ruins",      short: "Ruins of\nThrenal",         x: 282,  y: 258, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "crag",    major: false, sub_Count: 2, sub_Zones: ["Ruins of Threnal", "The Southern Ruins"] },
+	{ id: "Ruins of Threnal",        label: "Ruins of Threnal & Southern Ruins",      short: "Ruins of\nThrenal",         x: 298,  y: 286, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "crag",    major: false, sub_Count: 2, sub_Zones: ["Ruins of Threnal", "The Southern Ruins"] },
 	{ id: "Sands of Menechtarun",    label: "Sands of Menechtarun & Zawabi's Refuge", short: "Sands of\nMenechtarun",     x: 192,  y: 318, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "pyramid", major: true,  sub_Count: 2, sub_Zones: ["Zawabi's Refuge", "Sands of Menechtarun"], default_Map_ID: "Sands of Menechtarun" },
 	{ id: "Searing Heights",         label: "Searing Heights",                        short: "Searing Heights",           x: 368,  y: 310, region: "eberron", plane: "xendrik",   node_Type: "wilderness", icon: "volcano", major: false },
-	{ id: "Gianthold",               label: "Ruins of Gianthold (Camp & Wild.)",      short: "Ruins of\nGianthold",       x: 92,   y: 356, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "crag",    major: true,  sub_Count: 2, sub_Zones: ["Gianthold", "Ruins of Gianthold"], default_Map_ID: "Gianthold" },
+	{ id: "Gianthold",               label: "Ruins of Gianthold (Camp & Wild.)",      short: "Ruins of\nGianthold",       x: 92,   y: 356, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "crag",    major: true,  sub_Count: 2, sub_Zones: ["Gianthold Camp", "Gianthold"], default_Map_ID: "Gianthold" },
 	{ id: "Vale of Twilight",        label: "Vale of Twilight & Meridia",             short: "Vale of\nTwilight",         x: 298,  y: 428, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "tree",    major: true,  sub_Count: 2, sub_Zones: ["Vale of Twilight", "Meridia"], default_Map_ID: "Vale of Twilight" },
 	{ id: "Restless Isles",          label: "Restless Isles (Foothold, Wild. & Raid)",short: "Restless Isles",            x: 100,  y: 478, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "ship",    major: false, sub_Count: 4, sub_Zones: ["Restless Isles", "Restless Isles (Wilderness)", "Volcano's Mouth", "The Twilight Forge"] },
 	{ id: "Reaver's Refuge",         label: "Reaver's Refuge (Siber Atoll & Wilds)",  short: "Reaver's Refuge",           x: 228,  y: 504, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "crag",    major: true,  sub_Count: 6, sub_Zones: ["Siber Atoll", "Reaver's Refuge", "Aussircaex's Valley", "Eerie Forest", "Mount Reysalon", "Soami Gardens"] },
@@ -2426,7 +3199,7 @@ const DDO_WORLD_ATLAS_NODES = [
 	{ id: "Lordsmarch Plaza",        label: "Lordsmarch Plaza",                       short: "Lordsmarch\nPlaza",         x: 540,  y: 374, region: "eberron", plane: "xendrik",   node_Type: "public",     icon: "arch",    major: true  },
 	{ id: "The Twelve",              label: "The Twelve",                             short: "The Twelve",                x: 446,  y: 398, region: "eberron", plane: "xendrik",   node_Type: "public",     icon: "obelisk", major: true  },
 	{ id: "Tower of the Twelve",     label: "Tower of the Twelve",                    short: "Tower of\nthe Twelve",      x: 424,  y: 494, region: "eberron", plane: "xendrik",   node_Type: "public",     icon: "obelisk", major: false },
-	{ id: "Harbor",                  label: "The Harbor (+ Smuggler's Rest)",         short: "Harbor",                    x: 650,  y: 460, region: "eberron", plane: "xendrik",   node_Type: "public",     icon: "beacon",  major: true  },
+	{ id: "Harbor",                  label: "The Harbor (+ Smuggler's Rest)",         short: "Harbor",                    x: 650,  y: 460, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "beacon",  major: true,  sub_Count: 2, sub_Zones: ["Harbor", "Smuggler's Rest"], default_Map_ID: "Harbor" },
 	{ id: "Waterworks",              label: "Waterworks (Gnashtooth & Tunnelworm)",   short: "Waterworks",                x: 554,  y: 464, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "cavern",  major: false, sub_Count: 3, sub_Zones: ["Waterworks", "Clan Gnashtooth", "Clan Tunnelworm"] },
 	{ id: "Inspired Quarter",        label: "Inspired Quarter & Forgotten Dreams",    short: "Inspired\nQuarter",         x: 746,  y: 416, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "spire",   major: false, sub_Count: 2, sub_Zones: ["Inspired Quarter", "Isle of Forgotten Dreams"] },
 
@@ -2442,7 +3215,7 @@ const DDO_WORLD_ATLAS_NODES = [
 	{ id: "Gatekeeper's Grove",      label: "Gatekeeper's Grove",                     short: "Gatekeeper's\nGrove",       x: 558,  y: 602, region: "eberron", plane: "xendrik",   node_Type: "public",     icon: "grove",   major: true  },
 	{ id: "Three-Barrel Cove",       label: "Three-Barrel Cove & Barrel's Bottom",    short: "Three-Barrel\nCove",        x: 664,  y: 596, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "ship",    major: true,  sub_Count: 2, sub_Zones: ["Barrel's Bottom", "Three-Barrel Cove"], default_Map_ID: "Three-Barrel Cove" },
 	{ id: "Korthos",                 label: "Korthos (Village & Island)",             short: "Korthos",                   x: 798,  y: 600, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "beacon",  major: true,  sub_Count: 2, sub_Zones: ["Korthos", "Korthos Island"], default_Map_ID: "Korthos" },
-	{ id: "Isle of Dread",           label: "Isle of Dread (Tanaroa & Wild.)",        short: "Isle of Dread",             x: 944,  y: 656, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "volcano", major: true,  sub_Count: 2, sub_Zones: ["Isle of Dread", "Isle of Dread (Wilderness)"], default_Map_ID: "Isle of Dread" },
+	{ id: "Isle of Dread",           label: "Isle of Dread (Tanaroa & Wild.)",        short: "Isle of Dread",             x: 944,  y: 656, region: "eberron", plane: "xendrik",   node_Type: "condensed",  icon: "volcano", major: true,  sub_Count: 2, sub_Zones: ["Village of Tanaroa", "Isle of Dread"], default_Map_ID: "Isle of Dread" },
 
 	// --- OERTH (3 clean hubs — Slave Lords & White Plume Mountain folded into Gatekeeper's Grove) ---
 	{ id: "Keep on the Borderlands", label: "Keep on the Borderlands (Keep & Wild.)", short: "Keep on the\nBorderlands",  x: 152,  y: 776, region: "oerth",   plane: "oerth",     node_Type: "condensed",  icon: "shield",  major: true,  sub_Count: 2, sub_Zones: ["Keep on the Borderlands", "The Borderlands"], default_Map_ID: "Keep on the Borderlands" },
@@ -2450,7 +3223,7 @@ const DDO_WORLD_ATLAS_NODES = [
 	{ id: "Saltmarsh",               label: "Saltmarsh (Town & Wilderness)",          short: "Saltmarsh",                 x: 590,  y: 776, region: "oerth",   plane: "oerth",     node_Type: "condensed",  icon: "ship",    major: true,  sub_Count: 2, sub_Zones: ["Saltmarsh", "Saltmarsh (Wilderness)"], default_Map_ID: "Saltmarsh" },
 
 	// --- THE FEYWILD (2 clean hubs — Wynwood Hall & Feywild Wild. condensed) ---
-	{ id: "The Feywild",             label: "The Feywild (Wynwood Hall & Wild.)",     short: "The Feywild",               x: 828,  y: 766, region: "feywild", plane: "feywild",   node_Type: "condensed",  icon: "fey",     major: true,  sub_Count: 2, sub_Zones: ["The Feywild", "The Feywild (Wilderness)"], default_Map_ID: "The Feywild" },
+	{ id: "The Feywild",             label: "The Feywild (Wynwood Hall & Wild.)",     short: "The Feywild",               x: 828,  y: 766, region: "feywild", plane: "feywild",   node_Type: "condensed",  icon: "fey",     major: true,  sub_Count: 2, sub_Zones: ["Wynwood Hall", "The Feywild"], default_Map_ID: "The Feywild" },
 	{ id: "Court of the Wild Hunt",  label: "Court of the Wild Hunt",                 short: "Court of the\nWild Hunt",   x: 992,  y: 796, region: "feywild", plane: "feywild",   node_Type: "public",     icon: "fey",     major: false },
 
 	// --- UNMARKED OPEN SPACE BETWEEN PLANES (Portable Hole, Demonweb & The Hut from Beyond) ---
@@ -2459,8 +3232,8 @@ const DDO_WORLD_ATLAS_NODES = [
 	{ id: "Hut from Beyond",         label: "The Hut from Beyond",                    short: "The Hut from\nBeyond",      x: 1137, y: 766, region: "abyss",   plane: "abyss",     node_Type: "public",     icon: "fey",     major: false },
 
 	// --- DOMAINS OF DREAD (2 condensed clusters) ---
-	{ id: "Barovia",                 label: "Barovia (Blood on the Vine, Wilds & Vallaki)", short: "Barovia",             x: 1298, y: 126, region: "dread",   plane: "dread",     node_Type: "condensed",  icon: "castle",  major: true,  sub_Count: 4, sub_Zones: ["Barovia", "Land of Barovia", "Blue Water Inn", "van Richten's Tower"], default_Map_ID: "Barovia" },
-	{ id: "Lamordia",                label: "Lamordia (Ludendorf, Wilds & Locked Away)",    short: "Lamordia",            x: 1478, y: 94,  region: "dread",   plane: "dread",     node_Type: "condensed",  icon: "castle",  major: true,  sub_Count: 3, sub_Zones: ["Lamordia", "Land of Lamordia", "Locked Away (Pt. 1)"] },
+	{ id: "Barovia",                 label: "Barovia (Blood on the Vine, Wilds & Vallaki)", short: "Barovia",             x: 1298, y: 126, region: "dread",   plane: "dread",     node_Type: "condensed",  icon: "castle",  major: true,  sub_Count: 4, sub_Zones: ["Blood on the Vine Tavern", "Barovia", "Blue Water Inn", "van Richten's Tower"], default_Map_ID: "Barovia" },
+	{ id: "Lamordia",                label: "Lamordia (Ludendorf & Wilds)",                 short: "Lamordia",            x: 1478, y: 94,  region: "dread",   plane: "dread",     node_Type: "condensed",  icon: "castle",  major: true,  sub_Count: 2, sub_Zones: ["Ludendorf City Hall", "Lamordia"], default_Map_ID: "Lamordia" },
 
 	// --- FORGOTTEN REALMS: Compass Layout around Eveningstar ---
 	{ id: "The High Road",           label: "High Road of Shadows",                   short: "High Road\nof Shadows",     x: 1246, y: 316, region: "realms",  plane: "faerun",    node_Type: "wilderness", icon: "arch",    major: false },
@@ -2507,7 +3280,16 @@ const DDO_WORLD_ATLAS_SUBZONE_TO_PARENT = new Map();
 		"Resort Spa":              "Ataraxia's Haven",
 		"Lordsmarch Bank":         "Lordsmarch Plaza",
 		"The Hut from Beyond":     "Hut from Beyond",
-		"Thunder Peaks":           "Thunderholme"
+		"Thunder Peaks":           "Thunderholme",
+		"Land of Barovia":         "Barovia",
+		"Land of Lamordia":        "Lamordia",
+		"Ruins of Gianthold":      "Gianthold",
+		"Isle of Dread (Wilderness)": "Isle of Dread",
+		"The Feywild (Wilderness)": "The Feywild",
+		"Morgrave University - Upper Commons": "Morgrave University",
+		"Morgrave Upper Commons": "Morgrave University",
+		"Nymph's Court": "Morgrave University",
+		"Morgrave University - Lower Quad": "Morgrave Lower Quad"
 	};
 	for(const k of Object.keys(explicit_Pruned))
 	{
@@ -2560,6 +3342,7 @@ const DDO_WORLD_ATLAS_PHYSICAL_EDGES = [
 	{ a: "House Phiarlan", b: "Ruins of Threnal", kind: "road" },
 	{ a: "House Phiarlan", b: "Sands of Menechtarun", kind: "road", curve: -28 },
 	{ a: "House Phiarlan", b: "The Necropolis",   kind: "road" },
+	{ a: "The Necropolis", b: "Upper Necropolis", kind: "gate" },
 	{ a: "House Deneith",  b: "Sorrowdusk Isle",  kind: "sea" },
 	{ a: "House Jorasco",  b: "Delera's Graveyard", kind: "road" },
 	{ a: "House Kundarak", b: "Black Anvil Forest", kind: "road" },
@@ -2570,10 +3353,12 @@ const DDO_WORLD_ATLAS_PHYSICAL_EDGES = [
 	{ a: "Marketplace",    b: "Gianthold",        kind: "planar", curve: -38 },
 	{ a: "Marketplace",    b: "Restless Isles",   kind: "npc_airship", curve: 38 },
 	{ a: "Marketplace",    b: "Reaver's Refuge",  kind: "npc_airship", curve: -16 },
-	// Sharn / Khorvaire contiguous bridges & lifts
+	// Sharn / Khorvaire contiguous bridges, lifts & Morgrave skycoach / elevator links
 	{ a: "Sharn", b: "Sharn Cliffside Docks",     kind: "gate" },
 	{ a: "Sharn", b: "The Cogs",                  kind: "gate" },
 	{ a: "Sharn", b: "Morgrave University",       kind: "gate" },
+	{ a: "Sharn", b: "Morgrave Lower Quad",       kind: "gate" },
+	{ a: "Morgrave University", b: "Morgrave Lower Quad", kind: "gate" },
 	// Gatekeeper's Grove → Oerth planar portals (solid purple)
 	{ a: "Gatekeeper's Grove", b: "Keep on the Borderlands",  kind: "planar" },
 	{ a: "Gatekeeper's Grove", b: "Temple of Elemental Evil", kind: "planar" },
@@ -2646,7 +3431,8 @@ const DDO_WORLD_ATLAS_TP_DEST_NOTES = {
 	"House Cannith":         { default: "Lands at the House Cannith Crafting Hall." },
 	"The Twelve":            { default: "Lands inside the Hall of Planes (Tower of the Twelve)." },
 	"Gatekeeper's Grove":    { default: "Lands in the Gatekeeper's Grove." },
-	"The Necropolis":        { default: "Lands in the Lower Necropolis.", greater_Teleport: "Lands in Upper Necropolis directly outside the Orchard of the Macabre gate." },
+	"The Necropolis":        { default: "Lands in Lower Necropolis (near Gavonn Monthip Farshifter to Upper Necropolis)." },
+	"Upper Necropolis":      { greater_Teleport: "Lands in Upper Necropolis (Black Mausoleum & Orchard of the Macabre gate)." },
 	"Vale of Twilight":      { default: "Lands at the entrance to Meridia (requires completing 'Meridia').", greater_Teleport: "Teleports you & nearby party to Meridia (requires completing 'Meridia')." },
 	"The Portable Hole":     { default: "Lands inside The Portable Hole (arcane tavern & scroll hub).", greater_Teleport: "Teleports you & nearby party into The Portable Hole." },
 	"Gianthold":             { greater_Teleport: "Teleports you & nearby party to the Ruins of Gianthold camp." },
@@ -2657,7 +3443,8 @@ const DDO_WORLD_ATLAS_TP_DEST_NOTES = {
 	"Sharn":                 { default: "Sharn Clifftop Tower District or Drunken Dragon Tavern." },
 	"Sharn Cliffside Docks": { default: "Sharn Docks (Lower Docks Boarding Pass option)." },
 	"The Cogs":              { default: "Alcorin's Forge — Cogs raid staging area (Too Hot to Handle & Project Nemesis)." },
-	"Morgrave University":   { default: "Upper or Lower Morgrave University Commons." },
+	"Morgrave University":   { default: "Morgrave University — Upper Commons (Morgrave University Admissions Papers)." },
+	"Morgrave Lower Quad":   { default: "Morgrave University — Lower Quad (Morgrave University Admissions Papers)." },
 	"Barovia":               { default: "Blood on the Vine Tavern (or House Jorasco mists entrance)." },
 	"Lamordia":              { default: "Ludendorf City Hall (or House Jorasco mists entrance)." },
 	"The Feywild":           { default: "Wynwood Hall in The Feywild." },
@@ -2699,7 +3486,8 @@ const DDO_WORLD_ATLAS_HUB_TP_SOURCES = {
 	"House Cannith":          DDO_WORLD_ATLAS_STD_TP_SOURCES,
 	"The Twelve":             DDO_WORLD_ATLAS_STD_TP_SOURCES,
 	"Gatekeeper's Grove":     DDO_WORLD_ATLAS_STD_TP_SOURCES,
-	"The Necropolis":         DDO_WORLD_ATLAS_STD_TP_SOURCES.concat(DDO_WORLD_ATLAS_GTP_SOURCE),
+	"The Necropolis":         DDO_WORLD_ATLAS_STD_TP_SOURCES,
+	"Upper Necropolis":       DDO_WORLD_ATLAS_GTP_SOURCE,
 	"Vale of Twilight":       DDO_WORLD_ATLAS_STD_TP_SOURCES.concat(DDO_WORLD_ATLAS_GTP_SOURCE),
 	"The Portable Hole":      DDO_WORLD_ATLAS_STD_TP_SOURCES.concat(DDO_WORLD_ATLAS_GTP_SOURCE),
 	"Gianthold":              DDO_WORLD_ATLAS_GTP_SOURCE,
@@ -2710,7 +3498,8 @@ const DDO_WORLD_ATLAS_HUB_TP_SOURCES = {
 	"Sharn":                  [{ key: "sharn_Boarding_Pass",     label: "Boarding Pass: Sharn (Clifftop)",       short: "Sharn Pass",   icon: "sharn",        min_Lvl: 1, detail: "Masterminds of Sharn expansion teleport item (Sharn Clifftop & Drunken Dragon, unlimited use)." }],
 	"Sharn Cliffside Docks":  [{ key: "sharn_Boarding_Pass",     label: "Boarding Pass: Sharn (Sharn Docks)",    short: "Sharn Pass",   icon: "sharn",        min_Lvl: 1, detail: "Masterminds of Sharn expansion teleport item — Sharn Docks (Lower Docks) option." }],
 	"The Cogs":               [{ key: "sharn_Boarding_Pass",     label: "Boarding Pass: Sharn (Alcorin's Forge)", short: "Sharn Pass",  icon: "sharn",        min_Lvl: 1, detail: "Masterminds of Sharn expansion teleport item — Alcorin's Forge raid staging area in The Cogs." }],
-	"Morgrave University":    [{ key: "morgrave_Teleport",       label: "Morgrave / Vecna Teleport",             short: "Morgrave TP",  icon: "morgrave",     min_Lvl: 1, detail: "Vecna Unleashed expansion teleport item (Upper & Lower Commons)." }],
+	"Morgrave University":    [{ key: "morgrave_Teleport",       label: "Morgrave Admissions Papers (Upper)",    short: "Morgrave TP",  icon: "morgrave",     min_Lvl: 1, detail: "Vecna Unleashed expansion teleport item — Morgrave University Upper Commons." }],
+	"Morgrave Lower Quad":    [{ key: "morgrave_Teleport",       label: "Morgrave Admissions Papers (Lower)",    short: "Morgrave TP",  icon: "morgrave",     min_Lvl: 1, detail: "Vecna Unleashed expansion teleport item — Morgrave University Lower Quad." }],
 	"Barovia":                [{ key: "bottle_Of_Mist",          label: "Bottle of Mist",                        short: "Bottle Mist",  icon: "mist",         min_Lvl: 1, detail: "Mists of Ravenloft expansion teleport item (unlimited use)." }],
 	"Lamordia":               [{ key: "lamordia_Teleport",       label: "Frozen Bottle of Mist (Lamordia)",      short: "Lamordia TP",  icon: "lamordia",     min_Lvl: 1, detail: "The Chill of Ravenloft expansion teleport item (unlimited use)." }],
 	"The Feywild":            [{ key: "feywild_Tuning_Fork",     label: "Feywild Tuning Fork",                   short: "Tuning Fork",  icon: "feywild",      min_Lvl: 1, detail: "Fables of the Feywild expansion teleport item (Wynwood Hall)." }],
@@ -2863,7 +3652,7 @@ const DDO_WORLD_ATLAS_NETWORKS = [
 		color: "#f59e0b",
 		kind: "airship",
 		no_Arcs: true,
-		desc: "Guild Airship network (orange border on all Airship nodes): Glowing Orange Aura = Guild Airship; Blue Outward Arrows = Pick-Up / Board Only; Red Inward Arrows = Drop-Off Only; Alternating Blue/Red Arrows = Standard 2-Way Airship Dock.",
+		desc: "Guild Airship network: Glowing Orange Aura = Guild Airship; Blue Outward Arrows = Pick-Up / Board Only; Orange Inward Arrows = Eberron Drop-Off Only; Purple Inward Arrows = Amrath Planar Drop-Off; Alternating Blue/Orange = 2-Way Airship Spire Tower; Red Dashed Aura/Arrows = Unavailable.",
 		hub_Origin: "__Guild_Airship__",
 		members: [
 			{ id: "__Guild_Airship__",    one_Way: false, role: "ship",      req: "base", note: "Guild Airship Captain & Cargo Deck (toggle Farshifter's Chamber, Navigator, Planescaller & Teleporter below)" },
@@ -2879,7 +3668,7 @@ const DDO_WORLD_ATLAS_NETWORKS = [
 			{ id: "Sharn",                one_Way: false, role: "tower",     req: "base", note: "Airship Spire Tower in Clifftop — Captain (built-in, board & land)" },
 			{ id: "Three-Barrel Cove",    one_Way: false, role: "tower",     req: "base", note: "Airship Spire Tower in Barrel's Bottom — Captain (built-in, board & land)" },
 			// Boarding-only Airship portals, NPCs & exit doors (built-in direct travel to Guild Airship; no Captain drop-off)
-			{ id: "Morgrave University",     one_Way: false, role: "board_only", req: "base", note: "Boarding-only Airship Access door in Upper Commons (Captain drops at Sharn Clifftop)" },
+			{ id: "Morgrave University",     one_Way: false, role: "board_only", req: "base", note: "Boarding-only Airship Access door in Upper Commons (Captain drops at Sharn Clifftop; Lower Quad has no Airship door)" },
 			{ id: "Keep on the Borderlands", one_Way: false, role: "board_only", req: "base", note: "Boarding-only Airship exit via Portal of Return (no Captain drop-off)" },
 			{ id: "Eveningstar Cavern",      one_Way: false, role: "board_only", req: "base", note: "Boarding-only Airship exit via Eberron & Demonweb portal (no Captain drop-off)" },
 			{ id: "Barovia",                 one_Way: false, role: "board_only", req: "base", note: "Boarding-only Airship exit via Blood on the Vine & Blue Water Inn exit doors (no Captain drop-off)" },
@@ -2890,7 +3679,7 @@ const DDO_WORLD_ATLAS_NETWORKS = [
 			// One-way Airship outer drop-off destinations (Farshifter's Chamber Hold Amenity OR Cargo Hold Navigator crew; Amrath also needs Twelve Planescaller if using Navigator)
 			{ id: "Gianthold",            one_Way: true,  role: "dropoff", req: "navigator", pack_Icon: "crag",      note: "1-way outer drop-off to Ruins of Gianthold (Farshifter's Chamber or Navigator crew — no boarding tower)" },
 			{ id: "Sands of Menechtarun", one_Way: true,  role: "dropoff", req: "navigator", pack_Icon: "pyramid",   note: "1-way outer drop-off to Zawabi's Refuge (Farshifter's Chamber or Navigator crew — no boarding tower)" },
-			{ id: "The Necropolis",       one_Way: true,  role: "dropoff", req: "navigator", pack_Icon: "crypt",     note: "1-way outer drop-off to Upper Necropolis outside Orchard gate (Farshifter's Chamber or Navigator crew)" },
+			{ id: "Upper Necropolis",     one_Way: true,  role: "dropoff", req: "navigator", pack_Icon: "crypt",     note: "1-way outer drop-off to Upper Necropolis / Orchard of the Macabre (Farshifter's Chamber or Navigator crew)" },
 			{ id: "Vale of Twilight",     one_Way: true,  role: "dropoff", req: "navigator", pack_Icon: "portal",    note: "1-way outer drop-off to Meridia (Farshifter's Chamber or Navigator crew — no boarding tower)" },
 			{ id: "Restless Isles",       one_Way: true,  role: "dropoff", req: "navigator", pack_Icon: "ship",      note: "1-way outer drop-off to The Foothold / Soaring Otyugh (Farshifter's Chamber or Navigator crew)" },
 			{ id: "Reaver's Refuge",      one_Way: true,  role: "dropoff", req: "navigator", pack_Icon: "crag",      note: "1-way outer drop-off to Siber Atoll / Reaver's Refuge (Farshifter's Chamber or Navigator crew)" },
@@ -2903,7 +3692,7 @@ const DDO_WORLD_ATLAS_NETWORKS = [
 		short: "Personal Teleportation",
 		color: "#8b5cf6",
 		kind: "spell_tp",
-		desc: "All direct personal teleports (Teleport, Word of Recall, Greater Teleport, D12, Mask, Belt, Dragonmark, Passport, Key, Airship Beacon & Expansion items). Purple/Indigo Glowing Ring = currently available; Subtle Muted Ring + Slashed Icon = unavailable. Click this view, then hover individual icons underneath any hub for option details.",
+		desc: "All direct personal teleports color-coded by method: Light Purple = Teleport, Dark Purple = Greater Teleport, Rose = Expansion Items, Green = Hall of Heroes Passport, Cyan = D12 & Eveningstar Key, Silver = Word of Recall, Orange = Airship Beacon. Glowing color-matched aura & inward arrows = Ready; Amber Dashed = Level-Locked; Red Dashed = Unavailable.",
 		hub_Origin: "Marketplace",
 		members: [
 			{ id: "__Guild_Airship__",      one_Way: false, note: "Guild Airship Beacon (consumable — summons 3-min Guild Airship portal anywhere outside raids)" },
@@ -2916,7 +3705,8 @@ const DDO_WORLD_ATLAS_NETWORKS = [
 			{ id: "House Cannith",          one_Way: false, note: "Teleport / Mask / Belt / Dragonmark" },
 			{ id: "The Twelve",             one_Way: false, note: "Teleport / Mask / Belt / Dragonmark" },
 			{ id: "Gatekeeper's Grove",     one_Way: false, note: "Teleport / Mask / Belt / Dragonmark" },
-			{ id: "The Necropolis",         one_Way: false, note: "Teleport → Lower Necropolis / Greater Teleport (Self or Group) → Upper Necropolis (Orchard gate)" },
+			{ id: "The Necropolis",         one_Way: false, note: "Teleport / Mask / Belt / Dragonmark → Lower Necropolis" },
+			{ id: "Upper Necropolis",       one_Way: false, note: "Greater Teleport (Self or Group, L11+) → Upper Necropolis & Orchard of the Macabre" },
 			{ id: "Vale of Twilight",       one_Way: false, note: "Teleport / Greater Teleport (Self or Group) → Meridia (after unlock)" },
 			{ id: "The Portable Hole",      one_Way: false, note: "Teleport / Greater Teleport (Self or Group) / Mask / Belt / Dragonmark" },
 			{ id: "Gianthold",              one_Way: false, note: "Greater Teleport (Self or Group, L11+)" },
@@ -2927,7 +3717,8 @@ const DDO_WORLD_ATLAS_NETWORKS = [
 			{ id: "Sharn",                  one_Way: false, note: "Sharn Boarding Pass (Sharn Clifftop & Drunken Dragon Tavern)" },
 			{ id: "Sharn Cliffside Docks",  one_Way: false, note: "Sharn Boarding Pass (Sharn Docks)" },
 			{ id: "The Cogs",               one_Way: false, note: "Sharn Boarding Pass (Alcorin's Forge — Cogs raid staging area)" },
-			{ id: "Morgrave University",    one_Way: false, note: "Morgrave / Vecna Teleport (Upper & Lower Commons)" },
+			{ id: "Morgrave University",    one_Way: false, note: "Morgrave University Admissions Papers (Upper Commons)" },
+			{ id: "Morgrave Lower Quad",    one_Way: false, note: "Morgrave University Admissions Papers (Lower Quad)" },
 			{ id: "Barovia",                one_Way: false, note: "Bottle of Mist (Blood on the Vine Tavern)" },
 			{ id: "Lamordia",               one_Way: false, note: "Lamordia Teleport (Ludendorf City Hall)" },
 			{ id: "The Feywild",            one_Way: false, note: "Feywild Tuning Fork (Wynwood Hall)" },
@@ -2945,13 +3736,13 @@ const DDO_WORLD_ATLAS_NETWORKS = [
 		short: "Group Teleportation",
 		color: "#8b5cf6",
 		kind: "group_tp",
-		desc: "Greater Teleport group destinations only (subset of Personal Teleportation — teleports you and nearby party members). Purple/Indigo Glowing Ring = currently available; Subtle Muted Ring + Slashed Icon = unavailable.",
+		desc: "Greater Teleport group destinations only (subset of Personal Teleportation — teleports you and nearby party members). Deep Dark Purple Aura & Inward Arrows = Ready; Amber Dashed = Level-Locked; Red Dashed = Unavailable.",
 		hub_Origin: "The Portable Hole",
 		members: [
 			{ id: "Gianthold",              one_Way: false, note: "Greater Teleport (Group — Gianthold, L11+)" },
 			{ id: "Sands of Menechtarun",   one_Way: false, note: "Greater Teleport (Group — Zawabi's Refuge, L11+)" },
 			{ id: "Restless Isles",         one_Way: false, note: "Greater Teleport (Group — The Foothold & The Twilight Forge, L11+)" },
-			{ id: "The Necropolis",         one_Way: false, note: "Greater Teleport (Group — Upper Necropolis / Orchard gate, L11+)" },
+			{ id: "Upper Necropolis",       one_Way: false, note: "Greater Teleport (Group — Upper Necropolis & Orchard gate, L11+)" },
 			{ id: "Vale of Twilight",       one_Way: false, note: "Greater Teleport (Group — Meridia, after unlock, L11+)" },
 			{ id: "The Portable Hole",      one_Way: false, note: "Greater Teleport (Group — The Portable Hole, L11+)" }
 		]
@@ -3325,7 +4116,8 @@ function render_World_Atlas_Spell_Item_Icon_SVG(icon_Key, cx, cy, status = "avai
 	const sc = scale !== 1.0 ? (" scale(" + scale.toFixed(2) + ")") : "";
 	const is_Avail = (status === "available");
 	const is_Lvl = (status === "level_locked");
-	const ring_Col = is_Avail ? "#a855f7" : "#94a3b8";
+	const m_Col = (typeof get_World_Atlas_TP_Method_Color === "function") ? get_World_Atlas_TP_Method_Color(icon_Key, true) : { stroke: "#a855f7" };
+	const ring_Col = is_Avail ? m_Col.stroke : (is_Lvl ? "#f59e0b" : "#ef4444");
 	const bg_Fill = is_Avail ? "#0f172a" : "#1e293b";
 	const fg_Op = is_Avail ? "1" : "0.74";
 	let glyph = "";
@@ -3399,10 +4191,11 @@ function render_World_Atlas_Spell_Item_Icon_SVG(icon_Key, cx, cy, status = "avai
 	let slash_Overlay = "";
 	if(!is_Avail)
 	{
-		// Unmistakable red prohibition slash (⊘) straight across unavailable teleport option icons
-		slash_Overlay = "<circle cx = \"0\" cy = \"0\" r = \"6.2\" fill = \"none\" stroke = \"#ef4444\" stroke-width = \"1.25\"/>"
+		// Unmistakable amber (level-locked) or red (unowned/disabled) prohibition slash (⊘) across unavailable teleport icons
+		const slash_Col = is_Lvl ? "#f59e0b" : "#ef4444";
+		slash_Overlay = "<circle cx = \"0\" cy = \"0\" r = \"6.2\" fill = \"none\" stroke = \"" + slash_Col + "\" stroke-width = \"1.25\"/>"
 			+ "<line x1 = \"-4.5\" y1 = \"-4.5\" x2 = \"4.5\" y2 = \"4.5\" stroke = \"#020617\" stroke-width = \"2.8\" stroke-linecap = \"round\"/>"
-			+ "<line x1 = \"-4.5\" y1 = \"-4.5\" x2 = \"4.5\" y2 = \"4.5\" stroke = \"#ef4444\" stroke-width = \"1.65\" stroke-linecap = \"round\"/>";
+			+ "<line x1 = \"-4.5\" y1 = \"-4.5\" x2 = \"4.5\" y2 = \"4.5\" stroke = \"" + slash_Col + "\" stroke-width = \"1.65\" stroke-linecap = \"round\"/>";
 	}
 	const pe = extra_Attrs ? (" " + extra_Attrs) : " pointer-events = \"none\"";
 	return "<g class = \"hm_Atlas_TP_Icon" + (is_Avail ? " is_Owned" : (is_Lvl ? " is_Lvl_Locked" : " is_Unowned")) + (extra_Attrs ? " is_Interactive" : "") + "\" transform = \"translate(" + x + "," + y + ")" + sc + "\"" + pe + ">"
@@ -3524,12 +4317,55 @@ function render_World_Atlas_Network_Badge_SVG(net_Kind, color, cx, cy, is_One_Wa
 	return "<g class = \"hm_Atlas_Net_Badge" + (is_One_Way ? " is_One_Way" : "") + (is_Locked ? " is_Locked" : "") + "\" transform = \"translate(" + x + "," + y + ")" + sc + "\" pointer-events = \"none\">" + inner + "</g>";
 }
 
-function render_World_Atlas_Radial_Arrows_SVG(cx, cy, ring_R, mode = "out", out_Color = "#3b82f6", in_Color = "#ef4444")
+function get_World_Atlas_TP_Method_Color(icon_Or_Key, is_Dark = true)
+{
+	// Canonical color scheme shared across World Atlas auras/arrows and Teleportation radial selectors:
+	// - Teleport: Bright Lavender-Purple (#d8b4fe / #a855f7)
+	// - Greater Teleport: Deep Dark Royal Purple (#7e22ce / #581c87)
+	// - Hall of Heroes Passport: Emerald Green (#4ade80 / #16a34a)
+	// - Commemorative D12 & Key to Eveningstar (shared): Cyan (#22d3ee / #0891b2)
+	// - Expansion Items: Vibrant Rose-Magenta (#f472b6 / #db2777) — cleanly distinct from Orange, Red & Purple
+	// - Guild Airship Beacon: Orange (#fb923c / #f59e0b)
+	// - Word of Recall: Silver (#e2e8f0 / #94a3b8)
+	const k = String(icon_Or_Key || "").toLowerCase();
+	if(k === "greater_tp" || k === "greater_teleport")
+	{
+		return { stroke: is_Dark ? "#7e22ce" : "#581c87", alt: "", aura_Id: "hm_atlas_aura_dark_purple", label: "Greater Teleport" };
+	}
+	if(k === "teleport" || k === "teleport_spell" || k === "royal_guard_mask" || k === "belt_braided_beards" || k === "dragonmark_passage")
+	{
+		return { stroke: is_Dark ? "#d8b4fe" : "#a855f7", alt: "", aura_Id: "hm_atlas_aura_purple", label: "Teleport" };
+	}
+	if(k === "passport" || k === "hall_of_heroes_passport")
+	{
+		return { stroke: is_Dark ? "#4ade80" : "#16a34a", alt: "", aura_Id: "hm_atlas_aura_green", label: "Hall of Heroes Passport" };
+	}
+	if(k === "word_of_recall")
+	{
+		return { stroke: is_Dark ? "#e2e8f0" : "#94a3b8", alt: "", aura_Id: "hm_atlas_aura_silver", label: "Word of Recall" };
+	}
+	if(k === "airship_beacon" || k === "guild_airship_beacon")
+	{
+		return { stroke: is_Dark ? "#fb923c" : "#f59e0b", alt: "", aura_Id: "hm_atlas_aura_orange", label: "Airship Beacon" };
+	}
+	if(k === "d12" || k === "marketplace_d12" || k === "key" || k === "key_eveningstar")
+	{
+		return { stroke: is_Dark ? "#22d3ee" : "#0891b2", alt: "", aura_Id: "hm_atlas_aura_cyan", label: "D12 / Eveningstar Key" };
+	}
+	// Expansion teleport items (distinct Rose-Magenta so they never blend with Airship Orange or Unavailable Red)
+	return { stroke: is_Dark ? "#f472b6" : "#db2777", alt: "", aura_Id: "hm_atlas_aura_rose", label: "Expansion Item" };
+}
+
+function render_World_Atlas_Radial_Arrows_SVG(cx, cy, ring_R, mode = "out", out_Color = "#3b82f6", in_Color = "#ef4444", opts = null)
 {
 	// 8 short, thick radial arrows evenly spaced every 45° around a node (N, NE, E, SE, S, SW, W, NW):
 	// - mode === "out":  all 8 point OUTWARD in out_Color (e.g., Blue pick-up only Airship, or Purple outbound Teleporter)
-	// - mode === "in":   all 8 point INWARD  in in_Color  (e.g., Red drop-off only Airship, or Cyan inbound Teleporter)
+	// - mode === "in":   all 8 point INWARD  in in_Color  (e.g., Drop-Off Airship, or Teleportation destinations)
 	// - mode === "both": alternating every 45° — even slots (0°,90°,180°,270°) OUTWARD in out_Color, odd slots INWARD in in_Color!
+	// Optional opts: { is_Unavailable: bool, alt_In_Color: string }
+	const o = opts || {};
+	const is_Unavail = Boolean(o.is_Unavailable);
+	const alt_In_Col = o.alt_In_Color || "";
 	const r0 = ring_R + 0.9;
 	const r_Mid = r0 + 2.8;
 	const r_Tip = r0 + 6.5;
@@ -3538,34 +4374,36 @@ function render_World_Atlas_Radial_Arrows_SVG(cx, cy, ring_R, mode = "out", out_
 	const out_D = "M " + r0.toFixed(1) + "," + (-shaft_HW) + " L " + r_Mid.toFixed(1) + "," + (-shaft_HW) + " L " + r_Mid.toFixed(1) + "," + (-head_HW) + " L " + r_Tip.toFixed(1) + ",0 L " + r_Mid.toFixed(1) + "," + head_HW + " L " + r_Mid.toFixed(1) + "," + shaft_HW + " L " + r0.toFixed(1) + "," + shaft_HW + " Z";
 	const in_D  = "M " + r0.toFixed(1) + ",0 L " + (r0 + 3.7).toFixed(1) + "," + (-head_HW) + " L " + (r0 + 3.7).toFixed(1) + "," + (-shaft_HW) + " L " + r_Tip.toFixed(1) + "," + (-shaft_HW) + " L " + r_Tip.toFixed(1) + "," + shaft_HW + " L " + (r0 + 3.7).toFixed(1) + "," + shaft_HW + " L " + (r0 + 3.7).toFixed(1) + "," + head_HW + " Z";
 	const arrows = [];
+	const stroke_Dash = is_Unavail ? " stroke-dasharray = \"2.2 1.6\"" : "";
 	for(let k = 0; k < 8; k++)
 	{
 		const deg = k * 45;
 		const is_In = (mode === "in") || (mode === "both" && (k % 2 === 1));
 		const d_Path = is_In ? in_D : out_D;
-		const col = is_In ? (in_Color || out_Color) : out_Color;
-		arrows.push("<path d = \"" + d_Path + "\" transform = \"rotate(" + deg + ")\" fill = \"" + col + "\" stroke = \"#020617\" stroke-width = \"1.45\" stroke-linejoin = \"round\" paint-order = \"stroke\"/>");
+		let col = is_In ? (in_Color || out_Color) : out_Color;
+		if(is_In && alt_In_Col && (k % 2 === 1)) { col = alt_In_Col; }
+		arrows.push("<path d = \"" + d_Path + "\" transform = \"rotate(" + deg + ")\" fill = \"" + col + "\" stroke = \"#020617\" stroke-width = \"1.45\"" + stroke_Dash + " stroke-linejoin = \"round\" paint-order = \"stroke\"/>");
 	}
-	return "<g class = \"hm_Atlas_Radial_Arrows is_Dir_" + (mode === "both" ? "Both" : (mode === "in" ? "In" : "Out")) + "\" transform = \"translate(" + cx.toFixed(1) + "," + cy.toFixed(1) + ")\" pointer-events = \"none\">" + arrows.join("") + "</g>";
+	return "<g class = \"hm_Atlas_Radial_Arrows is_Dir_" + (mode === "both" ? "Both" : (mode === "in" ? "In" : "Out")) + (is_Unavail ? " is_Unavailable" : "") + "\" transform = \"translate(" + cx.toFixed(1) + "," + cy.toFixed(1) + ")\" pointer-events = \"none\">" + arrows.join("") + "</g>";
 }
 
 function render_World_Atlas_Cartography_Backdrop_SVG()
 {
-	// Clean 1600x896 cartography framing for the 66-Hub Condensed World Atlas 5.0:
-	// - KHORVAIRE (NW inside Eberron) with nested SHARN city frame encompassing Sharn Clifftop, Morgrave University, The Cogs & Sharn Docks
+	// Clean 1600x896 cartography framing for the 67-Hub Condensed World Atlas 5.0:
+	// - KHORVAIRE (NW inside Eberron) with nested SHARN city frame encompassing Sharn Clifftop, Morgrave Upper & Lower, The Cogs & Sharn Docks
 	// - XEN'DRIK (uncut continent polygon stepping only at outer NW Khorvaire & SW Shavarath corners; runs cleanly under Isle of Dread)
 	// - STORMREACH (nested inner city guide cleanly enclosing Delera's Graveyard & Cannith Manufactury)
 	// - SHAVARATH (compact fiery planar enclave tucked in the SW corner of Eberron)
-	const xendrik_Path = "M 302,28 L 1068,28 Q 1076,28 1076,36 L 1076,642 Q 1076,650 1068,650 "
+	const xendrik_Path = "M 294,28 L 1068,28 Q 1076,28 1076,36 L 1076,642 Q 1076,650 1068,650 "
 		+ "L 166,650 Q 158,650 158,642 L 158,548 Q 158,540 150,540 L 42,540 Q 34,540 34,532 "
-		+ "L 34,242 Q 34,234 42,234 L 286,234 Q 294,234 294,226 L 294,36 Q 294,28 302,28 Z";
+		+ "L 34,284 Q 34,276 42,276 L 278,276 Q 286,276 286,268 L 286,36 Q 286,28 294,28 Z";
 	return "<g class = \"hm_Atlas_Decor\" pointer-events = \"none\">"
 		+ "<rect class = \"hm_Atlas_Frame\" x = \"8\" y = \"8\" width = \"1584\" height = \"880\" rx = \"14\"/>"
 		// Khorvaire sub-area frame (NW Eberron) with nested Sharn city frame encompassing all current Khorvaire nodes
-		+ "<rect class = \"hm_Atlas_Subzone\" x = \"34\" y = \"42\" width = \"248\" height = \"186\" rx = \"9\"/>"
-		+ "<text class = \"hm_Atlas_Subzone_Label\" x = \"44\" y = \"55\">KHORVAIRE</text>"
-		+ "<rect class = \"hm_Atlas_Subzone is_Sharn\" x = \"41\" y = \"60\" width = \"234\" height = \"162\" rx = \"8\"/>"
-		+ "<text class = \"hm_Atlas_Subzone_Label is_Stormreach\" x = \"50\" y = \"73\">SHARN</text>"
+		+ "<rect class = \"hm_Atlas_Subzone\" x = \"34\" y = \"40\" width = \"240\" height = \"230\" rx = \"9\"/>"
+		+ "<text class = \"hm_Atlas_Subzone_Label\" x = \"44\" y = \"53\">KHORVAIRE</text>"
+		+ "<rect class = \"hm_Atlas_Subzone is_Sharn\" x = \"41\" y = \"58\" width = \"227\" height = \"206\" rx = \"8\"/>"
+		+ "<text class = \"hm_Atlas_Subzone_Label is_Stormreach\" x = \"50\" y = \"71\">SHARN</text>"
 		// Xen'drik continent frame (uncut along Stormreach & south edge; Isle of Dread layers cleanly on top!)
 		+ "<path class = \"hm_Atlas_Xendrik_Zone\" d = \"" + xendrik_Path + "\"/>"
 		+ "<text class = \"hm_Atlas_Subzone_Label is_Xendrik\" x = \"334\" y = \"44\" text-anchor = \"middle\">XEN&#39;DRIK</text>"

@@ -239,37 +239,37 @@ $knownOverrides = @{
     "the codex war" = @{ cls = "dynamic"; ptype = "Lights-Out Grid"; solver = "lights"; preset = "shroud_4"; note = "Legendary Shroud Part 3 randomized 3x3/4x4/5x5 Lights-Out grids. Use GF(2) Lights-Out Solver." }
     "rainbow in the dark" = @{ cls = "dynamic"; ptype = "Lights-Out Grid"; solver = "lights"; preset = "rainbow_4"; note = "Randomized 4x4 orthogonal Lights-Out tile grid in side chamber. Use GF(2) Lights-Out Solver." }
     "running with the devils" = @{ cls = "dynamic"; ptype = "Lights-Out Grid"; solver = "lights"; preset = "devils_4"; note = "Randomized 4x4 orthogonal Lights-Out tile room. Use GF(2) Lights-Out Solver." }
-    "ghost of a chance" = @{ cls = "hybrid"; ptype = "Floor Tile + Lights-Out"; solver = "lights"; preset = "ghost_3"; note = "Contains BOTH static light-pipe circuits (369 .dat tile props) AND a randomized 3x3 Lights-Out floor room (use GF(2) Solver)." }
+    "ghost of a chance" = @{ cls = "hybrid"; ptype = "Floor Tile + Lights-Out"; solver = "lights"; preset = "ghost_3"; note = "Contains BOTH static light-pipe circuits AND a randomized 3x3 Lights-Out floor room (use GF(2) Solver)." }
     "acute delirium" = @{ cls = "dynamic"; ptype = "Lights-Out Grid"; solver = "lights"; preset = "delirium_5"; note = "Randomized 5x5 Lights-Out tile puzzle. Use GF(2) Lights-Out Solver." }
     "the reaver's fate" = @{ cls = "dynamic"; ptype = "Mastermind Code"; solver = "reaver"; preset = ""; note = "Server-randomized 4-rune / 6-color Mastermind code (1,296 combinations). Minimax solver guarantees solve in <= 4-5 pulls." }
-    "monastery of the scorpion" = @{ cls = "hybrid"; ptype = "Tile Path + Light Pipes"; solver = "monastery"; preset = ""; note = "Contains static floor-tile circuits (94 .dat tile props) plus Sannyasi's dynamic 5x5 end-boss floor-rune grid (use Monastery Solver)." }
+    "monastery of the scorpion" = @{ cls = "hybrid"; ptype = "Tile Path + Light Pipes"; solver = "monastery"; preset = ""; note = "Contains static floor-tile circuits plus Sannyasi's dynamic 5x5 end-boss floor-rune grid (use Monastery Solver)." }
     "in the flesh" = @{ cls = "dynamic"; ptype = "Rune Wheel (Randomized)"; solver = ""; preset = ""; note = "5 randomized rune wheels / color lock combinations seeded per instance." }
-    "oghma's song" = @{ cls = "dynamic"; ptype = "Floor Tile (Randomized)"; solver = ""; preset = ""; note = "Dynamic tile/musical puzzle seeded per instance (38 tile props, 70 auto-linkless)." }
-    "the pit" = @{ cls = "static"; ptype = "Vertical Valves & Pipes"; solver = "guides"; preset = "The Pit"; note = "100% Static layout: Security Center + Furnaces 1, 2, 3 + Main Breaker (50 floor-tile + 6 wheel props in .dat). Fixed optimal solve path." }
+    "oghma's song" = @{ cls = "dynamic"; ptype = "Floor Tile (Randomized)"; solver = ""; preset = ""; note = "Dynamic tile/musical puzzle seeded per instance." }
+    "the pit" = @{ cls = "static"; ptype = "Vertical Valves & Pipes"; solver = "guides"; preset = "The Pit"; note = "100% Static layout: Security Center + Furnaces 1, 2, 3 + Main Breaker. Fixed optimal solve path." }
     "the crucible" = @{ cls = "static"; ptype = "Maze Switches & Wheel"; solver = "guides"; preset = "The Crucible"; note = "100% Static 4-gate maze switch order (NE -> NW -> SW -> SE), Agility beam, Instinct corridor, and underwater Endurance valves." }
     "the shadow crypt" = @{ cls = "static"; ptype = "Color Gear Routing"; solver = "guides"; preset = "The Shadow Crypt"; note = "100% Static RGB color-wing portal graph; 8 gears needed in 1 continuous loop." }
     "the lords of dust" = @{ cls = "static"; ptype = "Floor Rune Path"; solver = "guides"; preset = "The Lords of Dust"; note = "Symbol printed above doorway sets the safe column; corridor 2 jump-skippable on outer trim with Jump 40 + FF." }
-    "the xorian cipher" = @{ cls = "static"; ptype = "Floor Pipes & 4-Plate Room"; solver = "guides"; preset = "The Xorian Cipher"; note = "Static 4-pressure-plate vault + 73 fixed floor-tile puzzle properties (.dat)." }
-    "the storehouse's secret" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "The Storehouse's Secret"; note = "Static Korthos cellar floor-tile circuit (wired 0x04 graph + 1 self-powering source + 4 rotated tiles -> opens gate)." }
-    "redemption" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "Redemption"; note = "Static Korthos temple floor-tile circuit (26 tile props, 6 power sources in .dat, 0 randomization)." }
-    "stopping the sahuagin" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "Stopping the Sahuagin"; note = "Static Sahuagin shrine light-pipe puzzle (50 tile props, 16 power sources in .dat, 0 randomization)." }
-    "the tide turns" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "The Tide Turns"; note = "Static Sentinels light-tile room + wall-valve corridor (14 tile props, 11 power sources in .dat)." }
-    "housekeeping" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "Housekeeping"; note = "Static Sharn auto-linkless floor-tile vault puzzle (13 tile props, 2 power sources, 35 auto-linkless in .dat)." }
-    "under the big top" = @{ cls = "static"; ptype = "Rune Wheel"; solver = "guides"; preset = "Under the Big Top"; note = "Static Phiarlan Carnival rune wheels across 4 dungeon blocks (76 total wheel props in .dat, 0 randomization)." }
-    "the vault of night" = @{ cls = "static"; ptype = "Floor Tile + Rune Wheel"; solver = "guides"; preset = "The Vault of Night"; note = "Static Von5 vault puzzle wings (231 floor-tile props, 8 sources, 3 wheels in .dat)." }
-    "the haunted halls of eveningstar" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "The Haunted Halls of Eveningstar"; note = "Static floor-tile circuit (30 tile props, 36 auto-linkless in .dat)." }
-    "the devil's details" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "The Devil's Details"; note = "Static auto-linkless floor-tile puzzle (70 tile props, 2 sources, 42 auto-linkless in .dat)." }
-    "the final enemy" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "The Final Enemy"; note = "Static Saltmarsh 5x5 tile circuit (25 tile props, 25 sources/auto-linkless in .dat)." }
-    "old baba's hut" = @{ cls = "static"; ptype = "Floor Tile (Large Multi-Room)"; solver = ""; preset = ""; note = "Static multi-wing floor-tile circuits (1,089 tile props, 6 power sources, 310 auto-linkless in .dat)." }
-    "project nemesis" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = ""; preset = ""; note = "Static Sharn raid floor-tile rooms (102 tile props, 28 power sources, 146 auto-linkless in .dat)." }
-    "halls of shan-to-kor" = @{ cls = "dynamic"; ptype = "Balance / Scale"; solver = ""; preset = ""; note = "Explicit Puzzle_Randomize@Startup=8 with Balance/Scale mechanics in .dat." }
-    "the bark and the blade" = @{ cls = "dynamic"; ptype = "Balance / Scale"; solver = ""; preset = ""; note = "Explicit Puzzle_Randomize@Startup=1 with Balance/Scale puzzle in .dat." }
-    "law and order" = @{ cls = "dynamic"; ptype = "Floor Tile (Randomized)"; solver = ""; preset = ""; note = "Explicit Puzzle_Randomize@Startup=2 on auto-linkless floor-tile puzzle in .dat." }
-    "seizing the dawn" = @{ cls = "dynamic"; ptype = "Scripted (Randomized)"; solver = ""; preset = ""; note = "Explicit Puzzle_Randomize@Startup=1 in .dat." }
-    "the dryad and the demigod" = @{ cls = "dynamic"; ptype = "Raid Mechanic (Randomized)"; solver = ""; preset = ""; note = "Explicit Puzzle_Randomize@Startup across 4 raid blocks in .dat." }
+    "the xorian cipher" = @{ cls = "static"; ptype = "Floor Pipes & 4-Plate Room"; solver = "guides"; preset = "The Xorian Cipher"; note = "Static 4-pressure-plate vault + fixed floor-tile puzzle rooms." }
+    "the storehouse's secret" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "The Storehouse's Secret"; note = "Static Korthos cellar floor-tile circuit (1 self-powering source + 4 rotated tiles -> opens gate)." }
+    "redemption" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "Redemption"; note = "Static Korthos temple floor-tile circuit (fixed layout, zero randomization)." }
+    "stopping the sahuagin" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "Stopping the Sahuagin"; note = "Static Sahuagin shrine light-pipe puzzle (fixed layout, zero randomization)." }
+    "the tide turns" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "The Tide Turns"; note = "Static Sentinels light-tile room + wall-valve corridor." }
+    "housekeeping" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "Housekeeping"; note = "Static Harbor / Lost Gatekeepers multi-chamber mirror & floor-tile puzzle." }
+    "under the big top" = @{ cls = "static"; ptype = "Rune Wheel"; solver = "guides"; preset = "Under the Big Top"; note = "Static Phiarlan Carnival rune wheels across 4 dungeon wings (fixed layout, zero randomization)." }
+    "the vault of night" = @{ cls = "static"; ptype = "Floor Tile + Rune Wheel"; solver = "guides"; preset = "The Vault of Night"; note = "Static Von5 vault puzzle wings (floor tiles, power sources, and voice rings)." }
+    "the haunted halls of eveningstar" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "The Haunted Halls of Eveningstar"; note = "Static floor-tile circuit." }
+    "the devil's details" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "The Devil's Details"; note = "Static floor-tile puzzle." }
+    "the final enemy" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = "guides"; preset = "The Final Enemy"; note = "Static Saltmarsh 5x5 tile circuit." }
+    "old baba's hut" = @{ cls = "static"; ptype = "Floor Tile (Large Multi-Room)"; solver = ""; preset = ""; note = "Static multi-wing floor-tile circuits." }
+    "project nemesis" = @{ cls = "static"; ptype = "Floor Tile (Pipe/Light)"; solver = ""; preset = ""; note = "Static Sharn raid floor-tile rooms." }
+    "halls of shan-to-kor" = @{ cls = "dynamic"; ptype = "Balance / Scale"; solver = ""; preset = ""; note = "Randomized Balance / Scale puzzle (varies per run)." }
+    "the bark and the blade" = @{ cls = "dynamic"; ptype = "Balance / Scale"; solver = ""; preset = ""; note = "Randomized Balance / Scale puzzle (varies per run)." }
+    "law and order" = @{ cls = "dynamic"; ptype = "Floor Tile (Randomized)"; solver = ""; preset = ""; note = "Randomized floor-tile puzzle (varies per run)." }
+    "seizing the dawn" = @{ cls = "dynamic"; ptype = "Scripted (Randomized)"; solver = ""; preset = ""; note = "Randomized puzzle state (varies per run)." }
+    "the dryad and the demigod" = @{ cls = "dynamic"; ptype = "Raid Mechanic (Randomized)"; solver = ""; preset = ""; note = "Randomized raid puzzle mechanics (varies per run)." }
     "the ruins of thunderholme" = @{ cls = "static"; ptype = "Mirror / Prism"; solver = ""; preset = ""; note = "Static mirror/light-beam alignment puzzle in Thunderholme." }
-    "the fetid wedding" = @{ cls = "static"; ptype = "Mirror / Prism"; solver = ""; preset = ""; note = "Mirror/light-beam puzzle in Saltmarsh." }
-    "records of the past" = @{ cls = "static"; ptype = "Floor Tile + Mirror"; solver = ""; preset = ""; note = "Static floor-tile (136 props) + mirror beam puzzle in .dat." }
+    "the fetid wedding" = @{ cls = "static"; ptype = "Mirror / Prism"; solver = ""; preset = ""; note = "Mirror/light-beam puzzle in The Darklake." }
+    "records of the past" = @{ cls = "static"; ptype = "Floor Tile + Mirror"; solver = ""; preset = ""; note = "Static floor-tile + mirror beam puzzle." }
 }
 
 $agg = @{}
@@ -365,19 +365,22 @@ foreach ($k in ($agg.Keys | Sort-Object)) {
         $preset = $ov.preset
         $note = $ov.note
     } else {
-        # Auto-generate crisp telemetry note from .dat properties
+        # Auto-generate crisp public-facing puzzle summary
         $parts = New-Object System.Collections.ArrayList
-        if ($a.tiles -gt 0) { [void]$parts.Add("$($a.tiles) tile rot overrides ($($a.nzRot) pre-rotated)") }
-        if ($a.pow -gt 0) { [void]$parts.Add("$($a.pow) power sources") }
-        if ($a.auto -gt 0) { [void]$parts.Add("Auto-Linkless grid ($($a.auto))") }
-        elseif ($a.wire -gt 0) { [void]$parts.Add("$($a.wire) explicit wire links") }
-        if ($a.doors -gt 0) { [void]$parts.Add("$($a.doors) powered door outputs") }
-        if ($a.wheels -gt 0) { [void]$parts.Add("$($a.wheels) rune wheel overrides") }
-        if ($a.bal -gt 0) { [void]$parts.Add("$($a.bal) balance scale objects") }
-        if ($a.rnd -gt 0) { [void]$parts.Add("Puzzle_Randomize@Startup=$($a.rnd)") }
-        if ($a.mir) { [void]$parts.Add("mirror/light-beam entity") }
-        if ($parts.Count -eq 0) { [void]$parts.Add("Scripted/trigger puzzle entity detected in .dat block") }
-        $note = ($parts -join " | ")
+        if ($a.tiles -gt 0) { [void]$parts.Add("$($a.tiles) floor $(if ($a.tiles -eq 1) { 'tile' } else { 'tiles' })") }
+        if ($a.pow -gt 0) { [void]$parts.Add("$($a.pow) power $(if ($a.pow -eq 1) { 'source' } else { 'sources' })") }
+        if ($a.wheels -gt 0) { [void]$parts.Add("$($a.wheels) rune $(if ($a.wheels -eq 1) { 'wheel' } else { 'wheels' })") }
+        if ($a.bal -gt 0) { [void]$parts.Add("$($a.bal) balance $(if ($a.bal -eq 1) { 'scale' } else { 'scales' })") }
+        if ($a.mir) { [void]$parts.Add("mirror/light-beam mechanism") }
+        if ($a.rnd -gt 0) {
+            $note = "Randomized puzzle state (varies per run)."
+        } elseif ($parts.Count -gt 0) {
+            $note = "Static fixed layout (" + ($parts -join ", ") + ")."
+        } elseif ($a.doors -gt 0) {
+            $note = "Static fixed puzzle layout."
+        } else {
+            $note = "Scripted / trigger-based puzzle encounter."
+        }
     }
 
     if ($cls -eq "static") { $cntStatic++ }
@@ -388,10 +391,6 @@ foreach ($k in ($agg.Keys | Sort-Object)) {
     $hub = if ($qm) { $qm.hub } else { "Event / Other" }
     $pack = if ($qm) { $qm.pack } else { "" }
     $lvls = if ($qm -and $qm.levels.Count -gt 0) { ($qm.levels -join " / ") } else { "-" }
-
-    $blkSet = New-Object "System.Collections.Generic.HashSet[string]"
-    $blkArr = New-Object "System.Collections.Generic.List[string]"
-    foreach ($bid in $a.blocks) { if ($blkSet.Add([string]$bid)) { $blkArr.Add([string]$bid) } }
 
     $obj = [ordered]@{
         quest   = [string]$a.quest
@@ -408,7 +407,6 @@ foreach ($k in ($agg.Keys | Sort-Object)) {
         doors   = [int]$a.doors
         wheels  = [int]$a.wheels
         rnd     = [int]$a.rnd
-        blocks  = $blkArr.ToArray()
         solver  = [string]$solver
         preset  = [string]$preset
         note    = [string]$note
@@ -424,14 +422,14 @@ $outObj = [ordered]@{
         dynamicCount  = $cntDynamic
         hybridCount   = $cntHybrid
         verifyCount   = $cntVerify
-        engineNotes   = "Static floor-tile puzzles store deterministic FloorPuzzle_RotationalOffset (0/90/180/270), FloorPuzzle_SelfPowering, and FloorPuzzle_AutomaticLinkless_Enabled / wire links in client_cell_1..4.dat with Puzzle_Randomize@Startup=0. Dynamic puzzles explicitly set Puzzle_Randomize@Startup (0x1000C5D1) or use server-seeded Lights-Out / Mastermind / Balance / Sequence generators."
+        engineNotes   = "Static puzzles use fixed layouts that remain identical every run. Dynamic puzzles randomize their starting state or solution per instance."
     }
     quests = $entries
 }
 
 $json = ($outObj | ConvertTo-Json -Depth 6 -Compress)
 $outPath = Join-Path $repoRoot "JavaScript\dat_Puzzle_Atlas.js"
-$jsContent = "/* Auto-generated from all 4 DDO client_cell_*.dat archives + client_gamelogic.dat via Scripts/build_dat_puzzle_atlas.ps1 */`n" +
+$jsContent = "/* Puzzle Atlas: Static vs. Dynamic Puzzle Classifications across DDO Quests */`n" +
              "const DDO_DAT_PUZZLE_ATLAS = " + $json + ";`n"
 [IO.File]::WriteAllText($outPath, $jsContent, (New-Object System.Text.UTF8Encoding($false)))
 $kb = [math]::Round((Get-Item $outPath).Length / 1024.0, 1)

@@ -742,6 +742,46 @@ function ensure_Guide_Done_Array(guide)
 	return arr;
 }
 
+let _guide_Step_Index_Cache_Ref = null;
+let _guide_Step_Index_Cache_Len = -1;
+let _guide_Step_Index_Cache_First = null;
+let _guide_Step_Index_Cache_Last = null;
+let _guide_Step_Index_Cache_Map = null; // row_ID -> Array<step_Index>
+
+function _get_Guide_Step_Index_Map(g)
+{
+	if(!g || !Array.isArray(g.steps)) { return null; }
+	const steps = g.steps;
+	const len = steps.length;
+	const first = len > 0 ? steps[0] : null;
+	const last = len > 0 ? steps[len - 1] : null;
+	if(_guide_Step_Index_Cache_Ref === steps && _guide_Step_Index_Cache_Len === len && _guide_Step_Index_Cache_First === first && _guide_Step_Index_Cache_Last === last && _guide_Step_Index_Cache_Map)
+	{
+		return _guide_Step_Index_Cache_Map;
+	}
+	const map = new Map();
+	for(let i = 0; i < len; i++)
+	{
+		const st = steps[i];
+		if(!st || !st.row_ID) { continue; }
+		let arr = map.get(st.row_ID);
+		if(!arr) { arr = []; map.set(st.row_ID, arr); }
+		arr.push(i);
+	}
+	_guide_Step_Index_Cache_Ref = steps;
+	_guide_Step_Index_Cache_Len = len;
+	_guide_Step_Index_Cache_First = first;
+	_guide_Step_Index_Cache_Last = last;
+	_guide_Step_Index_Cache_Map = map;
+	return map;
+}
+
+function invalidate_Guide_Step_Index_Cache()
+{
+	_guide_Step_Index_Cache_Ref = null;
+	_guide_Step_Index_Cache_Map = null;
+}
+
 function get_Guide_Step_Numbers_For_Row(row, guide = null)
 {
 	const g = guide || get_Active_Quest_Guide();
@@ -750,20 +790,22 @@ function get_Guide_Step_Numbers_For_Row(row, guide = null)
 		return [];
 	}
 	const row_ID = get_Row_ID(row);
+	const map = _get_Guide_Step_Index_Map(g);
+	const idxs = map ? map.get(row_ID) : null;
+	if(!idxs || idxs.length === 0) { return []; }
 	const done_Arr = ensure_Guide_Done_Array(g);
-	const matches = [];
-	for(let i = 0; i < g.steps.length; i++)
+	const matches = new Array(idxs.length);
+	for(let k = 0; k < idxs.length; k++)
 	{
-		if(g.steps[i] && g.steps[i].row_ID === row_ID)
-		{
-			matches.push({
-				step_Num: i + 1,
-				step_Index: i,
-				difficulty: g.steps[i].difficulty || "",
-				note: g.steps[i].note || "",
-				done: Boolean(done_Arr[i])
-			});
-		}
+		const i = idxs[k];
+		const st = g.steps[i];
+		matches[k] = {
+			step_Num: i + 1,
+			step_Index: i,
+			difficulty: (st && st.difficulty) || "",
+			note: (st && st.note) || "",
+			done: Boolean(done_Arr[i])
+		};
 	}
 	return matches;
 }
@@ -859,18 +901,45 @@ function build_Guide_Badge_HTML(row_Data)
 	return "<button type = \"button\" class = \"" + cls + "\" onclick = \"event.stopPropagation(); open_Guide_Route_At_Step(" + jump_Idx + ")\" title = \"" + escape_HTML_Attribute(tip_Lines.join("\n")) + "\">" + escape_HTML_Attribute(label) + "</button>";
 }
 
+let _last_Badged_Guide_Row_IDs = new Set();
+
 function refresh_All_Guide_Badges_In_Table()
 {
 	if(table_Body_Loaded !== true) { return; }
+	invalidate_Guide_Step_Index_Cache();
+	const g = get_Active_Quest_Guide();
+	const next_Set = new Set();
+	if(g && Array.isArray(g.steps))
+	{
+		for(let i = 0; i < g.steps.length; i++)
+		{
+			if(g.steps[i] && g.steps[i].row_ID) { next_Set.add(g.steps[i].row_ID); }
+		}
+	}
+	const name_Col = column_Name_To_Array_Index.adventure_Name;
+	const to_Update = new Set(_last_Badged_Guide_Row_IDs);
+	for(const rid of next_Set) { to_Update.add(rid); }
+	_last_Badged_Guide_Row_IDs = next_Set;
+	if(to_Update.size === 0) { return; }
+	if(typeof row_ID_To_Index_Map !== "undefined" && row_ID_To_Index_Map && row_ID_To_Index_Map.size > 0)
+	{
+		for(const rid of to_Update)
+		{
+			const idx = row_ID_To_Index_Map.get(rid);
+			if(idx !== undefined && table_Row_Elements[idx] && table_Body_Array[idx])
+			{
+				const name_Td = table_Row_Elements[idx].children[name_Col];
+				if(name_Td) { name_Td.innerHTML = build_Adventure_Name_Cell_HTML(table_Body_Array[idx]); }
+			}
+		}
+		return;
+	}
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
-		if(table_Row_Elements[i])
+		if(table_Row_Elements[i] && to_Update.has(get_Row_ID(table_Body_Array[i])))
 		{
-			const name_Td = table_Row_Elements[i].children[column_Name_To_Array_Index.adventure_Name];
-			if(name_Td)
-			{
-				name_Td.innerHTML = build_Adventure_Name_Cell_HTML(table_Body_Array[i]);
-			}
+			const name_Td = table_Row_Elements[i].children[name_Col];
+			if(name_Td) { name_Td.innerHTML = build_Adventure_Name_Cell_HTML(table_Body_Array[i]); }
 		}
 	}
 }
@@ -1600,9 +1669,10 @@ function generate_Suggested_Quest_Guide_From_Form()
 	}
 
 	const inc_Prereqs_Cb = document.getElementById("qg_Gen_Include_Prereqs");
+	const opener_Bypass_Cb = document.getElementById("qg_Gen_Opener_Bypass_Cb");
 	if(inc_Prereqs_Cb && inc_Prereqs_Cb.checked && source !== "blank" && typeof insert_Missing_Chain_Prereqs_Into_Steps === "function")
 	{
-		steps = insert_Missing_Chain_Prereqs_Into_Steps(steps);
+		steps = insert_Missing_Chain_Prereqs_Into_Steps(steps, Boolean(opener_Bypass_Cb && opener_Bypass_Cb.checked));
 	}
 
 	const default_Name = source === "history"

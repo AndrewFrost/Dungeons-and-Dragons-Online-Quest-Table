@@ -37,7 +37,11 @@ const GEAR_PLANNER_STAT_DEFS = [
 	{ key: "accuracy",      label: "Accuracy",          cat: "Martial", weight: 8,  scale: 1.4,  patterns: [/^Accuracy\s*\+?(\d+)/i] },
 	{ key: "seeker",        label: "Seeker",            cat: "Martial", weight: 8,  scale: 2.0,  patterns: [/^Seeker\s*\+?(\d+)/i] },
 	{ key: "armor_pierce",  label: "Armor-Piercing",    cat: "Martial", weight: 8,  scale: 1.3,  patterns: [/^Armor-Piercing\s*\+?(\d+)%/i] },
-	{ key: "deception",     label: "Deception / Sneak", cat: "Martial", weight: 7,  scale: 2.1,  patterns: [/^Deception\s*\+?(\d+)/i] },
+	{ key: "deception",     label: "Deception / Sneak", cat: "Martial", weight: 7,  scale: 2.1,  patterns: [/^Deception\s*\+?(\d+)/i, /^Sneak Attack Bonus\s*\+?(\d+)/i] },
+	{ key: "melee_power",   label: "Melee Power",       cat: "Martial", weight: 10, scale: 2.2,  patterns: [/^Melee Power\s*\+?(\d+)/i] },
+	{ key: "ranged_power",  label: "Ranged Power",      cat: "Martial", weight: 10, scale: 2.2,  patterns: [/^Ranged Power\s*\+?(\d+)/i] },
+	{ key: "imbue_dice",    label: "Imbue Dice",        cat: "Martial", weight: 8,  scale: 5.5,  patterns: [/^Imbue Dice\s*\+?(\d+)/i, /^Bonus Imbue Dice\s*\+?(\d+)/i] },
+	{ key: "helpless_dmg",  label: "Helpless Damage",   cat: "Utility", weight: 7,  scale: 1.6,  patterns: [/Helpless.*?\+?(\d+)%/i, /^No Mercy\s*\+?(\d+)%/i] },
 	{ key: "spell_dc",      label: "Spell Focus / DCs", cat: "Caster",  weight: 12, scale: 6.0,  patterns: [/^Spell Focus Mastery\s*\+?(\d+)/i, /^(?:Evocation|Necromancy|Enchantment|Conjuration|Transmutation|Abjuration|Illusion) Focus\s*\+?(\d+)/i] },
 	{ key: "spell_power",   label: "Spell Power",       cat: "Caster",  weight: 10, scale: 0.28, patterns: [/Spell Power\s*\+?(\d+)/i, /^Potency.*?\+?(\d+)/i, /^Power of the.*?\+?(\d+)/i] },
 	{ key: "spell_lore",    label: "Spell Lore",        cat: "Caster",  weight: 9,  scale: 1.4,  patterns: [/Lore\s*\+?(\d+)%/i] },
@@ -46,8 +50,8 @@ const GEAR_PLANNER_STAT_DEFS = [
 ];
 
 const GEAR_PLANNER_ROLE_PRESETS = {
-	melee:   { label: "⚔ Melee DPS",         stats: ["str", "con", "prr", "mrr", "fort", "doublestrike", "deadly", "accuracy", "seeker", "armor_pierce", "speed", "hamp", "ghostly", "saves"] },
-	ranged:  { label: "🏹 Ranged DPS",       stats: ["dex", "con", "prr", "mrr", "fort", "doubleshot", "deadly", "accuracy", "seeker", "armor_pierce", "speed", "ghostly", "saves"] },
+	melee:   { label: "⚔ Melee DPS",         stats: ["str", "con", "prr", "mrr", "fort", "doublestrike", "deadly", "accuracy", "seeker", "armor_pierce", "deception", "melee_power", "imbue_dice", "speed", "hamp", "ghostly", "saves"] },
+	ranged:  { label: "🏹 Ranged DPS",       stats: ["dex", "con", "prr", "mrr", "fort", "doubleshot", "deadly", "accuracy", "seeker", "armor_pierce", "deception", "ranged_power", "imbue_dice", "speed", "ghostly", "saves"] },
 	caster:  { label: "🔥 Nuker / DC Caster",stats: ["int", "cha", "con", "spell_dc", "spell_power", "spell_lore", "wizardry", "prr", "mrr", "fort", "speed", "saves"] },
 	divine:  { label: "✨ Wisdom / Divine",   stats: ["wis", "con", "spell_dc", "spell_power", "spell_lore", "wizardry", "prr", "mrr", "fort", "hamp", "speed", "saves"] },
 	tank:    { label: "🛡️ Tank / Hardcore",   stats: ["con", "prr", "mrr", "fort", "vitality", "hamp", "saves", "dodge", "speed", "ghostly"] }
@@ -73,10 +77,25 @@ let gear_Planner_State = {
 	prefer_Obtained: true,
 	target_Set: "",
 	locked_Slots: {}, // { [slot_Key]: item_Key }
+	use_Rotation_Weights: false,
+	rotation_Weights: null, // populated from Rotation Optimizer V2 finite-difference sensitivity!
 	last_Result: null
 };
 
+const _GP_DEBUFF_IDS = ["vulnerable", "elem_vuln", "dust", "ash", "ooze", "shattered_device", "armor_destruction", "improved_sunder", "sneak_enable"];
+const _GP_DEBUFF_ID_TO_IDX = new Map(_GP_DEBUFF_IDS.map((id, idx) => [id, idx]));
+const _GP_NUM_DEBUFFS = _GP_DEBUFF_IDS.length;
+
+const GEAR_PLANNER_STAT_DEF_MAP = new Map(GEAR_PLANNER_STAT_DEFS.map((d, idx) => [d.key, Object.assign(d, { _idx: idx })]));
+const _GP_CHANNEL_LIST = ["enhancement", "insightful", "quality", "profane", "sacred", "artifact", "exceptional", "competence", "equipment", "resistance", "vitality", "luck"];
+const _GP_CHANNEL_TO_IDX = new Map(_GP_CHANNEL_LIST.map((c, idx) => [c, idx]));
+const _GP_NUM_STATS = GEAR_PLANNER_STAT_DEFS.length;
+const _GP_NUM_CH = _GP_CHANNEL_LIST.length;
+const _GP_SLOT_STRIDE = _GP_NUM_STATS * _GP_NUM_CH;
+
 let _gp_Catalog_Cache = null;
+let _gp_Catalog_By_Key = null;
+let _gp_Catalog_TT_Ready = false;
 
 function parse_Gear_Item_Bonus_Channel(eff_Str)
 {
@@ -126,9 +145,11 @@ function resolve_Gear_Planner_Slot_Type(tt_Rec, item_Type_Fallback)
 
 function build_Gear_Planner_Catalog()
 {
-	if(_gp_Catalog_Cache) { return _gp_Catalog_Cache; }
+	const tt_Ready = (typeof ITEM_TOOLTIPS !== "undefined" && Boolean(ITEM_TOOLTIPS));
+	if(_gp_Catalog_Cache && _gp_Catalog_TT_Ready === tt_Ready) { return _gp_Catalog_Cache; }
 	const list = [];
-	const tt_Map = (typeof ITEM_TOOLTIPS !== "undefined" && ITEM_TOOLTIPS) ? ITEM_TOOLTIPS : {};
+	const by_Key = new Map();
+	const tt_Map = tt_Ready ? ITEM_TOOLTIPS : {};
 	if(typeof ITEMS_BY_ID === "undefined" || !(ITEMS_BY_ID instanceof Map)) { return list; }
 
 	ITEMS_BY_ID.forEach((reg, item_Key) =>
@@ -164,13 +185,26 @@ function build_Gear_Planner_Catalog()
 					if(m)
 					{
 						const val = m[1] ? Number(m[1]) : 1;
-						if(val > 0) { bonuses.push({ stat: sd.key, channel: ch, val: val }); }
+						if(val > 0)
+						{
+							const ch_Idx = _GP_CHANNEL_TO_IDX.get(ch) ?? 0;
+							bonuses.push({ stat: sd.key, stat_Idx: s, channel: ch, ch_Slot: s * _GP_NUM_CH + ch_Idx, val: val });
+						}
 						break;
 					}
 				}
 			}
 		}
-		if(bonuses.length === 0 && sets.length === 0) { return; }
+		const debuffs = (typeof detect_Debuff_Channels_On_Item_Effects === "function")
+			? detect_Debuff_Channels_On_Item_Effects(tt.e)
+			: [];
+		const debuff_Indices = [];
+		for(let di = 0; di < debuffs.length; di++)
+		{
+			const idx_D = _GP_DEBUFF_ID_TO_IDX.get(debuffs[di]);
+			if(idx_D !== undefined) { debuff_Indices.push(idx_D); }
+		}
+		if(bonuses.length === 0 && sets.length === 0 && debuffs.length === 0) { return; }
 
 		// Resolve source quest metadata
 		const sources = [];
@@ -196,7 +230,7 @@ function build_Gear_Planner_Catalog()
 		}
 		if(sources.length === 0) { is_Raid_Only = false; }
 
-		list.push({
+		const rec_Obj = {
 			key: item_Key,
 			name: reg.name,
 			link: reg.link,
@@ -206,14 +240,20 @@ function build_Gear_Planner_Catalog()
 			binding: tt.b || "",
 			effects: tt.e,
 			bonuses: bonuses,
+			debuffs: debuffs,
+			debuff_Indices: debuff_Indices,
 			sets: sets,
 			aug_Count: aug_Count,
 			sources: sources,
 			packs: Array.from(packs),
 			is_Raid_Only: is_Raid_Only
-		});
+		};
+		list.push(rec_Obj);
+		by_Key.set(item_Key, rec_Obj);
 	});
 	_gp_Catalog_Cache = list;
+	_gp_Catalog_By_Key = by_Key;
+	_gp_Catalog_TT_Ready = tt_Ready;
 	return list;
 }
 
@@ -230,12 +270,112 @@ function get_Unowned_Packs_Set_For_Gear_Planner()
 	return unowned;
 }
 
-function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_Obtained, target_Set)
+function _compute_GP_Debuff_And_Fort_Context(role_Key)
+{
+	const is_Caster = (role_Key === "caster" || role_Key === "divine");
+	const st = (typeof ddo_Party_Debuff_State !== "undefined" && ddo_Party_Debuff_State)
+		? ddo_Party_Debuff_State
+		: { preset: "solo", scenario_Mode: "questing", trash_Weight_Pct: 70, channels: {} };
+	const scen = (typeof DDO_SCENARIO_WEIGHT_MODES !== "undefined" && DDO_SCENARIO_WEIGHT_MODES[st.scenario_Mode])
+		? DDO_SCENARIO_WEIGHT_MODES[st.scenario_Mode]
+		: { trash_Pct: 70, target_Fort: 65, target_PRR: 30, target_MRR: 25 };
+	const trash_Wt = Math.max(0, Math.min(1, Number(st.trash_Weight_Pct !== undefined ? st.trash_Weight_Pct : scen.trash_Pct) / 100.0));
+	const boss_Wt = 1.0 - trash_Wt;
+
+	// Base marginal DPS % when completely uncovered (Solo) for each item-applicable debuff channel
+	const base_Solo_Pct = {
+		vulnerable:        is_Caster ? (trash_Wt * 2.5 + boss_Wt * 15.8) : (trash_Wt * 2.5 + boss_Wt * 15.8),
+		elem_vuln:         is_Caster ? (trash_Wt * 2.5 + boss_Wt * 14.0) : (trash_Wt * 0.5 + boss_Wt * 2.5),
+		dust:              is_Caster ? 0.5 : (trash_Wt * 18.0 + boss_Wt * 28.0),
+		ash:               is_Caster ? (trash_Wt * 12.0 + boss_Wt * 18.0) : (trash_Wt * 1.0 + boss_Wt * 2.0),
+		ooze:              trash_Wt * 6.0 + boss_Wt * 7.5,
+		shattered_device:  trash_Wt * 6.0 + boss_Wt * 7.5,
+		armor_destruction: is_Caster ? 0.0 : (trash_Wt * 2.0 + boss_Wt * 9.3),
+		improved_sunder:   is_Caster ? 0.0 : (trash_Wt * 5.0 + boss_Wt * 14.5),
+		sneak_enable:      is_Caster ? 0.0 : (trash_Wt * 11.0 + boss_Wt * 16.0)
+	};
+
+	// If live Rotation V2 Sensitivity weights are active, use exact finite-difference % DPS gains!
+	const rot_W = (gear_Planner_State.use_Rotation_Weights && gear_Planner_State.rotation_Weights) ? gear_Planner_State.rotation_Weights : null;
+	const rot_Debuff_Map = new Map();
+	if(rot_W && Array.isArray(rot_W.debuff_Values))
+	{
+		for(let i = 0; i < rot_W.debuff_Values.length; i++)
+		{
+			rot_Debuff_Map.set(rot_W.debuff_Values[i].id, rot_W.debuff_Values[i]);
+		}
+	}
+
+	const debuff_Score_Arr = new Float64Array(_GP_NUM_DEBUFFS);
+	const debuff_Uncov_Arr = new Float64Array(_GP_NUM_DEBUFFS);
+	for(let i = 0; i < _GP_NUM_DEBUFFS; i++)
+	{
+		const cid = _GP_DEBUFF_IDS[i];
+		const rec = (st.channels && st.channels[cid]) || { party_Trash_Pct: 0, party_Boss_Pct: 0, self_Applies: false };
+		const p_Trash = Math.max(0, Math.min(1, Number(rec.party_Trash_Pct || 0) / 100.0));
+		const p_Boss  = Math.max(0, Math.min(1, Number(rec.party_Boss_Pct  || 0) / 100.0));
+		const uncov = trash_Wt * (1.0 - p_Trash) + boss_Wt * (1.0 - p_Boss);
+		debuff_Uncov_Arr[i] = uncov;
+
+		let gain_Pct = 0;
+		if(rot_Debuff_Map.has(cid))
+		{
+			gain_Pct = Math.max(0, Number(rot_Debuff_Map.get(cid).gain_Pct || 0));
+		}
+		else
+		{
+			gain_Pct = (base_Solo_Pct[cid] || 0) * uncov;
+		}
+		// If user already manually checked "Self Applies" (e.g. via weapon/filigree/class ability), don't double-value it on armor/jewelry
+		if(rec.self_Applies) { gain_Pct *= 0.15; }
+		// 1% DPS ~ 2.4 gear planner points (so +10% debuff = +24 pts, comparable to a strong top stat or set piece!)
+		debuff_Score_Arr[i] = gain_Pct * 2.4;
+	}
+
+	// Dynamic Fortification-Bypass Overcap Pruning!
+	const p_Fort_Shred_At = (cid, max_Shred) =>
+	{
+		const rec = (st.channels && st.channels[cid]) || {};
+		const p_Blend = trash_Wt * (Number(rec.party_Trash_Pct || 0) / 100.0) + boss_Wt * (Number(rec.party_Boss_Pct || 0) / 100.0);
+		return max_Shred * Math.max(p_Blend, rec.self_Applies ? 0.80 : 0);
+	};
+	const party_Fort_Shred = Math.round(
+		p_Fort_Shred_At("armor_destruction", 15)
+		+ p_Fort_Shred_At("improved_sunder", 25)
+		+ p_Fort_Shred_At("jade_strike", 25)
+		+ p_Fort_Shred_At("condemnation", 35)
+	);
+	const build_Base_BP = (typeof combat_Calc_State !== "undefined" && combat_Calc_State && !is_Caster)
+		? Math.min(50, Math.max(0, Number(combat_Calc_State.fort_Bypass || 0) * 0.5))
+		: 25;
+	const target_Fort = Number(scen.target_Fort || 65);
+	const remaining_Fort = Math.max(0, Math.round(target_Fort - party_Fort_Shred - build_Base_BP));
+	// Scale Armor-Piercing weight smoothly from 1.0 (when >=35% Fort remains) down to 0.08 (when completely over-capped by party shreds!)
+	const fort_Overcap_Factor = is_Caster ? 0.0 : Math.max(0.08, Math.min(1.0, remaining_Fort / 35.0));
+
+	return {
+		is_Caster: is_Caster,
+		trash_Wt: trash_Wt,
+		boss_Wt: boss_Wt,
+		scen: scen,
+		debuff_Score_Arr: debuff_Score_Arr,
+		debuff_Uncov_Arr: debuff_Uncov_Arr,
+		party_Fort_Shred: party_Fort_Shred,
+		target_Fort: target_Fort,
+		remaining_Fort: remaining_Fort,
+		fort_Overcap_Factor: fort_Overcap_Factor,
+		rot_W: rot_W
+	};
+}
+
+function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_Obtained, target_Set, db_Ctx_Opt)
 {
 	// Exact DDO channel-stacking evaluation across all 12 equipped slots:
 	// Same (stat, channel) keeps ONLY max(val); different channels (Enh + Ins + Qual + Profane...) stack additively!
+	// Same debuff channel across items is counted ONCE (collision-aware)!
 	const channel_Max = new Map(); // "stat|channel" -> maxVal
 	const set_Counts = new Map();  // setName -> count
+	const equipped_Debuffs = new Set();
 	let aug_Total = 0;
 	let obtained_Bonus = 0;
 	let ml_Quality = 0;
@@ -258,6 +398,10 @@ function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_
 				channel_Max.set(ck, bn.val);
 			}
 		}
+		if(Array.isArray(it.debuffs))
+		{
+			for(let di = 0; di < it.debuffs.length; di++) { equipped_Debuffs.add(it.debuffs[di]); }
+		}
 		for(let s = 0; s < it.sets.length; s++)
 		{
 			const sn = it.sets[s];
@@ -265,6 +409,7 @@ function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_
 		}
 	}
 
+	const db_Ctx = db_Ctx_Opt || _compute_GP_Debuff_And_Fort_Context(gear_Planner_State.role);
 	const stat_Totals = new Map(); // stat -> { total, channels: { ch: val } }
 	let stat_Score = 0;
 	channel_Max.forEach((val, ck) =>
@@ -277,7 +422,16 @@ function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_
 		const rec = stat_Totals.get(st);
 		rec.total += val;
 		rec.channels[ch] = val;
-		stat_Score += val * sd.scale * (sd.weight / 10.0);
+		let mult = sd.scale * (sd.weight / 10.0);
+		if(st === "armor_pierce") { mult *= db_Ctx.fort_Overcap_Factor; }
+		stat_Score += val * mult;
+	});
+
+	let debuff_Score = 0;
+	equipped_Debuffs.forEach(cid =>
+	{
+		const idx_D = _GP_DEBUFF_ID_TO_IDX.get(cid);
+		if(idx_D !== undefined) { debuff_Score += db_Ctx.debuff_Score_Arr[idx_D]; }
 	});
 
 	// Reward broad priority-stat coverage so the solver doesn't ignore key stats like Fortification or Speed
@@ -303,8 +457,10 @@ function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_
 	active_Sets.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
 	return {
-		score: stat_Score + coverage_Bonus + set_Score + aug_Total * 0.9 + obtained_Bonus + ml_Quality,
+		score: stat_Score + debuff_Score + coverage_Bonus + set_Score + aug_Total * 0.9 + obtained_Bonus + ml_Quality,
 		stat_Totals: stat_Totals,
+		equipped_Debuffs: Array.from(equipped_Debuffs),
+		debuff_Score: Number(debuff_Score.toFixed(1)),
 		active_Sets: active_Sets,
 		aug_Total: aug_Total
 	};
@@ -317,7 +473,36 @@ function solve_Optimal_Gear_Loadout()
 	const min_ML = Math.max(1, Math.min(34, Number(gear_Planner_State.min_ML || 1)));
 	const max_ML = Math.max(min_ML, Math.min(34, Number(gear_Planner_State.max_ML || 34)));
 	const sel_Stats = gear_Planner_State.selected_Stats;
-	const stat_Def_Map = new Map(GEAR_PLANNER_STAT_DEFS.map(d => [d.key, d]));
+	const stat_Def_Map = GEAR_PLANNER_STAT_DEF_MAP;
+	const prefer_Obt = Boolean(gear_Planner_State.prefer_Obtained);
+	const target_Set = gear_Planner_State.target_Set || "";
+
+	// Flat selected-stat weight table for O(1) numeric coordinate descent (zero Map/string allocs per candidate!)
+	// Incorporates Dynamic Fortification-Overcap Pruning + Live Rotation V2 Marginal DPS Weights (when enabled)!
+	const db_Ctx = _compute_GP_Debuff_And_Fort_Context(gear_Planner_State.role);
+	const rot_Scale_Map = (db_Ctx.rot_W && db_Ctx.rot_W.gear_Stat_Scale_Map) ? db_Ctx.rot_W.gear_Stat_Scale_Map : null;
+	const sel_Stat_Mask = new Uint8Array(_GP_NUM_STATS);
+	const stat_Mult = new Float64Array(_GP_NUM_STATS);
+	for(let s = 0; s < _GP_NUM_STATS; s++)
+	{
+		const sd = GEAR_PLANNER_STAT_DEFS[s];
+		if(sel_Stats.has(sd.key))
+		{
+			sel_Stat_Mask[s] = 1;
+			let m = sd.scale * (sd.weight / 10.0);
+			if(rot_Scale_Map && Number.isFinite(Number(rot_Scale_Map[sd.key])))
+			{
+				// Blend exact marginal Rotation V2 sensitivity with base defensive/utility scaling
+				m = Math.max(0.05, Number(rot_Scale_Map[sd.key]));
+			}
+			else if(sd.key === "armor_pierce")
+			{
+				m *= db_Ctx.fort_Overcap_Factor;
+			}
+			stat_Mult[s] = m;
+		}
+	}
+	const debuff_Score_Arr = db_Ctx.debuff_Score_Arr;
 
 	// Filter candidate pool & group by slot
 	const pool_By_Group = new Map();
@@ -337,30 +522,36 @@ function solve_Optimal_Gear_Loadout()
 		}
 	}
 
-	// Pre-rank top candidates per slot group (keeps top 36 per slot so 3-pass coordinate descent runs in <12ms!)
-	const quick_Item_Score = (it) =>
-	{
-		let sc = it.aug_Count * 0.8 + it.ml * 0.1;
-		for(let b = 0; b < it.bonuses.length; b++)
-		{
-			const bn = it.bonuses[b];
-			if(!sel_Stats.has(bn.stat)) { continue; }
-			const sd = stat_Def_Map.get(bn.stat);
-			if(sd) { sc += bn.val * sd.scale * (sd.weight / 10.0); }
-		}
-		if(gear_Planner_State.target_Set && it.sets.includes(gear_Planner_State.target_Set)) { sc += 45; }
-		else if(it.sets.length > 0) { sc += 9; }
-		return sc;
-	};
-
+	// Pre-rank top candidates per slot group (Schwartzian precomputed scores!)
 	const top_By_Group = new Map();
 	pool_By_Group.forEach((arr, grp) =>
 	{
-		arr.sort((a, b) => quick_Item_Score(b) - quick_Item_Score(a));
-		top_By_Group.set(grp, arr.slice(0, 42));
+		const keyed = new Array(arr.length);
+		for(let i = 0; i < arr.length; i++)
+		{
+			const it = arr[i];
+			let sc = it.aug_Count * 0.8 + it.ml * 0.1;
+			for(let b = 0; b < it.bonuses.length; b++)
+			{
+				const bn = it.bonuses[b];
+				if(sel_Stat_Mask[bn.stat_Idx]) { sc += bn.val * stat_Mult[bn.stat_Idx]; }
+			}
+			if(it.debuff_Indices && it.debuff_Indices.length > 0)
+			{
+				for(let di = 0; di < it.debuff_Indices.length; di++) { sc += debuff_Score_Arr[it.debuff_Indices[di]]; }
+			}
+			if(target_Set && it.sets.indexOf(target_Set) >= 0) { sc += 45; }
+			else if(it.sets.length > 0) { sc += 9; }
+			keyed[i] = { it: it, sc: sc };
+		}
+		keyed.sort((a, b) => b.sc - a.sc);
+		const lim = Math.min(42, keyed.length);
+		const top = new Array(lim);
+		for(let i = 0; i < lim; i++) { top[i] = keyed[i].it; }
+		top_By_Group.set(grp, top);
 	});
 
-	const by_Key = new Map(catalog.map(it => [it.key, it]));
+	const by_Key = _gp_Catalog_By_Key || new Map(catalog.map(it => [it.key, it]));
 	const slot_Items = new Array(GEAR_PLANNER_SLOTS.length).fill(null);
 	const slot_Locked = new Array(GEAR_PLANNER_SLOTS.length).fill(false);
 
@@ -376,7 +567,34 @@ function solve_Optimal_Gear_Loadout()
 		}
 	}
 
-	// 2. 3-pass stacking-aware coordinate descent across all unlocked slots!
+	const set_Tier_Pts = (cnt, is_Tgt) =>
+	{
+		if(cnt >= 2)
+		{
+			const pts = cnt >= 5 ? 62 : (cnt === 4 ? 46 : (cnt === 3 ? 36 : 16));
+			return pts * (is_Tgt ? 2.4 : 1.0);
+		}
+		return (is_Tgt && cnt === 1) ? 14 : 0;
+	};
+
+	// Precompute per-item intrinsic bonus (aug + ml + obtained) once per solve
+	const item_Base_Score = (it) =>
+	{
+		const reg = prefer_Obt ? ITEMS_BY_ID.get(it.key) : null;
+		return it.aug_Count * 0.9 + it.ml * 0.08 + ((reg && reg.obtained) ? 4.5 : 0);
+	};
+
+	// 2. 3-pass stacking-aware coordinate descent using O(1) numeric 1-slot delta scoring (~100x faster!)
+	const base_Ch_Max = new Float64Array(_GP_SLOT_STRIDE);
+	const base_Stat_Cov = new Uint8Array(_GP_NUM_STATS);
+	const base_Debuff_Cov = new Uint8Array(_GP_NUM_DEBUFFS);
+	const touched_Ch = new Int32Array(32);
+	const touched_St = new Int32Array(32);
+	const cand_Ch_Delta = new Float64Array(_GP_SLOT_STRIDE);
+	const cand_St_Added = new Uint8Array(_GP_NUM_STATS);
+	const ring1_Idx = GEAR_PLANNER_SLOTS.findIndex(x => x.key === "Ring 1");
+	const ring2_Idx = GEAR_PLANNER_SLOTS.findIndex(x => x.key === "Ring 2");
+
 	for(let pass = 0; pass < 3; pass++)
 	{
 		let changed = false;
@@ -388,24 +606,98 @@ function solve_Optimal_Gear_Loadout()
 			const cands = top_By_Group.get(grp) || [];
 			if(cands.length === 0) { continue; }
 
-			// Prevent equipping the exact same unique ring in both Ring 1 and Ring 2!
-			const other_Ring_Idx = slot_Def.key === "Ring 1" ? GEAR_PLANNER_SLOTS.findIndex(x => x.key === "Ring 2")
-				: (slot_Def.key === "Ring 2" ? GEAR_PLANNER_SLOTS.findIndex(x => x.key === "Ring 1") : -1);
+			const other_Ring_Idx = (s === ring1_Idx) ? ring2_Idx : (s === ring2_Idx ? ring1_Idx : -1);
 			const other_Ring_Key = (other_Ring_Idx >= 0 && slot_Items[other_Ring_Idx]) ? slot_Items[other_Ring_Idx].key : "";
 
-			let best_Item = slot_Items[s];
-			let best_Eval = evaluate_Gear_Loadout(slot_Items, sel_Stats, stat_Def_Map, gear_Planner_State.prefer_Obtained, gear_Planner_State.target_Set);
-			let best_Score = slot_Items[s] ? best_Eval.score : -1;
+			// Aggregate the OTHER 11 slots once into flat numeric arrays
+			base_Ch_Max.fill(0);
+			base_Stat_Cov.fill(0);
+			base_Debuff_Cov.fill(0);
+			const base_Sets = new Map();
+			for(let oi = 0; oi < slot_Items.length; oi++)
+			{
+				if(oi === s) { continue; }
+				const oit = slot_Items[oi];
+				if(!oit) { continue; }
+				const bns = oit.bonuses;
+				for(let b = 0; b < bns.length; b++)
+				{
+					const bn = bns[b];
+					if(!sel_Stat_Mask[bn.stat_Idx]) { continue; }
+					if(bn.val > base_Ch_Max[bn.ch_Slot]) { base_Ch_Max[bn.ch_Slot] = bn.val; }
+					base_Stat_Cov[bn.stat_Idx] = 1;
+				}
+				if(oit.debuff_Indices && oit.debuff_Indices.length > 0)
+				{
+					for(let di = 0; di < oit.debuff_Indices.length; di++) { base_Debuff_Cov[oit.debuff_Indices[di]] = 1; }
+				}
+				const sts = oit.sets;
+				for(let si = 0; si < sts.length; si++)
+				{
+					base_Sets.set(sts[si], (base_Sets.get(sts[si]) || 0) + 1);
+				}
+			}
 
+			const score_Cand_Delta = (cand) =>
+			{
+				if(!cand) { return -1e9; }
+				let delta = item_Base_Score(cand);
+				let tc = 0, ts = 0;
+				const bns = cand.bonuses;
+				for(let b = 0; b < bns.length; b++)
+				{
+					const bn = bns[b];
+					const si = bn.stat_Idx;
+					if(!sel_Stat_Mask[si]) { continue; }
+					const cs = bn.ch_Slot;
+					const cur_Max = Math.max(base_Ch_Max[cs], cand_Ch_Delta[cs]);
+					if(bn.val > cur_Max)
+					{
+						delta += (bn.val - cur_Max) * stat_Mult[si];
+						if(cand_Ch_Delta[cs] === 0 && tc < 32) { touched_Ch[tc++] = cs; }
+						cand_Ch_Delta[cs] = bn.val;
+					}
+					if(!base_Stat_Cov[si] && !cand_St_Added[si])
+					{
+						cand_St_Added[si] = 1;
+						if(ts < 32) { touched_St[ts++] = si; }
+						delta += 7.5;
+					}
+				}
+				for(let k = 0; k < tc; k++) { cand_Ch_Delta[touched_Ch[k]] = 0; }
+				for(let k = 0; k < ts; k++) { cand_St_Added[touched_St[k]] = 0; }
+
+				// Collision-aware item debuff scoring (0 marginal value if another equipped slot already covers this debuff!)
+				if(cand.debuff_Indices && cand.debuff_Indices.length > 0)
+				{
+					for(let di = 0; di < cand.debuff_Indices.length; di++)
+					{
+						const d_Idx = cand.debuff_Indices[di];
+						if(!base_Debuff_Cov[d_Idx]) { delta += debuff_Score_Arr[d_Idx]; }
+					}
+				}
+
+				const sts = cand.sets;
+				for(let si = 0; si < sts.length; si++)
+				{
+					const sn = sts[si];
+					const prev_C = base_Sets.get(sn) || 0;
+					const is_Tgt = Boolean(target_Set && sn === target_Set);
+					delta += set_Tier_Pts(prev_C + 1, is_Tgt) - set_Tier_Pts(prev_C, is_Tgt);
+				}
+				return delta;
+			};
+
+			let best_Item = slot_Items[s];
+			let best_Delta = best_Item ? score_Cand_Delta(best_Item) : -1e9;
 			for(let c = 0; c < cands.length; c++)
 			{
 				const cand = cands[c];
 				if(other_Ring_Key && cand.key === other_Ring_Key) { continue; }
-				slot_Items[s] = cand;
-				const ev = evaluate_Gear_Loadout(slot_Items, sel_Stats, stat_Def_Map, gear_Planner_State.prefer_Obtained, gear_Planner_State.target_Set);
-				if(ev.score > best_Score + 1e-4)
+				const d_Sc = score_Cand_Delta(cand);
+				if(d_Sc > best_Delta + 1e-4)
 				{
-					best_Score = ev.score;
+					best_Delta = d_Sc;
 					best_Item = cand;
 					changed = true;
 				}
@@ -415,7 +707,8 @@ function solve_Optimal_Gear_Loadout()
 		if(!changed && pass >= 1) { break; }
 	}
 
-	const final_Eval = evaluate_Gear_Loadout(slot_Items, sel_Stats, stat_Def_Map, gear_Planner_State.prefer_Obtained, gear_Planner_State.target_Set);
+	const final_Eval = evaluate_Gear_Loadout(slot_Items, sel_Stats, stat_Def_Map, gear_Planner_State.prefer_Obtained, gear_Planner_State.target_Set, db_Ctx);
+	if(typeof sync_Gear_Detected_Debuffs === "function") { sync_Gear_Detected_Debuffs(slot_Items); }
 	const available_Sets = Array.from(all_Sets_In_Range.entries())
 		.filter(e => e[1] >= 2)
 		.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -426,11 +719,35 @@ function solve_Optimal_Gear_Loadout()
 		slot_Locked: slot_Locked,
 		top_By_Group: top_By_Group,
 		eval: final_Eval,
+		db_Ctx: db_Ctx,
 		available_Sets: available_Sets,
 		pool_Count: Array.from(pool_By_Group.values()).reduce((sum, arr) => sum + arr.length, 0)
 	};
 	gear_Planner_State.last_Result = res;
 	return res;
+}
+
+function apply_Rotation_Weights_To_Gear_Planner(sens_Obj)
+{
+	if(!sens_Obj) { return; }
+	gear_Planner_State.rotation_Weights = sens_Obj;
+	gear_Planner_State.use_Rotation_Weights = true;
+	if(typeof show_Toast_Message === "function")
+	{
+		show_Toast_Message("⚡ Applied live Rotation V2 marginal DPS weights (" + (sens_Obj.quest_Name || "Quest") + ") to 12-slot Gear Planner!", 3000);
+	}
+	render_Gear_Planner_Tab();
+}
+
+function toggle_Gear_Planner_Rotation_Weights(is_On)
+{
+	gear_Planner_State.use_Rotation_Weights = Boolean(is_On);
+	if(gear_Planner_State.use_Rotation_Weights && !gear_Planner_State.rotation_Weights && typeof lazy_Pull_Rotation_Weights_Into_Gear_Planner === "function")
+	{
+		lazy_Pull_Rotation_Weights_Into_Gear_Planner(false);
+		return;
+	}
+	render_Gear_Planner_Tab();
 }
 
 function apply_Gear_Planner_Role_Preset(role_Key)
@@ -552,7 +869,7 @@ function render_Gear_Planner_Tab()
 	if(!host) { return; }
 	const res = solve_Optimal_Gear_Loadout();
 	const ev = res.eval;
-	const stat_Def_Map = new Map(GEAR_PLANNER_STAT_DEFS.map(d => [d.key, d]));
+	const stat_Def_Map = GEAR_PLANNER_STAT_DEF_MAP;
 
 	// 1. Controls Header (ML Presets, Role Presets, Armor, Target Set, Filters)
 	const ml_Btns = GEAR_PLANNER_ML_PRESETS.map(p =>
@@ -592,7 +909,7 @@ function render_Gear_Planner_Tab()
 		{
 			const ch_Parts = Object.keys(rec.channels).map(c => c.slice(0, 3).toUpperCase() + " +" + rec.channels[c]).join(" + ");
 			const is_Bool_Stat = (sk === "ghostly");
-			const unit = (sk === "fort" || sk === "dodge" || sk === "speed" || sk === "doublestrike" || sk === "doubleshot" || sk === "armor_pierce" || sk === "spell_lore") ? "%" : "";
+			const unit = (sk === "fort" || sk === "dodge" || sk === "speed" || sk === "doublestrike" || sk === "doubleshot" || sk === "armor_pierce" || sk === "spell_lore" || sk === "helpless_dmg") ? "%" : "";
 			const val_Display = is_Bool_Stat ? "✔" : ("+" + rec.total + unit);
 			stat_Readout.push("<span class = \"gp_Total_Chip is_Hit\" title = \"Stacked channels: " + escape_HTML_Attribute(ch_Parts) + "\"><strong>" + escape_HTML_Attribute(sd.label) + ":</strong> " + val_Display + "</span>");
 		}
@@ -690,29 +1007,28 @@ function render_Gear_Planner_Tab()
 			).join("");
 
 		const safe_IK = escape_HTML_Attribute(it.key).replace(/'/g, "\\'");
-		// Exact .dat drop probability & expected farm minutes across best drop quest!
+		// Exact drop probability & expected farm minutes across best drop quest (O(1) row_ID lookup!)
 		let farm_HTML = "";
 		if(!is_Obt && typeof table_Body_Array !== "undefined" && typeof compute_Item_Pull_Probability_In_Row === "function" && it.sources.length > 0)
 		{
 			let best_P = 0, best_Min = Infinity, best_Q = "";
 			for(let si = 0; si < it.sources.length; si++)
 			{
-				const src_Name = it.sources[si].name;
-				const match_Rows = table_Body_Array.filter(r => r.adventure_Name === src_Name);
-				for(let ri = 0; ri < match_Rows.length; ri++)
+				const src = it.sources[si];
+				const r_Idx = (src.row_ID && typeof get_Current_Row_Index_By_ID === "function") ? get_Current_Row_Index_By_ID(src.row_ID) : -1;
+				const row_Obj = (r_Idx >= 0 && table_Body_Array[r_Idx]) ? table_Body_Array[r_Idx] : null;
+				if(!row_Obj) { continue; }
+				const p_Info = compute_Item_Pull_Probability_In_Row(row_Obj, it.key);
+				const p = (p_Info && typeof p_Info === "object") ? Number(p_Info.prob || 0) : Number(p_Info || 0);
+				if(p > 0.0001)
 				{
-					const p_Info = compute_Item_Pull_Probability_In_Row(match_Rows[ri], it.key);
-					const p = (p_Info && typeof p_Info === "object") ? Number(p_Info.prob || 0) : Number(p_Info || 0);
-					if(p > 0.0001)
+					const q_Time = Math.max(2, Number(row_Obj.total_Time || 10));
+					const exp_Min = (1.0 / p) * q_Time;
+					if(exp_Min < best_Min)
 					{
-						const q_Time = Math.max(2, Number(match_Rows[ri].total_Time || 10));
-						const exp_Min = (1.0 / p) * q_Time;
-						if(exp_Min < best_Min)
-						{
-							best_Min = exp_Min;
-							best_P = p;
-							best_Q = src_Name;
-						}
+						best_Min = exp_Min;
+						best_P = p;
+						best_Q = src.name;
 					}
 				}
 			}
@@ -737,6 +1053,81 @@ function render_Gear_Planner_Tab()
 			+ "</tr>";
 	}
 
+	// Build Party Debuff & Scenario Strip + Weapon / Dino Bone / LGS / Filigree Debuff Advisor Card
+	const db_Ctx = res.db_Ctx || _compute_GP_Debuff_And_Fort_Context(gear_Planner_State.role);
+	const pd_St = (typeof ddo_Party_Debuff_State !== "undefined" && ddo_Party_Debuff_State) ? ddo_Party_Debuff_State : { preset: "solo", scenario_Mode: "questing", trash_Weight_Pct: 70, channels: {} };
+	const party_Pre_Btns = (typeof DDO_PARTY_DEBUFF_PRESETS !== "undefined")
+		? Object.keys(DDO_PARTY_DEBUFF_PRESETS).map(pk =>
+			"<button type = \"button\" class = \"inline_Small_Button" + (pd_St.preset === pk ? " primary_Action_Btn" : "") + "\" onclick = \"apply_Party_Debuff_Preset('" + pk + "')\" title = \"" + escape_HTML_Attribute(DDO_PARTY_DEBUFF_PRESETS[pk].note) + "\">" + escape_HTML_Attribute(DDO_PARTY_DEBUFF_PRESETS[pk].label) + "</button>"
+		).join("")
+		: "";
+	const scen_Mode_Btns = (typeof DDO_SCENARIO_WEIGHT_MODES !== "undefined")
+		? Object.keys(DDO_SCENARIO_WEIGHT_MODES).map(mk =>
+			"<button type = \"button\" class = \"inline_Small_Button" + (pd_St.scenario_Mode === mk ? " primary_Action_Btn" : "") + "\" onclick = \"set_Party_Debuff_Scenario_Mode('" + mk + "')\">" + escape_HTML_Attribute(DDO_SCENARIO_WEIGHT_MODES[mk].label) + "</button>"
+		).join("")
+		: "";
+
+	// Weapon / Dino Bone / LGS / 4pc Filigree Debuff Slot Advisor
+	const advisor_Targets = [
+		{ id: "dust",             slot: "Dino Horn (Meltclaw) / LGS Swap",  base_Solo: db_Ctx.is_Caster ? 0.5 : 22.0, alt: "Slot Brighthorn / Ash or raw DPS horn" },
+		{ id: "ash",              slot: "Dino Horn (Flameclaw) / LGS Swap", base_Solo: db_Ctx.is_Caster ? 16.5 : 1.5, alt: "Slot Dino Ooze or Spell Crit Damage horn" },
+		{ id: "vulnerable",       slot: "Fetters / Dino Vacuum / LGS",      base_Solo: 11.5, alt: "Free weapon/artifact slot for raw Damage / Crit" },
+		{ id: "ooze",             slot: "Dino Bone Ooze / LGS Ooze",        base_Solo: 7.1,  alt: "Party covers Ooze (-10 PRR/MRR) — skip Ooze swap" },
+		{ id: "shattered_device", slot: "4pc Shattered Device Filigree",    base_Solo: 7.1,  alt: "Swap 4pc Shattered Device → Prowess / Sucker Punch / Otto's!" },
+		{ id: "armor_destruction",slot: "Imp. Destruction / Deconstructor", base_Solo: db_Ctx.is_Caster ? 0.0 : 7.5, alt: "Skip Destruction augment — slot Ruby/Elemental dmg" },
+		{ id: "sneak_enable",     slot: "Improved Deception / Bluff",       base_Solo: db_Ctx.is_Caster ? 0.0 : 14.0, alt: "Tank holds aggro — swap Deception for Deadly/Seeker/DS" }
+	];
+	const eq_Debuff_Set = new Set(ev.equipped_Debuffs || []);
+	const rot_Dv_Map = new Map();
+	if(db_Ctx.rot_W && Array.isArray(db_Ctx.rot_W.debuff_Values))
+	{
+		for(let i = 0; i < db_Ctx.rot_W.debuff_Values.length; i++) { rot_Dv_Map.set(db_Ctx.rot_W.debuff_Values[i].id, db_Ctx.rot_W.debuff_Values[i]); }
+	}
+	const adv_Items = advisor_Targets.map(t =>
+	{
+		const rec = (pd_St.channels && pd_St.channels[t.id]) || { party_Trash_Pct: 0, party_Boss_Pct: 0, self_Applies: false };
+		const p_Trash = Number(rec.party_Trash_Pct || 0);
+		const p_Boss = Number(rec.party_Boss_Pct || 0);
+		const p_Blend = db_Ctx.trash_Wt * (p_Trash / 100.0) + db_Ctx.boss_Wt * (p_Boss / 100.0);
+		const dv_Live = rot_Dv_Map.get(t.id);
+		const gain_Pct = dv_Live ? Number(dv_Live.gain_Pct || 0) : Number((t.base_Solo * (1.0 - p_Blend)).toFixed(1));
+		const covered = p_Blend >= 0.72 || Boolean(rec.self_Applies) || eq_Debuff_Set.has(t.id);
+		return {
+			id: t.id, slot: t.slot, alt: t.alt, gain_Pct: gain_Pct,
+			p_Trash: p_Trash, p_Boss: p_Boss, covered: covered,
+			on_Gear: eq_Debuff_Set.has(t.id), self_On: Boolean(rec.self_Applies)
+		};
+	}).filter(x => x.gain_Pct >= 0.5 || x.on_Gear || x.p_Boss >= 60).sort((a, b) => (a.covered ? 1 : 0) - (b.covered ? 1 : 0) || b.gain_Pct - a.gain_Pct);
+
+	const adv_HTML = adv_Items.length > 0
+		? ("<div class = \"gp_Advisor_Card\">"
+			+ "<div class = \"gp_Advisor_Title\">🦴 Weapon / Dino Bone / LGS / 4pc Filigree Debuff Slot Advisor <span class = \"pl_Sub_Hint\">(Synced with Party Trash% / Boss% Debuffs" + (db_Ctx.rot_W ? (" · Live Rotation V2: " + escape_HTML_Attribute(db_Ctx.rot_W.quest_Name || "Quest")) : "") + ")</span></div>"
+			+ "<div class = \"gp_Advisor_Grid\">"
+			+ adv_Items.slice(0, 6).map(ai =>
+			{
+				const badge = ai.on_Gear
+					? "<span class = \"rot_Meta_Tag\">On 12-Slot Gear</span>"
+					: (ai.covered
+						? "<span class = \"gp_Adv_Skip\">Party / Self Covered</span>"
+						: (ai.gain_Pct >= 1.5
+							? "<span class = \"gp_Adv_Pick\">★ High-Value Uncovered</span>"
+							: "<span class = \"gp_Adv_Skip\">Optional / Low Gain</span>"));
+				const advice = ai.covered ? ai.alt : ("Slot for ~+" + ai.gain_Pct.toFixed(1) + "% blended DPS (Party Trash " + ai.p_Trash + "% / Boss " + ai.p_Boss + "%)");
+				return "<div class = \"gp_Adv_Row" + (ai.covered || ai.gain_Pct < 1.5 ? " is_Covered" : " is_Pick") + "\">"
+					+ "<div><strong>" + escape_HTML_Attribute(ai.slot) + "</strong> " + badge + "</div>"
+					+ "<div class = \"cdm_Muted_Cell\">" + escape_HTML_Attribute(advice) + "</div>"
+					+ "</div>";
+			}).join("")
+			+ "</div></div>")
+		: "";
+
+	const fort_Prune_Note = (!db_Ctx.is_Caster && db_Ctx.party_Fort_Shred >= 15 && db_Ctx.fort_Overcap_Factor < 0.85)
+		? ("<div><strong>⚡ Dynamic Fort-Overcap Pruning Active:</strong> Party Fort shreds (-" + db_Ctx.party_Fort_Shred + "%) leave only ~" + db_Ctx.remaining_Fort + "% target Fort — Armor-Piercing weight scaled to " + Math.round(db_Ctx.fort_Overcap_Factor * 100) + "% so slots shift to Deadly / Seeker / Doublestrike / Set Bonuses!</div>")
+		: "";
+	const rot_W_Badge = (gear_Planner_State.use_Rotation_Weights && gear_Planner_State.rotation_Weights)
+		? ("<span class = \"gp_Rot_Active_Pill\" title = \"Using finite-difference ∂DPS/∂Stat weights from Rotation Optimizer V2\">⚡ Live Rotation V2 Weights (" + escape_HTML_Attribute(gear_Planner_State.rotation_Weights.quest_Name || "Quest") + ")</span>")
+		: "";
+
 	const lock_Cnt = Object.keys(gear_Planner_State.locked_Slots).length;
 	host.innerHTML = "<div class = \"gp_Controls_Card\">"
 		+ "<div class = \"option_Row\" style = \"gap:5px; flex-wrap:wrap; margin-bottom:6px;\">"
@@ -755,33 +1146,42 @@ function render_Gear_Planner_Tab()
 		+ "<span class = \"option_Inline_Hint\">Target Set:</span>"
 		+ "<select id = \"gp_Target_Set_Select\" onchange = \"on_Gear_Planner_Control_Changed()\" style = \"max-width:210px;\">" + set_Opts + "</select>"
 		+ "</div>"
-		+ "<div class = \"option_Row\" style = \"gap:10px; flex-wrap:wrap; margin-bottom:6px;\">"
+		+ "<div class = \"option_Row\" style = \"gap:5px; flex-wrap:wrap; margin-bottom:6px;\">"
+		+ "<span class = \"option_Label_Short\">Party Debuffs:</span>" + party_Pre_Btns
+		+ "<span class = \"option_Inline_Hint\">Scenario:</span>" + scen_Mode_Btns
+		+ "</div>"
+		+ "<div class = \"option_Row\" style = \"gap:8px; flex-wrap:wrap; margin-bottom:6px;\">"
 		+ "<label class = \"inline_Check_Label\"><input type = \"checkbox\" id = \"gp_Owned_Packs_Cb\"" + (gear_Planner_State.owned_Packs_Only ? " checked" : "") + " onchange = \"on_Gear_Planner_Control_Changed()\"> Owned Packs Only</label>"
 		+ "<label class = \"inline_Check_Label\"><input type = \"checkbox\" id = \"gp_Exclude_Raids_Cb\"" + (gear_Planner_State.exclude_Raids ? " checked" : "") + " onchange = \"on_Gear_Planner_Control_Changed()\"> Exclude Raid Drops</label>"
 		+ "<label class = \"inline_Check_Label\"><input type = \"checkbox\" id = \"gp_Prefer_Obtained_Cb\"" + (gear_Planner_State.prefer_Obtained ? " checked" : "") + " onchange = \"on_Gear_Planner_Control_Changed()\"> Prefer Already-Owned Gear</label>"
+		+ "<label class = \"inline_Check_Label\" title = \"Replace static stat weights with exact marginal ∂DPS/∂Stat weights computed by Rotation Optimizer V2 against your target quest\"><input type = \"checkbox\"" + (gear_Planner_State.use_Rotation_Weights ? " checked" : "") + " onchange = \"toggle_Gear_Planner_Rotation_Weights(this.checked)\"> Live Rotation DPS Weights</label>"
+		+ rot_W_Badge
 		+ (lock_Cnt > 0 ? ("<button type = \"button\" class = \"inline_Small_Button\" onclick = \"clear_Gear_Planner_Slot_Locks()\">🔓 Clear " + lock_Cnt + " Lock(s)</button>") : "")
-		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"if(typeof import_Gear_Planner_Into_Combat_Calc==='function'){import_Gear_Planner_Into_Combat_Calc(); switch_Planners_Tab('combat_calc');}\" title = \"Send this gearset's stacked stats straight into the DPS &amp; Defense Calculator\">⚔ Test in DPS/Def Calc</button>"
-		+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" style = \"margin-left:auto;\" onclick = \"wishlist_All_Missing_Gear_Planner_Items()\">★ Wishlist All Missing (" + missing_Count + ")</button>"
-		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"filter_Table_To_Gear_Planner_Quests()\">🔎 Filter Table to Farm Quests</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button primary_Action_Btn\" onclick = \"lazy_Pull_Rotation_Weights_Into_Gear_Planner(true)\" title = \"Auto-sync Level Planner + Gear Planner + Target Quest into Rotation V2, compute marginal ∂DPS/∂Stat weights &amp; party debuff values, and re-solve your 12-slot loadout!\">⚡ Pull Marginal DPS Weights &amp; Debuffs</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"lazy_Auto_Build_Rotation_From_All_Planners({ open_Rotation_Subtab: true })\" title = \"Send this gearset + your Level Planner build straight into Rotation Optimizer V2\">🔄 Simulate in Rotation V2</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button\" style = \"margin-left:auto;\" onclick = \"wishlist_All_Missing_Gear_Planner_Items()\">★ Wishlist Missing (" + missing_Count + ")</button>"
+		+ "<button type = \"button\" class = \"inline_Small_Button\" onclick = \"filter_Table_To_Gear_Planner_Quests()\">🔎 Farm Quests</button>"
 		+ "</div>"
 		+ "<div class = \"gp_Stat_Pills_Wrap\">" + stat_Pills + "</div>"
 		+ "</div>"
 		+ "<div class = \"history_Summary_Bar\" style = \"margin-bottom:6px;\">"
-		+ "<span><strong>Evaluated Pool:</strong> " + res.pool_Count.toLocaleString() + " named items (ML " + gear_Planner_State.min_ML + "–" + gear_Planner_State.max_ML + ") · <strong>" + obtained_Count + "</strong> owned · <strong>" + missing_Count + "</strong> to farm" + (total_Farm_Min > 0 ? (" (~<strong>" + Math.round(total_Farm_Min) + "m</strong> est. farm)") : "") + " · <strong>" + ev.aug_Total + "</strong> augment slots</span>"
+		+ "<span><strong>Evaluated Pool:</strong> " + res.pool_Count.toLocaleString() + " named items (ML " + gear_Planner_State.min_ML + "–" + gear_Planner_State.max_ML + ") · <strong>" + obtained_Count + "</strong> owned · <strong>" + missing_Count + "</strong> to farm" + (total_Farm_Min > 0 ? (" (~<strong>" + Math.round(total_Farm_Min) + "m</strong> est. farm)") : "") + " · <strong>" + ev.aug_Total + "</strong> augment slots" + (ev.equipped_Debuffs && ev.equipped_Debuffs.length > 0 ? (" · <strong>Debuffs:</strong> " + escape_HTML_Attribute(ev.equipped_Debuffs.map(id => (typeof DDO_SHARED_DEBUFF_CHANNEL_MAP !== "undefined" && DDO_SHARED_DEBUFF_CHANNEL_MAP.get(id)) ? DDO_SHARED_DEBUFF_CHANNEL_MAP.get(id).short : id).join(", "))) : "") + "</span>"
 		+ "<span class = \"gp_Sets_Inline\">" + set_Badges + "</span>"
 		+ "</div>"
 		+ "<div class = \"gp_Totals_Strip\">" + stat_Readout.join("") + "</div>"
-		+ ((overlap_Notes.length > 0 || aug_Recs.length > 0)
+		+ ((overlap_Notes.length > 0 || aug_Recs.length > 0 || fort_Prune_Note)
 			? ("<div class = \"gp_Diag_Strip\">"
+				+ fort_Prune_Note
 				+ (overlap_Notes.length > 0 ? ("<div><strong>⚠ Channel Overlaps (" + overlap_Notes.length + "):</strong> " + escape_HTML_Attribute(overlap_Notes.slice(0, 4).join(" · ")) + "</div>") : "")
 				+ (aug_Recs.length > 0 ? ("<div><strong>💎 Recommended Augments (" + ev.aug_Total + " slots open):</strong> " + escape_HTML_Attribute(aug_Recs.slice(0, 5).join(" · ")) + "</div>") : "")
 				+ "</div>")
 			: "")
-		+ "<div class = \"history_Table_Wrap\" style = \"max-height: 360px; overflow-x: hidden;\">"
+		+ "<div class = \"history_Table_Wrap\" style = \"max-height: 340px; overflow-x: hidden;\">"
 		+ "<table class = \"history_Table gp_Loadout_Table\">"
 		+ "<colgroup><col style = \"width:66px;\"><col style = \"width:37%;\"><col style = \"width:46px;\"><col style = \"width:23%;\"><col style = \"width:170px;\"><col style = \"width:94px;\"></colgroup>"
 		+ "<thead><tr>"
 		+ "<th>Slot</th><th>Recommended Named Item (hover for full stats)</th><th>ML</th><th>Drop Quest(s) &amp; Pack</th><th>Swap / Lock</th><th>Wishlist</th>"
 		+ "</tr></thead><tbody>" + rows_HTML + "</tbody></table>"
-		+ "</div>";
+		+ "</div>"
+		+ adv_HTML;
 }

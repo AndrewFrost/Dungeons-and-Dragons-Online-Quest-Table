@@ -30624,7 +30624,7 @@ let table_Body_Array = [{
 	"adventure_Link": "https://ddowiki.com/page/The_Mark_of_Death",
 	"adventure_Type": "Raid",
 	"adventure_Length": "Long",
-	"location": "House Phiarlan - The Necropolis",
+	"location": "House Phiarlan - The Necropolis (Upper)",
 	"location_Link": "",
 	"adventure_Pack": "The Necropolis, Part 4",
 	"adventure_Pack_Link": "https://ddowiki.com/page/Litany_of_the_Dead_Part_4",

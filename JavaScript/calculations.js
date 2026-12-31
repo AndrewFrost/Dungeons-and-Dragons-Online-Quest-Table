@@ -904,44 +904,66 @@ function parse_Snapshot_Timestamp_Ms(snap)
 	return NaN;
 }
 
+let _ransack_Cache_Ref = null;
+let _ransack_Cache_Len = -1;
+let _ransack_Cache_Top = "";
+let _ransack_Cache_Min = -1;
+let _ransack_Cache_Map = null;
+const _RANSACK_EMPTY = { count: 0, is_Ransacked: false, is_Warning: false, reset_Text: "" };
+
 function get_Quest_Ransack_Info(row)
 {
 	if(!row || !Array.isArray(recent_Completions) || recent_Completions.length === 0)
 	{
-		return { count: 0, is_Ransacked: false, is_Warning: false, reset_Text: "" };
+		return _RANSACK_EMPTY;
 	}
 	const now = Date.now();
-	let count = 0;
-	let oldest_Ts = Infinity;
-	for(let i = 0; i < recent_Completions.length; i++)
+	const min_Bucket = Math.floor(now / 60000);
+	const top_Id = (recent_Completions[0] && recent_Completions[0].id) ? String(recent_Completions[0].id) : "";
+	if(_ransack_Cache_Ref !== recent_Completions || _ransack_Cache_Len !== recent_Completions.length || _ransack_Cache_Top !== top_Id || _ransack_Cache_Min !== min_Bucket || !_ransack_Cache_Map)
 	{
-		const s = recent_Completions[i];
-		if(s.tier !== row.adventure_Tier || s.name !== row.adventure_Name)
+		const map = new Map();
+		for(let i = 0; i < recent_Completions.length; i++)
 		{
-			continue;
+			const s = recent_Completions[i];
+			if(!s || !s.name) { continue; }
+			const ts = parse_Snapshot_Timestamp_Ms(s);
+			if(Number.isFinite(ts) && (now - ts) <= SEVEN_DAYS_MS && (ts - now) <= 60000)
+			{
+				const key = (s.tier || "") + "||" + s.name;
+				let rec = map.get(key);
+				if(!rec) { rec = { count: 0, oldest_Ts: Infinity }; map.set(key, rec); }
+				rec.count++;
+				if(ts < rec.oldest_Ts) { rec.oldest_Ts = ts; }
+			}
 		}
-		const ts = parse_Snapshot_Timestamp_Ms(s);
-		if(Number.isFinite(ts) && (now - ts) <= SEVEN_DAYS_MS && (ts - now) <= 60000)
+		// Pre-format compact result objects once per active quest in 7d window
+		const res_Map = new Map();
+		for(const [k, rec] of map.entries())
 		{
-			count++;
-			if(ts < oldest_Ts) { oldest_Ts = ts; }
+			let reset_Text = "";
+			if(rec.count > 0 && Number.isFinite(rec.oldest_Ts))
+			{
+				const rem_Ms = Math.max(0, (rec.oldest_Ts + SEVEN_DAYS_MS) - now);
+				const rem_Hrs = Math.floor(rem_Ms / 3600000);
+				const d = Math.floor(rem_Hrs / 24);
+				const h = rem_Hrs % 24;
+				reset_Text = d > 0 ? (d + "d " + h + "h") : (h + "h");
+			}
+			res_Map.set(k, {
+				count: rec.count,
+				is_Ransacked: rec.count >= 7,
+				is_Warning: rec.count >= 5 && rec.count < 7,
+				reset_Text: reset_Text
+			});
 		}
+		_ransack_Cache_Ref = recent_Completions;
+		_ransack_Cache_Len = recent_Completions.length;
+		_ransack_Cache_Top = top_Id;
+		_ransack_Cache_Min = min_Bucket;
+		_ransack_Cache_Map = res_Map;
 	}
-	let reset_Text = "";
-	if(count > 0 && Number.isFinite(oldest_Ts))
-	{
-		const rem_Ms = Math.max(0, (oldest_Ts + SEVEN_DAYS_MS) - now);
-		const rem_Hrs = Math.floor(rem_Ms / 3600000);
-		const d = Math.floor(rem_Hrs / 24);
-		const h = rem_Hrs % 24;
-		reset_Text = d > 0 ? (d + "d " + h + "h") : (h + "h");
-	}
-	return {
-		count: count,
-		is_Ransacked: count >= 7,
-		is_Warning: count >= 5 && count < 7,
-		reset_Text: reset_Text
-	};
+	return _ransack_Cache_Map.get((row.adventure_Tier || "") + "||" + row.adventure_Name) || _RANSACK_EMPTY;
 }
 
 function get_Cumulative_XP_For_Level(target_Level, life_Type)
@@ -1123,9 +1145,11 @@ function get_Quest_Chain_Status(row)
 		return {
 			chain: ch,
 			is_Target: true,
+			walk_Up_Target: Boolean(ch.walk_Up_Target),
+			opener_Bypassable: Boolean(ch.opener_Bypassable),
 			done_Count: done_Count,
 			total_Count: ch.prereqs.length,
-			is_Flagged: done_Count >= ch.prereqs.length,
+			is_Flagged: Boolean(ch.walk_Up_Target) || done_Count >= ch.prereqs.length,
 			prereq_States: prereq_States
 		};
 	}
@@ -2492,24 +2516,29 @@ function set_Available_Favor(adventure_Index)
 /* ---------- Level-Range Experience Weighting & Level-Bracket XP/min Evaluation ---------- */
 let level_Bracket_XP_Cache = new Map(); // "Tier||Level" -> { median, count, sorted_XPM, top_Row, top_XPM, min_Lvl, max_Lvl }
 let level_Bracket_XP_Cache_Window = -1;
+let _cached_XP_Weight_Mode_El = null;
+let _cached_XP_Bracket_Win_El = null;
+let _cached_Goal_Life_Type_El = null;
+let _cached_XP_Weight_Per_Lvl_El = null;
+let _cached_XP_Bracket_Med_W_El = null;
 
 function get_Active_XP_Weight_Mode()
 {
-	const sel = document.getElementById("xp_Weight_Mode_Select");
-	const v = sel ? sel.value : "flat";
+	if(!_cached_XP_Weight_Mode_El) { _cached_XP_Weight_Mode_El = document.getElementById("xp_Weight_Mode_Select"); }
+	const v = _cached_XP_Weight_Mode_El ? _cached_XP_Weight_Mode_El.value : "flat";
 	return (v === "level_relative" || v === "bracket_median") ? v : "flat";
 }
 
 function get_Active_XP_Bracket_Window()
 {
-	const inp = document.getElementById("xp_Bracket_Window_Input");
-	return Math.max(0, Math.min(5, Math.round(Number(inp ? inp.value : 1))));
+	if(!_cached_XP_Bracket_Win_El) { _cached_XP_Bracket_Win_El = document.getElementById("xp_Bracket_Window_Input"); }
+	return Math.max(0, Math.min(5, Math.round(Number(_cached_XP_Bracket_Win_El ? _cached_XP_Bracket_Win_El.value : 1))));
 }
 
 function get_Active_Life_Type_For_XP_Weight()
 {
-	const sel = document.getElementById("goal_Life_Type_Select");
-	return sel ? Number(sel.value || 3) : 3;
+	if(!_cached_Goal_Life_Type_El) { _cached_Goal_Life_Type_El = document.getElementById("goal_Life_Type_Select"); }
+	return _cached_Goal_Life_Type_El ? Number(_cached_Goal_Life_Type_El.value || 3) : 3;
 }
 
 function get_Level_XP_Requirement_For_Row(row)
@@ -2525,16 +2554,15 @@ function get_Level_XP_Requirement_For_Row(row)
 	return Math.max(1000, Number(step || 1000));
 }
 
-function rebuild_Level_Bracket_XP_Cache(custom_Window = null)
+function rebuild_Level_Bracket_XP_Cache(custom_Window = null, preview_Only = false)
 {
 	const win = (custom_Window !== null && custom_Window !== undefined)
 		? Math.max(0, Math.min(5, Math.round(Number(custom_Window))))
 		: get_Active_XP_Bracket_Window();
-	level_Bracket_XP_Cache = new Map();
-	level_Bracket_XP_Cache_Window = win;
+	const out_Map = new Map();
 
-	// Collect eligible quests with positive XP & time by (tier, level)
-	const by_Tier = { "Heroic": [], "Epic": [], "Legendary": [] };
+	// Bucket eligible quests once by (tier, level) in O(N) instead of rescanning pool per level!
+	const by_Tier_Lvl = { "Heroic": new Map(), "Epic": new Map(), "Legendary": new Map() };
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
 		const r = table_Body_Array[i];
@@ -2546,8 +2574,11 @@ function rebuild_Level_Bracket_XP_Cache(custom_Window = null)
 		const t = Number(r.total_Time || 0);
 		if(xp <= 0 || t <= 0) { continue; }
 		const tier = r.adventure_Tier || "Heroic";
-		if(!by_Tier[tier]) { by_Tier[tier] = []; }
-		by_Tier[tier].push({ row: r, lvl: Math.round(Number(r.level || 1)), xpm: xp / t });
+		if(!by_Tier_Lvl[tier]) { by_Tier_Lvl[tier] = new Map(); }
+		const lvl = Math.round(Number(r.level || 1));
+		let bucket = by_Tier_Lvl[tier].get(lvl);
+		if(!bucket) { bucket = []; by_Tier_Lvl[tier].set(lvl, bucket); }
+		bucket.push({ row: r, lvl: lvl, xpm: xp / t });
 	}
 
 	const tier_Bounds = {
@@ -2556,21 +2587,19 @@ function rebuild_Level_Bracket_XP_Cache(custom_Window = null)
 		"Legendary": [30, 38]
 	};
 
-	for(const tier of Object.keys(by_Tier))
+	for(const tier of Object.keys(by_Tier_Lvl))
 	{
-		const pool = by_Tier[tier];
+		const lvl_Map = by_Tier_Lvl[tier];
 		const [lo, hi] = tier_Bounds[tier] || [1, 38];
 		for(let L = lo; L <= hi; L++)
 		{
 			const min_L = Math.max(lo, L - win);
 			const max_L = Math.min(hi, L + win);
 			const in_Bracket = [];
-			for(let k = 0; k < pool.length; k++)
+			for(let lv = min_L; lv <= max_L; lv++)
 			{
-				if(pool[k].lvl >= min_L && pool[k].lvl <= max_L)
-				{
-					in_Bracket.push(pool[k]);
-				}
+				const arr = lvl_Map.get(lv);
+				if(arr) { for(let k = 0; k < arr.length; k++) { in_Bracket.push(arr[k]); } }
 			}
 			if(in_Bracket.length === 0) { continue; }
 			in_Bracket.sort((a, b) => b.xpm - a.xpm);
@@ -2578,7 +2607,7 @@ function rebuild_Level_Bracket_XP_Cache(custom_Window = null)
 			const median = (in_Bracket.length % 2 === 1)
 				? in_Bracket[mid].xpm
 				: (in_Bracket[mid - 1].xpm + in_Bracket[mid].xpm) / 2;
-			level_Bracket_XP_Cache.set(tier + "||" + L, {
+			out_Map.set(tier + "||" + L, {
 				tier: tier,
 				level: L,
 				min_Lvl: min_L,
@@ -2591,7 +2620,12 @@ function rebuild_Level_Bracket_XP_Cache(custom_Window = null)
 			});
 		}
 	}
-	return level_Bracket_XP_Cache;
+	if(!preview_Only)
+	{
+		level_Bracket_XP_Cache = out_Map;
+		level_Bracket_XP_Cache_Window = win;
+	}
+	return out_Map;
 }
 
 function get_Row_Level_Bracket_Stats(row)
@@ -2623,12 +2657,17 @@ function get_Row_Level_Bracket_Stats(row)
 			max_Lvl: lvl
 		};
 	}
-	let rank = 1;
-	for(let i = 0; i < b.sorted_XPM.length; i++)
+	// Binary search descending sorted_XPM for exact rank in O(log B)
+	const arr = b.sorted_XPM;
+	const target = xpm + 0.01;
+	let lo_I = 0, hi_I = arr.length;
+	while(lo_I < hi_I)
 	{
-		if(b.sorted_XPM[i] > xpm + 0.01) { rank++; }
-		else { break; }
+		const mid_I = (lo_I + hi_I) >>> 1;
+		if(arr[mid_I] > target) { lo_I = mid_I + 1; }
+		else { hi_I = mid_I; }
 	}
+	const rank = lo_I + 1;
 	return {
 		xp_Per_Min: xpm,
 		level_XP_Req: lvl_Req,
@@ -2692,13 +2731,15 @@ function compute_Experience_Weight_For_Row(row)
 	const mode = get_Active_XP_Weight_Mode();
 	if(mode === "level_relative")
 	{
-		const w_Per_Lvl = Number((document.getElementById("xp_Weight_Per_Level_Input") || {}).value || 25);
+		if(!_cached_XP_Weight_Per_Lvl_El) { _cached_XP_Weight_Per_Lvl_El = document.getElementById("xp_Weight_Per_Level_Input"); }
+		const w_Per_Lvl = Number((_cached_XP_Weight_Per_Lvl_El && _cached_XP_Weight_Per_Lvl_El.value) || 25);
 		const lvl_Req = get_Level_XP_Requirement_For_Row(row);
 		return (xp / lvl_Req) * w_Per_Lvl;
 	}
 	if(mode === "bracket_median")
 	{
-		const med_W = Number((document.getElementById("xp_Bracket_Median_Weight_Input") || {}).value || 1);
+		if(!_cached_XP_Bracket_Med_W_El) { _cached_XP_Bracket_Med_W_El = document.getElementById("xp_Bracket_Median_Weight_Input"); }
+		const med_W = Number((_cached_XP_Bracket_Med_W_El && _cached_XP_Bracket_Med_W_El.value) || 1);
 		const st = get_Row_Level_Bracket_Stats(row);
 		const t = Math.max(0.001, Number(row.total_Time || 0));
 		if(st && st.median_XP_Per_Min > 0)
@@ -3217,6 +3258,12 @@ let _hub_Baked_Door_Min_Map = null;
 function get_Hub_Baked_Door_Minutes(quest_Name)
 {
 	if(!quest_Name) { return null; }
+	const q_LC = String(quest_Name).toLowerCase();
+	if(typeof DDO_HUB_MAP_MANIFEST !== "undefined" && DDO_HUB_MAP_MANIFEST && DDO_HUB_MAP_MANIFEST.door_Min && DDO_HUB_MAP_MANIFEST.door_Min[q_LC] !== undefined)
+	{
+		const mv = Number(DDO_HUB_MAP_MANIFEST.door_Min[q_LC]);
+		if(Number.isFinite(mv)) { return mv; }
+	}
 	if(_hub_Baked_Door_Min_Map === null && typeof DDO_HUB_MAP_DATA !== "undefined")
 	{
 		_hub_Baked_Door_Min_Map = new Map();
@@ -3241,7 +3288,7 @@ function get_Hub_Baked_Door_Minutes(quest_Name)
 		}
 	}
 	if(!_hub_Baked_Door_Min_Map) { return null; }
-	const v = _hub_Baked_Door_Min_Map.get(String(quest_Name).toLowerCase());
+	const v = _hub_Baked_Door_Min_Map.get(q_LC);
 	return v !== undefined ? v : null;
 }
 
@@ -3338,7 +3385,8 @@ function update_Travel_Time_To_Active_Timing_Profile(adventure_Index)
 			{
 				td.innerHTML = format_Travel_Time_Cell_HTML(table_Body_Array[adventure_Index]);
 			}
-			td.title = build_Travel_Time_Cell_Tooltip(table_Body_Array[adventure_Index]);
+			td.dataset.lazyTip = "travel_Time";
+			if(td.title) { td.title = ""; }
 		}
 	}
 }
@@ -3368,13 +3416,16 @@ function set_Total_Time(adventure_Index)
 	const est_Base_T = base_T * (1 + (under_Levels * slowdown_Per_Level));
 	row._base_Time_No_Proximity = Math.max(Number((est_Base_T + parts.base_Shown).toFixed(3)), .001);
 	row.total_Time = Math.max(Number((est_Base_T + parts.effective_Travel).toFixed(3)), .001);
+	row._tt_Tip_Parts = [est_Base_T, parts.base_Shown, parts.prox_Added];
 	if(table_Body_Loaded === true && table_Row_Elements[adventure_Index])
 	{
 		const td = table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.total_Time];
 		if(td)
 		{
 			td.textContent = row.total_Time;
-			td.title = build_Total_Time_Cell_Tooltip(row, est_Base_T, parts.base_Shown, parts.prox_Added);
+			// Build tooltip lazily on hover instead of formatting 969 strings per pass
+			td.dataset.lazyTip = "total_Time";
+			if(td.title) { td.title = ""; }
 		}
 	}
 }
@@ -3387,7 +3438,9 @@ function set_Total_Weight_Over_Time(adventure_Index)	//Sets the total weight ove
 	{
 		const td = table_Row_Elements[adventure_Index].children[column_Name_To_Array_Index.total_Weight_Over_Time];
 		td.textContent = row.total_Weight_Over_Time;
-		td.title = build_Weight_Over_Time_Tooltip(row);
+		// Lazy hover tooltip avoids 969x bracket scans & 1,938x toLocaleString() calls per pass!
+		td.dataset.lazyTip = "wt";
+		if(td.title) { td.title = ""; }
 	}
 }
 
@@ -4335,28 +4388,40 @@ function set_Sentient_Experience(adventure_Index, skip_DOM_Update = false)
 			{
 				rf_Td.textContent = row.average_Reaper_Fragments;
 			}
-			rf_Td.title = row._reaper_Frags_Tooltip || "";
+			rf_Td.dataset.lazyTip = "reaper_Frags";
+			if(rf_Td.title) { rf_Td.title = ""; }
 		}
-		const cp_Col = column_Name_To_Array_Index.chest_Properties;
-		if(column_Properties[cp_Col] && column_Properties[cp_Col].visible === false)
+		// Compute a lightweight fingerprint so unchanged rows skip full chest/item innerHTML rebuilds!
+		const opts_Arr = row.optional_Objectives || [];
+		let opt_Bits = 0;
+		for(let oi = 0; oi < opts_Arr.length && oi < 30; oi++) { if(opts_Arr[oi] && opts_Arr[oi].included) { opt_Bits |= (1 << oi); } }
+		const rk_Cnt = suppress_Ransacked_Chests ? 7 : 0;
+		const loot_Sig = diff + "|" + bonus + "|" + reaper_Hit_Rate + "|" + rk_Cnt + "|" + opt_Bits + "|" + row.average_Sentient_Experience + "|" + row.average_Reaper_Fragments + "|" + (typeof loot_Display_Settings !== "undefined" ? (loot_Display_Settings.item_Grouping + loot_Display_Settings.max_Visible_Items + (loot_Display_Settings.show_Drop_Pct ? 1 : 0)) : "") + "|" + (typeof ITEM_TOOLTIPS !== "undefined" ? 1 : 0);
+		const loot_Changed = (row._last_Loot_DOM_Sig !== loot_Sig);
+		if(loot_Changed)
 		{
-			tr._chest_Dirty = true;
-		}
-		else
-		{
-			tr.children[cp_Col].innerHTML = render_Chest_Properties_HTML(row);
-			tr._chest_Dirty = false;
-		}
-		const ai_Col = column_Name_To_Array_Index.available_Items;
-		if(ai_Col !== undefined && (row.available_Items && row.available_Items.length > 0))
-		{
-			if(column_Properties[ai_Col] && column_Properties[ai_Col].visible === false)
+			row._last_Loot_DOM_Sig = loot_Sig;
+			const cp_Col = column_Name_To_Array_Index.chest_Properties;
+			if(column_Properties[cp_Col] && column_Properties[cp_Col].visible === false)
 			{
-				lazy_Column_Needs_Hydration.add(ai_Col);
+				tr._chest_Dirty = true;
 			}
-			else if(tr.children[ai_Col] && typeof build_Available_Items_Cell_HTML === "function")
+			else
 			{
-				tr.children[ai_Col].innerHTML = build_Available_Items_Cell_HTML(row);
+				tr.children[cp_Col].innerHTML = render_Chest_Properties_HTML(row);
+				tr._chest_Dirty = false;
+			}
+			const ai_Col = column_Name_To_Array_Index.available_Items;
+			if(ai_Col !== undefined && (row.available_Items && row.available_Items.length > 0))
+			{
+				if(column_Properties[ai_Col] && column_Properties[ai_Col].visible === false)
+				{
+					lazy_Column_Needs_Hydration.add(ai_Col);
+				}
+				else if(tr.children[ai_Col] && typeof build_Available_Items_Cell_HTML === "function")
+				{
+					tr.children[ai_Col].innerHTML = build_Available_Items_Cell_HTML(row);
+				}
 			}
 		}
 	}

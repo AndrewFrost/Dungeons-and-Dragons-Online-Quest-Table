@@ -454,18 +454,18 @@ function get_Current_Earned_Patron_Favor_Map()
 function resolve_Effective_Favor_Reward_Rule(rew, cfg)
 {
 	const s = cfg || get_Full_Cycle_Settings();
-	const owned = new Set(Array.isArray(s.owned_Universal_Trees) ? s.owned_Universal_Trees : []);
-	if(rew.category === "universal_tree" && owned.has(rew.id))
+	const owned_Arr = Array.isArray(s.owned_Universal_Trees) ? s.owned_Universal_Trees : null;
+	if(rew.category === "universal_tree" && owned_Arr && owned_Arr.indexOf(rew.id) >= 0)
 	{
 		return { mode: "skip", weight: 0, owned_Zeroed: true, dynamic_Note: "" };
 	}
-	const capped = new Set(Array.isArray(s.capped_Favor_Tomes) ? s.capped_Favor_Tomes : []);
+	const capped_Arr = Array.isArray(s.capped_Favor_Tomes) ? s.capped_Favor_Tomes : null;
 	let def_Mode = rew.default_Mode;
 	let def_Weight = Number(rew.default_Weight || 0);
 	let dynamic_Note = "";
 
 	// Tome capping valuation: +2/+5 drop to Purified Eberron Dragonshard turn-in value; +8 drops sharply (no trade-in yet)
-	if(rew.tome_Key && capped.has(rew.tome_Key))
+	if(rew.tome_Key && capped_Arr && capped_Arr.indexOf(rew.tome_Key) >= 0)
 	{
 		def_Weight = Number(rew.capped_Weight !== undefined ? rew.capped_Weight : def_Weight);
 		def_Mode = rew.capped_Mode || def_Mode;
@@ -889,6 +889,7 @@ function compute_Full_Cycle_Route(opts)
 	const skip_Raids = opts ? Boolean(opts.skip_Raids) : true;
 	const skip_Ransack = opts ? Boolean(opts.skip_Ransack) : true;
 	const flag_First = opts ? Boolean(opts.flag_First) : true;
+	const opener_Bypass = opts ? Boolean(opts.opener_Bypass) : false;
 	const cfg = read_Full_Cycle_Settings_From_UI();
 
 	const has_Exp_Lvl = (typeof has_Explicit_Level_Or_Character === "function") ? has_Explicit_Level_Or_Character() : true;
@@ -994,8 +995,9 @@ function compute_Full_Cycle_Route(opts)
 			? Number(r._base_Weight_No_Proximity)
 			: (typeof compute_Base_Weight_Without_Proximity === "function" ? compute_Base_Weight_Without_Proximity(r) : Number(r.total_Weight || 0));
 		const unpenalized_W = cur_OL_Mult > 0.01 ? (raw_Base_W / cur_OL_Mult) : Math.max(0.5, unpenalized_XP / 10000);
-		const chains = (flag_First && typeof QUEST_CHAINS_BY_TARGET !== "undefined") ? QUEST_CHAINS_BY_TARGET.get(r.adventure_Name) : null;
-		const chain_Prereqs = (chains && chains.length > 0 && Array.isArray(chains[0].prereqs)) ? chains[0].prereqs : null;
+		const chain_Prereqs = (flag_First && typeof get_Effective_Flagging_Prereqs_For_Quest === "function")
+			? get_Effective_Flagging_Prereqs_For_Quest(r.adventure_Name, opener_Bypass)
+			: null;
 		pool.push({
 			row: r,
 			row_ID: get_Row_ID(r),
@@ -1385,6 +1387,24 @@ function compute_Full_Cycle_Route(opts)
 		return false;
 	};
 
+	// Dynamic Gianthold Farshifter unlock tracker (shared across Heroic & Epic this life!):
+	// Discovering a giant territory in Heroic unlocks its Farshifter warp for Epic, cutting Epic door travel time!
+	const sim_GH_Farshifts = (typeof get_Gianthold_Farshift_Unlock_States === "function")
+		? get_Gianthold_Farshift_Unlock_States()
+		: { stormeye: { unlocked: false }, stormfist: { unlocked: false }, stormheart: { unlocked: false } };
+	const gh_Epic_Pool_By_Terr = { stormeye: 0, stormfist: 0, stormheart: 0 };
+	if(target_Level >= 22 && typeof get_Gianthold_Quest_Territory_Id === "function")
+	{
+		for(let i = 0; i < pool.length; i++)
+		{
+			if(!pool[i].is_Heroic && pool[i].hub === "Gianthold")
+			{
+				const tid = get_Gianthold_Quest_Territory_Id(pool[i].row.adventure_Name);
+				if(tid && gh_Epic_Pool_By_Terr[tid] !== undefined) { gh_Epic_Pool_By_Terr[tid]++; }
+			}
+		}
+	}
+
 	// Pre-evaluated per-level candidate table (reused across all iterations spent at the same sim_Level)
 	const level_Eval_Cache = new Map();
 	const get_Pre_Evaluated_Quests_For_Level = (lv) =>
@@ -1392,6 +1412,8 @@ function compute_Full_Cycle_Route(opts)
 		let arr = level_Eval_Cache.get(lv);
 		if(arr) { return arr; }
 		arr = [];
+		const gh_Mob_Cfg = (typeof travel_Map_State !== "undefined" && travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : null;
+		const gh_Time_Rules = (typeof get_Proximity_Time_Rules === "function") ? get_Proximity_Time_Rules() : null;
 		for(let i = 0; i < pool.length; i++)
 		{
 			const p = pool[i];
@@ -1426,7 +1448,25 @@ function compute_Full_Cycle_Route(opts)
 			const under_L = Math.max(0, p.q_Lvl - lv);
 			const over_Speed_Bonus = (diff >= ideal_Offset) ? 0.96 : 1.0;
 			const quest_Active_Min = Math.max(0.15, p.base_T * (1 + under_L * slowdown_Pct) * over_Speed_Bonus);
-			const local_Time = Math.max(0.15, quest_Active_Min + p.door_Min);
+			let eff_Door_Min = p.door_Min;
+			let gh_Farshift_Info = null;
+			let gh_Unlock_Credit_Min = 0;
+			if(p.hub === "Gianthold" && typeof estimate_Gianthold_Quest_Door_Minutes === "function")
+			{
+				gh_Farshift_Info = estimate_Gianthold_Quest_Door_Minutes(p.row.adventure_Name, sim_GH_Farshifts, gh_Mob_Cfg, gh_Time_Rules);
+				if(gh_Farshift_Info && Number.isFinite(gh_Farshift_Info.minutes))
+				{
+					eff_Door_Min = gh_Farshift_Info.minutes;
+					// If Heroic will unlock a territory Farshifter that speeds up upcoming Epic quests in this cycle, credit amortized Epic transit savings!
+					const tid = gh_Farshift_Info.territory_Id;
+					if(p.is_Heroic && target_Level >= 22 && tid && sim_GH_Farshifts[tid] && !sim_GH_Farshifts[tid].unlocked && gh_Epic_Pool_By_Terr[tid] > 0)
+					{
+						gh_Unlock_Credit_Min = Math.min(0.65, gh_Epic_Pool_By_Terr[tid] * 0.22);
+					}
+				}
+			}
+			const local_Time = Math.max(0.15, quest_Active_Min + eff_Door_Min);
+			const score_Time = Math.max(0.15, local_Time - gh_Unlock_Credit_Min);
 			const sim_XP_Val = Math.round(p.unpenalized_XP * ol_Mult);
 			const sim_Weight = Math.max(0.05, p.unpenalized_W * ol_Mult);
 			arr.push({
@@ -1440,10 +1480,12 @@ function compute_Full_Cycle_Route(opts)
 				sim_XP: sim_XP_Val,
 				sim_Weight: sim_Weight,
 				quest_Active_Min: Number(quest_Active_Min.toFixed(2)),
-				door_Min: Number(p.door_Min.toFixed(2)),
+				door_Min: Number(eff_Door_Min.toFixed(2)),
 				local_Time: Number(local_Time.toFixed(2)),
 				local_WT: sim_Weight / local_Time,
-				score_WT: (sim_Weight * sweet_Mult) / local_Time,
+				score_WT: (sim_Weight * sweet_Mult) / score_Time,
+				gh_Farshift_Info: gh_Farshift_Info,
+				gh_Unlock_Credit_Min: gh_Unlock_Credit_Min,
 				ol_Mult: ol_Mult,
 				diff: diff
 			});
@@ -1706,6 +1748,24 @@ function compute_Full_Cycle_Route(opts)
 		done_Names_Sim.add(chosen.row.adventure_Name);
 		hubs_Set.add(chosen.hub);
 
+		// Unlock Gianthold Farshifter territory when completing any quest there (Heroic unlocks Epic too!)
+		let gh_Unlocked_Now_Lbl = "";
+		if(chosen.hub === "Gianthold" && typeof get_Gianthold_Quest_Territory_Id === "function")
+		{
+			const tid = get_Gianthold_Quest_Territory_Id(chosen.row.adventure_Name);
+			if(tid && sim_GH_Farshifts[tid] && !sim_GH_Farshifts[tid].unlocked)
+			{
+				const fp_U = typeof get_Gianthold_Farshift_Point_By_Id === "function" ? get_Gianthold_Farshift_Point_By_Id(tid) : null;
+				sim_GH_Farshifts[tid] = {
+					unlocked: true,
+					mode: "sim",
+					unlocked_By: chosen.row.adventure_Name + (sim_Level < 20 ? " (Heroic)" : " (Epic)")
+				};
+				level_Eval_Cache.clear();
+				gh_Unlocked_Now_Lbl = fp_U ? ("🔓 Unlocks Farshifter: " + fp_U.short + (sim_Level < 20 && target_Level >= 22 ? " (for Epic!)" : "")) : "";
+			}
+		}
+
 		// Advance clock, Active In-Quest Time, Airship Buff timer (quest-only!), XP Potion boundaries (quest-only!), XP, Favor, & Coin Lords Backpack Unlocks
 		const q_Active = Number(chosen.quest_Active_Min || chosen.local_Time || 0);
 		sim_Elapsed_Min += step_Time;
@@ -1768,6 +1828,14 @@ function compute_Full_Cycle_Route(opts)
 
 		const sweet_Tag = chosen.diff === ideal_Offset ? ("Ideal +" + ideal_Offset + " lvl") : ("at L" + sim_Level + " (Q L" + chosen.row.level + ")");
 		let why = sweet_Tag + (win.is_Same ? " · Hub sweep" : (" · " + win.batch_Cnt + "q hub batch"));
+		if(chosen.gh_Farshift_Info && chosen.gh_Farshift_Info.used_Farshifter)
+		{
+			why += " · ⚡ Farshifter: " + chosen.gh_Farshift_Info.farshift_Label + (chosen.gh_Farshift_Info.unlocked_By ? (" (via " + chosen.gh_Farshift_Info.unlocked_By + ")") : "") + " (−" + chosen.gh_Farshift_Info.saved_Min.toFixed(2) + "m)";
+		}
+		else if(gh_Unlocked_Now_Lbl)
+		{
+			why += " · " + gh_Unlocked_Now_Lbl;
+		}
 		if(tr.used_Airship) { why += " · ⚡ +3s Airship Buffs"; }
 		if(xp_Pot_Expired_Here) { why += " · 🧪 " + xp_Pot_Hours + "h Pot #" + xp_Pot_Expired_Num + " expires"; }
 		if(favor_Unlock_Note) { why += " · " + favor_Unlock_Note; }
@@ -1894,14 +1962,24 @@ function compute_Full_Cycle_Route(opts)
 				run_E++;
 			}
 			const h_Data = DDO_HUB_MAP_DATA[h_Name];
-			if((run_E - run_S + 1) >= 3 && h_Data && Array.isArray(h_Data.quests))
+			const uv_Stub = (!h_Data && typeof DDO_HUB_MAP_MANIFEST !== "undefined" && DDO_HUB_MAP_MANIFEST && DDO_HUB_MAP_MANIFEST.uv_Stubs)
+				? DDO_HUB_MAP_MANIFEST.uv_Stubs[h_Name]
+				: null;
+			if((run_E - run_S + 1) >= 3 && ((h_Data && Array.isArray(h_Data.quests)) || (uv_Stub && uv_Stub.quests)))
 			{
-				const q_Map = new Map(h_Data.quests.map(q => [q.name.toLowerCase(), q]));
+				const q_Map = h_Data
+					? new Map(h_Data.quests.map(q => [q.name.toLowerCase(), q]))
+					: new Map(Object.keys(uv_Stub.quests).map(k => [k.toLowerCase(), { u: uv_Stub.quests[k][0], v: uv_Stub.quests[k][1] }]));
 				const sub = quest_Steps.slice(run_S, run_E + 1);
 				const pts = sub.map(s => q_Map.get(String(s.row.adventure_Name || "").toLowerCase()) || null);
 				if(pts.every(Boolean))
 				{
-					const arr_P = typeof get_Hub_Map_Portal_UV === "function" ? get_Hub_Map_Portal_UV(h_Name, h_Data.default_Arrival || "__Teleport__") : null;
+					const stub_Arr = uv_Stub
+						? (Array.isArray(uv_Stub.arrival) ? uv_Stub.arrival : (uv_Stub.portals && uv_Stub.portals[uv_Stub.default_Arrival || "__Teleport__"]))
+						: null;
+					const arr_P = h_Data
+						? (typeof get_Hub_Map_Portal_UV === "function" ? get_Hub_Map_Portal_UV(h_Name, h_Data.default_Arrival || "__Teleport__") : null)
+						: (Array.isArray(stub_Arr) ? { u: stub_Arr[0], v: stub_Arr[1] } : null);
 					const origin = arr_P || pts[0];
 					const ordered = order_Hub_Points_With_2Opt(h_Name, origin, sub.map((s, idx) => ({ item: s, u: pts[idx].u, v: pts[idx].v })), mob_Cfg, [], false);
 					const first_Tr = sub[0].transit;
@@ -2115,10 +2193,27 @@ function get_Active_Unified_Route_Passes(route_Mode)
 			});
 		}
 		if(q_Steps.length === 0) { return null; }
+		const access_Cfg = typeof get_Active_Travel_Access_Config === "function" ? get_Active_Travel_Access_Config() : null;
+		const cache_Key = (g.id || g.name) + "|" + q_Steps.length + "|" + (access_Cfg ? JSON.stringify(access_Cfg) : "");
+		let passes = null;
+		if(g._cached_Passes_Key === cache_Key && Array.isArray(g._cached_Passes))
+		{
+			passes = g._cached_Passes;
+			for(let p = 0; p < passes.length; p++)
+			{
+				passes[p].all_Done = passes[p].quests.every(q => Boolean(done_Arr[q.step_Num - 1]) || (q.row && q.row.completed === true));
+			}
+		}
+		else
+		{
+			passes = build_Hub_Passes_From_Steps(q_Steps, null);
+			g._cached_Passes_Key = cache_Key;
+			g._cached_Passes = passes;
+		}
 		return {
 			source: "guide",
 			label: "Guide: " + g.name,
-			passes: build_Hub_Passes_From_Steps(q_Steps, null),
+			passes: passes,
 			steps: q_Steps
 		};
 	};
@@ -2198,24 +2293,27 @@ function select_Hub_Map_Pass(hub_Name, pass_Sel)
 function jump_To_Exit_Handoff_Hub(next_Hub, arrival_Portal_Key)
 {
 	if(!next_Hub) { return; }
-	if(typeof DDO_HUB_MAP_DATA !== "undefined" && DDO_HUB_MAP_DATA[next_Hub])
+	const is_Mapped = (typeof has_Mapped_Hub === "function" && has_Mapped_Hub(next_Hub))
+		|| (typeof DDO_HUB_MAP_DATA !== "undefined" && Boolean(DDO_HUB_MAP_DATA[next_Hub]));
+	if(is_Mapped)
 	{
+		if(typeof hub_Map_User_Locked_View_Layer !== "undefined") { hub_Map_User_Locked_View_Layer = true; }
 		active_Hub_Map_Key = next_Hub;
 		active_Hub_Map_View_Layer = "hub";
 		active_Hub_Map_Custom_Start_Pt = null;
 		active_Hub_Map_Selected_Quest = "";
 		active_Hub_Map_Pass_Selections[next_Hub] = "auto";
-		if(typeof populate_Hub_Map_Dropdowns === "function") { populate_Hub_Map_Dropdowns(); }
-		const arr_Sel = document.getElementById("hm_Arrival_Select");
-		if(arr_Sel && arrival_Portal_Key)
+		if(typeof reset_Hub_Map_Zoom_Pan === "function") { reset_Hub_Map_Zoom_Pan(); }
+		if(typeof _pending_Hub_Arrival_Hint !== "undefined" && arrival_Portal_Key)
 		{
-			const has_Opt = Array.from(arr_Sel.options).some(o => o.value === arrival_Portal_Key);
-			if(has_Opt) { arr_Sel.value = arrival_Portal_Key; }
+			_pending_Hub_Arrival_Hint = { hub: next_Hub, arrival_Key: arrival_Portal_Key };
 		}
+		if(typeof populate_Hub_Map_Dropdowns === "function") { populate_Hub_Map_Dropdowns(); }
 		render_Hub_Map_Tab();
 		return;
 	}
 	// Hub doesn't have a street map yet -> zoom cleanly to World Atlas with that hub selected!
+	if(typeof hub_Map_User_Locked_View_Layer !== "undefined") { hub_Map_User_Locked_View_Layer = true; }
 	active_World_Atlas_Selected_Hub = next_Hub;
 	active_Hub_Map_View_Layer = "world";
 	render_Hub_Map_Tab();

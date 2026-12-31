@@ -82,6 +82,8 @@ function toggle_Auto_Save_Enabled(checked)
 	}
 }
 
+let _auto_Save_Idle_Handle = null;
+
 function mark_State_Dirty()
 {
 	has_Unsaved_Changes = true;
@@ -89,7 +91,27 @@ function mark_State_Dirty()
 	if(auto_Save_Enabled)
 	{
 		if(auto_Save_Debounce_Timer) { clearTimeout(auto_Save_Debounce_Timer); }
-		auto_Save_Debounce_Timer = setTimeout(run_Auto_Save_Now, AUTO_SAVE_DEBOUNCE_MS);
+		if(_auto_Save_Idle_Handle && typeof cancelIdleCallback === "function")
+		{
+			cancelIdleCallback(_auto_Save_Idle_Handle);
+			_auto_Save_Idle_Handle = null;
+		}
+		auto_Save_Debounce_Timer = setTimeout(function()
+		{
+			auto_Save_Debounce_Timer = null;
+			if(typeof requestIdleCallback === "function")
+			{
+				_auto_Save_Idle_Handle = requestIdleCallback(function()
+				{
+					_auto_Save_Idle_Handle = null;
+					run_Auto_Save_Now();
+				}, { timeout: 1200 });
+			}
+			else
+			{
+				run_Auto_Save_Now();
+			}
+		}, AUTO_SAVE_DEBOUNCE_MS);
 	}
 }
 
@@ -99,6 +121,11 @@ function run_Auto_Save_Now()
 	{
 		clearTimeout(auto_Save_Debounce_Timer);
 		auto_Save_Debounce_Timer = null;
+	}
+	if(_auto_Save_Idle_Handle && typeof cancelIdleCallback === "function")
+	{
+		cancelIdleCallback(_auto_Save_Idle_Handle);
+		_auto_Save_Idle_Handle = null;
 	}
 	if(!auto_Save_Enabled) { return; }
 	save_User_State(true);
@@ -159,8 +186,6 @@ function save_Profiles_Registry()
 	{
 		const tx = db.transaction(IDB_STORE, "readwrite");
 		tx.objectStore(IDB_STORE).put(meta, IDB_PROFILES_KEY);
-		tx.oncomplete = function() { db.close(); };
-		tx.onerror = function() { db.close(); };
 	}).catch(function() {});
 }
 
@@ -605,6 +630,9 @@ function init_Monster_Manual_Registry()
 	}
 }
 
+const _BASE_EMPTY_ARR = Object.freeze([]);
+const _BASE_EMPTY_OBJ = Object.freeze({});
+
 function capture_Base_Snapshot()
 {
 	BASE_ROWS_BY_ID.clear();
@@ -639,12 +667,24 @@ function capture_Base_Snapshot()
 				if(!row.quest_Tags.includes(d_Tags[dt])) { row.quest_Tags.push(d_Tags[dt]); }
 			}
 		}
+		const opts = row.optional_Objectives;
+		const opt_Len = opts ? opts.length : 0;
+		const opt_Inc = opt_Len > 0 ? new Array(opt_Len) : _BASE_EMPTY_ARR;
+		const opt_Titles = opt_Len > 0 ? new Array(opt_Len) : _BASE_EMPTY_ARR;
+		for(let j = 0; j < opt_Len; j++)
+		{
+			opt_Inc[j] = opts[j].included;
+			opt_Titles[j] = opts[j].title;
+		}
+		const has_MK = Object.keys(row.monster_Kills).length > 0;
+		const has_MK_Max = Boolean(row.monster_Kills_Max && Object.keys(row.monster_Kills_Max).length > 0);
+		const has_MK_Conf = Boolean(row.monster_Kills_Confirmed && Object.keys(row.monster_Kills_Confirmed).length > 0);
 		BASE_ROWS_BY_ID.set(id, {
 			completed: row.completed,
-			completed_Difficulties: row.completed_Difficulties.slice(),
+			completed_Difficulties: row.completed_Difficulties.length > 0 ? row.completed_Difficulties.slice() : _BASE_EMPTY_ARR,
 			experience_Modifiers: row.experience_Modifiers.slice(),
-			optional_Included: row.optional_Objectives.map(opt => opt.included),
-			optional_Titles: row.optional_Objectives.map(opt => opt.title),
+			optional_Included: opt_Inc,
+			optional_Titles: opt_Titles,
 			base_Time: Object.assign({}, row.base_Time),
 			travel_Time: Object.assign({}, row.travel_Time),
 			collectables: row.collectables,
@@ -652,14 +692,14 @@ function capture_Base_Snapshot()
 			collectables_Manual: Boolean(row.collectables_Manual),
 			custom_Weight: row.custom_Weight,
 			notes: row.notes,
-			quest_Tags: Array.isArray(row.quest_Tags) ? row.quest_Tags.slice() : [],
+			quest_Tags: row.quest_Tags.length > 0 ? row.quest_Tags.slice() : _BASE_EMPTY_ARR,
 			damage_Reduction_Information: row.damage_Reduction_Information,
 			difficulty_Override: row.difficulty_Override || "Global",
 			reaper_Level_Override: Number(row.reaper_Level_Override || 0),
 			challenge_Level_Override: Number(row.challenge_Level_Override || 0),
-			monster_Kills: Object.assign({}, row.monster_Kills),
-			monster_Kills_Max: Object.assign({}, row.monster_Kills_Max || {}),
-			monster_Kills_Confirmed: Object.assign({}, row.monster_Kills_Confirmed || {}),
+			monster_Kills: has_MK ? Object.assign({}, row.monster_Kills) : _BASE_EMPTY_OBJ,
+			monster_Kills_Max: has_MK_Max ? Object.assign({}, row.monster_Kills_Max) : _BASE_EMPTY_OBJ,
+			monster_Kills_Confirmed: has_MK_Conf ? Object.assign({}, row.monster_Kills_Confirmed) : _BASE_EMPTY_OBJ,
 			monster_Kills_Manual: Boolean(row.monster_Kills_Manual)
 		});
 	}
@@ -707,18 +747,27 @@ function build_Items_Registry()
 
 function shallow_Object_Diff(curr, base)
 {
-	const diff = {};
-	let changed = false;
-	const keys = new Set(Object.keys(curr || {}).concat(Object.keys(base || {})));
-	for(const k of keys)
+	if(curr === base) { return null; }
+	const c = curr || _BASE_EMPTY_OBJ;
+	const b = base || _BASE_EMPTY_OBJ;
+	let diff = null;
+	for(const k in c)
 	{
-		if(curr[k] !== base[k])
+		if(Object.prototype.hasOwnProperty.call(c, k) && c[k] !== b[k])
 		{
-			diff[k] = curr[k];
-			changed = true;
+			if(!diff) { diff = {}; }
+			diff[k] = c[k];
 		}
 	}
-	return changed ? diff : null;
+	for(const k in b)
+	{
+		if(Object.prototype.hasOwnProperty.call(b, k) && !Object.prototype.hasOwnProperty.call(c, k) && b[k] !== undefined)
+		{
+			if(!diff) { diff = {}; }
+			diff[k] = undefined;
+		}
+	}
+	return diff;
 }
 
 function arrays_Equal(a, b)
@@ -1190,7 +1239,7 @@ function build_Current_User_State_Payload()
 		column_Widths: Object.assign({}, user_State.column_Widths || {}),
 		column_Order: column_Properties.map(col => col.name),
 		quest_Guides: typeof saved_Quest_Guides !== "undefined" ? {
-			saved_Guides: JSON.parse(JSON.stringify(saved_Quest_Guides || [])),
+			saved_Guides: saved_Quest_Guides || [],
 			active_Guide_ID: active_Guide_ID || "",
 			filter_Only: Boolean(guide_Filter_Only_Active),
 			hide_Done: Boolean(guide_Hide_Completed_Steps),
@@ -1199,10 +1248,10 @@ function build_Current_User_State_Payload()
 			sort_Active: Boolean(guide_Sort_Active),
 			sort_Mode: guide_Sort_Mode || "next_step",
 			sort_Dir: guide_Sort_Direction === -1 ? -1 : 1,
-			step_Done_Map: JSON.parse(JSON.stringify(guide_Step_Done_Map || {}))
+			step_Done_Map: guide_Step_Done_Map || {}
 		} : null,
 		planners: typeof claimed_Sagas_This_Life !== "undefined" ? {
-			claimed_Sagas: JSON.parse(JSON.stringify(claimed_Sagas_This_Life || {})),
+			claimed_Sagas: claimed_Sagas_This_Life || {},
 			wishlisted_Items: Array.isArray(wishlisted_Item_Keys) ? wishlisted_Item_Keys.slice() : [],
 			raid_Timer_Bypasses: typeof raid_Timer_Bypasses !== "undefined" ? Object.assign({}, raid_Timer_Bypasses) : {},
 			past_Lives: typeof get_Past_Lives_State_For_Save === "function" ? get_Past_Lives_State_For_Save() : null,
@@ -1215,6 +1264,8 @@ function build_Current_User_State_Payload()
 			pin_Filters: typeof get_Hub_Map_Pin_Filters_For_Save === "function" ? get_Hub_Map_Pin_Filters_For_Save() : null,
 			player_Defenses: typeof get_Player_Defenses_State_For_Save === "function" ? get_Player_Defenses_State_For_Save() : null,
 			quest_Interior_Optionals: typeof get_Quest_Interior_Optional_Overrides_For_Save === "function" ? get_Quest_Interior_Optional_Overrides_For_Save() : null,
+			quest_Interior_Forced_Waypoints: (typeof quest_Interior_Forced_Waypoints !== "undefined" && quest_Interior_Forced_Waypoints && Object.keys(quest_Interior_Forced_Waypoints).length > 0) ? JSON.parse(JSON.stringify(quest_Interior_Forced_Waypoints)) : null,
+			quest_Interior_Skipped_DDoors: (typeof quest_Interior_Skipped_DDoors !== "undefined" && quest_Interior_Skipped_DDoors && Object.keys(quest_Interior_Skipped_DDoors).length > 0) ? JSON.parse(JSON.stringify(quest_Interior_Skipped_DDoors)) : null,
 			loot_Display: typeof get_Loot_Display_Settings_For_Save === "function" ? get_Loot_Display_Settings_For_Save() : null
 		} : null,
 		autocomplete: {
@@ -1637,9 +1688,10 @@ function apply_User_State_To_App(state)
 		{
 			character_Name_Input_Box_Element.value = ac.character_Name;
 		}
-		if(ac.server)
+		if(ac.server && server_Dropdown_Menu_Element)
 		{
-			server_Dropdown_Menu_Element.value = ac.server;
+			const valid_Srv = Array.from(server_Dropdown_Menu_Element.options).some(o => o.value === ac.server);
+			server_Dropdown_Menu_Element.value = valid_Srv ? ac.server : "Cormyr";
 		}
 		if(auto_Track_Travel_Time_Checkbox_Element) { auto_Track_Travel_Time_Checkbox_Element.checked = Boolean(ac.auto_Track_Travel_Time); }
 		if(time_Update_Mode_Dropdown_Element && ac.time_Update_Mode)
@@ -1649,10 +1701,11 @@ function apply_User_State_To_App(state)
 		}
 		if(time_Update_Min_Minutes_Input_Box_Element && ac.min_Time_Minutes !== undefined) { time_Update_Min_Minutes_Input_Box_Element.value = ac.min_Time_Minutes; }
 		if(time_Update_Within_Pct_Input_Box_Element && ac.within_Pct !== undefined) { time_Update_Within_Pct_Input_Box_Element.value = ac.within_Pct; }
-		if(ac.enabled === true)
+		if(autocomplete_Adventures_On_Exit_Checkbox_Element)
 		{
-			autocomplete_Adventures_On_Exit_Checkbox_Element.checked = true;
+			autocomplete_Adventures_On_Exit_Checkbox_Element.checked = Boolean(ac.enabled);
 		}
+		if(typeof sync_Map_Quick_Audit_UI === "function") { sync_Map_Quick_Audit_UI(); }
 	}
 
 	if(user_State.quest_Guides && typeof user_State.quest_Guides === "object" && typeof saved_Quest_Guides !== "undefined")
@@ -1727,6 +1780,14 @@ function apply_User_State_To_App(state)
 		if(user_State.planners.quest_Interior_Optionals && typeof restore_Quest_Interior_Optional_Overrides_From_Save === "function")
 		{
 			restore_Quest_Interior_Optional_Overrides_From_Save(user_State.planners.quest_Interior_Optionals);
+		}
+		if(user_State.planners.quest_Interior_Forced_Waypoints && typeof quest_Interior_Forced_Waypoints !== "undefined")
+		{
+			quest_Interior_Forced_Waypoints = JSON.parse(JSON.stringify(user_State.planners.quest_Interior_Forced_Waypoints));
+		}
+		if(user_State.planners.quest_Interior_Skipped_DDoors && typeof quest_Interior_Skipped_DDoors !== "undefined")
+		{
+			quest_Interior_Skipped_DDoors = JSON.parse(JSON.stringify(user_State.planners.quest_Interior_Skipped_DDoors));
 		}
 	}
 
@@ -1841,12 +1902,17 @@ function migrate_Legacy_Local_Storage()
 	}
 }
 
+let _cached_IDB_Promise = null;
+let _pending_IDB_Only_Boot = false;
+
 function open_User_State_IDB()
 {
-	return new Promise(function(resolve, reject)
+	if(_cached_IDB_Promise) { return _cached_IDB_Promise; }
+	_cached_IDB_Promise = new Promise(function(resolve, reject)
 	{
 		if(typeof window.indexedDB === "undefined")
 		{
+			_cached_IDB_Promise = null;
 			reject(new Error("IndexedDB unavailable"));
 			return;
 		}
@@ -1859,9 +1925,20 @@ function open_User_State_IDB()
 				db.createObjectStore(IDB_STORE);
 			}
 		};
-		req.onsuccess = function(ev) { resolve(ev.target.result); };
-		req.onerror = function(ev) { reject(ev.target.error || new Error("IndexedDB open failed")); };
+		req.onsuccess = function(ev)
+		{
+			const db = ev.target.result;
+			db.onclose = function() { _cached_IDB_Promise = null; };
+			db.onversionchange = function() { db.close(); _cached_IDB_Promise = null; };
+			resolve(db);
+		};
+		req.onerror = function(ev)
+		{
+			_cached_IDB_Promise = null;
+			reject(ev.target.error || new Error("IndexedDB open failed"));
+		};
 	});
+	return _cached_IDB_Promise;
 }
 
 function save_User_State_To_IDB(payload, profile_ID = active_Profile_ID)
@@ -1872,8 +1949,8 @@ function save_User_State_To_IDB(payload, profile_ID = active_Profile_ID)
 		{
 			const tx = db.transaction(IDB_STORE, "readwrite");
 			tx.objectStore(IDB_STORE).put(payload, get_Profile_IDB_Key(profile_ID));
-			tx.oncomplete = function() { db.close(); resolve(true); };
-			tx.onerror = function(ev) { db.close(); reject(ev.target.error || new Error("IndexedDB write failed")); };
+			tx.oncomplete = function() { resolve(true); };
+			tx.onerror = function(ev) { reject(ev.target.error || new Error("IndexedDB write failed")); };
 		});
 	});
 }
@@ -1886,8 +1963,8 @@ function load_User_State_From_IDB(profile_ID = active_Profile_ID)
 		{
 			const tx = db.transaction(IDB_STORE, "readonly");
 			const req = tx.objectStore(IDB_STORE).get(get_Profile_IDB_Key(profile_ID));
-			req.onsuccess = function() { db.close(); resolve(req.result || null); };
-			req.onerror = function(ev) { db.close(); reject(ev.target.error || new Error("IndexedDB read failed")); };
+			req.onsuccess = function() { resolve(req.result || null); };
+			req.onerror = function(ev) { reject(ev.target.error || new Error("IndexedDB read failed")); };
 		});
 	});
 }
@@ -1900,8 +1977,8 @@ function clear_User_State_IDB(profile_ID = active_Profile_ID)
 		{
 			const tx = db.transaction(IDB_STORE, "readwrite");
 			tx.objectStore(IDB_STORE).delete(get_Profile_IDB_Key(profile_ID));
-			tx.oncomplete = function() { db.close(); resolve(true); };
-			tx.onerror = function() { db.close(); resolve(false); };
+			tx.oncomplete = function() { resolve(true); };
+			tx.onerror = function() { resolve(false); };
 		});
 	}).catch(function() { return false; });
 }
@@ -1933,12 +2010,18 @@ function load_User_State()
 	{
 		// ignore
 	}
+	_pending_IDB_Only_Boot = false;
 	const raw = window.localStorage.getItem(get_Profile_LS_Key(active_Profile_ID));
 	if(raw !== null)
 	{
 		try
 		{
 			const parsed = JSON.parse(raw);
+			if(parsed && parsed.__idb_Only === true)
+			{
+				_pending_IDB_Only_Boot = true;
+				return "idb_pending";
+			}
 			apply_User_State_To_App(parsed);
 			check_And_Show_Data_Update_Banner(parsed);
 			return true;
@@ -1974,6 +2057,20 @@ function hydrate_From_IndexedDB_If_Newer()
 		if(idb_Time > local_Time)
 		{
 			apply_User_State_To_App(idb_State);
+			if(typeof autocomplete_Adventures_On_Exit_Checkbox_Element !== "undefined" && autocomplete_Adventures_On_Exit_Checkbox_Element && typeof location_Retrieval_Interval_ID !== "undefined")
+			{
+				const want_Live = Boolean(autocomplete_Adventures_On_Exit_Checkbox_Element.checked);
+				const is_Live_Now = Boolean(location_Retrieval_Interval_ID !== "");
+				if(want_Live && !is_Live_Now && typeof toggle_Location_Retrieval === "function")
+				{
+					toggle_Location_Retrieval();
+				}
+				else if(!want_Live && is_Live_Now && typeof failed_Location_Retrieval === "function")
+				{
+					failed_Location_Retrieval("", true);
+				}
+				if(typeof sync_Map_Quick_Audit_UI === "function") { sync_Map_Quick_Audit_UI(); }
+			}
 			build_Items_Registry();
 			populate_Dynamic_Filter_Sections();
 			if(idb_State.filters)
@@ -2032,7 +2129,7 @@ function save_User_State(is_Auto_Save = false)
 		}
 		else
 		{
-			window.localStorage.removeItem(ls_Key);
+			window.localStorage.setItem(ls_Key, JSON.stringify({ __idb_Only: true, saved_At: payload.saved_At }));
 		}
 		if(active_Profile_ID === "default")
 		{
@@ -2105,7 +2202,7 @@ function delete_Local_Storage()
 {
 	const cur = profiles_List.find(p => p.id === active_Profile_ID);
 	const prof_Label = cur ? cur.name : "this profile";
-	if(window.confirm("This clears saved local edits, custom entries, presets, and preferences for \"" + prof_Label + "\" from IndexedDB and localStorage so the next page load starts cleanly from JSON_Table.js. Click 'OK' to reset saved data."))
+	if(window.confirm("This clears saved local edits, custom entries, presets, and preferences for \"" + prof_Label + "\" from IndexedDB and localStorage so the next page load starts cleanly from the default quest table. Click 'OK' to reset saved data."))
 	{
 		if(auto_Save_Debounce_Timer)
 		{
@@ -2192,30 +2289,30 @@ function import_User_State(file_Input_El)
 
 function convert_Table_Body_Array_To_Custom_JSON()
 {
-	let custom_JSON_Table_String = "[\n";
+	const parts = ["[\n"];
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
-		custom_JSON_Table_String += "{\n";
+		parts.push("{\n");
 		for(let j = 0; j < column_Properties.length; j++)
 		{
 			const col_Name = index_To_Column_Name_Array[j];
-			custom_JSON_Table_String += "\t\"" + col_Name + "\": ";
+			parts.push("\t\"", col_Name, "\": ");
 			if(column_Properties[j].type === "Alphabetical")
 			{
-				custom_JSON_Table_String += JSON.stringify(String(table_Body_Array[i][col_Name] ?? ""));
+				parts.push(JSON.stringify(String(table_Body_Array[i][col_Name] ?? "")));
 			}
 			else if(column_Properties[j].name === "chest_Properties")
 			{
-				custom_JSON_Table_String += JSON.stringify(table_Body_Array[i].chest_Properties || {});
+				parts.push(JSON.stringify(table_Body_Array[i].chest_Properties || {}));
 			}
 			else if(column_Properties[j].name === "monster_Kills")
 			{
-				custom_JSON_Table_String += JSON.stringify(table_Body_Array[i].monster_Kills || {});
+				parts.push(JSON.stringify(table_Body_Array[i].monster_Kills || {}));
 			}
 			else if(column_Properties[j].name === "available_Items")
 			{
 				const items_Arr = table_Body_Array[i][col_Name] || [];
-				custom_JSON_Table_String += "[";
+				parts.push("[");
 				for(let k = 0; k < items_Arr.length; k++)
 				{
 					const it = items_Arr[k];
@@ -2228,26 +2325,20 @@ function convert_Table_Body_Array_To_Custom_JSON()
 						drop_Table: it.drop_Table,
 						drop_Table_Weight: it.drop_Table_Weight
 					};
-					if(it.item_Note)
-					{
-						clean_Item.item_Note = it.item_Note;
-					}
-					if(it.drop_Quantity)
-					{
-						clean_Item.drop_Quantity = it.drop_Quantity;
-					}
-					custom_JSON_Table_String += JSON.stringify(clean_Item) + (k === items_Arr.length - 1 ? "" : ", ");
+					if(it.item_Note) { clean_Item.item_Note = it.item_Note; }
+					if(it.drop_Quantity) { clean_Item.drop_Quantity = it.drop_Quantity; }
+					parts.push(JSON.stringify(clean_Item), k === items_Arr.length - 1 ? "" : ", ");
 				}
-				custom_JSON_Table_String += "]";
+				parts.push("]");
 			}
 			else if(column_Properties[j].name === "experience_Modifiers")
 			{
-				custom_JSON_Table_String += JSON.stringify(table_Body_Array[i][col_Name] || []);
+				parts.push(JSON.stringify(table_Body_Array[i][col_Name] || []));
 			}
 			else if(column_Properties[j].name === "optional_Objectives")
 			{
 				const opts = table_Body_Array[i][col_Name] || [];
-				custom_JSON_Table_String += "[";
+				parts.push("[");
 				for(let k = 0; k < opts.length; k++)
 				{
 					const clean_Opt = {
@@ -2260,28 +2351,28 @@ function convert_Table_Body_Array_To_Custom_JSON()
 					{
 						clean_Opt.flat_Experience = opts[k].flat_Experience;
 					}
-					custom_JSON_Table_String += JSON.stringify(clean_Opt) + (k === opts.length - 1 ? "" : ", ");
+					parts.push(JSON.stringify(clean_Opt), k === opts.length - 1 ? "" : ", ");
 				}
-				custom_JSON_Table_String += "]";
+				parts.push("]");
 			}
 			else if(column_Properties[j].name === "base_Time" || column_Properties[j].name === "travel_Time")
 			{
-				custom_JSON_Table_String += JSON.stringify(table_Body_Array[i][col_Name]);
+				parts.push(JSON.stringify(table_Body_Array[i][col_Name]));
 			}
 			else if(column_Properties[j].calculated === true)
 			{
-				custom_JSON_Table_String += "0";
+				parts.push("0");
 			}
 			else
 			{
-				custom_JSON_Table_String += JSON.stringify(table_Body_Array[i][col_Name]);
+				parts.push(JSON.stringify(table_Body_Array[i][col_Name]));
 			}
-			custom_JSON_Table_String += (j !== column_Properties.length - 1) ? ",\n" : "\n";
+			parts.push((j !== column_Properties.length - 1) ? ",\n" : "\n");
 		}
-		custom_JSON_Table_String += (i !== table_Body_Array.length - 1) ? "},\n" : "}\n";
+		parts.push((i !== table_Body_Array.length - 1) ? "},\n" : "}\n");
 	}
-	custom_JSON_Table_String += "]";
-	return custom_JSON_Table_String;
+	parts.push("]");
+	return parts.join("");
 }
 
 function download_JSON_Table()
