@@ -165,16 +165,21 @@ function init_Global_Keyboard_Shortcuts()
 				typeof close_New_Life_Modal === "function" ? close_New_Life_Modal : null,
 				typeof close_Help_Legend_Modal === "function" ? close_Help_Legend_Modal : null,
 				typeof close_Chest_Drop_Modal === "function" ? close_Chest_Drop_Modal : null,
+				typeof close_Item_Inspector_Modal === "function" ? close_Item_Inspector_Modal : null,
+				typeof close_Travel_Access_Modal === "function" ? close_Travel_Access_Modal : null,
 				typeof close_Puzzle_Solver_Modal === "function" ? close_Puzzle_Solver_Modal : null,
 				typeof close_Row_Difficulty_Popover === "function" ? close_Row_Difficulty_Popover : null,
 				typeof close_Item_Value_Popover === "function" ? close_Item_Value_Popover : null,
 				typeof close_Monster_Kills_Popover === "function" ? close_Monster_Kills_Popover : null,
-				typeof close_Quest_Tags_Popover === "function" ? close_Quest_Tags_Popover : null
+				typeof close_Quest_Tags_Popover === "function" ? close_Quest_Tags_Popover : null,
+				typeof close_Experience_Modifiers_Popover === "function" ? close_Experience_Modifiers_Popover : null,
+				typeof close_Combat_Difficulty_Popover === "function" ? close_Combat_Difficulty_Popover : null,
+				typeof close_Collectables_Popover === "function" ? close_Collectables_Popover : null
 			];
 			const modal_Ids = [
 				"planners_Modal", "quest_Guides_Modal", "custom_Entry_Modal",
 				"edit_Snapshot_Modal", "completion_History_Modal", "new_Life_Modal", "help_Legend_Modal",
-				"chest_Drop_Modal", "puzzle_Solver_Modal"
+				"chest_Drop_Modal", "item_Inspector_Modal", "travel_Access_Modal", "puzzle_Solver_Modal"
 			];
 			for(let i = 0; i < modal_Ids.length; i++)
 			{

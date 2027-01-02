@@ -155,6 +155,9 @@ public static class DdoNavMesh3DBuilder {
         int[] geomEdgePairs,   // flat [cellA, cellB] authoritative EnvCell adjacency from geom.cells[i][6]
         int[] cellFlagPairs,   // flat [cellId, flags] from geom.cells[i][7] (1=water, 2=lava, 4=ladder)
         int[] specialCellIds,  // cells belonging to edge_Modifiers or teleport_Links (preserve exact CellId!)
+        int[] randomWallPairs, // flat [cellA, cellB] random wall seam pairs (strict seam + link guard!)
+        int[] teleportEdgePairs,// flat [cellA, cellB] explicit quest.teleport_Links pairs (never bake duplicate Kind=5!)
+        int[] waterModCellIds, // cells flagged as flowing water via quest.edge_Modifiers[]
         double[] seedPts,      // flat [x,y,z] of start + nodes + teleports for reachable flood-fill
         double[] cellAnchors,  // flat [cellId, x, y, z, u, v] from geom.cells for exact UV & pocket fit
         bool isPocketRemappedZ,
@@ -200,18 +203,57 @@ public static class DdoNavMesh3DBuilder {
         }
         res.MaxUvResidual = Math.Round(maxRes, 2);
 
-        // Build fast lookup for door edge pairs: (min(cA,cB), max(cA,cB)) -> doorIdx
-        // Also collect boundaryCells: cells that touch a door or special modifier/teleport must keep exact CellId seams!
+        // Build fast lookup for door edge pairs, random walls, explicit teleports, and authoritative cell adjacency
         var doorByPair = new Dictionary<long, int>();
+        var sealedPairs = new HashSet<long>();
         var strictCells = new HashSet<int>();
         int nEP = doorEdgePairs.Length / 3;
         for (int i = 0; i < nEP; i++) {
             int ca = doorEdgePairs[i*3], cb = doorEdgePairs[i*3+1], di = doorEdgePairs[i*3+2];
             long key = ((long)Math.Min(ca, cb) << 32) | (uint)Math.Max(ca, cb);
             if (!doorByPair.ContainsKey(key)) doorByPair[key] = di;
+            sealedPairs.Add(key);
             strictCells.Add(ca); strictCells.Add(cb);
         }
+        int nRW = randomWallPairs != null ? randomWallPairs.Length / 2 : 0;
+        for (int i = 0; i < nRW; i++) {
+            int ca = randomWallPairs[i*2], cb = randomWallPairs[i*2+1];
+            long key = ((long)Math.Min(ca, cb) << 32) | (uint)Math.Max(ca, cb);
+            sealedPairs.Add(key);
+            strictCells.Add(ca); strictCells.Add(cb);
+        }
+        var tpPairSet = new HashSet<long>();
+        var tpCellSet = new HashSet<int>();
+        int nTP = teleportEdgePairs != null ? teleportEdgePairs.Length / 2 : 0;
+        for (int i = 0; i < nTP; i++) {
+            int ca = teleportEdgePairs[i*2], cb = teleportEdgePairs[i*2+1];
+            tpPairSet.Add(((long)Math.Min(ca, cb) << 32) | (uint)Math.Max(ca, cb));
+            tpCellSet.Add(ca); tpCellSet.Add(cb);
+            strictCells.Add(ca); strictCells.Add(cb);
+        }
+        var waterModSet = new HashSet<int>();
+        if (waterModCellIds != null) {
+            for (int i = 0; i < waterModCellIds.Length; i++) {
+                waterModSet.Add(waterModCellIds[i]);
+                strictCells.Add(waterModCellIds[i]);
+            }
+        }
         for (int i = 0; i < specialCellIds.Length; i++) strictCells.Add(specialCellIds[i]);
+
+        // Build authoritative EnvCell adjacency set early so Step 6 never links non-adjacent rooms through walls!
+        var rawCellAdj = new Dictionary<int, List<int>>();
+        var rawCellAdjSet = new HashSet<long>();
+        int nGE = geomEdgePairs.Length / 2;
+        for (int ge = 0; ge < nGE; ge++) {
+            int cA = geomEdgePairs[ge*2], cB = geomEdgePairs[ge*2+1];
+            if (cA == cB) continue;
+            long gk = ((long)Math.Min(cA, cB) << 32) | (uint)Math.Max(cA, cB);
+            if (!rawCellAdjSet.Add(gk)) continue;
+            List<int> la, lb;
+            if (!rawCellAdj.TryGetValue(cA, out la)) { la = new List<int>(); rawCellAdj[cA] = la; }
+            if (!rawCellAdj.TryGetValue(cB, out lb)) { lb = new List<int>(); rawCellAdj[cB] = lb; }
+            la.Add(cB); lb.Add(cA);
+        }
 
         // Cell terrain flags from geom.cells[i][7] (bit0=water, bit1=lava, bit2=ladder)
         var cellFlagsMap = new Dictionary<int, int>();
@@ -220,6 +262,11 @@ public static class DdoNavMesh3DBuilder {
             int cid = cellFlagPairs[i*2], fl = cellFlagPairs[i*2+1];
             cellFlagsMap[cid] = fl;
             if ((fl & 7) != 0) strictCells.Add(cid);
+        }
+        // Treat every cell inside an edge_Modifiers water zone as water (bit0) for Step 9B swim links
+        foreach (int wcid in waterModSet) {
+            int curFl;
+            cellFlagsMap[wcid] = (cellFlagsMap.TryGetValue(wcid, out curFl) ? curFl : 0) | 1;
         }
 
         // Build cell center lookup to assign CellId to Havok decks (where triCellId == -1)
@@ -342,6 +389,12 @@ public static class DdoNavMesh3DBuilder {
                                 if ((cFl & 2) != 0) area = 2;
                                 else if ((cFl & 1) != 0) area = 1;
                             }
+                            if (area == 0 && waterModSet.Contains(cid)) {
+                                double[] cpW;
+                                if (isPocketRemappedZ || (cellPosMap.TryGetValue(cid, out cpW) && wz >= cpW[2] - 6.0 && wz <= cpW[2] + 4.5)) {
+                                    area = 1;
+                                }
+                            }
                             var os = new OpenSpan3D {
                                 Id = openSpans.Count, Gx = gx, Gy = gy,
                                 ZFloor = zFl, ZCeil = zCl, Area = area, CellId = cid,
@@ -368,12 +421,12 @@ public static class DdoNavMesh3DBuilder {
             double wy = oy + (os.Gy + 0.5) * cs;
             double wz = FromTick(os.ZFloor, zOrig);
 
-            // Never wall-erode inside a doorway opening (keeps narrow 1.8m dungeon doors passable!)
+            // Never wall-erode inside a doorway opening (tight 1.8m XY / +-3.0m Z keeps doors passable without bleeding around wall jambs!)
             bool inDoorway = false;
             for (int di = 0; di < nDBox; di++) {
                 double dx = wx - doorBoxes[di*4], dy = wy - doorBoxes[di*4+1], dz = wz - doorBoxes[di*4+2];
                 double rr = doorBoxes[di*4+3];
-                if (dx*dx + dy*dy <= rr*rr && (isPocketRemappedZ || Math.Abs(dz) <= 4.0)) { inDoorway = true; break; }
+                if (dx*dx + dy*dy <= rr*rr && Math.Abs(dz) <= 3.0) { inDoorway = true; break; }
             }
             if (inDoorway) continue;
 
@@ -440,7 +493,7 @@ public static class DdoNavMesh3DBuilder {
             for (int dir = 0; dir < 4; dir++) {
                 int nx = os.Gx + dxs[dir], ny = os.Gy + dys[dir];
                 if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue;
-                int bestNb = FindBestNeighborSpan(openSpans, openHead[ny * cols + nx], os);
+                int bestNb = FindBestNeighborSpan(openSpans, openHead[ny * cols + nx], os, rawCellAdjSet);
                 if (bestNb >= 0) {
                     if (dir == 0) os.N0 = bestNb;
                     else if (dir == 1) os.N1 = bestNb;
@@ -663,12 +716,12 @@ public static class DdoNavMesh3DBuilder {
         // tall Pit ladder/air-jet, or multi-pocket Bastion transition is EVER severed!
         var connectedCellPairs = new HashSet<long>();
         var polysByCell = new Dictionary<int, HashSet<int>>();
-        foreach (int sid in activeIds) {
-            var sp = openSpans[sid];
-            if (sp.PolyId < 0) continue;
+        // Index by FINAL poly.CellId (never pre-merge sp.CellId) so Step 9B never mismatches door edge checks!
+        for (int pi = 0; pi < res.Polys.Count; pi++) {
+            var polyObj = res.Polys[pi];
             HashSet<int> pset;
-            if (!polysByCell.TryGetValue(sp.CellId, out pset)) { pset = new HashSet<int>(); polysByCell[sp.CellId] = pset; }
-            pset.Add(sp.PolyId);
+            if (!polysByCell.TryGetValue(polyObj.CellId, out pset)) { pset = new HashSet<int>(); polysByCell[polyObj.CellId] = pset; }
+            pset.Add(polyObj.Id);
         }
         for (int ei = 0; ei < res.Edges.Count; ei++) {
             int cA = res.Polys[res.Edges[ei].PA].CellId;
@@ -677,22 +730,39 @@ public static class DdoNavMesh3DBuilder {
                 connectedCellPairs.Add(((long)Math.Min(cA, cB) << 32) | (uint)Math.Max(cA, cB));
             }
         }
-        // Build transitive cell-pair adjacency across empty floorless shaft cells (e.g. The Pit vertical shaft cells!)
-        var rawCellAdj = new Dictionary<int, List<int>>();
-        int nGE = geomEdgePairs.Length / 2;
-        for (int ge = 0; ge < nGE; ge++) {
-            int cA = geomEdgePairs[ge*2], cB = geomEdgePairs[ge*2+1];
-            if (cA == cB) continue;
-            List<int> la, lb;
-            if (!rawCellAdj.TryGetValue(cA, out la)) { la = new List<int>(); rawCellAdj[cA] = la; }
-            if (!rawCellAdj.TryGetValue(cB, out lb)) { lb = new List<int>(); rawCellAdj[cB] = lb; }
-            la.Add(cB); lb.Add(cA);
-        }
         var cellCenterMap = new Dictionary<int, double[]>();
         for (int ci = 0; ci < cellAnchors.Length; ci += 6) {
             int cid = (int)cellAnchors[ci];
             if (!cellCenterMap.ContainsKey(cid)) {
                 cellCenterMap[cid] = new double[] { cellAnchors[ci + 1], cellAnchors[ci + 2], cellAnchors[ci + 3] };
+            }
+        }
+        // Synthesize a compact 2m x 2m water polygon for any empty water-modifier cell (e.g., Crucible River of Oppression)
+        // so Step 9B Case 4 links the entire underwater current tunnel with Kind=6 swim shafts!
+        if (waterModSet.Count > 0) {
+            foreach (int wcid in waterModSet) {
+                if (polysByCell.ContainsKey(wcid)) continue;
+                double[] wcPos;
+                if (!cellCenterMap.TryGetValue(wcid, out wcPos)) continue;
+                double wcx = wcPos[0], wcy = wcPos[1], wcz = wcPos[2];
+                double wx0 = wcx - 1.0, wx1 = wcx + 1.0, wy0 = wcy - 1.0, wy1 = wcy + 1.0;
+                var wpk = PickPocket(pockets, wcx, wcy);
+                int wPid = res.Polys.Count;
+                res.Polys.Add(new NavPoly3D {
+                    Id = wPid,
+                    Gx0 = (int)Math.Floor((wx0 - ox) / cs), Gy0 = (int)Math.Floor((wy0 - oy) / cs),
+                    Gx1 = (int)Math.Ceiling((wx1 - ox) / cs), Gy1 = (int)Math.Ceiling((wy1 - oy) / cs),
+                    X0 = Math.Round(wx0, 2), Y0 = Math.Round(wy0, 2),
+                    X1 = Math.Round(wx1, 2), Y1 = Math.Round(wy1, 2),
+                    Z00 = Math.Round(wcz, 2), Z10 = Math.Round(wcz, 2),
+                    Z01 = Math.Round(wcz, 2), Z11 = Math.Round(wcz, 2),
+                    U0 = Math.Round(wpk.Au * wx0 + wpk.Bu, 1), V0 = Math.Round(wpk.Av * wy0 + wpk.Bv, 1),
+                    U1 = Math.Round(wpk.Au * wx1 + wpk.Bu, 1), V1 = Math.Round(wpk.Av * wy1 + wpk.Bv, 1),
+                    CellId = wcid, Area = 1, PocketIdx = wpk.PocketIdx
+                });
+                var wSet = new HashSet<int>();
+                wSet.Add(wPid);
+                polysByCell[wcid] = wSet;
             }
         }
         var bridgePairs = new List<int[]>();
@@ -788,8 +858,9 @@ public static class DdoNavMesh3DBuilder {
             int dIdx = -1; int foundD;
             if (doorByPair.TryGetValue(ck, out foundD)) dIdx = foundD;
 
-            // Case 1: Cross-Pocket transition (e.g. Bastion of Power pockets) or huge portal-like EnvCell seam (dXY > 40m)
+            // Case 1: Cross-Pocket transition or huge portal-like EnvCell seam (skip explicit teleport_Links, endpoints, and door-sealed pairs!)
             if (crossPocket || (hops == 1 && dXY > 40.0)) {
+                if (tpPairSet.Contains(ck) || doorByPair.ContainsKey(ck) || sealedPairs.Contains(ck) || (!crossPocket && (tpCellSet.Contains(cA) || tpCellSet.Contains(cB)))) continue;
                 connectedCellPairs.Add(ck);
                 res.Links.Add(new NavLink3D {
                     PA = bestPA, PB = bestPB,
@@ -831,15 +902,27 @@ public static class DdoNavMesh3DBuilder {
                 int pLo = aIsLower ? bestPA : bestPB, pHi = aIsLower ? bestPB : bestPA;
                 double xLo = aIsLower ? bxA : bxB, yLo = aIsLower ? byA : byB, zLo = aIsLower ? bzA : bzB;
                 double xHi = aIsLower ? bxB : bxA, yHi = aIsLower ? byB : byA, zHi = aIsLower ? bzB : bzA;
-                bool isWaterShaft = ((flMask & 1) != 0) || res.Polys[pLo].Area == 1 || res.Polys[pHi].Area == 1;
+                int hiCellFl = 0;
+                cellFlagsMap.TryGetValue(res.Polys[pHi].CellId, out hiCellFl);
+                bool hiIsWater = (res.Polys[pHi].Area == 1) || ((hiCellFl & 1) != 0);
+                bool isWaterShaft = ((flMask & 1) != 0) || res.Polys[pLo].Area == 1 || hiIsWater;
                 bool hasLadderFlag = ((flMask & 4) != 0);
-                if (isWaterShaft && dXY <= 42.0) {
+                if (isWaterShaft && dXY <= 42.0 && (hiIsWater || (hops == 1 && dZ <= 12.0))) {
                     connectedCellPairs.Add(ck);
                     res.Links.Add(new NavLink3D {
                         PA = pLo, PB = pHi,
                         X0 = Math.Round(xLo,2), Y0 = Math.Round(yLo,2), Z0 = Math.Round(zLo,2),
                         X1 = Math.Round(xHi,2), Y1 = Math.Round(yHi,2), Z1 = Math.Round(zHi,2),
                         Kind = 6, Param = Math.Round(dZ, 1)
+                    });
+                } else if (isWaterShaft && !hasLadderFlag && dXY <= 12.0) {
+                    // Water pool below dry ledge: ONE-WAY DROP ONLY (Kind = 2), never swim up through dry air!
+                    connectedCellPairs.Add(ck);
+                    res.Links.Add(new NavLink3D {
+                        PA = pHi, PB = pLo,
+                        X0 = Math.Round(xHi,2), Y0 = Math.Round(yHi,2), Z0 = Math.Round(zHi,2),
+                        X1 = Math.Round(xLo,2), Y1 = Math.Round(yLo,2), Z1 = Math.Round(zLo,2),
+                        Kind = 2, Param = Math.Round(dZ, 1)
                     });
                 } else if (hasLadderFlag && dXY <= 12.0) {
                     connectedCellPairs.Add(ck);
@@ -935,8 +1018,10 @@ public static class DdoNavMesh3DBuilder {
                             if (!tgt.Eroded && tgt.PolyId >= 0 && tgt.PolyId != s.PolyId && res.Polys[tgt.PolyId].PocketIdx == sPk) {
                                 double dzM = (tgt.ZFloor - s.ZFloor) * Z_TICK;
                                 // One-Way Drop (real ledge drop >= 1.6m down, NOT tiny 0.8m stair/altar curbs!)
-                                if (dzM <= -1.6 && dzM >= -55.0) {
-                                    long ck = (((long)(s.CellId & 0xFFFFF) << 24) | ((uint)(tgt.CellId & 0xFFFFF) << 4) | 2u);
+                                int pACell = res.Polys[s.PolyId].CellId, pBCell = res.Polys[tgt.PolyId].CellId;
+                                bool linkSealedDrop = IsOffMeshLinkBlocked(pACell, pBCell, rawCellAdj, rawCellAdjSet, sealedPairs);
+                                if (!linkSealedDrop && dzM <= -1.6 && dzM >= -55.0) {
+                                    long ck = (((long)(pACell & 0xFFFFF) << 24) | ((uint)(pBCell & 0xFFFFF) << 4) | 2u);
                                     if (!bestLinkByKey.ContainsKey(ck) && HasArcClearance(colHead, solidPool, cols, s.Gx, s.Gy, dxs[dir], dys[dir], step, tgt.ZFloor, s.ZFloor, false)) {
                                         double x0 = ox + (s.Gx + 0.5)*cs, y0 = oy + (s.Gy + 0.5)*cs, z0 = isPocketRemappedZ ? pockets[sPk].PocketZ : FromTick(s.ZFloor, zOrig);
                                         double x1 = ox + (tgt.Gx + 0.5)*cs, y1 = oy + (tgt.Gy + 0.5)*cs, z1 = isPocketRemappedZ ? pockets[sPk].PocketZ : FromTick(tgt.ZFloor, zOrig);
@@ -950,7 +1035,7 @@ public static class DdoNavMesh3DBuilder {
                                     // Reverse Jump/Mantle back up if within max DDO Jump 40 + Mantle (1.2m..5.4m)!
                                     if (-dzM >= 1.2 && -dzM <= 5.4) {
                                         int minJ = MinJumpSkillForGap(step * cs, -dzM);
-                                        long jck = (((long)(tgt.CellId & 0xFFFFF) << 24) | ((uint)(s.CellId & 0xFFFFF) << 4) | 1u);
+                                        long jck = (((long)(pBCell & 0xFFFFF) << 24) | ((uint)(pACell & 0xFFFFF) << 4) | 1u);
                                         NavLink3D prevL;
                                         if ((!bestLinkByKey.TryGetValue(jck, out prevL) || minJ < prevL.Param)
                                             && HasArcClearance(colHead, solidPool, cols, s.Gx, s.Gy, dxs[dir], dys[dir], step, tgt.ZFloor, s.ZFloor, true)) {
@@ -986,11 +1071,15 @@ public static class DdoNavMesh3DBuilder {
                                 int dzT = tgt.ZFloor - s.ZFloor;
                                 if (Math.Abs(dzT) <= 6 && tgt.Area == 0) hasGroundHere = true;
                                 if (step * cs >= 1.2 && tgt.PolyId != s.PolyId && dzT >= -25 && dzT <= 25 && tgt.Area == 0) {
+                                    int pACellG = res.Polys[s.PolyId].CellId, pBCellG = res.Polys[tgt.PolyId].CellId;
+                                    if (IsOffMeshLinkBlocked(pACellG, pBCellG, rawCellAdj, rawCellAdjSet, sealedPairs)) {
+                                        gapOpen = false; break;
+                                    }
                                     int lo = Math.Min(s.PolyId, tgt.PolyId), hi = Math.Max(s.PolyId, tgt.PolyId);
                                     if (!directPortalPairs.Contains(((long)lo << 24) | (uint)hi)) {
                                         double dzM = dzT * Z_TICK;
                                         int minJ = MinJumpSkillForGap(step * cs, dzM);
-                                        long jck = (((long)(s.CellId & 0xFFFFF) << 24) | ((uint)(tgt.CellId & 0xFFFFF) << 4) | 5u);
+                                        long jck = (((long)(pACellG & 0xFFFFF) << 24) | ((uint)(pBCellG & 0xFFFFF) << 4) | 5u);
                                         NavLink3D prevL;
                                         if (!bestLinkByKey.TryGetValue(jck, out prevL) || minJ < prevL.Param) {
                                             double x0 = ox + (s.Gx + 0.5)*cs, y0 = oy + (s.Gy + 0.5)*cs, z0 = isPocketRemappedZ ? pockets[sPk].PocketZ : FromTick(s.ZFloor, zOrig);
@@ -1013,6 +1102,98 @@ public static class DdoNavMesh3DBuilder {
                 }
             }
             foreach (var kv in bestLinkByKey) res.Links.Add(kv.Value);
+        }
+
+        // 10C. Synthesize walkable deck chain for The Crucible's 9-cell Collapsing Bridge
+        // (dynamic breakable panels have 0 static Env01 floor polys, forcing paths underwater/around).
+        // Placed AFTER Step 9B & 10B so zero vertical links can bleed to submerged cells below (z <= -113).
+        {
+            int[] cruBridgeCells = new int[] { 240, 207, 206, 205, 208, 215, 218, 221, 241 };
+            HashSet<int> p291Set = null, p289Set = null, p292Set = null;
+            bool hasCruEndpoints = polysByCell.TryGetValue(291, out p291Set) && p291Set.Count > 0
+                                && polysByCell.TryGetValue(289, out p289Set) && p289Set.Count > 0;
+            if (hasCruEndpoints && cellCenterMap.ContainsKey(291) && cellCenterMap.ContainsKey(289)) {
+                double[] pos291 = cellCenterMap[291];
+                double[] pos289 = cellCenterMap[289];
+                bool allCruEmptyAndAtDeck = Math.Abs(pos291[2] - (-105.0)) <= 6.0 && Math.Abs(pos289[2] - (-105.0)) <= 6.0;
+                for (int bi = 0; bi < cruBridgeCells.Length && allCruEmptyAndAtDeck; bi++) {
+                    int bc = cruBridgeCells[bi];
+                    if (polysByCell.ContainsKey(bc) && polysByCell[bc].Count > 0) allCruEmptyAndAtDeck = false;
+                    else if (!cellCenterMap.ContainsKey(bc)) allCruEmptyAndAtDeck = false;
+                    else if (Math.Abs(cellCenterMap[bc][2] - (-105.0)) > 6.0) allCruEmptyAndAtDeck = false;
+                }
+                if (allCruEmptyAndAtDeck) {
+                    int refPid = -1;
+                    foreach (int pid in p291Set) { refPid = pid; break; }
+                    int deckPocketIdx = res.Polys[refPid].PocketIdx;
+                    var deckPk = pockets[deckPocketIdx];
+                    int[] bridgePids = new int[cruBridgeCells.Length];
+                    for (int bi = 0; bi < cruBridgeCells.Length; bi++) {
+                        int bc = cruBridgeCells[bi];
+                        double[] bPos = cellCenterMap[bc];
+                        double bx = bPos[0], by = bPos[1], bz = -105.0;
+                        int gx0 = (int)Math.Round((bx - ox) / cs) - 2;
+                        int gy0 = (int)Math.Round((by - oy) / cs) - 2;
+                        int gx1 = gx0 + 3, gy1 = gy0 + 3;
+                        double wx0 = ox + gx0 * cs, wy0 = oy + gy0 * cs;
+                        double wx1 = ox + (gx1 + 1) * cs, wy1 = oy + (gy1 + 1) * cs;
+                        int bPid = res.Polys.Count;
+                        res.Polys.Add(new NavPoly3D {
+                            Id = bPid,
+                            Gx0 = gx0, Gy0 = gy0, Gx1 = gx1, Gy1 = gy1,
+                            X0 = Math.Round(wx0, 2), Y0 = Math.Round(wy0, 2),
+                            X1 = Math.Round(wx1, 2), Y1 = Math.Round(wy1, 2),
+                            Z00 = bz, Z10 = bz, Z01 = bz, Z11 = bz,
+                            U0 = Math.Round(deckPk.Au * wx0 + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * wy0 + deckPk.Bv, 1),
+                            U1 = Math.Round(deckPk.Au * wx1 + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * wy1 + deckPk.Bv, 1),
+                            CellId = bc, Area = 0, PocketIdx = deckPocketIdx
+                        });
+                        bridgePids[bi] = bPid;
+                    }
+                    Action<int, int> addBridgeEdge = (int pa, int pb) => {
+                        var polyA = res.Polys[pa]; var polyB = res.Polys[pb];
+                        double ax = 0.5 * (polyA.X0 + polyA.X1), ay = 0.5 * (polyA.Y0 + polyA.Y1);
+                        double bx = 0.5 * (polyB.X0 + polyB.X1), by = 0.5 * (polyB.Y0 + polyB.Y1);
+                        double mx = 0.5 * (ax + bx), my = 0.5 * (ay + by), mz = -105.0;
+                        double dx = bx - ax, dy = by - ay, dl = Math.Sqrt(dx * dx + dy * dy);
+                        double px = (dl > 1e-4) ? (-dy / dl) * 0.30 : 0.30;
+                        double py = (dl > 1e-4) ? ( dx / dl) * 0.30 : 0.0;
+                        double x0 = mx - px, y0 = my - py, x1 = mx + px, y1 = my + py;
+                        res.Edges.Add(new NavPortal3D {
+                            PA = pa, PB = pb,
+                            X0 = Math.Round(x0, 2), Y0 = Math.Round(y0, 2), Z0 = mz,
+                            X1 = Math.Round(x1, 2), Y1 = Math.Round(y1, 2), Z1 = mz,
+                            U0 = Math.Round(deckPk.Au * x0 + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * y0 + deckPk.Bv, 1),
+                            U1 = Math.Round(deckPk.Au * x1 + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * y1 + deckPk.Bv, 1),
+                            DoorIdx = -1, IsBridge = true
+                        });
+                    };
+                    Func<HashSet<int>, int, int> findNearestPoly = (HashSet<int> cSet, int targetPid) => {
+                        var tPoly = res.Polys[targetPid];
+                        double tx = 0.5 * (tPoly.X0 + tPoly.X1), ty = 0.5 * (tPoly.Y0 + tPoly.Y1);
+                        int bestId = -1; double bestD2 = 1e18;
+                        foreach (int cid in cSet) {
+                            var cp = res.Polys[cid];
+                            double cx = Math.Max(cp.X0, Math.Min(cp.X1, tx));
+                            double cy = Math.Max(cp.Y0, Math.Min(cp.Y1, ty));
+                            double d2 = (cx - tx) * (cx - tx) + (cy - ty) * (cy - ty);
+                            if (d2 < bestD2) { bestD2 = d2; bestId = cid; }
+                        }
+                        return bestId;
+                    };
+                    int p291Near = findNearestPoly(p291Set, bridgePids[0]);
+                    if (p291Near >= 0) addBridgeEdge(p291Near, bridgePids[0]);
+                    if (polysByCell.TryGetValue(292, out p292Set) && p292Set.Count > 0) {
+                        int p292Near = findNearestPoly(p292Set, bridgePids[0]);
+                        if (p292Near >= 0) addBridgeEdge(p292Near, bridgePids[0]);
+                    }
+                    for (int bi = 0; bi < bridgePids.Length - 1; bi++) {
+                        addBridgeEdge(bridgePids[bi], bridgePids[bi + 1]);
+                    }
+                    int p289Near = findNearestPoly(p289Set, bridgePids[bridgePids.Length - 1]);
+                    if (p289Near >= 0) addBridgeEdge(bridgePids[bridgePids.Length - 1], p289Near);
+                }
+            }
         }
 
         // 11. Lossless Dead-End Sliver Pruning (removes tiny degree-1 diagonal-wall stair teeth without touching connectivity, doors, links, or seeds!)
@@ -1214,12 +1395,39 @@ public static class DdoNavMesh3DBuilder {
         else colHead[cidx] = newIdx;
     }
 
-    static int FindBestNeighborSpan(List<OpenSpan3D> spans, int headIdx, OpenSpan3D a) {
+    static bool IsOffMeshLinkBlocked(int cA, int cB, Dictionary<int, List<int>> rawCellAdj, HashSet<long> rawCellAdjSet, HashSet<long> sealedPairs) {
+        if (cA == cB) return false;
+        long ck = ((long)Math.Min(cA, cB) << 32) | (uint)Math.Max(cA, cB);
+        if (sealedPairs.Contains(ck)) return true;
+        if (rawCellAdjSet.Contains(ck)) return false;
+        // Non-adjacent cells: reject jump/drop if every 2-hop path crosses a door/random-wall seam OR no 2-hop path exists at all!
+        List<int> nA;
+        if (!rawCellAdj.TryGetValue(cA, out nA)) return true;
+        bool foundUnsealed2Hop = false;
+        for (int i = 0; i < nA.Count; i++) {
+            int mid = nA[i];
+            if (mid == cB) continue;
+            long k1 = ((long)Math.Min(cA, mid) << 32) | (uint)Math.Max(cA, mid);
+            long k2 = ((long)Math.Min(mid, cB) << 32) | (uint)Math.Max(mid, cB);
+            if (!rawCellAdjSet.Contains(k2)) continue;
+            if (!sealedPairs.Contains(k1) && !sealedPairs.Contains(k2)) {
+                foundUnsealed2Hop = true;
+                break;
+            }
+        }
+        return !foundUnsealed2Hop;
+    }
+
+    static int FindBestNeighborSpan(List<OpenSpan3D> spans, int headIdx, OpenSpan3D a, HashSet<long> rawCellAdjSet) {
         int best = -1, bestDz = 9999;
         int cur = headIdx;
         while (cur >= 0) {
             var b = spans[cur];
             if (!b.Eroded) {
+                if (b.CellId != a.CellId) {
+                    long ck = ((long)Math.Min(a.CellId, b.CellId) << 32) | (uint)Math.Max(a.CellId, b.CellId);
+                    if (!rawCellAdjSet.Contains(ck)) { cur = b.NextInCol; continue; }
+                }
                 int dz = Math.Abs(b.ZFloor - a.ZFloor);
                 int maxStep = (b.CellId != a.CellId) ? CELL_SEAM_STEP_TICKS : STEP_UP_TICKS;
                 if (dz <= maxStep && dz < bestDz) {
@@ -1679,7 +1887,7 @@ foreach ($cf in $chunkFiles) {
                 if (-not $hasDPos -and $geomCellById.ContainsKey($nc)) {
                     $dx = $geomCellById[$nc][0]; $dy = $geomCellById[$nc][1]; $dz = $geomCellById[$nc][2]
                 }
-                $doorBoxes.Add($dx); $doorBoxes.Add($dy); $doorBoxes.Add($dz); $doorBoxes.Add(3.2)
+                $doorBoxes.Add($dx); $doorBoxes.Add($dy); $doorBoxes.Add($dz); $doorBoxes.Add(1.8)
             }
         }
 
@@ -1706,19 +1914,41 @@ foreach ($cf in $chunkFiles) {
         }
 
         $specialCells = New-Object 'System.Collections.Generic.HashSet[int]'
+        $waterModCells = New-Object 'System.Collections.Generic.HashSet[int]'
         if ($q.ContainsKey("edge_Modifiers") -and $q["edge_Modifiers"]) {
             foreach ($em in $q["edge_Modifiers"]) {
                 if ($em -and $em.ContainsKey("cells") -and $em["cells"]) {
-                    foreach ($mc in $em["cells"]) { [void]$specialCells.Add([int]$mc) }
+                    $isWaterMod = ($em.ContainsKey("current_Tier_Before") -and [double]$em["current_Tier_Before"] -gt 0) -or ($em.ContainsKey("current_Tier_After") -and [double]$em["current_Tier_After"] -gt 0)
+                    foreach ($mc in $em["cells"]) {
+                        [void]$specialCells.Add([int]$mc)
+                        if ($isWaterMod) { [void]$waterModCells.Add([int]$mc) }
+                    }
                 }
             }
         }
+        $tpEdgePairs = New-Object 'System.Collections.Generic.List[int]'
         if ($q.ContainsKey("teleport_Links") -and $q["teleport_Links"]) {
             foreach ($tl in $q["teleport_Links"]) {
-                if ($tl -and $tl.ContainsKey("from_Cell")) { [void]$specialCells.Add([int]$tl["from_Cell"]) }
-                if ($tl -and $tl.ContainsKey("to_Cell")) { [void]$specialCells.Add([int]$tl["to_Cell"]) }
+                if ($tl -and $tl.ContainsKey("from_Cell") -and $tl.ContainsKey("to_Cell")) {
+                    $fcT = [int]$tl["from_Cell"]; $tcT = [int]$tl["to_Cell"]
+                    [void]$specialCells.Add($fcT)
+                    [void]$specialCells.Add($tcT)
+                    $tpEdgePairs.Add($fcT); $tpEdgePairs.Add($tcT)
+                }
             }
         }
+        $rwEdgePairs = New-Object 'System.Collections.Generic.List[int]'
+        if ($q.ContainsKey("random_Walls") -and $q["random_Walls"]) {
+            foreach ($rw in $q["random_Walls"]) {
+                if ($rw -and $rw.ContainsKey("edge") -and $rw["edge"] -and $rw["edge"].Count -eq 2) {
+                    $ra = [int]$rw["edge"][0]; $rb = [int]$rw["edge"][1]
+                    $rwEdgePairs.Add($ra); $rwEdgePairs.Add($rb)
+                    [void]$specialCells.Add($ra); [void]$specialCells.Add($rb)
+                }
+            }
+        }
+        $waterModArr = New-Object int[] $waterModCells.Count
+        $waterModCells.CopyTo($waterModArr)
         $specialArr = New-Object int[] $specialCells.Count
         $specialCells.CopyTo($specialArr)
 
@@ -1728,6 +1958,7 @@ foreach ($cf in $chunkFiles) {
             $wBoxes.ToArray(), $ladders.ToArray(),
             $doorBoxes.ToArray(), $doorIds.ToArray(), $doorPairs.ToArray(),
             $geomEdgePairs.ToArray(), $cellFlagPairs.ToArray(), $specialArr,
+            $rwEdgePairs.ToArray(), $tpEdgePairs.ToArray(), $waterModArr,
             $seedPts.ToArray(), $cellAnch.ToArray(),
             $isPocketZ, $minX, $maxX, $minY, $maxY, $minZ, $maxZ
         )

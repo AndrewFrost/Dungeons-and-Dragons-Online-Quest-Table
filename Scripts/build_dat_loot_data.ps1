@@ -170,12 +170,38 @@ public class DatLootDataBuilder {
         return s;
     }
 
+    static readonly Dictionary<string, string> ITEM_NAME_ALIASES = new Dictionary<string, string> {
+        { "toxic sash of drysvayla", "toxic sash of drysvalya" },
+        { "legendary toxic sash of drysvayla", "legendary toxic sash of drysvalya" },
+        { "epic crisis plate", "legendary crisis plate" },
+        { "legendary alchemical battleaxe", "legendary alchemical battle axe" },
+        { "fellblade (longsword)", "fellblade" },
+        { "sapphire of good luck +1 (named)", "sapphire of good luck +1" },
+        { "duergarcraft weapon/shield", "duergarcraft longsword" },
+        { "legendary duergarcraft weapon/shield", "legendary duergarcraft longsword" },
+        { "drow bastard sword of the weapon master", "drow bastard sword" },
+        { "drow dagger of the weapon master", "drow dagger" },
+        { "drow greataxe of the weapon master", "drow greataxe" },
+        { "drow khopesh of the weapon master", "drow khopesh" },
+        { "drow light mace of the weapon master", "drow light mace" },
+        { "drow longsword of the weapon master", "drow longsword" },
+        { "drow maul of the weapon master", "drow maul" },
+        { "drow quarterstaff of the weapon master", "drow quarterstaff" },
+        { "drow rapier of the weapon master", "drow rapier" },
+        { "drow scimitar of the weapon master", "drow scimitar" },
+        { "drow shortsword of the weapon master", "drow shortsword" },
+        { "drow warhammer of the weapon master", "drow warhammer" },
+        { "duergar waraxe of the weapon master", "duergar waraxe" }
+    };
+
     static string NormBase(string s) {
         if (string.IsNullOrEmpty(s)) return "";
         s = CleanStr(s).ToLowerInvariant();
         s = s.Replace("\u2019", "'").Replace("\u2018", "'").Replace("`", "'");
         s = System.Text.RegularExpressions.Regex.Replace(s, @"\s*\((?:level\s+\d+|heroic|epic|legendary|myth\s+drannor|historic|angular|round|falchion|handwraps|long\s+range|close\s+range)\)\s*$", "");
         s = System.Text.RegularExpressions.Regex.Replace(s, @"\s+", " ").Trim();
+        string alias;
+        if (ITEM_NAME_ALIASES.TryGetValue(s, out alias)) return alias;
         return s;
     }
 

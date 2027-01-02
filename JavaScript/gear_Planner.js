@@ -143,6 +143,37 @@ function resolve_Gear_Planner_Slot_Type(tt_Rec, item_Type_Fallback)
 	return null;
 }
 
+function _resolve_DDO_Set_Bonus_Record(set_Id_Or_Name)
+{
+	if(!set_Id_Or_Name || typeof DDO_SET_BONUSES === "undefined" || !DDO_SET_BONUSES) { return null; }
+	if(DDO_SET_BONUSES[set_Id_Or_Name]) { return { id: set_Id_Or_Name, rec: DDO_SET_BONUSES[set_Id_Or_Name] }; }
+	const by_Name = (typeof globalThis !== "undefined" && globalThis.DDO_SET_BONUS_BY_NAME) ? globalThis.DDO_SET_BONUS_BY_NAME : null;
+	if(by_Name)
+	{
+		const norm = String(set_Id_Or_Name).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+		const id = by_Name[norm] || by_Name[norm.replace(/\s+set$/i, "")];
+		if(id && DDO_SET_BONUSES[id]) { return { id: id, rec: DDO_SET_BONUSES[id] }; }
+	}
+	return null;
+}
+
+function _get_Active_Set_Tier_Stats(set_Id_Or_Name, piece_Count)
+{
+	const found = _resolve_DDO_Set_Bonus_Record(set_Id_Or_Name);
+	if(!found || !Array.isArray(found.rec.tiers)) { return { id: "", name: String(set_Id_Or_Name || ""), tier_P: 0, desc: "", stats: [] }; }
+	let best = null;
+	for(let i = 0; i < found.rec.tiers.length; i++)
+	{
+		const t = found.rec.tiers[i];
+		if(t && Number(t.p || 0) <= piece_Count && (!best || Number(t.p || 0) > Number(best.p || 0)))
+		{
+			best = t;
+		}
+	}
+	if(!best) { return { id: found.id, name: found.rec.name || set_Id_Or_Name, tier_P: 0, desc: "", stats: [] }; }
+	return { id: found.id, name: found.rec.name || set_Id_Or_Name, tier_P: Number(best.p || 0), desc: String(best.d || ""), stats: Array.isArray(best.s) ? best.s : [] };
+}
+
 function build_Gear_Planner_Catalog()
 {
 	const tt_Ready = (typeof ITEM_TOOLTIPS !== "undefined" && Boolean(ITEM_TOOLTIPS));
@@ -150,29 +181,55 @@ function build_Gear_Planner_Catalog()
 	const list = [];
 	const by_Key = new Map();
 	const tt_Map = tt_Ready ? ITEM_TOOLTIPS : {};
+	const prof_Map = (typeof DAT_ITEM_PROFILES !== "undefined" && DAT_ITEM_PROFILES) ? DAT_ITEM_PROFILES : {};
 	if(typeof ITEMS_BY_ID === "undefined" || !(ITEMS_BY_ID instanceof Map)) { return list; }
 
 	ITEMS_BY_ID.forEach((reg, item_Key) =>
 	{
 		const tt = tt_Map[item_Key];
-		if(!tt || !Array.isArray(tt.e) || tt.e.length === 0) { return; }
-		const slot_Info = resolve_Gear_Planner_Slot_Type(tt, reg.type);
-		if(!slot_Info) { return; }
-		const ml = Math.max(1, Number(reg.ml || 1));
-
-		const bonuses = []; // [{ stat, channel, val }]
-		const sets = [];
-		let aug_Count = 0;
-		for(let i = 0; i < tt.e.length; i++)
+		const dp = prof_Map[item_Key] || null;
+		const meta = (typeof get_Dat_Item_Meta === "function") ? get_Dat_Item_Meta(item_Key) : null;
+		const eff_Src = (tt && Array.isArray(tt.e) && tt.e.length > 0) ? tt.e : (dp && Array.isArray(dp.eff) ? dp.eff : []);
+		if(!eff_Src || eff_Src.length === 0)
 		{
-			const eff = String(tt.e[i] || "").trim();
+			if(!dp || (!Array.isArray(dp.st) || dp.st.length === 0) && (!Array.isArray(dp.sets) || dp.sets.length === 0)) { return; }
+		}
+		const slot_Info = resolve_Gear_Planner_Slot_Type(tt || (dp ? { s: dp.slot, t: (dp.w && dp.w.wt) || dp.slot } : null), reg.type);
+		if(!slot_Info) { return; }
+		const ml = Math.max(1, Number((dp && dp.ml) || reg.ml || 1));
+
+		const bonuses = []; // [{ stat, stat_Idx, channel, ch_Slot, val }]
+		const seen_Stat_Ch = new Set();
+		const sets = [];
+		const set_Ids = [];
+		let aug_Count = 0;
+
+		// Prefer authoritative .dat Item_SetBonus_1/2 IDs first
+		if(dp && Array.isArray(dp.sets))
+		{
+			for(let si = 0; si < dp.sets.length; si++)
+			{
+				const sid = String(dp.sets[si] || "");
+				if(!sid || set_Ids.includes(sid)) { continue; }
+				set_Ids.push(sid);
+				const found = _resolve_DDO_Set_Bonus_Record(sid);
+				const s_Name = (found && found.rec && found.rec.name) ? found.rec.name : sid;
+				if(!sets.includes(s_Name)) { sets.push(s_Name); }
+			}
+		}
+
+		for(let i = 0; i < eff_Src.length; i++)
+		{
+			const eff = String(eff_Src[i] || "").trim();
 			if(!eff) { continue; }
-			if(/Augment Slot$/i.test(eff)) { aug_Count++; continue; }
+			if(/Augment Slot/i.test(eff)) { aug_Count++; continue; }
 			const m_Set = eff.match(/^Set:\s*(.+)$/i);
 			if(m_Set)
 			{
 				const s_Name = m_Set[1].trim();
 				if(s_Name && !sets.includes(s_Name)) { sets.push(s_Name); }
+				const found = _resolve_DDO_Set_Bonus_Record(s_Name);
+				if(found && !set_Ids.includes(found.id)) { set_Ids.push(found.id); }
 				continue;
 			}
 			const ch = parse_Gear_Item_Bonus_Channel(eff);
@@ -188,6 +245,8 @@ function build_Gear_Planner_Catalog()
 						if(val > 0)
 						{
 							const ch_Idx = _GP_CHANNEL_TO_IDX.get(ch) ?? 0;
+							const sc_Key = sd.key + "|" + ch;
+							seen_Stat_Ch.add(sc_Key);
 							bonuses.push({ stat: sd.key, stat_Idx: s, channel: ch, ch_Slot: s * _GP_NUM_CH + ch_Idx, val: val });
 						}
 						break;
@@ -195,8 +254,29 @@ function build_Gear_Planner_Catalog()
 				}
 			}
 		}
+
+		// Supplement any structured stat tuples decoded straight from .dat that tooltip regex missed
+		if(dp && Array.isArray(dp.st))
+		{
+			for(let ti = 0; ti < dp.st.length; ti++)
+			{
+				const tup = dp.st[ti];
+				if(!Array.isArray(tup) || tup.length < 3) { continue; }
+				const st_K = String(tup[0]), ch_K = String(tup[1]), val_K = Number(tup[2] || 0);
+				if(val_K <= 0) { continue; }
+				const sc_Key = st_K + "|" + ch_K;
+				if(seen_Stat_Ch.has(sc_Key)) { continue; }
+				const sd = GEAR_PLANNER_STAT_DEF_MAP.get(st_K);
+				if(!sd) { continue; }
+				const ch_Idx = _GP_CHANNEL_TO_IDX.get(ch_K) ?? 0;
+				seen_Stat_Ch.add(sc_Key);
+				bonuses.push({ stat: st_K, stat_Idx: sd._idx, channel: ch_K, ch_Slot: sd._idx * _GP_NUM_CH + ch_Idx, val: val_K });
+			}
+		}
+		if(aug_Count === 0 && dp && Array.isArray(dp.augs)) { aug_Count = dp.augs.length; }
+
 		const debuffs = (typeof detect_Debuff_Channels_On_Item_Effects === "function")
-			? detect_Debuff_Channels_On_Item_Effects(tt.e)
+			? detect_Debuff_Channels_On_Item_Effects(eff_Src)
 			: [];
 		const debuff_Indices = [];
 		for(let di = 0; di < debuffs.length; di++)
@@ -237,12 +317,14 @@ function build_Gear_Planner_Catalog()
 			ml: ml,
 			slot_Group: slot_Info.slot_Group,
 			armor_Sub: slot_Info.armor_Sub,
-			binding: tt.b || "",
-			effects: tt.e,
+			binding: (tt && tt.b) || (dp && dp.bind) || "",
+			effects: eff_Src,
 			bonuses: bonuses,
 			debuffs: debuffs,
 			debuff_Indices: debuff_Indices,
 			sets: sets,
+			set_Ids: set_Ids,
+			is_Minor_Artifact: Boolean(meta && meta.ma),
 			aug_Count: aug_Count,
 			sources: sources,
 			packs: Array.from(packs),
@@ -371,7 +453,8 @@ function _compute_GP_Debuff_And_Fort_Context(role_Key)
 function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_Obtained, target_Set, db_Ctx_Opt)
 {
 	// Exact DDO channel-stacking evaluation across all 12 equipped slots:
-	// Same (stat, channel) keeps ONLY max(val); different channels (Enh + Ins + Qual + Profane...) stack additively!
+	// Same (stat, channel) keeps ONLY max(val); different channels (Enh + Ins + Qual + Profane + Artifact...) stack additively!
+	// Active Set Bonuses from DDO_SET_BONUSES merge directly into channel_Max so Artifact/Profane/Sacred bonuses never double-count!
 	// Same debuff channel across items is counted ONCE (collision-aware)!
 	const channel_Max = new Map(); // "stat|channel" -> maxVal
 	const set_Counts = new Map();  // setName -> count
@@ -379,6 +462,7 @@ function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_
 	let aug_Total = 0;
 	let obtained_Bonus = 0;
 	let ml_Quality = 0;
+	let artifact_Count = 0;
 
 	for(let i = 0; i < slot_Items.length; i++)
 	{
@@ -386,6 +470,7 @@ function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_
 		if(!it) { continue; }
 		aug_Total += it.aug_Count;
 		ml_Quality += it.ml * 0.08;
+		if(it.is_Minor_Artifact) { artifact_Count++; }
 		const reg = ITEMS_BY_ID.get(it.key);
 		if(prefer_Obtained && reg && reg.obtained) { obtained_Bonus += 4.5; }
 		for(let b = 0; b < it.bonuses.length; b++)
@@ -402,14 +487,51 @@ function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_
 		{
 			for(let di = 0; di < it.debuffs.length; di++) { equipped_Debuffs.add(it.debuffs[di]); }
 		}
-		for(let s = 0; s < it.sets.length; s++)
+		const s_List = (Array.isArray(it.sets) && it.sets.length > 0) ? it.sets : [];
+		for(let s = 0; s < s_List.length; s++)
 		{
-			const sn = it.sets[s];
+			const sn = s_List[s];
 			set_Counts.set(sn, (set_Counts.get(sn) || 0) + 1);
 		}
 	}
 
 	const db_Ctx = db_Ctx_Opt || _compute_GP_Debuff_And_Fort_Context(gear_Planner_State.role);
+	const rot_Scale_Map = (db_Ctx.rot_W && db_Ctx.rot_W.gear_Stat_Scale_Map) ? db_Ctx.rot_W.gear_Stat_Scale_Map : null;
+
+	// Merge real DDO Set Bonus stats into channel_Max BEFORE summing stat_Score!
+	let set_Score = 0;
+	const active_Sets = [];
+	set_Counts.forEach((cnt, sn) =>
+	{
+		const is_Tgt = Boolean(target_Set && sn === target_Set);
+		if(cnt >= 2)
+		{
+			const tier_Info = _get_Active_Set_Tier_Stats(sn, cnt);
+			let matched_Real_Stats = 0;
+			if(tier_Info.tier_P > 0 && Array.isArray(tier_Info.stats) && tier_Info.stats.length > 0)
+			{
+				for(let ti = 0; ti < tier_Info.stats.length; ti++)
+				{
+					const tup = tier_Info.stats[ti];
+					const st = String(tup[0]), ch = String(tup[1]), val = Number(tup[2] || 0);
+					if(val <= 0 || !selected_Stats.has(st)) { continue; }
+					const ck = st + "|" + ch;
+					if(val > (channel_Max.get(ck) || 0)) { channel_Max.set(ck, val); }
+					matched_Real_Stats++;
+				}
+			}
+			// Small bonus for exotic non-numeric set procs (or fallback when set is missing from DDO_SET_BONUSES)
+			const exotic_Tiebreak = tier_Info.tier_P > 0 ? (matched_Real_Stats > 0 ? 6 : 18) : 0;
+			set_Score += exotic_Tiebreak + (is_Tgt ? 36 * cnt : 0);
+			active_Sets.push({ name: tier_Info.name || sn, id: tier_Info.id || "", count: cnt, tier_P: tier_Info.tier_P, desc: tier_Info.desc || "", is_Target: is_Tgt });
+		}
+		else if(is_Tgt && cnt === 1)
+		{
+			set_Score += 14;
+		}
+	});
+	active_Sets.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
 	const stat_Totals = new Map(); // stat -> { total, channels: { ch: val } }
 	let stat_Score = 0;
 	channel_Max.forEach((val, ck) =>
@@ -423,7 +545,14 @@ function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_
 		rec.total += val;
 		rec.channels[ch] = val;
 		let mult = sd.scale * (sd.weight / 10.0);
-		if(st === "armor_pierce") { mult *= db_Ctx.fort_Overcap_Factor; }
+		if(rot_Scale_Map && Number.isFinite(Number(rot_Scale_Map[st])))
+		{
+			mult = Math.max(0.05, Number(rot_Scale_Map[st]));
+		}
+		else if(st === "armor_pierce")
+		{
+			mult *= db_Ctx.fort_Overcap_Factor;
+		}
 		stat_Score += val * mult;
 	});
 
@@ -437,32 +566,15 @@ function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_
 	// Reward broad priority-stat coverage so the solver doesn't ignore key stats like Fortification or Speed
 	const coverage_Bonus = stat_Totals.size * 7.5;
 
-	// Reward real DDO multi-piece Set Bonuses (2pc / 3pc / 4pc / 5pc thresholds!)
-	let set_Score = 0;
-	const active_Sets = [];
-	set_Counts.forEach((cnt, sn) =>
-	{
-		const is_Tgt = target_Set && sn === target_Set;
-		if(cnt >= 2)
-		{
-			const tier_Pts = cnt >= 5 ? 62 : (cnt === 4 ? 46 : (cnt === 3 ? 36 : 16));
-			set_Score += tier_Pts * (is_Tgt ? 2.4 : 1.0);
-			active_Sets.push({ name: sn, count: cnt, is_Target: is_Tgt });
-		}
-		else if(is_Tgt && cnt === 1)
-		{
-			set_Score += 14;
-		}
-	});
-	active_Sets.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-
 	return {
 		score: stat_Score + debuff_Score + coverage_Bonus + set_Score + aug_Total * 0.9 + obtained_Bonus + ml_Quality,
 		stat_Totals: stat_Totals,
 		equipped_Debuffs: Array.from(equipped_Debuffs),
 		debuff_Score: Number(debuff_Score.toFixed(1)),
 		active_Sets: active_Sets,
-		aug_Total: aug_Total
+		aug_Total: aug_Total,
+		artifact_Count: artifact_Count,
+		artifact_Warning: artifact_Count > 1 ? ("⚠ " + artifact_Count + " Minor Artifacts locked — DDO only allows 1 equipped Minor Artifact!") : ""
 	};
 }
 
@@ -567,12 +679,24 @@ function solve_Optimal_Gear_Loadout()
 		}
 	}
 
-	const set_Tier_Pts = (cnt, is_Tgt) =>
+	const set_Tier_Pts = (set_Name, cnt, is_Tgt) =>
 	{
 		if(cnt >= 2)
 		{
-			const pts = cnt >= 5 ? 62 : (cnt === 4 ? 46 : (cnt === 3 ? 36 : 16));
-			return pts * (is_Tgt ? 2.4 : 1.0);
+			const ti = _get_Active_Set_Tier_Stats(set_Name, cnt);
+			let real_Pts = 0;
+			if(ti.tier_P > 0 && Array.isArray(ti.stats))
+			{
+				for(let k = 0; k < ti.stats.length; k++)
+				{
+					const tup = ti.stats[k];
+					const sd = stat_Def_Map.get(String(tup[0]));
+					if(!sd || !sel_Stat_Mask[sd._idx]) { continue; }
+					real_Pts += Number(tup[2] || 0) * stat_Mult[sd._idx];
+				}
+			}
+			const base_Proc = ti.tier_P > 0 ? (real_Pts > 0 ? 6 : 18) : 0;
+			return real_Pts + base_Proc + (is_Tgt ? 36 * cnt : 0);
 		}
 		return (is_Tgt && cnt === 1) ? 14 : 0;
 	};
@@ -613,12 +737,15 @@ function solve_Optimal_Gear_Loadout()
 			base_Ch_Max.fill(0);
 			base_Stat_Cov.fill(0);
 			base_Debuff_Cov.fill(0);
+			// Enforce DDO's 1 Minor Artifact equipped limit!
+			let other_Artifact_Count = 0;
 			const base_Sets = new Map();
 			for(let oi = 0; oi < slot_Items.length; oi++)
 			{
 				if(oi === s) { continue; }
 				const oit = slot_Items[oi];
 				if(!oit) { continue; }
+				if(oit.is_Minor_Artifact) { other_Artifact_Count++; }
 				const bns = oit.bonuses;
 				for(let b = 0; b < bns.length; b++)
 				{
@@ -683,7 +810,7 @@ function solve_Optimal_Gear_Loadout()
 					const sn = sts[si];
 					const prev_C = base_Sets.get(sn) || 0;
 					const is_Tgt = Boolean(target_Set && sn === target_Set);
-					delta += set_Tier_Pts(prev_C + 1, is_Tgt) - set_Tier_Pts(prev_C, is_Tgt);
+					delta += set_Tier_Pts(sn, prev_C + 1, is_Tgt) - set_Tier_Pts(sn, prev_C, is_Tgt);
 				}
 				return delta;
 			};
@@ -694,6 +821,7 @@ function solve_Optimal_Gear_Loadout()
 			{
 				const cand = cands[c];
 				if(other_Ring_Key && cand.key === other_Ring_Key) { continue; }
+				if(other_Artifact_Count >= 1 && cand.is_Minor_Artifact) { continue; }
 				const d_Sc = score_Cand_Delta(cand);
 				if(d_Sc > best_Delta + 1e-4)
 				{
@@ -750,12 +878,47 @@ function toggle_Gear_Planner_Rotation_Weights(is_On)
 	render_Gear_Planner_Tab();
 }
 
+function get_Gear_Planner_State_For_Save()
+{
+	return {
+		min_ML: gear_Planner_State.min_ML,
+		max_ML: gear_Planner_State.max_ML,
+		role: gear_Planner_State.role,
+		armor_Filter: gear_Planner_State.armor_Filter,
+		selected_Stats: Array.from(gear_Planner_State.selected_Stats || []),
+		owned_Packs_Only: Boolean(gear_Planner_State.owned_Packs_Only),
+		exclude_Raids: Boolean(gear_Planner_State.exclude_Raids),
+		prefer_Obtained: Boolean(gear_Planner_State.prefer_Obtained),
+		target_Set: String(gear_Planner_State.target_Set || ""),
+		locked_Slots: Object.assign({}, gear_Planner_State.locked_Slots || {}),
+		use_Rotation_Weights: Boolean(gear_Planner_State.use_Rotation_Weights)
+	};
+}
+
+function restore_Gear_Planner_State_From_Save(saved)
+{
+	if(!saved || typeof saved !== "object") { return; }
+	if(Number.isFinite(Number(saved.min_ML))) { gear_Planner_State.min_ML = Math.max(1, Math.min(34, Number(saved.min_ML))); }
+	if(Number.isFinite(Number(saved.max_ML))) { gear_Planner_State.max_ML = Math.max(gear_Planner_State.min_ML, Math.min(34, Number(saved.max_ML))); }
+	if(saved.role && GEAR_PLANNER_ROLE_PRESETS[saved.role]) { gear_Planner_State.role = saved.role; }
+	if(saved.armor_Filter) { gear_Planner_State.armor_Filter = String(saved.armor_Filter); }
+	if(Array.isArray(saved.selected_Stats)) { gear_Planner_State.selected_Stats = new Set(saved.selected_Stats.map(String)); }
+	if(saved.owned_Packs_Only !== undefined) { gear_Planner_State.owned_Packs_Only = Boolean(saved.owned_Packs_Only); }
+	if(saved.exclude_Raids !== undefined) { gear_Planner_State.exclude_Raids = Boolean(saved.exclude_Raids); }
+	if(saved.prefer_Obtained !== undefined) { gear_Planner_State.prefer_Obtained = Boolean(saved.prefer_Obtained); }
+	if(saved.target_Set !== undefined) { gear_Planner_State.target_Set = String(saved.target_Set || ""); }
+	if(saved.locked_Slots && typeof saved.locked_Slots === "object") { gear_Planner_State.locked_Slots = Object.assign({}, saved.locked_Slots); }
+	if(saved.use_Rotation_Weights !== undefined) { gear_Planner_State.use_Rotation_Weights = Boolean(saved.use_Rotation_Weights); }
+	gear_Planner_State.last_Result = null;
+}
+
 function apply_Gear_Planner_Role_Preset(role_Key)
 {
 	const pre = GEAR_PLANNER_ROLE_PRESETS[role_Key];
 	if(!pre) { return; }
 	gear_Planner_State.role = role_Key;
 	gear_Planner_State.selected_Stats = new Set(pre.stats);
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
 	render_Gear_Planner_Tab();
 }
 
@@ -764,6 +927,7 @@ function apply_Gear_Planner_ML_Preset(min_ML, max_ML)
 	gear_Planner_State.min_ML = Number(min_ML);
 	gear_Planner_State.max_ML = Number(max_ML);
 	gear_Planner_State.target_Set = "";
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
 	render_Gear_Planner_Tab();
 }
 
@@ -771,6 +935,7 @@ function toggle_Gear_Planner_Stat(stat_Key)
 {
 	if(gear_Planner_State.selected_Stats.has(stat_Key)) { gear_Planner_State.selected_Stats.delete(stat_Key); }
 	else { gear_Planner_State.selected_Stats.add(stat_Key); }
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
 	render_Gear_Planner_Tab();
 }
 
@@ -790,6 +955,7 @@ function on_Gear_Planner_Control_Changed()
 	if(own_El) { gear_Planner_State.owned_Packs_Only = Boolean(own_El.checked); }
 	if(rad_El) { gear_Planner_State.exclude_Raids = Boolean(rad_El.checked); }
 	if(obt_El) { gear_Planner_State.prefer_Obtained = Boolean(obt_El.checked); }
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
 	render_Gear_Planner_Tab();
 }
 
@@ -797,12 +963,14 @@ function lock_Gear_Planner_Slot_Item(slot_Key, item_Key)
 {
 	if(!item_Key) { delete gear_Planner_State.locked_Slots[slot_Key]; }
 	else { gear_Planner_State.locked_Slots[slot_Key] = item_Key; }
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
 	render_Gear_Planner_Tab();
 }
 
 function clear_Gear_Planner_Slot_Locks()
 {
 	gear_Planner_State.locked_Slots = {};
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
 	render_Gear_Planner_Tab();
 }
 
@@ -851,7 +1019,11 @@ function filter_Table_To_Gear_Planner_Quests()
 		if(typeof show_Toast_Message === "function") { show_Toast_Message("All recommended pieces are already marked Obtained!", 2600); }
 		return;
 	}
-	if(typeof contains_Phrases_Input_Box_Element !== "undefined" && contains_Phrases_Input_Box_Element)
+	if(typeof set_Gear_Planner_Quest_Filter === "function")
+	{
+		set_Gear_Planner_Quest_Filter(q_Names);
+	}
+	else if(typeof contains_Phrases_Input_Box_Element !== "undefined" && contains_Phrases_Input_Box_Element)
 	{
 		contains_Phrases_Input_Box_Element.value = Array.from(q_Names).join(", ");
 		if(typeof filter_Table_Rows === "function") { filter_Table_Rows(); }
@@ -1099,10 +1271,68 @@ function render_Gear_Planner_Tab()
 		};
 	}).filter(x => x.gain_Pct >= 0.5 || x.on_Gear || x.p_Boss >= 60).sort((a, b) => (a.covered ? 1 : 0) - (b.covered ? 1 : 0) || b.gain_Pct - a.gain_Pct);
 
-	const adv_HTML = adv_Items.length > 0
+	const min_Swap_Sec = (typeof ddo_Prowess_Profile !== "undefined" && ddo_Prowess_Profile && ddo_Prowess_Profile.min_Swap_Net_Sec !== undefined)
+		? Number(ddo_Prowess_Profile.min_Swap_Net_Sec)
+		: 5;
+	let phase5_Row = null;
+	if(typeof table_Body_Array !== "undefined" && Array.isArray(table_Body_Array))
+	{
+		const pref_RID = (typeof combat_Calc_State !== "undefined" && combat_Calc_State && combat_Calc_State.selected_Row_ID) ? combat_Calc_State.selected_Row_ID : "";
+		if(pref_RID)
+		{
+			phase5_Row = table_Body_Array.find(r => (typeof get_Row_ID === "function" ? get_Row_ID(r) : "") === pref_RID) || null;
+		}
+		if(!phase5_Row)
+		{
+			phase5_Row = table_Body_Array.find(r => r && r.adventure_Type !== "Adventure Area") || null;
+		}
+	}
+	const phase5_Quest = (phase5_Row && typeof DDO_QUEST_INTERIOR_DATA !== "undefined" && DDO_QUEST_INTERIOR_DATA)
+		? (DDO_QUEST_INTERIOR_DATA[phase5_Row.adventure_Name] || null)
+		: null;
+	const swap_Rec = (phase5_Row && typeof compute_Quest_Gear_Swap_Recommendations === "function")
+		? compute_Quest_Gear_Swap_Recommendations(phase5_Row, phase5_Quest, typeof combat_Calc_State !== "undefined" ? combat_Calc_State : null)
+		: null;
+
+	let swap_Buckets_HTML = "";
+	if(swap_Rec && swap_Rec.buckets)
+	{
+		const b_Defs = [
+			{ key: "combat_dr",   title: "1. Combat DR / Immunity & Debuff Weapons" },
+			{ key: "skill_check", title: "2. Skill-Check Breakpoint Swaps" },
+			{ key: "prebuff",     title: "3. Pre-Buff / Clicky Casting Swaps" },
+			{ key: "snapshot",    title: "4. Sentient Filigree / Stat Snapshot Swaps (Trance / For Cormyr!)" }
+		];
+		const b_Parts = [];
+		for(let bi = 0; bi < b_Defs.length; bi++)
+		{
+			const bd = b_Defs[bi];
+			const items = swap_Rec.buckets[bd.key] || [];
+			if(items.length === 0) { continue; }
+			b_Parts.push("<div class = \"gp_Swap_Bucket_Title\">" + escape_HTML_Attribute(bd.title) + "</div>");
+			for(let ii = 0; ii < items.length; ii++)
+			{
+				const it = items[ii];
+				const badge_Cls = it.recommend ? "gp_Adv_Pick" : "gp_Adv_Reject";
+				const row_Cls = it.recommend ? "is_Pick" : "is_Reject";
+				b_Parts.push("<div class = \"gp_Adv_Row " + row_Cls + "\">"
+					+ "<div><strong>" + escape_HTML_Attribute(it.label) + "</strong> <span class = \"" + badge_Cls + "\">" + escape_HTML_Attribute(it.verdict_Tag) + "</span></div>"
+					+ "<div class = \"cdm_Muted_Cell\">" + escape_HTML_Attribute(it.note) + " (Gross " + it.gross_Saved_Sec.toFixed(1) + "s − OH " + it.overhead_Sec.toFixed(1) + "s)</div>"
+					+ "</div>");
+			}
+		}
+		swap_Buckets_HTML = b_Parts.join("");
+	}
+
+	const adv_HTML = (adv_Items.length > 0 || swap_Buckets_HTML)
 		? ("<div class = \"gp_Advisor_Card\">"
-			+ "<div class = \"gp_Advisor_Title\">🦴 Weapon / Dino Bone / LGS / 4pc Filigree Debuff Slot Advisor <span class = \"pl_Sub_Hint\">(Synced with Party Trash% / Boss% Debuffs" + (db_Ctx.rot_W ? (" · Live Rotation V2: " + escape_HTML_Attribute(db_Ctx.rot_W.quest_Name || "Quest")) : "") + ")</span></div>"
+			+ "<div class = \"gp_Advisor_Title\" style = \"display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;\">"
+			+   "<span>🦴 Flat-Time (Δt) Swap &amp; Snapshot Advisor <span class = \"pl_Sub_Hint\">(" + (phase5_Row ? ("Quest: " + escape_HTML_Attribute(phase5_Row.adventure_Name) + " · ") : "") + "Synced with Party Debuff %" + (db_Ctx.rot_W ? (" · Live Rotation V2") : "") + ")</span></span>"
+			+   "<label class = \"inline_Check_Label\" title = \"Minimum net seconds saved required before recommending a gear or snapshot swap\">Min Swap Δt (s): <input type = \"number\" id = \"gp_Min_Swap_Sec_Input\" class = \"filter_Number_Input\" style = \"width:48px;\" min = \"0\" max = \"120\" step = \"1\" value = \"" + min_Swap_Sec + "\" onchange = \"on_Min_Swap_Net_Sec_Changed(this.value)\"></label>"
+			+ "</div>"
 			+ "<div class = \"gp_Advisor_Grid\">"
+			+ swap_Buckets_HTML
+			+ (adv_Items.length > 0 ? "<div class = \"gp_Swap_Bucket_Title\">Party-Synced Dino / LGS / 4pc Filigree Debuff Channels</div>" : "")
 			+ adv_Items.slice(0, 6).map(ai =>
 			{
 				const badge = ai.on_Gear
@@ -1121,9 +1351,12 @@ function render_Gear_Planner_Tab()
 			+ "</div></div>")
 		: "";
 
-	const fort_Prune_Note = (!db_Ctx.is_Caster && db_Ctx.party_Fort_Shred >= 15 && db_Ctx.fort_Overcap_Factor < 0.85)
-		? ("<div><strong>⚡ Dynamic Fort-Overcap Pruning Active:</strong> Party Fort shreds (-" + db_Ctx.party_Fort_Shred + "%) leave only ~" + db_Ctx.remaining_Fort + "% target Fort — Armor-Piercing weight scaled to " + Math.round(db_Ctx.fort_Overcap_Factor * 100) + "% so slots shift to Deadly / Seeker / Doublestrike / Set Bonuses!</div>")
+	const art_Warn_Html = (res.eval && res.eval.artifact_Warning)
+		? ("<div class = \"cdm_Anom_Banner\" style = \"margin-top:6px;\">" + escape_HTML_Attribute(res.eval.artifact_Warning) + "</div>")
 		: "";
+	const fort_Prune_Note = (!db_Ctx.is_Caster && db_Ctx.party_Fort_Shred >= 15 && db_Ctx.fort_Overcap_Factor < 0.85)
+		? ("<div><strong>⚡ Dynamic Fort-Overcap Pruning Active:</strong> Party Fort shreds (-" + db_Ctx.party_Fort_Shred + "%) leave only ~" + db_Ctx.remaining_Fort + "% target Fort — Armor-Piercing weight scaled to " + Math.round(db_Ctx.fort_Overcap_Factor * 100) + "% so slots shift to Deadly / Seeker / Doublestrike / Set Bonuses!</div>") + art_Warn_Html
+		: art_Warn_Html;
 	const rot_W_Badge = (gear_Planner_State.use_Rotation_Weights && gear_Planner_State.rotation_Weights)
 		? ("<span class = \"gp_Rot_Active_Pill\" title = \"Using finite-difference ∂DPS/∂Stat weights from Rotation Optimizer V2\">⚡ Live Rotation V2 Weights (" + escape_HTML_Attribute(gear_Planner_State.rotation_Weights.quest_Name || "Quest") + ")</span>")
 		: "";

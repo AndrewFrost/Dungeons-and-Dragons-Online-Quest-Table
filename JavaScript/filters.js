@@ -51,6 +51,25 @@ let quest_Tag_WT_Element_Map = new Map();
 let patron_Weight_Input_Element_Map = new Map();
 let filter_Search_Debounce_Timer = null;
 let active_Chain_Filter_ID = "";
+let active_Gear_Planner_Quest_Filter_Set = null;
+
+function set_Gear_Planner_Quest_Filter(quest_Names_Iterable)
+{
+	const s = new Set();
+	if(quest_Names_Iterable)
+	{
+		for(const qn of quest_Names_Iterable) { if(qn) { s.add(String(qn)); } }
+	}
+	active_Gear_Planner_Quest_Filter_Set = s.size > 0 ? s : null;
+	if(typeof filter_Table_Rows === "function") { filter_Table_Rows(); }
+}
+
+function clear_Gear_Planner_Quest_Filter()
+{
+	if(!active_Gear_Planner_Quest_Filter_Set) { return; }
+	active_Gear_Planner_Quest_Filter_Set = null;
+	if(typeof filter_Table_Rows === "function") { filter_Table_Rows(); }
+}
 
 function toggle_Chain_Filter(chain_ID)
 {
@@ -1201,6 +1220,12 @@ function filter_Table_Rows(options = null)
 			number_Of_Items_Filtered++;
 			continue adventure_Entry_Loop;
 		}
+		if(active_Gear_Planner_Quest_Filter_Set && !active_Gear_Planner_Quest_Filter_Set.has(row.adventure_Name))
+		{
+			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
+			number_Of_Items_Filtered++;
+			continue adventure_Entry_Loop;
+		}
 		if(has_Guide_Filter && is_Row_Filtered_By_Active_Guide(row))
 		{
 			if(set_Row_Filtered_State(tr, true, 0)) { visibility_Changed = true; }
@@ -1469,6 +1494,7 @@ function reset_Filters()
 	const max_CD_El = document.getElementById("filter_Max_Combat_Difficulty_Select");
 	if(max_CD_El) { max_CD_El.value = "5"; }
 	active_Chain_Filter_ID = "";
+	active_Gear_Planner_Quest_Filter_Set = null;
 	if(typeof guide_Filter_Only_Active !== "undefined")
 	{
 		guide_Filter_Only_Active = false;

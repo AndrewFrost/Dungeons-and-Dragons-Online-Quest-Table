@@ -258,10 +258,10 @@
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Raid: </span><input type = "checkbox" id = "filter_Raid_Checkbox" class = "adventure_Type_Checkbox" value = "Raid"></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Solo Quest: </span><input type = "checkbox" id = "filter_Solo_Quest_Checkbox" class = "adventure_Type_Checkbox" value = "Solo Quest"></div>
 						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Reaper Unavailable: </span><input type = "checkbox" id = "filter_Reaper_Unavailable_Checkbox" class = "adventure_Type_Checkbox" value = "Reaper Unavailable"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Challenge: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Challenge_Checkbox" class = "adventure_Type_Checkbox" value = "Challenge"></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Non-Adventure: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Non_Adventure_Checkbox" class = "adventure_Type_Checkbox" value = "Non-Adventure" checked></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Adventure Area: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Adventure_Area_Checkbox" class = "adventure_Type_Checkbox" value = "Adventure Area" checked></div>
-						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Seasonal / Event: </span><input type = "checkbox" onchange = "filter_Table_Rows()" id = "filter_Seasonal_Event_Checkbox" class = "adventure_Type_Checkbox" value = "Seasonal / Event" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Challenge: </span><input type = "checkbox" id = "filter_Challenge_Checkbox" class = "adventure_Type_Checkbox" value = "Challenge"></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Non-Adventure: </span><input type = "checkbox" id = "filter_Non_Adventure_Checkbox" class = "adventure_Type_Checkbox" value = "Non-Adventure" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Adventure Area: </span><input type = "checkbox" id = "filter_Adventure_Area_Checkbox" class = "adventure_Type_Checkbox" value = "Adventure Area" checked></div>
+						<div class = "static_Filter_Row"><span class = "indented_Filter_Title">Seasonal / Event: </span><input type = "checkbox" id = "filter_Seasonal_Event_Checkbox" class = "adventure_Type_Checkbox" value = "Seasonal / Event" checked></div>
 					</div>
 				</div>
 				<br>
@@ -1398,6 +1398,11 @@
 								<option value = "speedrun">Speedrun</option>
 								<option value = "full">Full Clear</option>
 							</select>
+							<span id = "qm_Enemy_View_Toggle" class = "qm_Enemy_View_Toggle" title = "Switch quest enemy map overlay: Packs (clustered encounters), Packs + Enemies (packs plus individual exact pins &amp; room conglomerates), or Enemies Only">
+								<button type = "button" id = "qm_Enemy_View_Btn_packs" class = "qm_Seg_Btn is_Active" onclick = "set_Quest_Interior_Enemy_View_Mode('packs')">⚔ Packs</button>
+								<button type = "button" id = "qm_Enemy_View_Btn_both" class = "qm_Seg_Btn" onclick = "set_Quest_Interior_Enemy_View_Mode('both')">+ Enemies</button>
+								<button type = "button" id = "qm_Enemy_View_Btn_enemies" class = "qm_Seg_Btn" onclick = "set_Quest_Interior_Enemy_View_Mode('enemies')">Enemies Only</button>
+							</span>
 							<button type = "button" id = "qm_Skills_Opts_Btn" class = "inline_Small_Button" onclick = "toggle_Map_Header_Drawer('hm_Quest_Skills_Drawer', this)" title = "Toggle Open Lock, Search, Stat Runes, Traps, Collectables &amp; Unlock Wiring">⚙ Skills ▾</button>
 							<button type = "button" id = "qm_Pit_Schematic_Btn" class = "inline_Small_Button" style = "display: none;" onclick = "toggle_Pit_Vertical_Schematic()" title = "Switch between The Pit's specialized 5-tier color-coded Vertical Elevation Schematic and its 3D Z-sliced Floor Map">📐 Schematic</button>
 							<button type = "button" id = "qm_Open_Puzzle_Solver_Btn" class = "inline_Small_Button" style = "display: none;" onclick = "lazy_Open_Puzzle_Solver(active_Quest_Interior_Key)" title = "Open the Interactive Puzzle Solver &amp; Optimal Solve Guide for this quest">🧩 Puzzle</button>
@@ -1509,6 +1514,28 @@
 							</label>
 							<label class = "inline_Check_Label" title = "Quicken Spell doubles spell/SLA casting speed (uninterruptible; bounded by 1.0s global spell cooldown; does not affect scrolls)"><input type = "checkbox" id = "qm_Quicken_Cb" onchange = "render_Hub_Map_Tab()"> ⚡ Quicken</label>
 							<label class = "inline_Check_Label" title = "Longstrider negates shallow water wading slowdown (Freedom of Movement prevents slippery terrain, not wading)"><input type = "checkbox" id = "qm_Longstrider_Cb" checked onchange = "render_Hub_Map_Tab()"> 🥾 Longstrider</label>
+							<span class = "qm_Drawer_Sep" aria-hidden = "true">|</span>
+							<label class = "inline_Check_Label" title = "Optional sectional stealth evaluation: highlights corridors where sneaking past enemies beats both combat and running through (OFF by default)"><input type = "checkbox" id = "qm_Stealth_Mode_Cb" onchange = "on_Quest_Stealth_Option_Changed()"> 🥷 Stealth</label>
+							<span id = "qm_Stealth_Opts_Row" class = "qm_Stealth_Opts_Row" style = "display: none;">
+								<label class = "inline_Check_Label" title = "Effective Hide / Move Silently skill used against enemy perception">Hide/MS:
+									<input type = "number" id = "qm_Stealth_Skill_Input" class = "qm_Inline_Num" min = "0" max = "200" step = "5" value = "45" onchange = "on_Quest_Stealth_Option_Changed()" style = "width:50px;">
+								</label>
+								<label class = "inline_Check_Label" title = "Movement speed while sneaking">Pace:
+									<select id = "qm_Stealth_Speed_Select" class = "qm_Inline_Select" onchange = "on_Quest_Stealth_Option_Changed()">
+										<option value = "sneak_base">Sneak (50%)</option>
+										<option value = "stealthy_fast" selected>Fast Sneak (75%)</option>
+										<option value = "shadowdancer">Shadowdancer (95%)</option>
+									</select>
+								</label>
+								<label class = "inline_Check_Label" title = "Auto uses your Prowess party size (suppresses stealth on shared grouped routes); Split Wing evaluates isolated side wings only">Party:
+									<select id = "qm_Stealth_Party_Select" class = "qm_Inline_Select" onchange = "on_Quest_Stealth_Option_Changed()">
+										<option value = "auto" selected>Auto</option>
+										<option value = "solo">Solo</option>
+										<option value = "split">Split Wing</option>
+										<option value = "grouped">Grouped</option>
+									</select>
+								</label>
+							</span>
 						</div>
 					</div>
 					<div id = "hm_World_Viewport" class = "hm_World_Viewport">
@@ -1558,6 +1585,7 @@
 							</div>
 							<div id = "hm_Viewport_Route_Dur_Badge" class = "hm_Viewport_Route_Dur_Badge" style = "display: none;"></div>
 							<div id = "qm_Optionals_Overlay" class = "qm_Optionals_Overlay is_TopLeft_Dock" style = "display: none;"></div>
+							<div id = "qm_Unlocalized_Overlay" class = "qm_Unlocalized_Overlay is_TopLeft_Dock" style = "display: none;"></div>
 							<div id = "hm_Legend_Dock" class = "hm_Legend_Dock is_Collapsed" style = "display: none;"></div>
 						</div>
 						<div id = "qm_Floor_Pill_Bar" class = "qm_Floor_Pill_Bar is_OnMap_TopRight" style = "display: none;"></div>
@@ -1933,6 +1961,7 @@
 		<script type = "text/javascript" src = "JavaScript/JSON_Table.js">//Creates a global variable table_Body_Array which is the starting point for the table if no local changes have been saved along with column_Properties and supporting variables
 		</script>
 		<script type = "text/javascript" src = "JavaScript/dat_Loot_Data.js"></script>
+		<script type = "text/javascript" src = "JavaScript/dat_Item_Effects.js"></script>
 		<script type = "text/javascript" src = "JavaScript/dat_Chest_Generic_And_Plat.js"></script>
 		<script type = "text/javascript" src = "JavaScript/difficulty_XP.js"></script>
 		<script type = "text/javascript" src = "JavaScript/monster_Manual.js"></script>

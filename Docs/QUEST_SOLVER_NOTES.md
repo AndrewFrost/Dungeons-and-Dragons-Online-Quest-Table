@@ -45,12 +45,12 @@ Automatically produce a correct, near-optimal in-quest route (objectives, gates,
 
 | Quest | Pack file | Archetype | State | Summary |
 |---|---|---|---|---|
-| Heyton's Rest | `f2p_korthos.js` | item_retrieval | ✅ **Good** | Easy step-by-step starter/benchmark quest. Treat as regression test. |
-| The Crucible | `ruins_of_gianthold.js` | parallel_trials | 🟡 **Close** | A few routing mistakes; maze simplified; walls/gates bypassed; swims upstream. |
-| Bastion of Power | `the_devils_of_shavarath.js` | sequential_chain | 🟠 **Preliminary** | Random wall routing partly works; heads to the end but takes shortcuts that don't exist. |
-| The Shadow Crypt | `the_necropolis_part_2.js` | parallel_trials | 🟠 **Preliminary** | Objectives oversimplified; not instance-aware; bad navigation; map needs work. |
-| The Pit | `f2p_house_deneith.js` (confirmed no duplicate in `f2p_harbor.js`) | sequential_chain | 🔴 **Messy** | Physics OK; misplaced nodes cause cascading errors; 2D map is confusing. |
-| Catastrophe | `f2p_marketplace.js` | sequential_chain | 🔴 **Very preliminary** | Simple map; misplaced nodes and spawners. |
+| Heyton's Rest | `f2p_korthos.js` | item_retrieval | ✅ **Good** | Regression benchmark verified (`k3Dry=0`, 0 errors). |
+| The Crucible | `ruins_of_gianthold.js` | parallel_trials | ✅ **NavMesh + Maze Fixed** | Wall/gate bypasses sealed; directional current & 17/17 water cells (`area=1`) fixed; automated Maze state-space solver preserves Config 1 wall-bar North crest trick. *(Visual check pending.)* |
+| Bastion of Power | `the_devils_of_shavarath.js` | sequential_chain | 🟡 **R1 + NavMesh Fixed** | R1 proved 18 independent local 1-of-2 / 1-of-3 wall groups (no global layout switch). Fake `k5` shortcuts = 0; `door_1`/`door_7` overlap fixed; 10/10 `random_Walls` sealed; 1F→2F→3F→Keep→Erisande reachable. |
+| The Shadow Crypt | `the_necropolis_part_2.js` | parallel_trials | 🟠 **R3 Blueprint Ready** | R3 decoded the exact 3-instance selector (`4:0x5E` green, `4:0x5D` red, `4:0x5F` yellow) driving 87 waypoint triples. Ready for Phase 4 chromatic graph extraction. |
+| The Pit | `f2p_house_deneith.js` (confirmed no duplicate in `f2p_harbor.js`) | sequential_chain | 🟠 **R3 Mapped** | `k3Dry=0`, `k5=0`, 12 `k6` swim links. R3 cataloged 197 generator links in `0x80215802` for Phase 4 room binding & vertical presentation. |
+| Catastrophe | `f2p_marketplace.js` | sequential_chain | 🟡 **R2 Anchors Applied** | Misplaced patch nodes fixed via `Light tiny npc light`, Murph spawns, and static fountain twin; shadow `c67<->c2` link eliminated; 3 interior stair transitions wired; 16/16 objectives reachable. |
 | Housekeeping | `the_lost_gatekeepers.js` | hub_spoke (layout only) | ⚪ Not a focus | Only custom layout + teleport links. |
 
 ### Heyton's Rest — ✅ Good
@@ -177,11 +177,34 @@ All new features below should be prototyped and visually verified on the **6 tes
 3. **Bastion of Power — Discrete Random-Wall Instance Analysis** (check `.dat` Section-2/3 scripts via `-Mode Scripts` for discrete layout selectors identifiable from early rooms) & **Catastrophe** misplaced-node polish (using `Light tiny npc light`, Murph's 3 exact spawns, `st_mkt_fountain_wall_a.entity` static twin, and wiki map).
 4. **The Shadow Crypt** (instance-aware chromatic portal graph + map overhaul) & **The Pit** (node placement cascade + vertical presentation).
 5. **Objective DR/Immunity Warnings & Gear/Snapshot Swap Thresholds (`quest_Combat_Sim.js` / `gear_Planner.js`):**
-   - **Flat seconds (`Δt`) is the mathematically exact optimization currency** for whole-life / fixed-session `W/T` (saving 30s has identical `W`-value on a 2-min or 20-min quest!). Show `%` only as human context in tooltips.
-   - DR/Immunity warnings: 🟡 `≥ 20s` lost; 🔴 `≥ 60s` lost **or** any mandatory boss where effective DPS drops `≥ 70%` ("Immunity Wall", e.g., VoN Iron Golem), distinguishing bypassable swaps vs. hard immunities.
-   - Four swap buckets (**Combat DR/debuff weapons**, **Skill-check breakpoints**, **Pre-buff casting**, **Sentient Filigree / Stat Snapshot swaps** like Trance or *For Cormyr!*), all gated by a configurable **minimum net seconds saved per swap** threshold.
-6. **Optional Sectional Stealth (deferred — user has extra points to share before implementing):**
-   - **OFF by default.** Local per-segment cost-benefit (`stealth burst` vs. `combat` vs. `zerg`) with backstab-pull safety check before the next stealth-break, and **party awareness** (disabled on shared spine when allies aren't stealthing; enabled on isolated parallel split wings).
+5. **Flat-Time (`Δt`) DR/Immunity Warnings & 4-Bucket Swap/Snapshot Advisor — ✅ Implemented (`2027-01-02`):**
+   - **Flat seconds (`Δt`)** implemented in `JavaScript/quest_Combat_Sim.js` (`parse_Quest_Bestiary_DR_Records`, `compute_Quest_DR_Immunity_Delta_T`, `compute_Quest_Gear_Swap_Recommendations`), fixing all 5 bestiary schema bugs (`st.pr`/`st.mr`, `absorb`/`unbypass`, exact `pct`, `incorp`, `st.r5`/`st.sr`/`st.vu`/`st.si`/`e.o`).
+   - Tiered warnings: 🟡 `≥ 20s` lost; 🔴 `≥ 60s` lost **or** any mandatory boss with `≥ 70%` DPS drop ("Immunity Wall"). Clickable pill added to Quest Map live stats bar (`render_Quest_Live_Stats_Bar`).
+   - All 4 swap buckets (**Combat DR/debuff weapons**, **Skill-check breakpoints**, **Pre-buff casting**, **Sentient Filigree / Stat Snapshot swaps** like Trance or *For Cormyr!*) gated by configurable `min_Swap_Net_Sec` (default `5s`, overhead `1.5s`, persisted in `ddo_qt_prowess_v1`) in both Combat Calculator (`#cc_Min_Swap_Sec_Input`) and Gear Planner (`#gp_Min_Swap_Sec_Input`).
+6. **Optional Sectional Stealth — ✅ Implemented (`2027-01-02`, OFF by default):**
+   - Toggleable via `#qm_Stealth_Mode_Cb` (unchecked/OFF by default, persisted in `ddo_qt_stealth_v1`) inside `#hm_Quest_Skills_Drawer`, with Hide/MS skill, Pace (`50%`/`75%`/`95%`), and Party mode (`auto`/`solo`/`split`/`grouped`).
+   - Evaluates local per-segment `stealth` vs `combat` vs `zerg` Δt using Phase 1 `.dat` perception (`ts`, `st === "All"`, Spot/Listen, asleep/turret adjustments), 16m backstab-pull safety check near interactables, and party-aware suppression on shared grouped spines. Stealth-recommended legs render dashed violet (`#a78bfa`) with a summary pill and 3-way tooltip breakdown.
+
+### R1 / R2 / R3 Verified `.dat` Research & Phase 4 Blueprints (`2027-01-01` – `2027-01-02`)
+- **R1 — Bastion of Power (`0x80218C18` & `0x80218C19`):** 37 wall generator links (`st_shv_wall_long_gen.wc`, `st_shd_wall_metal_medium_gen.wc`, `st_shd_portcullis_floor_metal.wc`) spawn **18 unique wall `0x04` nodes** via **1-of-2 / 1-of-3 local per-junction generators** (`otherLinks = 0` on almost every generator; only `4:0x19`, `4:0x24C`, `4:0x3F8` carry script links). There is **no global discrete instance selector** or `Generator_ChanceToGenerate` table — Bastion rolls independent local walls, so per-wall toggling remains the accurate model.
+- **R2 — Catastrophe (`0x80210295`) Exact Anchor Table (applied in `Scripts/quest_patches.json`):**
+  - `obj_cat_olivia1`: `c23` `(420.0, 583.0)` (`NPC_Light_1`, outside `tp_enclave_streets`)
+  - `obj_cat_toughs`: `c104` `(246.2, 208.2)` (`Murph_1_c104`)
+  - `obj_cat_dairy`: `c116` `(387.0, 63.0)` (`NPC_Light_5`, northern alcove)
+  - `obj_cat_weaver`: `c63` `(824.0, 607.0)` (`NPC_Light_4`, eastern crossroads)
+  - `obj_cat_twine`: `c52` `(716.6, 608.3)` (storeroom south of Renee, off duplicate `c50`)
+  - `obj_cat_crystal`: `c198` `(653.6, 731.2)` (`Murph_3_c198`)
+  - `obj_cat_milk`: `c75` `(879.2, 987.0)` (`st_mkt_fountain_wall_a.entity` static twin in Milk Plaza)
+  - `opt_cat_mephit`: `c110` `(467.3, 204.9)` (`4:0xB2..B8` exact spawns)
+  - `opt_cat_rust`: `c78` `(788.8, 1005.4)` (SW Milk Plaza)
+  - Interior stacked-floor stair transitions wired as explicit `teleport_Links`: `c7 ↔ c11` (2F Mimic), `c6 ↔ c20` (Upper Roof Edmund), `c4 ↔ c14` (Upper Hall Olivia).
+- **R3 — Phase 4 Blueprints:**
+  - **The Shadow Crypt (`0x8021F90A`):** Decoded the exact **3-instance chromatic selector** controlling **87 waypoint/portal nodes**:
+    - `4:0x5E` (`green_dull` `4:0x55` / `Volume Config1` `4:0x5A`) → `Signal_SetColor_green` + `SL_Waypoint_Set_Destination_1` (slot 1 of every triple)
+    - `4:0x5D` (`red_dull` `4:0x56` / `Volume Config2` `4:0x5B`) → `Signal_SetColor_red` + `SL_Waypoint_Set_Destination_2` (slot 2 of every triple)
+    - `4:0x5F` (`yellow_dull` `4:0x57` / `Volume Config3` `4:0x5C`) → `Signal_SetColor_yellow` + `SL_Waypoint_Set_Destination_3` (slot 3 of every triple)
+    - Each portal stores 3 destination names (`ShadowKnight_<GridCoord>`, e.g., `4:0x1: B4 / Start1 / Start1`, `4:0x29: A5 / End / Start1`, `4:0x31: J11 / Start1 / End`). `4:0x5D/5E/5F` each have `dstOf=88`. Phase 4 can emit all 3 full instance graphs directly into `quest_patches.json` / compiler.
+  - **The Pit (`0x80215802`):** Cataloged 197 generator links including `DungeonEvent_VolumeTrigger_20meter[_1..5].wc`, `Generator.wc (backupgensolved)`, `main breaker 1a..3c` (`breaker 3 gen`), `breaker secret 1..3` (`breaker secret gen`), `furnace 1 trog ambush`, `avatar_of_juiblex`, and exit keyword `thepit-exit` (`4:0x58E`).
 
 ---
 
@@ -236,6 +259,46 @@ Append newest at the bottom. Format: date, agent/model, what changed, what's nex
        - All 6 benchmark quests verified clean (`Heyton's Rest`, `Catastrophe`, `The Pit`, `The Crucible`, `The Shadow Crypt`, `Bastion of Power`).
        - **`Scripts/verify_project.ps1`: ALL CHECKS PASSED (0 errors).**
   - **Next up:** Pick up Catastrophe's hand-estimated node positions (using wiki map + `Light tiny npc light` anchors + Murph's 3 exact spawn points + `st_mkt_fountain_wall_a.entity` static twin), OR tackle Crucible wall/current routing / Bastion instance layout analysis.
+- **2027-01-01, Gemini (Antigravity) — Phase 1 prototype implemented on the 6 test quests (verified 0 errors):**
+  1. **Extractor (`Scripts/extract_quest_encounters_and_gates.ps1`):**
+     - Added `-Quests "<csv>"` filter for fast test-quest iteration (incrementally updating `wiki_exports/quest_script_keywords.json`).
+     - Added pure-C# `BuildTemplatePerceptionCache` (~2.5s across all 206,611 `0x79` templates → 6,914 named monster perception profiles) merged with Section-3 `0x04`/`0x01` per-instance overrides (`AI_SeeingAbility`/`_Value`/`_AllAroundVision`, `AI_HearingAbility`/`_Value`, `m_bIgnoresNoiseEvents`, `m_bUseWideDetect`/`_DeepDetect`, `AI_EntranceRange`, `AI_Entrance_TriggerFriendsToEnter`, `m_fLeashDistance`/`IgnoreAreaLeashDistance`, `AI_TurretAttacker`, `BehaviorState_Asleep`, `AI_HideOnEnemyDetect`, `Combat_HasTrueSeeing`, `Dungeon_Alert_Threshold_1..4`, `Dungeon_Alert_OnAggroChange`).
+     - Replaced flat 22-pack cap with size-scaled localized clustering (`Clamp(Round(12 + sqrt(cells) * 2.2), 18, 64)`) using progressive merging (20m → 28m → 38m → 52m) so **0 localized enemies are dropped** (e.g., Bastion of Power grew from 9 → 38 localized packs, Crucible to 28). Stopped burning pack slots on scattered Tier-4 guesses (keeping unlocalized GateKeepers rescued only when their unlocked door is localized).
+     - Derived per-Z-band local `px/m` scale from adjacent cells (critical for multi-pocket composite maps like Bastion of Power at `2.08 px/m` vs global `4.286`) and lifted the ±12px cell-center clamp for true exact coordinates.
+     - Emitted compact 3-tier `enemy_Layer` (`exact` individual pins, `rooms` shared-generator/room conglomerates with pluralized labels like `"3 Zombies, 1 Sahuagin Shaman, 1 Devourer Acolyte"`, `unlocalized` roster with species + perception/behavior tags, and `da` thresholds) + aggregated `perc` on `enc_*` nodes.
+  2. **UI, Renderer & Engagement Math (`index.html`, `CSS/main.css`, `JavaScript/hub_Map_UI.js`, `JavaScript/quest_Interior_Maps.js`, `JavaScript/quest_Combat_Sim.js`):**
+     - Added 3-tier segmented toggle (`⚔ Packs` / `+ Enemies` / `Enemies Only`, persisted in `localStorage`) in `#hm_Quest_Header_Controls`; clicking `+ Enemies` / `Enemies Only` automatically exits Pit/Shadow Crypt schematic view onto the 3D floorplan.
+     - Rendered Tier-2 room conglomerates (amber dashed pill + uncertainty circle) and Tier-1 exact enemy & boss pins (true unclamped coords with 5.5px micro-fanout only on `<3.5px` same-floor overlaps; distinct styles for bosses, ambushes, stationary ranged turrets, sleeping enemies, and 360°/True Seeing).
+     - Added collapsible **Unlocalized Quest Enemies** HUD drawer (`#qm_Unlocalized_Overlay`) showing unanchored species, perception/tactical tags, traversed-dungeon-area engagement expectation, and Dungeon Alert risk/thresholds.
+     - Added live SVG hover aggro/uncertainty rings (`#qm_Hover_Aggro_Overlay`, scaled by local Z-band `px/m`) and perception tooltips for exact pins, room conglomerates, and encounter packs.
+     - Implemented `compute_Quest_Route_Enemy_Engagement` (wall-aware 0/1/2-hop LOS gate, exact geometric aggro + social neighbor pull pass, Gaussian room uncertainty pull, traversed-area unlocalized expectation, and leash/turret-weighted Dungeon Alert chaser tracking with speedrun Harried penalties) and aligned `quest_Combat_Sim.js`.
+  3. **Verification (6 test quests ONLY modified; all other 593 quests untouched & backward compatible):**
+     - Ran canonical pipeline on the 6 test quests: `extract_quest_encounters_and_gates.ps1 -Quests ...` → `compile_quest_solver_v2.ps1 -Quests ...` → `verify_project.ps1`: **ALL CHECKS PASSED (0 errors)**.
+     - Programmatic audit confirmed 100% enemy accounting (`exact + rooms + unlocalized == total_Mobs`), 0 out-of-bounds pins, 0 broken pack links, and balanced JS across all modified files:
+       - `Heyton's Rest`: 23 total (1 pack, 0 exact, 1 room [5], 18 unlocalized)
+       - `Catastrophe`: 87 total (5 packs, 12 exact, 2 rooms [12], 63 unlocalized)
+       - `The Pit`: 150 total (11 packs, 15 exact, 1 room [4], 131 unlocalized)
+       - `The Crucible`: 148 total (28 packs, 44 exact, 5 rooms [26], 78 unlocalized; 57 turrets)
+       - `The Shadow Crypt`: 166 total (18 packs, 30 exact, 1 room [2], 134 unlocalized)
+       - `Bastion of Power`: 294 total (38 packs, 82 exact, 29 rooms [73], 139 unlocalized; 23 sleeping, 3 All-Seeing 360° Gelatinous Cubes)
+     - *Pending live visual spot-check by user in browser* (headless Edge could not spawn inside the sandbox and no Node/Python runtime is installed on PATH).
+  - **Next up:** User check-in on Phase 1 (visual review of the 6 test quests + decision on rolling Phase 1 out to all 599 quests now or after Phase 2), then **Phase 2: The Crucible — NavMesh Wall/Gate Sealing, Directional Water Currents & Maze Solver**.
+- **2027-01-02, Gemini (Antigravity) — Phases 2, 3, 5 + Optional Sectional Stealth implemented & R1/R2/R3 documented (verified 0 errors):**
+  1. **NavMesh Builder (`Scripts/build_quest_navmesh_3d.ps1`) & Patches (`Scripts/quest_patches.json`):**
+     - Added `randomWallPairs`, `teleportEdgePairs`, `waterModCellIds`, `rawCellAdjSet`, `IsOffMeshLinkBlocked`, tightened `doorBoxes` (`1.8m` XY / `±3.0m` Z), indexed `polysByCell` on final `poly.CellId`, blocked shadow `Kind=5` links on explicit teleport endpoints (`Catastrophe c67<->c2` eliminated → `0`), propagated water `bit0` flags and synthesized compact `2m × 2m` water polygons for empty `waterModCellIds` cells (`Crucible c26, c27, c28, c61`).
+     - **Verified 6-quest NavMesh audit:** `k3Dry = 0` on ALL 6 quests; `Catastrophe` 16/16 objectives reachable w/ teleports; `Bastion of Power` `k5 = 0`, 10/10 `random_Walls` sealed, 10/10 objectives across 1F→2F→3F→Keep(`c49`)→Erisande reachable; `The Crucible` `door_2/6/15/3/4/5` sealed when closed (`c106/104/148/115/63/8/242` all `False`), all 16/16 objectives reachable when open (via `tp_cru_instinct_climb` `c223↔c289`), and **17/17** River of Oppression cells (`c24..c32, c58..c65`) are 100% `area=1`. Also removed the 5 non-adjacent `[BAD DOOR EDGE]` entries on Crucible `door_2/3/4/6` (0 edges & 0 links).
+  2. **Runtime Physics, Maze Solver & Optional Sectional Stealth (`JavaScript/quest_Interior_Maps.js`, `index.html`, `CSS/main.css`):**
+     - Replaced `origin_P` current direction check with `evaluate_Quest_Water_Current_Step(...)` supporting `flow_Chains`, `flow_Vec`, and elevation/entrance fallback; wired into both `compute_Quest_NavMesh_Path` and `compute_Quest_3D_Field`, with `blocked_By_Current_Triggers` auto-pulling `lever_current` in `resolve_And_Visit`. Hardened `compute_Quest_3D_Path` to never fall back to coarse cell graph when NavMesh resolves both endpoints and returns unreachable.
+     - Added `solve_Crucible_Maze_State_Space(config_Id, opts)` BFS/Dijkstra over `(zone, vI, vJ, vK, held, sock, horn)`, preserving Config 1's intentional ≤2.0m wall-bar North crest socket trick (skipping Valve J), wired into `record_Visit`, route summary pill, and leg tooltip.
+     - Added Optional Sectional Stealth (**OFF by default**, `#qm_Stealth_Mode_Cb`, `ddo_qt_stealth_v1`): Hide/MS skill, Pace, Party mode (`auto`/`solo`/`split`/`grouped`), Phase 1 perception + 16m backstab-pull safety check, dashed violet (`#a78bfa`) stealth leg styling, summary pill, and 3-way tooltip comparison (`Sneak` vs `Combat` vs `Zerg`).
+  3. **Phase 5 Flat-Time (`Δt`) DR/Immunity Engine & 4-Bucket Swap/Snapshot Advisor (`JavaScript/quest_Combat_Sim.js`, `JavaScript/combat_Calculator.js`, `JavaScript/gear_Planner.js`):**
+     - Added `min_Swap_Net_Sec` (default `5s`), `swap_Overhead_Sec` (`1.5s`), `on_Min_Swap_Net_Sec_Changed`, `parse_Quest_Bestiary_DR_Records` (fixing all 5 schema bugs), `compute_Quest_DR_Immunity_Delta_T`, and `compute_Quest_Gear_Swap_Recommendations` covering all 4 swap buckets (Combat DR/debuff weapons, Skill-check breakpoints, Pre-buff casting, Sentient Filigree/Stat Snapshot swaps including Trance / *For Cormyr!*).
+     - Added clickable DR/Immunity Δt warning pill in Quest Map live stats bar, tiered **Immunity Wall / 🔴 +Xs / 🟡 +Xs** banners + per-monster `Δt Lost` column in Combat Calculator, and upgraded Gear Planner's advisor card into the **4-Bucket Flat-Time Swap & Snapshot Advisor** (`✓ Swap` vs `⊘ Skip`).
+  4. **Verification:**
+     - Full 6-quest pipeline passed (`compile` → `build_quest_navmesh_3d` → `extract` → `compile` → `verify_project.ps1`): **TOTAL ISSUES: 0 (`ALL CHECKS PASSED`)**.
+     - Only the 6 test quest pack files modified (`f2p_korthos.js`, `f2p_marketplace.js`, `f2p_house_deneith.js`, `ruins_of_gianthold.js`, `the_devils_of_shavarath.js`, `the_necropolis_part_2.js`); zero singular "mob" wording added in new UI strings/comments; added JS diffs balanced (`0, 0, 0` on `quest_Combat_Sim.js`, `combat_Calculator.js`, `gear_Planner.js`; verified regex false positives on `quest_Interior_Maps.js`).
+     - *Pending live visual spot-check by user in browser* (sandbox has no headless browser / Node / Python).
+  - **Next up:** Phase 4 full extraction & UI for **The Shadow Crypt** (3-instance chromatic portal graph from `4:0x5E/5D/5F`) and **The Pit** (`0x80215802` room binding & clearer vertical schematic), plus rolling verified Phases 1–2 out to all 599 quests once the user reviews the 6 test quests in-app.
 
 ## Tooling notes
 

@@ -1365,6 +1365,7 @@ function toggle_Map_Compass_Scale_Overlay(force_Val)
 {
 	_map_Compass_Scale_Overlay_Visible = (typeof force_Val === "boolean") ? force_Val : !_map_Compass_Scale_Overlay_Visible;
 	try { localStorage.setItem("ddo_map_compass_scale_visible", _map_Compass_Scale_Overlay_Visible ? "true" : "false"); } catch(e) {}
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
 	if(typeof _hub_Vector_Carto_Cache !== "undefined" && _hub_Vector_Carto_Cache && _hub_Vector_Carto_Cache.clear)
 	{
 		_hub_Vector_Carto_Cache.clear();

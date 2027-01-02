@@ -88,7 +88,7 @@ foreach ($s in $loadedScripts) {
 
 # 5. JS code audit — read each code JS file ONCE and cache text!
 $dataJsNames = @(
-    'JSON_Table.js','dat_Loot_Data.js','dat_Quest_Givers.js','dat_Area_And_Quest_Meta.js',
+    'JSON_Table.js','dat_Loot_Data.js','dat_Item_Effects.js','dat_Quest_Givers.js','dat_Area_And_Quest_Meta.js',
     'dat_Chest_Generic_And_Plat.js','dat_Puzzle_Atlas.js','item_Tooltips.js','quest_Meta.js',
     'monster_Manual.js','monster_Bestiary_Details.js','difficulty_XP.js',
     'hub_Map_Manifest.js','quest_Map_Manifest.js',

@@ -248,7 +248,9 @@ let ddo_Prowess_Profile = {
 	reaper_Points: 0,
 	max_Skulls: 4,
 	playstyle: "balanced",
-	reaper_Curve: "u82"
+	reaper_Curve: "u82",
+	min_Swap_Net_Sec: 5,
+	swap_Overhead_Sec: 1.5
 };
 
 function load_Prowess_Profile_From_Storage()
@@ -269,6 +271,8 @@ function load_Prowess_Profile_From_Storage()
 			if(!DDO_PROWESS_ARCHETYPES[ddo_Prowess_Profile.archetype]) { ddo_Prowess_Profile.archetype = "thf_melee"; }
 			if(!["zerg", "balanced", "clear"].includes(ddo_Prowess_Profile.playstyle)) { ddo_Prowess_Profile.playstyle = "balanced"; }
 			if(!["u82", "classic"].includes(ddo_Prowess_Profile.reaper_Curve)) { ddo_Prowess_Profile.reaper_Curve = "u82"; }
+			ddo_Prowess_Profile.min_Swap_Net_Sec = Math.max(0, Math.min(120, Number(ddo_Prowess_Profile.min_Swap_Net_Sec !== undefined ? ddo_Prowess_Profile.min_Swap_Net_Sec : 5)));
+			ddo_Prowess_Profile.swap_Overhead_Sec = Math.max(0.2, Math.min(10, Number(ddo_Prowess_Profile.swap_Overhead_Sec !== undefined ? ddo_Prowess_Profile.swap_Overhead_Sec : 1.5)));
 		}
 	}
 	catch(e) {}
@@ -277,6 +281,18 @@ function load_Prowess_Profile_From_Storage()
 function save_Prowess_Profile_To_Storage()
 {
 	try { localStorage.setItem("ddo_qt_prowess_v1", JSON.stringify(ddo_Prowess_Profile)); } catch(e) {}
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function get_Prowess_Profile_For_Save()
+{
+	return JSON.parse(JSON.stringify(ddo_Prowess_Profile));
+}
+
+function restore_Prowess_Profile_From_Save(saved)
+{
+	if(!saved || typeof saved !== "object") { return; }
+	ddo_Prowess_Profile = Object.assign({}, ddo_Prowess_Profile, saved);
 }
 
 function on_Prowess_Field_Changed(field, raw_Val)
@@ -293,6 +309,8 @@ function on_Prowess_Field_Changed(field, raw_Val)
 		else if(field === "party_Size") { ddo_Prowess_Profile[field] = Math.max(1, Math.min(6, Math.round(n))); }
 		else if(field === "reaper_Points") { ddo_Prowess_Profile[field] = Math.max(0, Math.min(156, Math.round(n))); }
 		else if(field === "max_Skulls") { ddo_Prowess_Profile[field] = Math.max(0, Math.min(10, Math.round(n))); }
+		else if(field === "min_Swap_Net_Sec") { ddo_Prowess_Profile[field] = Math.max(0, Math.min(120, Number(n.toFixed(1)))); }
+		else if(field === "swap_Overhead_Sec") { ddo_Prowess_Profile[field] = Math.max(0.2, Math.min(10, Number(n.toFixed(1)))); }
 	}
 	save_Prowess_Profile_To_Storage();
 	if(typeof render_Combat_Calculator_Tab === "function")
@@ -448,6 +466,7 @@ function get_Quest_Roster_Stats_For_Sim(row, quest_Opt)
 	let auto_Scaling_Mobs = 0;
 	let story_Phase_Npcs = 0;
 	let wave_Gen_Count = 0;
+	let unlocalized_Mobs = 0;
 	let da_Disabled = false;
 	let da_Thresholds = null;
 	const is_Heroic_Tier = (row && row.adventure_Tier === "Heroic") || (!row && lvl < 20);
@@ -456,6 +475,9 @@ function get_Quest_Roster_Stats_For_Sim(row, quest_Opt)
 	{
 		const es = quest_Opt.encounter_Summary;
 		total_Mobs = Number(es.total_Mobs || 0);
+		unlocalized_Mobs = (es.unlocalized_Mobs !== undefined)
+			? Number(es.unlocalized_Mobs || 0)
+			: Number((quest_Opt.enemy_Layer && quest_Opt.enemy_Layer.unlocalized && quest_Opt.enemy_Layer.unlocalized.cnt) || es.estimated_Mobs || 0);
 		epic_Only_Mobs = Number(es.epic_Only_Mobs || 0);
 		heroic_Only_Mobs = Number(es.heroic_Only_Mobs || 0);
 		hard_Plus_Mobs = Number(es.hard_Plus_Mobs || 0);
@@ -478,8 +500,9 @@ function get_Quest_Roster_Stats_For_Sim(row, quest_Opt)
 		manual_Ambush_Mobs = Number(es.manual_Ambush_Mobs || 0);
 		long_Leash_Mobs = Number(es.long_Leash_Mobs || 0);
 		no_Reaper_Mobs = Number(es.no_Reaper_Mobs || 0);
-		da_Disabled = Boolean(es.da_Disabled);
+		da_Disabled = Boolean(es.da_Disabled || (quest_Opt.enemy_Layer && quest_Opt.enemy_Layer.da && quest_Opt.enemy_Layer.da.disabled));
 		if(Array.isArray(es.da_Thresholds) && es.da_Thresholds.length >= 4) { da_Thresholds = es.da_Thresholds; }
+		else if(quest_Opt.enemy_Layer && quest_Opt.enemy_Layer.da && Array.isArray(quest_Opt.enemy_Layer.da.thresholds) && quest_Opt.enemy_Layer.da.thresholds.length >= 4) { da_Thresholds = quest_Opt.enemy_Layer.da.thresholds; }
 		if((quest_Opt.completion_Graph && quest_Opt.completion_Graph.archetype === "wave_arena") || wave_Gen_Count >= 2) { is_Wave_Quest = true; }
 	}
 	if(bestiary && bestiary.length > 0)
@@ -542,6 +565,7 @@ function get_Quest_Roster_Stats_For_Sim(row, quest_Opt)
 		auto_Scaling_Mobs: auto_Scaling_Mobs,
 		story_Phase_Npcs: story_Phase_Npcs,
 		wave_Gen_Count: wave_Gen_Count,
+		unlocalized_Mobs: unlocalized_Mobs,
 		da_Disabled: da_Disabled,
 		da_Thresholds: da_Thresholds
 	};
@@ -1117,6 +1141,31 @@ function load_Party_Debuff_State_From_Storage()
 function save_Party_Debuff_State_To_Storage()
 {
 	try { localStorage.setItem("ddo_qt_party_debuffs_v2", JSON.stringify(ddo_Party_Debuff_State)); } catch(e) {}
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function get_Party_Debuff_State_For_Save()
+{
+	return JSON.parse(JSON.stringify(ddo_Party_Debuff_State));
+}
+
+function restore_Party_Debuff_State_From_Save(saved)
+{
+	if(!saved || typeof saved !== "object") { return; }
+	if(saved.preset) { ddo_Party_Debuff_State.preset = String(saved.preset); }
+	if(saved.scenario_Mode && DDO_SCENARIO_WEIGHT_MODES[saved.scenario_Mode]) { ddo_Party_Debuff_State.scenario_Mode = saved.scenario_Mode; }
+	if(Number.isFinite(Number(saved.trash_Weight_Pct))) { ddo_Party_Debuff_State.trash_Weight_Pct = Math.max(0, Math.min(100, Math.round(Number(saved.trash_Weight_Pct)))); }
+	if(saved.channels && typeof saved.channels === "object")
+	{
+		for(let i = 0; i < DDO_SHARED_DEBUFF_CHANNEL_LIST.length; i++)
+		{
+			const id = DDO_SHARED_DEBUFF_CHANNEL_LIST[i].id;
+			if(saved.channels[id] && typeof saved.channels[id] === "object")
+			{
+				ddo_Party_Debuff_State.channels[id] = Object.assign({}, ddo_Party_Debuff_State.channels[id], saved.channels[id]);
+			}
+		}
+	}
 }
 
 function _refresh_Panels_After_Debuff_Change()
@@ -1340,6 +1389,463 @@ function compute_Effective_Debuff_Modifiers(is_Boss, opts)
 		helpless_Uptime: helpless_Uptime,
 		shared_Dot_Uptime: shared_Dot_Uptime,
 		channel_Detail: channel_Detail
+	};
+}
+
+/* ---------- Phase 5: Flat-Time (Δt) DR/Immunity Engine & 4-Bucket Swap/Snapshot Advisor ---------- */
+const _PHASE5_REQ_TYPES = ["adamantine", "silver", "cold iron", "byeshk", "good", "evil", "lawful", "chaotic", "slashing", "bludgeoning", "piercing", "magic"];
+const _PHASE5_BYPASS_BIT = { adamantine: 1, silver: 2, "cold iron": 4, byeshk: 8, good: 16, evil: 32, lawful: 64, chaotic: 128, slashing: 256, bludgeoning: 512, piercing: 1024, magic: 2048 };
+const _PHASE5_ELEMS = ["fire", "cold", "acid", "electric", "sonic", "force", "light", "negative", "poison", "positive", "good", "evil", "lawful", "chaotic"];
+
+function on_Min_Swap_Net_Sec_Changed(raw_Val)
+{
+	const n = Number(raw_Val);
+	if(!Number.isFinite(n)) { return; }
+	ddo_Prowess_Profile.min_Swap_Net_Sec = Math.max(0, Math.min(120, Number(n.toFixed(1))));
+	save_Prowess_Profile_To_Storage();
+	if(typeof render_Combat_Calculator_Tab === "function")
+	{
+		const host = document.getElementById("pl_Panel_combat_calc");
+		if(host && host.style.display !== "none") { render_Combat_Calculator_Tab(); }
+	}
+	if(typeof render_Gear_Planner_Tab === "function")
+	{
+		const gp_Host = document.getElementById("pl_Panel_gear_planner");
+		if(gp_Host && gp_Host.style.display !== "none") { render_Gear_Planner_Tab(); }
+	}
+	if(typeof active_Hub_Map_View_Layer !== "undefined" && active_Hub_Map_View_Layer === "quest" && typeof render_Quest_Interior_Map_View === "function")
+	{
+		render_Quest_Interior_Map_View();
+	}
+}
+
+function parse_Quest_Bestiary_DR_Records(row, quest_Opt)
+{
+	if(!row) { return []; }
+	const qid = (typeof get_Row_ID === "function") ? get_Row_ID(row) : (String(row.adventure_Tier || "Heroic") + "::" + String(row.adventure_Name || ""));
+	const lvl = Math.max(1, Number(row.level || 1));
+	const fallback_HP = Math.round(32 + Math.pow(lvl, 2.25) * 3.8);
+	const raw_Arr = (typeof DEFAULT_QUEST_BESTIARY_ENEMIES !== "undefined" && Array.isArray(DEFAULT_QUEST_BESTIARY_ENEMIES[qid]))
+		? DEFAULT_QUEST_BESTIARY_ENEMIES[qid]
+		: null;
+	if(!raw_Arr || raw_Arr.length === 0) { return []; }
+
+	// Optional boss name hints from quest_Opt.nodes (if loaded)
+	const opt_Boss_Names = [];
+	const mand_Boss_Names = [];
+	if(quest_Opt && Array.isArray(quest_Opt.nodes))
+	{
+		for(let ni = 0; ni < quest_Opt.nodes.length; ni++)
+		{
+			const nd = quest_Opt.nodes[ni];
+			if(!nd) { continue; }
+			const lbl = String(nd.label || "").toLowerCase();
+			if(nd.type === "kill_boss") { mand_Boss_Names.push(lbl); }
+			else if(nd.type === "optional" && (lbl.includes("boss") || lbl.includes("slay") || lbl.includes("defeat") || lbl.includes("avatar"))) { opt_Boss_Names.push(lbl); }
+		}
+	}
+
+	const out = new Array(raw_Arr.length);
+	for(let i = 0; i < raw_Arr.length; i++)
+	{
+		const e = raw_Arr[i] || {};
+		// Fix #1: monster_Bestiary_Details.js uses st.pr / st.mr (fallback to legacy prr/mrr)
+		const st = e.st || e.s || {};
+		const name = String(e.g || "Enemy");
+		const lo_Name = name.toLowerCase();
+		const prr = Math.max(0, Number(st.pr !== undefined ? st.pr : (st.prr || 0)));
+		const mrr = Math.max(0, Number(st.mr !== undefined ? st.mr : (st.mrr || 0)));
+		const fort = Math.max(0, Number(st.ft !== undefined ? st.ft : (st.fort || 0)));
+		const hp = Math.max(20, Number(st.hp || fallback_HP));
+		const sr = Math.max(0, Number(st.sr || 0));
+		const flat_Resist_50 = Number(st.r5 || 0) >= 50 || Boolean(st.r5 && Number(st.r5) > 0);
+		const sneak_Immune = Boolean(st.si);
+		const is_Optional = Boolean(e.o) || opt_Boss_Names.some(bn => lo_Name.length >= 4 && bn.includes(lo_Name.split(" ")[0]));
+		const is_Boss = !is_Optional && (
+			Number(e.k || 1) <= 2 && (
+				hp >= fallback_HP * 2.5
+				|| mand_Boss_Names.some(bn => lo_Name.length >= 4 && bn.includes(lo_Name.split(" ")[0]))
+				|| /boss|lord|king|queen|marilith|dragon|avatar|golem|spectre|archmage|lich|elder/.test(lo_Name)
+			)
+		);
+
+		const dr_Reqs = [];
+		const elem_Status = Object.create(null);
+		let flat_Phys_Mult = 1.0;
+		let has_Magic_DR = false;
+		let has_Incorp = false;
+		const incorp_Pct = 50;
+
+		const raw_Tags = Array.isArray(e.dr) ? e.dr : (Array.isArray(e.aff) ? e.aff : []);
+		for(let j = 0; j < raw_Tags.length; j++)
+		{
+			const tag = raw_Tags[j];
+			const raw_Lbl = Array.isArray(tag) ? String(tag[0] || "") : String(tag || "");
+			const tag_Kind = Array.isArray(tag) ? String(tag[1] || "").toLowerCase() : "";
+			// Fix #3: read exact DR% from tag[2] instead of hardcoding 0.75
+			const pct_Val = (Array.isArray(tag) && Number.isFinite(Number(tag[2])) && Number(tag[2]) > 0) ? Math.min(100, Number(tag[2])) : 0;
+			const lo = raw_Lbl.toLowerCase();
+
+			// Fix #4: handle incorporeal (Ghost Touch, 50% miss)
+			if(tag_Kind === "incorp" || lo.includes("incorporeal") || lo.includes("ghost touch") || lo.includes("ethereal"))
+			{
+				has_Incorp = true;
+				continue;
+			}
+			// Fix #5: vulnerability % from tag[2] or default +50%
+			if(tag_Kind === "vuln" || lo.includes("vuln"))
+			{
+				const v_Mult = pct_Val > 0 ? (1.0 + pct_Val / 100.0) : 1.5;
+				for(let ei = 0; ei < _PHASE5_ELEMS.length; ei++)
+				{
+					const ek = _PHASE5_ELEMS[ei];
+					if(lo.includes(ek)) { elem_Status[ek] = { mult: v_Mult, status: "vuln" }; }
+				}
+				continue;
+			}
+			// Fix #2: handle "absorb" (in addition to legacy "abs")
+			if(tag_Kind === "absorb" || tag_Kind === "abs" || lo.includes("absorb") || lo.includes("heal"))
+			{
+				for(let ei = 0; ei < _PHASE5_ELEMS.length; ei++)
+				{
+					const ek = _PHASE5_ELEMS[ei];
+					if(lo.includes(ek) || lo.includes("energy")) { elem_Status[ek] = { mult: 0.0, status: "absorb" }; }
+				}
+				continue;
+			}
+			if(tag_Kind === "imm" || lo.includes("immun"))
+			{
+				const is_Align = lo.includes("alignment");
+				for(let ei = 0; ei < _PHASE5_ELEMS.length; ei++)
+				{
+					const ek = _PHASE5_ELEMS[ei];
+					if(lo.includes(ek) || (is_Align && (ek === "good" || ek === "lawful" || ek === "evil" || ek === "chaotic")))
+					{
+						if(!elem_Status[ek]) { elem_Status[ek] = { mult: 0.0, status: "immune" }; }
+					}
+				}
+				continue;
+			}
+			if(tag_Kind === "spell" || lo.includes("magic -20") || lo.includes("golem") || lo.includes("mantle"))
+			{
+				has_Magic_DR = true;
+				continue;
+			}
+			// Fix #2: handle "unbypass" (in addition to legacy "flat") with exact pct_Val!
+			if(tag_Kind === "unbypass" || tag_Kind === "flat" || lo.includes("physical -20") || lo.includes("physical -25") || lo.includes("physical -50") || lo.includes("flat"))
+			{
+				const drop_P = pct_Val > 0 ? pct_Val : (lo.includes("50") ? 50 : (lo.includes("20") ? 20 : 25));
+				flat_Phys_Mult = Math.min(flat_Phys_Mult, Math.max(0.05, 1.0 - drop_P / 100.0));
+				continue;
+			}
+			let mask = 0;
+			for(let ri = 0; ri < _PHASE5_REQ_TYPES.length; ri++)
+			{
+				const rt = _PHASE5_REQ_TYPES[ri];
+				if(lo.includes(rt) || (rt === "bludgeoning" && lo.includes("bludgeon"))) { mask |= _PHASE5_BYPASS_BIT[rt]; }
+			}
+			if(mask !== 0)
+			{
+				const dr_Pct = pct_Val > 0 ? pct_Val : 25;
+				dr_Reqs.push({ mask: mask, isAnd: lo.includes("+") || lo.includes(" and "), label: raw_Lbl, pct: dr_Pct, mult: Math.max(0.05, 1.0 - dr_Pct / 100.0) });
+			}
+		}
+		// Apply st.vu (compact numeric vulnerability map if present)
+		if(st.vu && typeof st.vu === "object")
+		{
+			const vk = Object.keys(st.vu);
+			for(let vi = 0; vi < vk.length; vi++)
+			{
+				const ek = String(vk[vi]).toLowerCase();
+				const v_Num = Number(st.vu[vk[vi]] || 0);
+				if(v_Num > 0) { elem_Status[ek] = { mult: 1.0 + v_Num / 100.0, status: "vuln" }; }
+			}
+		}
+		out[i] = {
+			g: name,
+			k: Math.max(1, Number(e.k || 1)),
+			hp: hp,
+			fort: fort,
+			prr: prr,
+			mrr: mrr,
+			ev: Number(st.ev || 0),
+			sr: sr,
+			sr_Immune: sr >= 900,
+			flat_Resist_50: flat_Resist_50,
+			sneak_Immune: sneak_Immune,
+			is_Optional: is_Optional,
+			is_Boss: is_Boss,
+			dr_Reqs: dr_Reqs,
+			flat_Phys_Mult: flat_Phys_Mult,
+			has_Flat_Phys: flat_Phys_Mult < 0.999,
+			has_Magic_DR: has_Magic_DR,
+			has_Incorp: has_Incorp,
+			incorp_Pct: incorp_Pct,
+			elem_Status: elem_Status
+		};
+	}
+	return out;
+}
+
+function compute_Quest_DR_Immunity_Delta_T(row, quest_Opt, combat_Cfg_Opt, profile_Opt)
+{
+	if(!row) { return null; }
+	const p = profile_Opt || ddo_Prowess_Profile || {};
+	const cfg = combat_Cfg_Opt || (typeof combat_Calc_State !== "undefined" ? combat_Calc_State : null) || {
+		mode: "melee", elem: "none", sec_Elem: "none", bypasses: [], ghost_Touch: false, fort_Bypass: 0, prr_Shred: 0
+	};
+	const records = parse_Quest_Bestiary_DR_Records(row, quest_Opt);
+	if(records.length === 0)
+	{
+		return {
+			severity: "none", total_Delta_T_Sec: 0, bypassable_Delta_T_Sec: 0, hard_Delta_T_Sec: 0,
+			has_Immunity_Wall: false, wall_Reason: "", top_Issues: [], per_Enemy: [],
+			is_Spell: cfg.mode === "spell", min_Swap_Net_Sec: Number(p.min_Swap_Net_Sec !== undefined ? p.min_Swap_Net_Sec : 5),
+			swap_Overhead_Sec: Number(p.swap_Overhead_Sec !== undefined ? p.swap_Overhead_Sec : 1.5)
+		};
+	}
+	const is_Spell = cfg.mode === "spell";
+	const p_Elem = String(cfg.elem || "none").toLowerCase();
+	const s_Elem = String(cfg.sec_Elem || "none").toLowerCase();
+	let bypass_Mask = 0;
+	const bp_Arr = Array.isArray(cfg.bypasses) ? cfg.bypasses : [];
+	for(let i = 0; i < bp_Arr.length; i++)
+	{
+		const bit = _PHASE5_BYPASS_BIT[String(bp_Arr[i]).toLowerCase()];
+		if(bit) { bypass_Mask |= bit; }
+	}
+	const has_Ghost_Touch = Boolean(cfg.ghost_Touch || bp_Arr.some(b => String(b).toLowerCase().includes("ghost")));
+
+	// Anchor total baseline combat duration from quest_Combat_Sim (Elite/active diff estimate)
+	const q_Est = (typeof compute_Quest_Base_Combat_Seconds === "function") ? compute_Quest_Base_Combat_Seconds(row, quest_Opt) : { base_Combat_Sec: 180 };
+	const off_Scale = 100.0 / Math.max(25, Number(p.offense_Pct || 100));
+	const base_Total_Combat_Sec = Math.max(20, Number(q_Est.base_Combat_Sec || 180) * off_Scale);
+
+	let total_HP_Weight = 0;
+	for(let i = 0; i < records.length; i++) { total_HP_Weight += records[i].hp * records[i].k; }
+	if(total_HP_Weight <= 0) { total_HP_Weight = 1; }
+
+	let total_DT = 0;
+	let bypassable_DT = 0;
+	let hard_DT = 0;
+	let has_Immunity_Wall = false;
+	let wall_Reason = "";
+	const top_Issues = [];
+	const per_Enemy = [];
+
+	for(let i = 0; i < records.length; i++)
+	{
+		const e = records[i];
+		const share = (e.hp * e.k) / total_HP_Weight;
+		const e_Base_Sec = base_Total_Combat_Sec * share;
+		let e_Mult = 1.0;
+		let bypassable = false;
+		let reasons = [];
+
+		if(is_Spell)
+		{
+			if(e.has_Magic_DR)
+			{
+				e_Mult *= 0.80;
+				reasons.push("Magic -20%");
+			}
+			if(e.sr_Immune)
+			{
+				reasons.push("SR Immune (no instakill/CC)");
+			}
+			const pe = (p_Elem !== "none" && e.elem_Status[p_Elem]) ? e.elem_Status[p_Elem] : null;
+			const se = (s_Elem !== "none" && e.elem_Status[s_Elem]) ? e.elem_Status[s_Elem] : null;
+			if(pe && pe.mult <= 0.01)
+			{
+				if(se && se.mult > 0)
+				{
+					e_Mult *= Math.min(1.0, se.mult * 0.72);
+					bypassable = true;
+					reasons.push(pe.status + " " + p_Elem + " → fallback " + s_Elem);
+				}
+				else
+				{
+					e_Mult *= 0.12;
+					bypassable = true;
+					reasons.push("HARD " + pe.status + " " + p_Elem);
+				}
+			}
+			else if(e.flat_Resist_50)
+			{
+				e_Mult *= 0.82;
+				reasons.push("High Elem Resist");
+			}
+		}
+		else
+		{
+			for(let rj = 0; rj < e.dr_Reqs.length; rj++)
+			{
+				const req = e.dr_Reqs[rj];
+				const met = req.isAnd ? ((bypass_Mask & req.mask) === req.mask) : ((bypass_Mask & req.mask) !== 0);
+				if(!met)
+				{
+					e_Mult *= req.mult;
+					bypassable = true;
+					reasons.push(req.label + " (-" + req.pct + "%)");
+				}
+			}
+			if(e.has_Incorp && !has_Ghost_Touch)
+			{
+				e_Mult *= 0.50;
+				bypassable = true;
+				reasons.push("Incorporeal (-50% · Ghost Touch)");
+			}
+			if(e.has_Flat_Phys)
+			{
+				e_Mult *= e.flat_Phys_Mult;
+				reasons.push("Unbypassed Phys -" + Math.round((1.0 - e.flat_Phys_Mult) * 100) + "%");
+			}
+		}
+
+		e_Mult = Math.max(0.05, Math.min(1.0, e_Mult));
+		const dt_Sec = e_Mult < 0.995 ? Math.min(e_Base_Sec * 6.0, e_Base_Sec * ((1.0 / e_Mult) - 1.0)) : 0;
+		const drop_Pct = Math.round((1.0 - e_Mult) * 100);
+		if(dt_Sec > 0.2)
+		{
+			total_DT += dt_Sec;
+			if(bypassable) { bypassable_DT += dt_Sec; } else { hard_DT += dt_Sec; }
+		}
+		const is_Wall = Boolean(e.is_Boss && !e.is_Optional && drop_Pct >= 70);
+		if(is_Wall && !has_Immunity_Wall)
+		{
+			has_Immunity_Wall = true;
+			wall_Reason = e.g + " (Mandatory Boss · -" + drop_Pct + "% DPS · +" + Math.round(dt_Sec) + "s)";
+		}
+		if(dt_Sec >= 2.0 || is_Wall)
+		{
+			top_Issues.push({
+				name: e.g,
+				kills: e.k,
+				dt_Sec: Number(dt_Sec.toFixed(1)),
+				drop_Pct: drop_Pct,
+				bypassable: bypassable,
+				is_Wall: is_Wall,
+				is_Boss: e.is_Boss,
+				is_Optional: e.is_Optional,
+				reason: reasons.join(" · ")
+			});
+		}
+		per_Enemy.push({
+			name: e.g,
+			dt_Sec: Number(dt_Sec.toFixed(1)),
+			drop_Pct: drop_Pct,
+			bypassable: bypassable,
+			is_Wall: is_Wall
+		});
+	}
+
+	top_Issues.sort((a, b) => (b.is_Wall ? 1 : 0) - (a.is_Wall ? 1 : 0) || b.dt_Sec - a.dt_Sec);
+	const total_Round = Number(total_DT.toFixed(1));
+	let severity = "none";
+	if(has_Immunity_Wall || total_Round >= 60.0) { severity = "red"; }
+	else if(total_Round >= 20.0) { severity = "yellow"; }
+
+	return {
+		severity: severity,
+		total_Delta_T_Sec: total_Round,
+		bypassable_Delta_T_Sec: Number(bypassable_DT.toFixed(1)),
+		hard_Delta_T_Sec: Number(hard_DT.toFixed(1)),
+		has_Immunity_Wall: has_Immunity_Wall,
+		wall_Reason: wall_Reason,
+		top_Issues: top_Issues.slice(0, 8),
+		per_Enemy: per_Enemy,
+		is_Spell: is_Spell,
+		min_Swap_Net_Sec: Number(p.min_Swap_Net_Sec !== undefined ? p.min_Swap_Net_Sec : 5),
+		swap_Overhead_Sec: Number(p.swap_Overhead_Sec !== undefined ? p.swap_Overhead_Sec : 1.5)
+	};
+}
+
+function compute_Quest_Gear_Swap_Recommendations(row, quest_Opt, combat_Cfg_Opt, profile_Opt)
+{
+	const p = profile_Opt || ddo_Prowess_Profile || {};
+	const min_Net = Math.max(0, Number(p.min_Swap_Net_Sec !== undefined ? p.min_Swap_Net_Sec : 5));
+	const swap_OH = Math.max(0.2, Number(p.swap_Overhead_Sec !== undefined ? p.swap_Overhead_Sec : 1.5));
+	const dt_Info = row ? compute_Quest_DR_Immunity_Delta_T(row, quest_Opt, combat_Cfg_Opt, p) : null;
+	const q_Est = (row && typeof compute_Quest_Base_Combat_Seconds === "function") ? compute_Quest_Base_Combat_Seconds(row, quest_Opt) : { base_Combat_Sec: 180 };
+	const base_C_Sec = Math.max(25, Number(q_Est.base_Combat_Sec || 180) * (100.0 / Math.max(25, Number(p.offense_Pct || 100))));
+
+	const buckets = {
+		combat_dr: [],
+		skill_check: [],
+		prebuff: [],
+		snapshot: []
+	};
+
+	const mk_Item = (bucket, label, gross_Saved_Sec, oh_Sec, note, force_Recommend = false) =>
+	{
+		const net_Sec = Number((gross_Saved_Sec - oh_Sec).toFixed(1));
+		const rec = force_Recommend || net_Sec >= min_Net;
+		const item = {
+			bucket: bucket,
+			label: label,
+			gross_Saved_Sec: Number(gross_Saved_Sec.toFixed(1)),
+			overhead_Sec: Number(oh_Sec.toFixed(1)),
+			net_Saved_Sec: net_Sec,
+			recommend: rec,
+			force_Recommend: force_Recommend,
+			verdict_Tag: rec ? ("✓ Swap (+" + net_Sec.toFixed(1) + "s net)") : ("⊘ Skip (" + (net_Sec >= 0 ? "+" : "") + net_Sec.toFixed(1) + "s < " + min_Net + "s)"),
+			note: note
+		};
+		buckets[bucket].push(item);
+		return item;
+	};
+
+	// Bucket 1: Combat DR / Incorporeal / Elemental Immunity Weapons & Debuff Slots
+	if(dt_Info && Array.isArray(dt_Info.top_Issues))
+	{
+		const byp_Issues = dt_Info.top_Issues.filter(x => x.bypassable);
+		if(byp_Issues.length > 0)
+		{
+			const top = byp_Issues[0];
+			const gross = Math.max(0, Number(dt_Info.bypassable_Delta_T_Sec || top.dt_Sec));
+			mk_Item("combat_dr", "DR / Immunity Breaker (" + top.name + ")", gross, swap_OH * 2, top.reason + (top.is_Wall ? " · MANDATORY BOSS WALL" : ""), top.is_Wall);
+		}
+		else if(dt_Info.total_Delta_T_Sec >= 10)
+		{
+			mk_Item("combat_dr", "Hard DR / Resistance Note", 0, swap_OH, "Unbypassable penalty (~+" + dt_Info.hard_Delta_T_Sec + "s) — adjust tactic or secondary damage.", false);
+		}
+	}
+	const is_Spell = Boolean(combat_Cfg_Opt && combat_Cfg_Opt.mode === "spell");
+	const debuff_Gain = is_Spell ? 0.12 : 0.16;
+	mk_Item("combat_dr", is_Spell ? "Dino Horn (Ash) / Vulnerability Stick" : "Dino Horn (Dust) / LGS Debuff Swap", base_C_Sec * debuff_Gain * 0.65, swap_OH * 2, "Estimated debuff swap on tough/boss fights (sync with Party Debuff % above).");
+
+	// Bucket 2: Skill-Check Breakpoint Swaps (Open Lock, Search, Disable, Swim, Diplomacy/Intimidate)
+	const nodes = (quest_Opt && Array.isArray(quest_Opt.nodes)) ? quest_Opt.nodes : [];
+	const has_Locked_Door = nodes.some(n => n && n.type === "door" && (n.door_Kind === "locked" || n.can_Open_Lock));
+	const has_Secret_Door = nodes.some(n => n && n.type === "door" && (n.door_Kind === "secret" || n.can_Search));
+	const has_Current = Boolean(quest_Opt && Array.isArray(quest_Opt.edge_Modifiers) && quest_Opt.edge_Modifiers.some(m => m && m.tag && m.tag.includes("current")));
+	if(has_Locked_Door) { mk_Item("skill_check", "Open Lock Item Swap", 18.0, swap_OH * 2, "Avoids key detour by picking locked door(s) directly."); }
+	if(has_Secret_Door) { mk_Item("skill_check", "Search / Spot Swap", 10.0, swap_OH * 2, "Uncovers secret shortcuts reliably."); }
+	if(has_Current) { mk_Item("skill_check", "Swim Skill Swap (Current Bypass)", 14.0, swap_OH * 2, "Beats flowing water current without pulling slow-down valve."); }
+	if(!has_Locked_Door && !has_Secret_Door && !has_Current)
+	{
+		mk_Item("skill_check", "Trap / Social Skill Swap", 4.0, swap_OH * 2, "Low utility on this quest unless disabling traps or Diplomacy checks.");
+	}
+
+	// Bucket 3: Pre-Buff Casting Swaps (Extended buffs, Displacement/GH/DW clickies)
+	const prebuff_Sec = base_C_Sec >= 180 ? 12.0 : 5.5;
+	mk_Item("prebuff", "Pre-Buff / Spell Power Stick (Start)", prebuff_Sec, swap_OH * 2, "Cast Death Ward, GH, Displacement/Resist Energy before entering main combat.");
+
+	// Bucket 4: Sentient Filigree / Stat Snapshot Swap (e.g. Trance / For Cormyr!)
+	// Models a high-stat swap stick used for Battle Trance / Know the Angles / For Cormyr! DC/DMG snapshot
+	const snapshot_Uses = Math.max(1, Math.min(4, Math.ceil(base_C_Sec / 90.0)));
+	const snapshot_Gross = base_C_Sec * 0.065; // ~6.5% sustained net gain from +12..16 snapshotted stat
+	mk_Item("snapshot", "Sentient Filigree Snapshot (Trance / For Cormyr!)", snapshot_Gross, swap_OH * 2 * snapshot_Uses, "Quick swap before Trance / For Cormyr! refresh (" + snapshot_Uses + "× per run; ~+6.5% DPS/DC).");
+
+	const all_Items = buckets.combat_dr.concat(buckets.skill_check, buckets.prebuff, buckets.snapshot);
+	const recommended = all_Items.filter(x => x.recommend);
+	return {
+		min_Swap_Net_Sec: min_Net,
+		swap_Overhead_Sec: swap_OH,
+		dt_Info: dt_Info,
+		buckets: buckets,
+		recommended_Count: recommended.length,
+		total_Net_Saved_Sec: Number(recommended.reduce((s, x) => s + Math.max(0, x.net_Saved_Sec), 0).toFixed(1))
 	};
 }
 

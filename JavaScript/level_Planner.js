@@ -88,6 +88,21 @@ function load_Level_Planner_State_From_Storage()
 function save_Level_Planner_State_To_Storage()
 {
 	try { localStorage.setItem("ddo_qt_level_planner_v1", JSON.stringify(level_Planner_State)); } catch(e) {}
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function get_Level_Planner_State_For_Save()
+{
+	return JSON.parse(JSON.stringify(level_Planner_State));
+}
+
+function restore_Level_Planner_State_From_Save(saved)
+{
+	if(!saved || typeof saved !== "object") { return; }
+	if(Array.isArray(saved.levels) && saved.levels.length === 20)
+	{
+		level_Planner_State = Object.assign({}, level_Planner_State, saved);
+	}
 }
 
 function get_Planned_Class_Summary()

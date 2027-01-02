@@ -30,6 +30,674 @@ let quest_Interior_Skipped_DDoors = {};   // { [quest_Key]: { [target_Node_Id]: 
 let quest_Interior_Variant_State = {}; // { [quest_Key]: { [selector_Id]: option_Id } }
 let quest_Route_Vis_State = { quest_Key: "", mode: "all", step_Num: 0, dimmed_Steps: new Set() };
 let quest_Interior_Optionals_Overlay_Minimized = true;
+let quest_Interior_Enemy_View_Mode = (function()
+{
+	try
+	{
+		const saved = localStorage.getItem("ddo_qt_enemy_view_mode_v1");
+		if(saved === "packs" || saved === "both" || saved === "enemies") { return saved; }
+	}
+	catch(e) {}
+	return "packs";
+})();
+let quest_Interior_Unlocalized_Overlay_Minimized = true;
+const _quest_Local_Scale_Cache = new WeakMap();
+
+function set_Quest_Interior_Enemy_View_Mode(mode_Str)
+{
+	const norm = (mode_Str === "both" || mode_Str === "enemies") ? mode_Str : "packs";
+	quest_Interior_Enemy_View_Mode = norm;
+	try { localStorage.setItem("ddo_qt_enemy_view_mode_v1", norm); } catch(e) {}
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	if(norm !== "packs")
+	{
+		if(typeof hub_Map_Pin_Filters !== "undefined" && hub_Map_Pin_Filters && hub_Map_Pin_Filters.quest_Node_Types)
+		{
+			hub_Map_Pin_Filters.quest_Node_Types.encounter = true;
+		}
+		const cur_Q = (typeof DDO_QUEST_INTERIOR_DATA !== "undefined") ? DDO_QUEST_INTERIOR_DATA[active_Quest_Interior_Key] : null;
+		if(cur_Q && cur_Q.schematic_Mode === "pit_vertical" && quest_Interior_Pit_Schematic_Active)
+		{
+			quest_Interior_Pit_Schematic_Active = false;
+		}
+		else if(cur_Q && cur_Q.schematic_Mode === "shadow_crypt_chromatic" && quest_Interior_SC_Schematic_Active)
+		{
+			quest_Interior_SC_Schematic_Active = false;
+		}
+	}
+	if(typeof render_Hub_Map_Tab === "function") { render_Hub_Map_Tab(); }
+}
+
+function sync_Quest_Enemy_View_Toggle_UI(quest_Opt)
+{
+	const wrap = document.getElementById("qm_Enemy_View_Toggle");
+	const btn_P = document.getElementById("qm_Enemy_View_Btn_packs");
+	const btn_B = document.getElementById("qm_Enemy_View_Btn_both");
+	const btn_E = document.getElementById("qm_Enemy_View_Btn_enemies");
+	if(!wrap || !btn_P || !btn_B || !btn_E) { return; }
+	const el = (quest_Opt && quest_Opt.enemy_Layer) ? quest_Opt.enemy_Layer : null;
+	const exact_Cnt = (el && Array.isArray(el.exact)) ? el.exact.length : 0;
+	const room_Cnt = (el && Array.isArray(el.rooms)) ? el.rooms.length : 0;
+	const unloc_Cnt = (el && el.unlocalized) ? Number(el.unlocalized.cnt || 0) : 0;
+	const has_Det = (exact_Cnt + room_Cnt) > 0;
+	const eff_Mode = has_Det ? quest_Interior_Enemy_View_Mode : "packs";
+	btn_P.classList.toggle("is_Active", eff_Mode === "packs");
+	btn_B.classList.toggle("is_Active", eff_Mode === "both");
+	btn_E.classList.toggle("is_Active", eff_Mode === "enemies");
+	btn_B.style.opacity = has_Det ? "1" : "0.5";
+	btn_E.style.opacity = has_Det ? "1" : "0.5";
+	btn_P.title = "Show clustered localized encounter packs" + (unloc_Cnt > 0 ? (" (" + unloc_Cnt + " unlocalized in HUD drawer)") : "");
+	btn_B.title = has_Det
+		? ("Show packs plus " + exact_Cnt + " exact enemy pins & " + room_Cnt + " room conglomerates")
+		: "Detailed enemy pin layer not yet enabled for this quest (showing packs)";
+	btn_E.title = has_Det
+		? ("Show " + exact_Cnt + " exact enemy pins & " + room_Cnt + " room conglomerates (hides non-gatekeeper pack circles)")
+		: "Detailed enemy pin layer not yet enabled for this quest (showing packs)";
+}
+
+function toggle_Quest_Unlocalized_Overlay_Minimized(force_Min)
+{
+	quest_Interior_Unlocalized_Overlay_Minimized = (typeof force_Min === "boolean")
+		? force_Min
+		: !quest_Interior_Unlocalized_Overlay_Minimized;
+	const sol = quest_Interior_Last_Solution;
+	if(sol && sol.quest)
+	{
+		render_Quest_Unlocalized_Enemies_HUD(sol.quest, sol);
+	}
+}
+
+function get_Enemy_Aggro_Radius_M(perc, is_Group = false, group_Cnt = 1)
+{
+	const p = (perc && typeof perc === "object") ? perc : {};
+	const cnt = Math.max(1, Number(group_Cnt || 1));
+	const is_Manual = Boolean(Number(p.er) === -1 || Number(p.man || 0) > 0);
+	if(Number(p.er) === -1 && !is_Group)
+	{
+		return { radius_M: 9.0, sight_R: 0, hear_R: 0, is_Manual: true, label: "Scripted / Manual Ambush (~9m trigger)" };
+	}
+	const sight_Map = { Training: 8, Low: 11, Med: 16, Medium: 16, High: 22, All: 30, AllSeeing: 30 };
+	const hear_Map = { Training: 6, VLow: 7, VeryLow: 7, Low: 10, Med: 14, Medium: 14, High: 19, VHigh: 24, VeryHigh: 24, All: 28, AllHearing: 28 };
+	const sight_R = sight_Map[String(p.st || "")] || 16;
+	const all_Ignore_Noise = is_Group ? (Number(p.in || 0) >= cnt) : Boolean(p.in);
+	const hear_R = all_Ignore_Noise ? 0 : (hear_Map[String(p.ht || "")] || 12);
+	let r = Math.max(sight_R, hear_R);
+	if(Number(p.er || 0) > 0)
+	{
+		r = Math.max(r, Math.min(45, Number(p.er)));
+	}
+	if(p.wd) { r *= 1.14; }
+	if(p.dd) { r *= 1.12; }
+	const all_Asleep = is_Group ? (Number(p.sl || 0) >= cnt) : Boolean(p.sl);
+	if(all_Asleep) { r *= 0.45; }
+	r = Math.max(6, Math.min(45, r));
+	return {
+		radius_M: Number(r.toFixed(1)),
+		sight_R: sight_R,
+		hear_R: hear_R,
+		is_Manual: is_Manual,
+		label: is_Manual && Number(p.er || 0) <= 0
+			? ("Scripted Ambush (~" + r.toFixed(0) + "m)")
+			: ("~" + r.toFixed(0) + "m aggro" + (Number(p.er || 0) > 0 ? (" (Entrance " + Number(p.er) + "m)") : ""))
+	};
+}
+
+function format_Enemy_Perception_HTML(perc, is_Group = false, group_Cnt = 1)
+{
+	const p = (perc && typeof perc === "object") ? perc : null;
+	if(!p) { return ""; }
+	const cnt = Math.max(1, Number(group_Cnt || 1));
+	const see_Lbl_Map = { Training: "Training", Low: "Low", Med: "Medium", Medium: "Medium", High: "High", All: "All-Seeing", AllSeeing: "All-Seeing" };
+	const hear_Lbl_Map = { Training: "Training", VLow: "Very Low", VeryLow: "Very Low", Low: "Low", Med: "Medium", Medium: "Medium", High: "High", VHigh: "Very High", VeryHigh: "Very High", All: "All-Hearing", AllHearing: "All-Hearing" };
+	const fmt_See = (t) => see_Lbl_Map[String(t || "")] || String(t || "").replace(/([a-z])([A-Z])/g, "$1 $2");
+	const fmt_Hear = (t) => hear_Lbl_Map[String(t || "")] || String(t || "").replace(/([a-z])([A-Z])/g, "$1 $2");
+	const sense_Bits = [];
+	if(p.st || Number(p.sv || 0) > 0)
+	{
+		let s = "👁 Sight: " + (p.st ? fmt_See(p.st) : "Standard");
+		if(Number(p.sv || 0) > 0) { s += " (Spot " + Number(p.sv) + ")"; }
+		if(p.av) { s += is_Group && Number(p.av) > 1 ? (" · " + Number(p.av) + "× 360°") : " · 360°"; }
+		if(p.ts) { s += is_Group && Number(p.ts) > 1 ? (" · " + Number(p.ts) + "× True Seeing") : " · True Seeing"; }
+		sense_Bits.push(s);
+	}
+	else if(p.av || p.ts)
+	{
+		const ex_S = [];
+		if(p.av) { ex_S.push("360° Vision"); }
+		if(p.ts) { ex_S.push("True Seeing"); }
+		sense_Bits.push("👁 " + ex_S.join(" · "));
+	}
+	if(p.in && (!is_Group || Number(p.in) >= cnt))
+	{
+		sense_Bits.push("👂 Ignores Noise");
+	}
+	else if(p.ht || Number(p.hv || 0) > 0)
+	{
+		let h = "👂 Hearing: " + (p.ht ? fmt_Hear(p.ht) : "Standard");
+		if(Number(p.hv || 0) > 0) { h += " (Listen " + Number(p.hv) + ")"; }
+		if(p.in && is_Group) { h += " (" + Number(p.in) + " ignore noise)"; }
+		sense_Bits.push(h);
+	}
+	if(p.wd) { sense_Bits.push("Wide Cone"); }
+	if(p.dd) { sense_Bits.push("Deep Range"); }
+
+	const behav_Bits = [];
+	const agg = get_Enemy_Aggro_Radius_M(p, is_Group, cnt);
+	if(Number(p.er) === -1)
+	{
+		behav_Bits.push("⚡ Scripted / Manual Ambush");
+	}
+	else if(Number(p.er || 0) > 0)
+	{
+		behav_Bits.push("🎯 Aggro Range: " + Number(p.er) + "m");
+	}
+	else
+	{
+		behav_Bits.push("🎯 Est. Aggro: ~" + agg.radius_M.toFixed(0) + "m");
+	}
+	if(is_Group && Number(p.man || 0) > 0) { behav_Bits.push("⚡ " + Number(p.man) + " Scripted Ambush"); }
+	if(p.tf) { behav_Bits.push(is_Group && Number(p.tf) > 1 ? ("🔗 " + Number(p.tf) + " Alert Allies") : "🔗 Alerts Allies"); }
+	if(Number(p.ld) === -1) { behav_Bits.push("🏃 Extended / Unlimited Leash"); }
+	else if(Number(p.ld || 0) > 0) { behav_Bits.push("🏃 Leash: " + Number(p.ld) + "m"); }
+	if(p.tu) { behav_Bits.push(is_Group && Number(p.tu) > 1 ? ("🏹 " + Number(p.tu) + " Stationary Ranged (Low DA)") : "🏹 Stationary Ranged (Low DA)"); }
+	if(p.sl) { behav_Bits.push(is_Group && Number(p.sl) > 1 ? ("💤 " + Number(p.sl) + " Sleeping") : "💤 Sleeping"); }
+	if(p.hd) { behav_Bits.push("👁‍🗨 Hides on Detect"); }
+
+	let html = "";
+	if(sense_Bits.length > 0)
+	{
+		html += "<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; color:#93c5fd;\">" + escape_HTML_Attribute(sense_Bits.join(" · ")) + "</div>";
+	}
+	if(behav_Bits.length > 0)
+	{
+		html += "<div class = \"hm_Tip_Sub\" style = \"margin-top:2px; color:#fde68a;\">" + escape_HTML_Attribute(behav_Bits.join(" · ")) + "</div>";
+	}
+	return html;
+}
+
+function get_Quest_Local_Px_Per_M(quest, z_Val)
+{
+	if(!quest) { return 3.0; }
+	let samples = _quest_Local_Scale_Cache.get(quest);
+	if(!samples)
+	{
+		samples = [];
+		const cells = Array.isArray(quest.cells) ? quest.cells : [];
+		const cmap = new Map();
+		for(let i = 0; i < cells.length; i++) { cmap.set(Number(cells[i].id), cells[i]); }
+		for(let i = 0; i < cells.length; i++)
+		{
+			const c = cells[i];
+			const nbs = Array.isArray(c.nbrs) ? c.nbrs : [];
+			for(let k = 0; k < nbs.length; k++)
+			{
+				const nb_Id = Number(nbs[k]);
+				if(nb_Id <= Number(c.id)) { continue; }
+				const nb = cmap.get(nb_Id);
+				if(!nb || Math.abs(Number(nb.z) - Number(c.z)) > 6.5) { continue; }
+				const d_XY = Math.hypot(Number(nb.x) - Number(c.x), Number(nb.y) - Number(c.y));
+				const d_UV = Math.hypot(Number(nb.u) - Number(c.u), Number(nb.v) - Number(c.v));
+				if(d_XY >= 4.0 && d_XY <= 38.0 && d_UV >= 6.0 && d_UV <= 190.0)
+				{
+					samples.push({ z: (Number(c.z) + Number(nb.z)) * 0.5, s: d_UV / d_XY });
+				}
+			}
+		}
+		_quest_Local_Scale_Cache.set(quest, samples);
+	}
+	if(samples.length > 0)
+	{
+		const z_Num = Number(z_Val);
+		let band = Number.isFinite(z_Num)
+			? samples.filter(it => Math.abs(it.z - z_Num) <= 14.0).map(it => it.s)
+			: [];
+		if(band.length < 3) { band = samples.map(it => it.s); }
+		band.sort((a, b) => a - b);
+		const med = band[Math.floor(band.length * 0.5)];
+		if(Number.isFinite(med) && med > 0.3) { return Math.max(0.6, Math.min(12.0, med)); }
+	}
+	const fallback = Number(quest.px_Per_M || quest.scale || 3.0);
+	return Math.max(0.6, Math.min(12.0, Number.isFinite(fallback) && fallback > 0.3 ? fallback : 3.0));
+}
+
+function show_Quest_Hover_Aggro_Ring(u, v, radius_Px, kind, label_Txt, extra_Ring_Px = 0)
+{
+	const g = document.getElementById("qm_Hover_Aggro_Overlay");
+	if(!g) { return; }
+	const nu = Number(u), nv = Number(v);
+	const r_Px = Math.max(10, Math.min(150, Number(radius_Px || 24)));
+	if(!Number.isFinite(nu) || !Number.isFinite(nv)) { g.innerHTML = ""; return; }
+	const is_Room = (kind === "room");
+	const stroke_Col = is_Room ? "#f59e0b" : (kind === "pack" ? "#f97316" : "#ef4444");
+	const fill_Col = is_Room ? "rgba(245,158,11,0.11)" : "rgba(239,68,68,0.10)";
+	let html = "";
+	if(extra_Ring_Px > r_Px + 3)
+	{
+		const er_Px = Math.min(165, Number(extra_Ring_Px));
+		html += "<circle cx = \"" + nu.toFixed(1) + "\" cy = \"" + nv.toFixed(1) + "\" r = \"" + er_Px.toFixed(1) + "\" fill = \"rgba(239,68,68,0.05)\" stroke = \"rgba(248,113,113,0.48)\" stroke-width = \"1.2\" stroke-dasharray = \"3 4\"/>";
+	}
+	html += "<circle cx = \"" + nu.toFixed(1) + "\" cy = \"" + nv.toFixed(1) + "\" r = \"" + r_Px.toFixed(1) + "\" fill = \"" + fill_Col + "\" stroke = \"" + stroke_Col + "\" stroke-width = \"1.6\" stroke-dasharray = \"5 3.5\"/>";
+	if(label_Txt)
+	{
+		const txt = escape_HTML_Attribute(label_Txt);
+		const pw = Math.max(54, label_Txt.length * 4.7 + 12);
+		const ly = nv - r_Px - 8;
+		html += "<rect x = \"" + (nu - pw * 0.5).toFixed(1) + "\" y = \"" + (ly - 8.5).toFixed(1) + "\" width = \"" + pw.toFixed(1) + "\" height = \"14\" rx = \"7\" fill = \"rgba(15,23,42,0.92)\" stroke = \"" + stroke_Col + "\" stroke-width = \"1\"/>"
+			+ "<text x = \"" + nu.toFixed(1) + "\" y = \"" + (ly + 1.5).toFixed(1) + "\" text-anchor = \"middle\" font-size = \"7.6\" font-weight = \"800\" fill = \"#fef3c7\">" + txt + "</text>";
+	}
+	g.innerHTML = html;
+}
+
+function hide_Quest_Hover_Aggro_Ring()
+{
+	const g = document.getElementById("qm_Hover_Aggro_Overlay");
+	if(g) { g.innerHTML = ""; }
+}
+
+function compute_Quest_Route_Enemy_Engagement(quest, steps, routed_Cell_Set, cell_Map, visited_Node_Ids, node_By_Id, opts, total_Travel_Sec_Base)
+{
+	const el = (quest && quest.enemy_Layer) ? quest.enemy_Layer : null;
+	if(!el) { return null; }
+	const exact_Arr = Array.isArray(el.exact) ? el.exact : [];
+	const room_Arr = Array.isArray(el.rooms) ? el.rooms : [];
+	const unloc = (el.unlocalized && typeof el.unlocalized === "object") ? el.unlocalized : { cnt: 0 };
+
+	const da_Disabled = Boolean((el.da && el.da.disabled) || (quest.encounter_Summary && quest.encounter_Summary.da_Disabled));
+	const da_Thresholds = (el.da && Array.isArray(el.da.thresholds) && el.da.thresholds.length >= 4)
+		? el.da.thresholds.slice(0, 4).map(Number)
+		: ((quest.encounter_Summary && Array.isArray(quest.encounter_Summary.da_Thresholds) && quest.encounter_Summary.da_Thresholds.length >= 4)
+			? quest.encounter_Summary.da_Thresholds.slice(0, 4).map(Number)
+			: [12, 16, 20, 24]);
+
+	const exact_By_Id = new Map();
+	const room_By_Id = new Map();
+	const pack_Prob_Sum = new Map();
+	const pack_Prob_W = new Map();
+
+	if(!Array.isArray(steps) || steps.length === 0 || routed_Cell_Set.size === 0)
+	{
+		return {
+			traversed_Area_Frac: 0,
+			exact_Engaged: 0,
+			room_Engaged: 0,
+			unloc_Expected: 0,
+			total_Expected_Engaged: 0,
+			active_Chasers: 0,
+			speedrun_Peak_Chasers: 0,
+			da_Disabled: da_Disabled,
+			da_Thresholds: da_Thresholds,
+			da_Level: "None",
+			da_Travel_Penalty_Sec: 0,
+			en_Route_Combat_Sec: 0,
+			unloc_Combat_Sec: 0,
+			exact_By_Id: exact_By_Id,
+			room_By_Id: room_By_Id,
+			pack_Prob_Map: new Map()
+		};
+	}
+
+	// 1. Build 3D route polyline from NavMesh world points (fallback to traversed cell centers)
+	const route_Pts = [];
+	for(let s = 0; s < steps.length; s++)
+	{
+		const st = steps[s];
+		if(Array.isArray(st.nav_Pts) && st.nav_Pts.length > 0)
+		{
+			for(let k = 0; k < st.nav_Pts.length; k++)
+			{
+				const pt = st.nav_Pts[k];
+				if(!Number.isFinite(Number(pt.x)) || !Number.isFinite(Number(pt.y))) { continue; }
+				const prev = route_Pts.length > 0 ? route_Pts[route_Pts.length - 1] : null;
+				if(!prev || Math.hypot(pt.x - prev.x, pt.y - prev.y) >= 1.5 || Math.abs(pt.z - prev.z) >= 1.5)
+				{
+					route_Pts.push({ x: Number(pt.x), y: Number(pt.y), z: Number(pt.z || 0) });
+				}
+			}
+		}
+		else if(Array.isArray(st.path_Cells))
+		{
+			for(let k = 0; k < st.path_Cells.length; k++)
+			{
+				const c = cell_Map.get(Number(st.path_Cells[k]));
+				if(c) { route_Pts.push({ x: Number(c.x), y: Number(c.y), z: Number(c.z || 0) }); }
+			}
+		}
+	}
+
+	const min_Dist_To_Route_M = (px, py, pz) =>
+	{
+		if(route_Pts.length === 0) { return 999; }
+		let best = 999;
+		for(let i = 0; i < route_Pts.length; i++)
+		{
+			const a = route_Pts[i];
+			const b = (i + 1 < route_Pts.length) ? route_Pts[i + 1] : a;
+			const z_Mid = (a.z + b.z) * 0.5;
+			if(Math.abs(z_Mid - pz) > 6.8 && Math.abs(a.z - pz) > 6.8 && Math.abs(b.z - pz) > 6.8) { continue; }
+			const dx = b.x - a.x;
+			const dy = b.y - a.y;
+			const len2 = dx * dx + dy * dy;
+			let d = 999;
+			if(len2 < 0.01)
+			{
+				d = Math.hypot(px - a.x, py - a.y);
+			}
+			else
+			{
+				const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len2));
+				d = Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+			}
+			if(d < best) { best = d; if(best <= 0.5) { return best; } }
+		}
+		return best;
+	};
+
+	// 2. Wall-aware 0/1/2-hop cell distance map from routed cells (prevents seeing through solid dungeon walls)
+	const cell_Hop_Map = new Map();
+	const hop0_List = [];
+	routed_Cell_Set.forEach(cid =>
+	{
+		const ncid = Number(cid);
+		cell_Hop_Map.set(ncid, 0);
+		hop0_List.push(ncid);
+	});
+	const hop1_List = [];
+	for(let i = 0; i < hop0_List.length; i++)
+	{
+		const c = cell_Map.get(hop0_List[i]);
+		if(!c || !Array.isArray(c.nbrs)) { continue; }
+		for(let k = 0; k < c.nbrs.length; k++)
+		{
+			const nb = Number(c.nbrs[k]);
+			if(!cell_Hop_Map.has(nb))
+			{
+				cell_Hop_Map.set(nb, 1);
+				hop1_List.push(nb);
+			}
+		}
+	}
+	for(let i = 0; i < hop1_List.length; i++)
+	{
+		const c = cell_Map.get(hop1_List[i]);
+		if(!c || !Array.isArray(c.nbrs)) { continue; }
+		for(let k = 0; k < c.nbrs.length; k++)
+		{
+			const nb = Number(c.nbrs[k]);
+			if(!cell_Hop_Map.has(nb)) { cell_Hop_Map.set(nb, 2); }
+		}
+	}
+
+	const total_Cells = Math.max(1, Array.isArray(quest.cells) ? quest.cells.length : 1);
+	const traversed_Area_Frac = Math.min(1.0, Math.max(0.08, (routed_Cell_Set.size + hop1_List.length * 0.35) / total_Cells));
+
+	// 3. Collect combat positions already paid via explicit visited route steps (avoid double-counting)
+	const paid_Combat_Pts = [];
+	const visited_Pack_Ids = new Set();
+	visited_Node_Ids.forEach(nid =>
+	{
+		const n = node_By_Id.get(nid);
+		if(!n) { return; }
+		if(n.type === "encounter") { visited_Pack_Ids.add(n.id); }
+		if(n.type === "kill_boss" || n.type === "clear_gate_encounter" || n.type === "encounter" || (n.type === "optional" && Number(n.combat_Sec || 0) > 0))
+		{
+			const nc = cell_Map.get(Number(n.cell));
+			if(nc) { paid_Combat_Pts.push({ x: Number(nc.x), y: Number(nc.y), z: Number(nc.z || 0) }); }
+		}
+	});
+	const is_Already_Paid = (px, py, pz, pk_Id) =>
+	{
+		if(pk_Id && visited_Pack_Ids.has(pk_Id)) { return true; }
+		for(let i = 0; i < paid_Combat_Pts.length; i++)
+		{
+			const pt = paid_Combat_Pts[i];
+			if(Math.abs(pt.z - pz) <= 5.5 && Math.hypot(pt.x - px, pt.y - py) <= 8.0) { return true; }
+		}
+		return false;
+	};
+
+	const chaser_Weight_For_Perc = (p, is_Group = false, cnt = 1) =>
+	{
+		const obj = (p && typeof p === "object") ? p : {};
+		if(is_Group)
+		{
+			const n = Math.max(1, Number(cnt || 1));
+			const tu_F = Math.min(1, Number(obj.tu || 0) / n);
+			const sl_F = Math.min(1, Number(obj.sl || 0) / n);
+			const mob_F = Math.max(0, 1 - tu_F - sl_F);
+			const leash_M = Number(obj.ld) === -1 ? 1.0 : (Number(obj.ld || 0) > 0 && Number(obj.ld) <= 35 ? 0.45 : 0.68);
+			return {
+				std: mob_F * leash_M + tu_F * 0.12 + sl_F * 0.20,
+				is_Long_Leash: Number(obj.ld) === -1
+			};
+		}
+		if(obj.tu) { return { std: 0.12, is_Long_Leash: false }; }
+		if(obj.sl) { return { std: 0.20, is_Long_Leash: false }; }
+		if(Number(obj.ld) === -1) { return { std: 1.0, is_Long_Leash: true }; }
+		if(Number(obj.ld || 0) > 0 && Number(obj.ld) <= 35) { return { std: 0.45, is_Long_Leash: false }; }
+		return { std: 0.68, is_Long_Leash: false };
+	};
+
+	// 4. Score Tier 1: Exact-localized enemies & bosses (geometric aggro + wall-aware hop gate)
+	const exact_States = [];
+	for(let i = 0; i < exact_Arr.length; i++)
+	{
+		const ex = exact_Arr[i];
+		const agg = get_Enemy_Aggro_Radius_M(ex.p, false, 1);
+		const hop = cell_Hop_Map.has(Number(ex.c)) ? cell_Hop_Map.get(Number(ex.c)) : 99;
+		const d_M = min_Dist_To_Route_M(Number(ex.x), Number(ex.y), Number(ex.z));
+		const paid = is_Already_Paid(Number(ex.x), Number(ex.y), Number(ex.z), ex.pk);
+		let prob = 0;
+		if(paid)
+		{
+			prob = 1.0;
+		}
+		else if(hop <= 2)
+		{
+			if(agg.is_Manual)
+			{
+				if(hop === 0 && d_M <= 9.5) { prob = 0.85; }
+				else if(hop === 1 && d_M <= 6.5) { prob = 0.35; }
+			}
+			else
+			{
+				const r_Eff = agg.radius_M * (hop === 0 ? 1.0 : (hop === 1 ? 0.84 : 0.58));
+				if(d_M <= r_Eff * 0.72) { prob = 1.0; }
+				else if(d_M <= r_Eff * 1.15)
+				{
+					prob = Math.max(0.12, 1.0 - ((d_M - r_Eff * 0.72) / Math.max(1, r_Eff * 0.43)) * 0.85);
+				}
+			}
+			if(ex.op && opts.route_Mode !== "full" && hop > 0) { prob *= 0.45; }
+		}
+		const st_Obj = {
+			ex: ex,
+			prob: Number(prob.toFixed(2)),
+			dist_M: Number(d_M.toFixed(1)),
+			aggro_M: agg.radius_M,
+			hop: hop,
+			social_Pulled: false,
+			already_Paid: paid
+		};
+		exact_States.push(st_Obj);
+		exact_By_Id.set(ex.id, st_Obj);
+	}
+
+	// Social neighbor pull pass (TriggerFriendsToEnter or shared pack within 13m)
+	for(let i = 0; i < exact_States.length; i++)
+	{
+		const src = exact_States[i];
+		if(src.prob < 0.65) { continue; }
+		const has_Tf = Boolean(src.ex.p && src.ex.p.tf);
+		for(let j = 0; j < exact_States.length; j++)
+		{
+			if(i === j) { continue; }
+			const dst = exact_States[j];
+			if(dst.prob >= src.prob * 0.85) { continue; }
+			const same_Pk = Boolean(src.ex.pk && dst.ex.pk && src.ex.pk === dst.ex.pk);
+			if(!has_Tf && !same_Pk) { continue; }
+			if(dst.hop > 2 && !same_Pk) { continue; }
+			if(Math.abs(Number(src.ex.z) - Number(dst.ex.z)) > 5.0) { continue; }
+			const d_Pair = Math.hypot(Number(src.ex.x) - Number(dst.ex.x), Number(src.ex.y) - Number(dst.ex.y));
+			if(d_Pair <= (has_Tf ? 15.0 : 12.0))
+			{
+				dst.prob = Number(Math.max(dst.prob, src.prob * 0.85).toFixed(2));
+				dst.social_Pulled = true;
+			}
+		}
+	}
+
+	let exact_Engaged = 0;
+	let std_Chaser_Pool = 0;
+	let long_Leash_Chasers = 0;
+	for(let i = 0; i < exact_States.length; i++)
+	{
+		const s = exact_States[i];
+		exact_Engaged += s.prob;
+		if(s.ex.pk)
+		{
+			pack_Prob_Sum.set(s.ex.pk, (pack_Prob_Sum.get(s.ex.pk) || 0) + s.prob);
+			pack_Prob_W.set(s.ex.pk, (pack_Prob_W.get(s.ex.pk) || 0) + 1);
+		}
+		if(!s.already_Paid && s.prob > 0.05)
+		{
+			const cw = chaser_Weight_For_Perc(s.ex.p, false, 1);
+			if(cw.is_Long_Leash) { long_Leash_Chasers += s.prob * cw.std; }
+			else { std_Chaser_Pool += s.prob * cw.std; }
+		}
+	}
+
+	// 5. Score Tier 2: Room conglomerates (soft Gaussian engagement over uncertainty radius + aggro)
+	let room_Engaged = 0;
+	for(let i = 0; i < room_Arr.length; i++)
+	{
+		const rm = room_Arr[i];
+		const rm_Cnt = Math.max(1, Number(rm.cnt || 1));
+		const agg = get_Enemy_Aggro_Radius_M(rm.p, true, rm_Cnt);
+		const hop = cell_Hop_Map.has(Number(rm.c)) ? cell_Hop_Map.get(Number(rm.c)) : 99;
+		const d_M = min_Dist_To_Route_M(Number(rm.x), Number(rm.y), Number(rm.z));
+		const u_Rad = Math.max(8, Number(rm.rad || 13));
+		const r_Eff = Math.hypot(u_Rad, agg.radius_M * 0.74);
+		const paid = is_Already_Paid(Number(rm.x), Number(rm.y), Number(rm.z), rm.pk);
+		let prob = 0;
+		if(paid)
+		{
+			prob = 1.0;
+		}
+		else if(hop <= 2)
+		{
+			const hop_Mult = hop === 0 ? 1.0 : (hop === 1 ? 0.80 : 0.45);
+			prob = Math.exp(-0.5 * Math.pow(d_M / Math.max(6, r_Eff * 0.78), 2)) * hop_Mult;
+			if(hop === 0 && d_M <= u_Rad * 0.75) { prob = Math.max(prob, 0.85); }
+			if(prob < 0.08) { prob = 0; }
+			if(rm.op && opts.route_Mode !== "full" && hop > 0) { prob *= 0.35; }
+		}
+		const exp_Cnt = rm_Cnt * prob;
+		room_Engaged += exp_Cnt;
+		room_By_Id.set(rm.id, {
+			prob: Number(prob.toFixed(2)),
+			expected_Cnt: Number(exp_Cnt.toFixed(1)),
+			dist_M: Number(d_M.toFixed(1)),
+			aggro_M: agg.radius_M,
+			eff_Radius_M: Number(r_Eff.toFixed(1)),
+			hop: hop,
+			already_Paid: paid
+		});
+		if(rm.pk)
+		{
+			pack_Prob_Sum.set(rm.pk, (pack_Prob_Sum.get(rm.pk) || 0) + exp_Cnt);
+			pack_Prob_W.set(rm.pk, (pack_Prob_W.get(rm.pk) || 0) + rm_Cnt);
+		}
+		if(!paid && exp_Cnt > 0.1)
+		{
+			const cw = chaser_Weight_For_Perc(rm.p, true, rm_Cnt);
+			if(cw.is_Long_Leash) { long_Leash_Chasers += exp_Cnt * cw.std; }
+			else { std_Chaser_Pool += exp_Cnt * cw.std; }
+		}
+	}
+
+	// 6. Score Tier 3: Unlocalized quest enemies (traversed dungeon floor expectation)
+	const unloc_Cnt = Math.max(0, Number(unloc.cnt || 0));
+	const unloc_Mode_Mult = opts.route_Mode === "full" ? 0.90 : (opts.route_Mode === "speedrun" ? 0.48 : 0.62);
+	const unloc_Expected = unloc_Cnt * traversed_Area_Frac * unloc_Mode_Mult;
+	if(unloc_Expected > 0.1 && unloc_Cnt > 0)
+	{
+		const u_Tu_F = Math.min(1, Number(unloc.turret_Cnt || 0) / unloc_Cnt);
+		const u_Sl_F = Math.min(1, Number(unloc.asleep_Cnt || 0) / unloc_Cnt);
+		const u_Ll_F = Math.min(1, Number(unloc.long_Leash_Cnt || 0) / unloc_Cnt);
+		const u_Mob_F = Math.max(0, 1 - u_Tu_F - u_Sl_F);
+		long_Leash_Chasers += unloc_Expected * u_Mob_F * u_Ll_F;
+		std_Chaser_Pool += unloc_Expected * (u_Mob_F * (1 - u_Ll_F) * 0.68 + u_Tu_F * 0.12 + u_Sl_F * 0.20);
+	}
+
+	// 7. Pack engagement probabilities + en-route combat seconds (non-double-counted)
+	const pack_Prob_Map = new Map();
+	pack_Prob_Sum.forEach((s_Val, pk_Id) =>
+	{
+		const w = Math.max(1, pack_Prob_W.get(pk_Id) || 1);
+		pack_Prob_Map.set(pk_Id, Math.max(0, Math.min(1, s_Val / w)));
+	});
+
+	let en_Route_Combat_Sec = 0;
+	const unloc_Kill_Frac = opts.route_Mode === "speedrun" ? 0.20 : (opts.route_Mode === "full" ? 0.90 : 0.62);
+	let unloc_Combat_Sec = 0;
+	if(unloc_Expected >= 0.5)
+	{
+		const unloc_Base_Sec = (unloc_Expected / 5.0) * 6.5 * unloc_Kill_Frac;
+		const scaled_U = (unloc_Base_Sec > 0 && typeof scale_Quest_Encounter_Combat_Sec === "function")
+			? scale_Quest_Encounter_Combat_Sec(unloc_Base_Sec, null, quest)
+			: Math.round(unloc_Base_Sec);
+		unloc_Combat_Sec = Math.max(0, Math.round(scaled_U));
+		en_Route_Combat_Sec += unloc_Combat_Sec;
+	}
+
+	// 8. Dungeon Alert (DA) active trailing chasers vs quest thresholds
+	const window_Frac = Math.min(1.0, 16 / Math.max(12, routed_Cell_Set.size));
+	const speedrun_Peak_Chasers = Math.round(long_Leash_Chasers + std_Chaser_Pool * window_Frac);
+	const mode_Skip_Factor = opts.route_Mode === "speedrun" ? 1.0 : (opts.route_Mode === "auto" ? 0.24 : 0.10);
+	const active_Chasers = Math.round(speedrun_Peak_Chasers * mode_Skip_Factor);
+
+	let da_Level = "None";
+	if(!da_Disabled)
+	{
+		const tG = Number(da_Thresholds[0] || 12);
+		const tY = Number(da_Thresholds[1] || 16);
+		const tO = Number(da_Thresholds[2] || 20);
+		const tR = Number(da_Thresholds[3] || 24);
+		if(tR < 500 && active_Chasers >= tR) { da_Level = "Red"; }
+		else if(tO < 500 && active_Chasers >= tO) { da_Level = "Orange"; }
+		else if(tY < 500 && active_Chasers >= tY) { da_Level = "Yellow"; }
+		else if(tG < 500 && active_Chasers >= tG) { da_Level = "Green"; }
+	}
+
+	let da_Travel_Penalty_Sec = 0;
+	if(opts.route_Mode === "speedrun" && !da_Disabled)
+	{
+		const base_T = Math.max(30, Number(total_Travel_Sec_Base || 60));
+		if(da_Level === "Yellow") { da_Travel_Penalty_Sec = Math.max(4, Math.round(base_T * 0.06)); }
+		else if(da_Level === "Orange") { da_Travel_Penalty_Sec = Math.max(12, Math.round(base_T * 0.16)) + 8; }
+		else if(da_Level === "Red") { da_Travel_Penalty_Sec = Math.max(24, Math.round(base_T * 0.32)) + 18; }
+	}
+
+	return {
+		traversed_Area_Frac: Number(traversed_Area_Frac.toFixed(3)),
+		exact_Engaged: Number(exact_Engaged.toFixed(1)),
+		room_Engaged: Number(room_Engaged.toFixed(1)),
+		unloc_Expected: Number(unloc_Expected.toFixed(1)),
+		total_Expected_Engaged: Number((exact_Engaged + room_Engaged + unloc_Expected).toFixed(1)),
+		active_Chasers: active_Chasers,
+		speedrun_Peak_Chasers: speedrun_Peak_Chasers,
+		da_Disabled: da_Disabled,
+		da_Thresholds: da_Thresholds,
+		da_Level: da_Level,
+		da_Travel_Penalty_Sec: da_Travel_Penalty_Sec,
+		en_Route_Combat_Sec: en_Route_Combat_Sec,
+		unloc_Combat_Sec: unloc_Combat_Sec,
+		exact_By_Id: exact_By_Id,
+		room_By_Id: room_By_Id,
+		pack_Prob_Map: pack_Prob_Map
+	};
+}
+
 let active_Quest_Interior_Floor_Id = "all";
 let active_Quest_Interior_Floor_Quest_Id = "";
 let active_Quest_Live_Tier_Pref = {}; // { [quest_Name]: tier_Idx }
@@ -910,6 +1578,198 @@ function resolve_Quest_Interior_Key(raw_Name)
 	return null;
 }
 
+let quest_Stealth_Prefs = (function()
+{
+	const def = { enabled: false, skill: 45, speed_Mode: "stealthy_fast", party_Mode: "auto" };
+	try
+	{
+		const raw = localStorage.getItem("ddo_qt_stealth_v1");
+		if(raw)
+		{
+			const p = JSON.parse(raw);
+			if(p && typeof p === "object")
+			{
+				return {
+					enabled: Boolean(p.enabled),
+					skill: Math.max(0, Math.min(200, Number(p.skill !== undefined ? p.skill : 45))),
+					speed_Mode: (p.speed_Mode === "sneak_base" || p.speed_Mode === "shadowdancer") ? p.speed_Mode : "stealthy_fast",
+					party_Mode: (p.party_Mode === "solo" || p.party_Mode === "split" || p.party_Mode === "grouped") ? p.party_Mode : "auto"
+				};
+			}
+		}
+	}
+	catch(e) {}
+	return def;
+})();
+
+function load_Quest_Stealth_Prefs()
+{
+	const cb = document.getElementById("qm_Stealth_Mode_Cb");
+	const row = document.getElementById("qm_Stealth_Opts_Row");
+	const sk = document.getElementById("qm_Stealth_Skill_Input");
+	const sp = document.getElementById("qm_Stealth_Speed_Select");
+	const pt = document.getElementById("qm_Stealth_Party_Select");
+	if(cb) { cb.checked = Boolean(quest_Stealth_Prefs.enabled); }
+	if(row) { row.style.display = quest_Stealth_Prefs.enabled ? "inline-flex" : "none"; }
+	if(sk) { sk.value = String(quest_Stealth_Prefs.skill); }
+	if(sp) { sp.value = String(quest_Stealth_Prefs.speed_Mode); }
+	if(pt) { pt.value = String(quest_Stealth_Prefs.party_Mode); }
+	return quest_Stealth_Prefs;
+}
+
+function on_Quest_Stealth_Option_Changed()
+{
+	const cb = document.getElementById("qm_Stealth_Mode_Cb");
+	const row = document.getElementById("qm_Stealth_Opts_Row");
+	const sk = document.getElementById("qm_Stealth_Skill_Input");
+	const sp = document.getElementById("qm_Stealth_Speed_Select");
+	const pt = document.getElementById("qm_Stealth_Party_Select");
+	quest_Stealth_Prefs = {
+		enabled: cb ? Boolean(cb.checked) : false,
+		skill: sk ? Math.max(0, Math.min(200, Number(sk.value || 45))) : 45,
+		speed_Mode: sp ? String(sp.value || "stealthy_fast") : "stealthy_fast",
+		party_Mode: pt ? String(pt.value || "auto") : "auto"
+	};
+	if(row) { row.style.display = quest_Stealth_Prefs.enabled ? "inline-flex" : "none"; }
+	try { localStorage.setItem("ddo_qt_stealth_v1", JSON.stringify(quest_Stealth_Prefs)); } catch(e) {}
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	if(typeof invalidate_Quest_Route_Cache === "function") { invalidate_Quest_Route_Cache(); }
+	if(typeof render_Hub_Map_Tab === "function") { render_Hub_Map_Tab(); }
+}
+
+function get_Quest_Interior_UI_Prefs_For_Save()
+{
+	return {
+		enemy_View_Mode: quest_Interior_Enemy_View_Mode,
+		stealth: Object.assign({}, quest_Stealth_Prefs)
+	};
+}
+
+function restore_Quest_Interior_UI_Prefs_From_Save(saved)
+{
+	if(!saved || typeof saved !== "object") { return; }
+	if(saved.enemy_View_Mode === "packs" || saved.enemy_View_Mode === "both" || saved.enemy_View_Mode === "enemies")
+	{
+		quest_Interior_Enemy_View_Mode = saved.enemy_View_Mode;
+	}
+	if(saved.stealth && typeof saved.stealth === "object")
+	{
+		quest_Stealth_Prefs = Object.assign({}, quest_Stealth_Prefs, saved.stealth);
+	}
+}
+
+function evaluate_Quest_Water_Current_Step(mod, cell_U, cell_V, ux, uy, uz, tx, ty, tz, unlocked_Set, swim_Skill, base_Cur_Tier, cell_Map_Opt)
+{
+	let cur_Tier = Number(base_Cur_Tier || 0);
+	let trigger_Node_Id = "";
+	if(mod)
+	{
+		trigger_Node_Id = String(mod.trigger_Node_Id || "");
+		cur_Tier = (trigger_Node_Id && unlocked_Set && unlocked_Set.has(trigger_Node_Id))
+			? Number(mod.current_Tier_After !== undefined ? mod.current_Tier_After : 5)
+			: Number(mod.current_Tier_Before !== undefined ? mod.current_Tier_Before : cur_Tier);
+	}
+	if(cur_Tier <= 0 || typeof compute_Flowing_Water_Speed_MPS !== "function")
+	{
+		return { cur_Tier: cur_Tier, dir_Sign: 1, speed_MPS: 0, blocked: false, trigger_Node_Id: trigger_Node_Id };
+	}
+
+	const dz = tz - uz;
+	let dir_Sign = 1;
+	let resolved_Dir = false;
+
+	// 1. Authoritative ordered flow_Chains (downstream order [source -> ... -> drain])
+	if(mod && Array.isArray(mod.flow_Chains) && mod.flow_Chains.length > 0)
+	{
+		if(!mod._flow_Rank_Map)
+		{
+			const r_Map = new Map();
+			for(let ci = 0; ci < mod.flow_Chains.length; ci++)
+			{
+				const ch = mod.flow_Chains[ci];
+				if(!Array.isArray(ch)) { continue; }
+				for(let ri = 0; ri < ch.length; ri++)
+				{
+					const cid = Number(ch[ri]);
+					if(!r_Map.has(cid)) { r_Map.set(cid, []); }
+					r_Map.get(cid).push({ chain_Idx: ci, rank: ri });
+				}
+			}
+			mod._flow_Rank_Map = r_Map;
+		}
+		const rU = mod._flow_Rank_Map.get(Number(cell_U));
+		const rV = mod._flow_Rank_Map.get(Number(cell_V));
+		if(Number(cell_U) !== Number(cell_V) && rU && rV)
+		{
+			for(let a = 0; a < rU.length && !resolved_Dir; a++)
+			{
+				for(let b = 0; b < rV.length; b++)
+				{
+					if(rU[a].chain_Idx === rV[b].chain_Idx && rU[a].rank !== rV[b].rank)
+					{
+						dir_Sign = rV[b].rank > rU[a].rank ? 1 : -1;
+						resolved_Dir = true;
+						break;
+					}
+				}
+			}
+		}
+		else if(Number(cell_U) === Number(cell_V) && rU && rU.length > 0 && cell_Map_Opt)
+		{
+			const ch = mod.flow_Chains[rU[0].chain_Idx];
+			const rk = rU[0].rank;
+			const c_Prev = rk > 0 ? cell_Map_Opt.get(Number(ch[rk - 1])) : null;
+			const c_Next = rk + 1 < ch.length ? cell_Map_Opt.get(Number(ch[rk + 1])) : null;
+			const c_Cur = cell_Map_Opt.get(Number(cell_U));
+			const fx = c_Next && c_Prev ? (c_Next.x - c_Prev.x) : (c_Next && c_Cur ? (c_Next.x - c_Cur.x) : (c_Cur && c_Prev ? (c_Cur.x - c_Prev.x) : 0));
+			const fy = c_Next && c_Prev ? (c_Next.y - c_Prev.y) : (c_Next && c_Cur ? (c_Next.y - c_Cur.y) : (c_Cur && c_Prev ? (c_Cur.y - c_Prev.y) : 0));
+			const sx = tx - ux, sy = ty - uy;
+			if((fx * fx + fy * fy) > 0.01 && (sx * sx + sy * sy) > 0.01)
+			{
+				dir_Sign = (sx * fx + sy * fy) >= -0.05 ? 1 : -1;
+				resolved_Dir = true;
+			}
+		}
+	}
+
+	// 2. Explicit flow_Vec ([vx, vy] pointing downstream)
+	if(!resolved_Dir && mod && Array.isArray(mod.flow_Vec) && mod.flow_Vec.length >= 2)
+	{
+		const fx = Number(mod.flow_Vec[0] || 0), fy = Number(mod.flow_Vec[1] || 0);
+		if((fx * fx + fy * fy) > 0.01)
+		{
+			dir_Sign = ((tx - ux) * fx + (ty - uy) * fy) >= -0.05 ? 1 : -1;
+			resolved_Dir = true;
+		}
+	}
+
+	// 3. Elevation slope fallback (NEVER origin_P!)
+	if(!resolved_Dir)
+	{
+		if(dz > 0.35) { dir_Sign = -1; }
+		else if(dz < -0.35) { dir_Sign = 1; }
+		else if(mod && Array.isArray(mod.cells) && mod.cells.length > 1 && cell_Map_Opt)
+		{
+			const ent_C = cell_Map_Opt.get(Number(mod.entrance_Cell !== undefined ? mod.entrance_Cell : mod.cells[0]));
+			if(ent_C)
+			{
+				const dU = Math.hypot(ux - ent_C.x, uy - ent_C.y);
+				const dV = Math.hypot(tx - ent_C.x, ty - ent_C.y);
+				dir_Sign = (dV + 0.5 < dU) ? 1 : -1; // toward entrance/drain is downstream
+			}
+		}
+	}
+
+	const speed_MPS = compute_Flowing_Water_Speed_MPS(swim_Skill, cur_Tier, dir_Sign);
+	return {
+		cur_Tier: cur_Tier,
+		dir_Sign: dir_Sign,
+		speed_MPS: speed_MPS,
+		blocked: speed_MPS <= 0,
+		trigger_Node_Id: trigger_Node_Id
+	};
+}
+
 function get_Quest_Interior_Options_From_UI()
 {
 	const mode_El = document.getElementById("qm_Route_Mode_Select");
@@ -923,6 +1783,13 @@ function get_Quest_Interior_Options_From_UI()
 	const cs_El = document.getElementById("qm_Caster_Speed_Select");
 	const qk_El = document.getElementById("qm_Quicken_Cb");
 	const ls_El = document.getElementById("qm_Longstrider_Cb");
+	const st_El = document.getElementById("qm_Stealth_Mode_Cb");
+	const sk_El = document.getElementById("qm_Stealth_Skill_Input");
+	const sp_El = document.getElementById("qm_Stealth_Speed_Select");
+	const pt_El = document.getElementById("qm_Stealth_Party_Select");
+	const st_On = st_El ? Boolean(st_El.checked) : Boolean(quest_Stealth_Prefs.enabled);
+	const st_Row = document.getElementById("qm_Stealth_Opts_Row");
+	if(st_Row) { st_Row.style.display = st_On ? "inline-flex" : "none"; }
 	return {
 		route_Mode: mode_El ? String(mode_El.value || "auto") : "auto",
 		floor_Filter: String(active_Quest_Interior_Floor_Id || "all"),
@@ -936,7 +1803,11 @@ function get_Quest_Interior_Options_From_UI()
 		ddoor_Scroll_Weight_Cost: get_DDoor_Scroll_Weight_Cost(),
 		caster_Speed: cs_El ? String(cs_El.value || "standard") : "standard",
 		has_Quicken: qk_El ? Boolean(qk_El.checked) : false,
-		has_Longstrider: ls_El ? Boolean(ls_El.checked) : true
+		has_Longstrider: ls_El ? Boolean(ls_El.checked) : true,
+		stealth_Mode: st_On,
+		stealth_Skill: sk_El ? Math.max(0, Math.min(200, Number(sk_El.value || quest_Stealth_Prefs.skill || 45))) : Number(quest_Stealth_Prefs.skill || 45),
+		stealth_Speed_Mode: sp_El ? String(sp_El.value || quest_Stealth_Prefs.speed_Mode || "stealthy_fast") : String(quest_Stealth_Prefs.speed_Mode || "stealthy_fast"),
+		stealth_Party_Mode: pt_El ? String(pt_El.value || quest_Stealth_Prefs.party_Mode || "auto") : String(quest_Stealth_Prefs.party_Mode || "auto")
 	};
 }
 
@@ -1443,8 +2314,7 @@ function compute_Quest_3D_Field(quest, from_Cell, unlocked_Set, opts, phys, stop
 				}
 				else if(cu.water || cv.water)
 				{
-					let cur_Tier = Number(cu.current_Tier || cv.current_Tier || (water_Cur ? water_Cur.tier : 0));
-					// Dynamic edge_Modifiers (e.g., Crucible lever_current drops Tier 90 -> Tier 20 once pulled!)
+					let w_Mod = null;
 					if(Array.isArray(quest.edge_Modifiers) && quest.edge_Modifiers.length > 0)
 					{
 						for(let em = 0; em < quest.edge_Modifiers.length; em++)
@@ -1452,27 +2322,17 @@ function compute_Quest_3D_Field(quest, from_Cell, unlocked_Set, opts, phys, stop
 							const mod = quest.edge_Modifiers[em];
 							if(mod && Array.isArray(mod.cells) && (mod.cells.includes(cu.id) || mod.cells.includes(cv.id)))
 							{
-								cur_Tier = (mod.trigger_Node_Id && unlocked_Set.has(mod.trigger_Node_Id))
-									? Number(mod.current_Tier_After !== undefined ? mod.current_Tier_After : 20)
-									: Number(mod.current_Tier_Before !== undefined ? mod.current_Tier_Before : cur_Tier);
+								w_Mod = mod;
+								break;
 							}
 						}
 					}
-					if(cur_Tier > 0 && has_Cur_Fn)
+					const base_Tier = Number(cu.current_Tier || cv.current_Tier || (water_Cur ? water_Cur.tier : 0));
+					const cur_Res = evaluate_Quest_Water_Current_Step(w_Mod, cu.id, cv.id, cu.x, cu.y, cu.z, cv.x, cv.y, cv.z, unlocked_Set, swim_Skill, base_Tier, g.cell_Map);
+					if(cur_Res.cur_Tier > 0 && has_Cur_Fn)
 					{
-						// Determine downstream (+1) vs upstream (-1) relative to tunnel slope/progression from dungeon origin
-						let dir_Sign = 1;
-						if(dz > 0.35) { dir_Sign = -1; }
-						else if(dz < -0.35) { dir_Sign = 1; }
-						else if(origin_C)
-						{
-							const d_U = Math.hypot(cu.x - origin_C.x, cu.y - origin_C.y);
-							const d_V = Math.hypot(cv.x - origin_C.x, cv.y - origin_C.y);
-							dir_Sign = (d_V + 0.5 < d_U) ? -1 : 1;
-						}
-						const cur_MPS = compute_Flowing_Water_Speed_MPS(swim_Skill, cur_Tier, dir_Sign);
-						if(cur_MPS <= 0) { continue; } // Upstream current overpowers current Swim skill!
-						step_Sec = dist3D / cur_MPS;
+						if(cur_Res.blocked) { continue; }
+						step_Sec = dist3D / Math.max(0.5, cur_Res.speed_MPS);
 					}
 					else
 					{
@@ -1973,6 +2833,7 @@ function compute_Quest_NavMesh_Path(quest, cell_Map, from_Cell, to_Cell, unlocke
 	const ff_Glide_Ratio = (typeof DDO_MOVEMENT_STATES !== "undefined" && DDO_MOVEMENT_STATES.ff_Glide_Ratio) ? DDO_MOVEMENT_STATES.ff_Glide_Ratio : 1.2;
 	const origin_P = polys[start_Pt.polyIdx];
 	const blocked_Doors_Hit = new Map();
+	const blocked_Current_Triggers = new Map();
 
 	let h_Size = 0;
 	const heap_Push = (node, f_Val) =>
@@ -2113,30 +2974,19 @@ function compute_Quest_NavMesh_Path(quest, cell_Map, from_Cell, to_Cell, unlocke
 				{
 					step_Sec = (step_Dist / lava_Swim_MPS) * 1.45;
 				}
-				else if(area === 1)
+				else if(area === 1 || mod_By_Cell.has(pu.cellId) || mod_By_Cell.has(pv.cellId))
 				{
-					let cur_Tier = water_Cur ? Number(water_Cur.tier || 0) : 0;
-					const mod = mod_By_Cell.get(pu.cellId) || mod_By_Cell.get(pv.cellId);
-					if(mod)
+					const mod = mod_By_Cell.get(pu.cellId) || mod_By_Cell.get(pv.cellId) || null;
+					const base_Tier = water_Cur ? Number(water_Cur.tier || 0) : 0;
+					const cur_Res = evaluate_Quest_Water_Current_Step(mod, pu.cellId, pv.cellId, ux, uy, uz, tx, ty, tz, unlocked_Set, swim_Skill, base_Tier, cell_Map);
+					if(cur_Res.cur_Tier > 0 && has_Cur_Fn)
 					{
-						cur_Tier = (mod.trigger_Node_Id && unlocked_Set.has(mod.trigger_Node_Id))
-							? Number(mod.current_Tier_After !== undefined ? mod.current_Tier_After : 20)
-							: Number(mod.current_Tier_Before !== undefined ? mod.current_Tier_Before : cur_Tier);
-					}
-					if(cur_Tier > 0 && has_Cur_Fn)
-					{
-						let dir_Sign = 1;
-						if(dz > 0.35) { dir_Sign = -1; }
-						else if(dz < -0.35) { dir_Sign = 1; }
-						else
+						if(cur_Res.blocked)
 						{
-							const dU = Math.hypot(ux - origin_P.cx, uy - origin_P.cy);
-							const dV = Math.hypot(tx - origin_P.cx, ty - origin_P.cy);
-							dir_Sign = (dV + 0.5 < dU) ? -1 : 1;
+							if(cur_Res.trigger_Node_Id) { blocked_Current_Triggers.set(cur_Res.trigger_Node_Id, cur_Res.trigger_Node_Id); }
+							continue;
 						}
-						const cur_MPS = compute_Flowing_Water_Speed_MPS(swim_Skill, cur_Tier, dir_Sign);
-						if(cur_MPS <= 0) { continue; }
-						step_Sec = step_Dist / cur_MPS;
+						step_Sec = step_Dist / Math.max(0.5, cur_Res.speed_MPS);
 					}
 					else
 					{
@@ -2202,21 +3052,18 @@ function compute_Quest_NavMesh_Path(quest, cell_Map, from_Cell, to_Cell, unlocke
 				const appr = Math.hypot(e.x0 - ux, e.y0 - uy, e.z0 - uz);
 				const sw_Dist = Math.hypot(e.x1 - e.x0, e.y1 - e.y0, e.z1 - e.z0);
 				step_Dist = appr + sw_Dist;
-				let cur_Tier = water_Cur ? Number(water_Cur.tier || 0) : 0;
-				const mod = mod_By_Cell.get(pu.cellId) || mod_By_Cell.get(pv.cellId);
-				if(mod)
-				{
-					cur_Tier = (mod.trigger_Node_Id && unlocked_Set.has(mod.trigger_Node_Id))
-						? Number(mod.current_Tier_After !== undefined ? mod.current_Tier_After : 20)
-						: Number(mod.current_Tier_Before !== undefined ? mod.current_Tier_Before : cur_Tier);
-				}
+				const mod = mod_By_Cell.get(pu.cellId) || mod_By_Cell.get(pv.cellId) || null;
+				const base_Tier = water_Cur ? Number(water_Cur.tier || 0) : 0;
+				const cur_Res = evaluate_Quest_Water_Current_Step(mod, pu.cellId, pv.cellId, e.x0, e.y0, e.z0, e.x1, e.y1, e.z1, unlocked_Set, swim_Skill, base_Tier, cell_Map);
 				let eff_Sw_MPS = swim_MPS;
-				if(cur_Tier > 0 && has_Cur_Fn)
+				if(cur_Res.cur_Tier > 0 && has_Cur_Fn)
 				{
-					const dir_Sign = (e.z1 > e.z0 + 0.35) ? -1 : 1;
-					const c_MPS = compute_Flowing_Water_Speed_MPS(swim_Skill, cur_Tier, dir_Sign);
-					if(c_MPS <= 0) { continue; }
-					eff_Sw_MPS = c_MPS;
+					if(cur_Res.blocked)
+					{
+						if(cur_Res.trigger_Node_Id) { blocked_Current_Triggers.set(cur_Res.trigger_Node_Id, cur_Res.trigger_Node_Id); }
+						continue;
+					}
+					eff_Sw_MPS = cur_Res.speed_MPS;
 				}
 				step_Sec = (appr / ground_MPS) + (sw_Dist / Math.max(0.5, eff_Sw_MPS));
 			}
@@ -2253,6 +3100,7 @@ function compute_Quest_NavMesh_Path(quest, cell_Map, from_Cell, to_Cell, unlocke
 			time_Sec: Infinity,
 			doors_Crossed: [],
 			blocked_By: Array.from(blocked_Doors_Hit.values()),
+			blocked_By_Current_Triggers: Array.from(blocked_Current_Triggers.values()),
 			jump_Count: 0,
 			drop_Count: 0
 		};
@@ -2421,17 +3269,15 @@ function compute_Quest_3D_Path(quest, cell_Map, from_Cell, to_Cell, unlocked_Set
 		return { reachable: true, cells: [start_Id], nav_Pts: [], dist_M: 0, time_Sec: 0, doors_Crossed: [], blocked_By: [], jump_Count: 0, drop_Count: 0 };
 	}
 	// Primary Path Engine: Exact 0.20m 3D Convex Polygon NavMesh + Simple Stupid Funnel Algorithm!
+	// NEVER fall back to coarse cell graph when NavMesh resolved both endpoints and returned unreachable —
+	// that would leak through sealed walls, iron bars, or overpowering currents!
 	let nm_Blocked_Fallback = null;
 	if(quest && quest.navMesh && Array.isArray(quest.navMesh.polys) && quest.navMesh.polys.length > 0)
 	{
 		const nm_Res = compute_Quest_NavMesh_Path(quest, cell_Map, start_Id, end_Id, unlocked_Set, opts, phys, from_Node, to_Node);
-		if(nm_Res && nm_Res.reachable)
+		if(nm_Res)
 		{
 			return nm_Res;
-		}
-		if(nm_Res && nm_Res.blocked_By && nm_Res.blocked_By.length > 0)
-		{
-			nm_Blocked_Fallback = nm_Res;
 		}
 	}
 	if(start_Id === end_Id)
@@ -2620,6 +3466,242 @@ function invalidate_Quest_Interior_Route_Cache(quest_Key = "")
 	}
 }
 
+/* ---------- Automated Crucible Maze of Cunning State-Space Solver ---------- */
+function solve_Crucible_Maze_State_Space(config_Id, opts)
+{
+	const cfg = String(config_Id || "config_1");
+	const allow_Wall_Socket = (cfg !== "config_3");
+	const alt_West_Sec = (cfg === "config_2") ? 3.0 : 0.0;
+	// Zones: 0=entry(c114), 1=se_vI, 2=east_mid, 3=north_alc(bars<=2m to N socket), 4=sw_vK, 5=west_alc, 6=nw_vJ, 7=horn(c148), 8=exit(c128)
+	// Bitmasks: crests_Held (1=SE, 2=N, 4=W), socketed (1=W, 2=E, 4=N), has_Horn (0|1)
+	const ZONE_NAMES = ["Entry", "Valve I / SE", "East Corridor", "North Alcove (Bars)", "Valve K / SW", "West Alcove", "Valve J / NW", "Horn Chamber", "East Exit"];
+	const edges = [];
+	const add_Bi = (a, b, sec, req_Fn) => { edges.push({ a: a, b: b, sec: sec, req: req_Fn }); edges.push({ a: b, b: a, sec: sec, req: req_Fn }); };
+	// Compact verified Maze topology (vI, vJ, vK ∈ {0, 1})
+	add_Bi(0, 1, 9.0, null);                              // South entry -> SE Valve I
+	add_Bi(1, 2, 10.0, s => s.vI === 1);                  // Valve I opens SE -> East corridor
+	add_Bi(2, 3, 12.0, s => s.vI === 1);                  // East corridor -> North crest/bars
+	add_Bi(1, 4, 14.0, null);                             // South loop -> SW Valve K
+	add_Bi(4, 5, 11.0, s => s.vK === 1);                  // Valve K opens SW -> West alcove
+	add_Bi(3, 6, 13.0, s => s.vJ === 1);                  // Valve J gate -> NW chamber
+	add_Bi(5, 6, 12.0, s => s.vK === 1 && s.vJ === 1);    // West <-> NW via K+J
+	add_Bi(2, 7, 10.0, s => s.sock === 7);                // All 3 crests socketed -> central Horn chamber
+	add_Bi(7, 8, 9.0,  s => s.horn === 1);                // Claim Horn -> East exit (c128 -> c290 -> c38)
+
+	// Actions at each zone: flip valve, pickup crest, socket crest, grab horn
+	const start = { z: 0, vI: 0, vJ: 0, vK: 0, held: 0, sock: 0, horn: 0 };
+	const key_Of = s => (s.z | (s.vI << 4) | (s.vJ << 5) | (s.vK << 6) | (s.held << 7) | (s.sock << 10) | (s.horn << 13));
+	const dist = new Map();
+	const prev = new Map();
+	const pq = [{ s: start, g: 0 }];
+	dist.set(key_Of(start), 0);
+	let goal_Key = -1;
+	let goal_State = null;
+
+	while(pq.length > 0)
+	{
+		let bi = 0;
+		for(let i = 1; i < pq.length; i++) { if(pq[i].g < pq[bi].g) { bi = i; } }
+		const cur = pq.splice(bi, 1)[0];
+		const ck = key_Of(cur.s);
+		if(cur.g > (dist.get(ck) !== undefined ? dist.get(ck) : Infinity) + 1e-6) { continue; }
+		if(cur.s.z === 8 && cur.s.horn === 1)
+		{
+			goal_Key = ck;
+			goal_State = cur.s;
+			break;
+		}
+		const relax = (ns, cost, act_Lbl, is_Interact) =>
+		{
+			const nk = key_Of(ns);
+			const ng = cur.g + cost;
+			if(ng + 1e-6 < (dist.get(nk) !== undefined ? dist.get(nk) : Infinity))
+			{
+				dist.set(nk, ng);
+				prev.set(nk, { pk: ck, act: act_Lbl, dt: cost, is_Interact: is_Interact });
+				pq.push({ s: ns, g: ng });
+			}
+		};
+		const s = cur.s;
+		// Corridor moves
+		for(let ei = 0; ei < edges.length; ei++)
+		{
+			const ed = edges[ei];
+			if(ed.a !== s.z) { continue; }
+			if(ed.req && !ed.req(s)) { continue; }
+			const extra = (ed.b === 5) ? alt_West_Sec : 0;
+			relax(Object.assign({}, s, { z: ed.b }), ed.sec + extra, "Move → " + ZONE_NAMES[ed.b], false);
+		}
+		// Valve toggles (3.0s turn)
+		if(s.z === 1 && s.vI === 0) { relax(Object.assign({}, s, { vI: 1 }), 3.0, "Turn Valve I (open East/North gates)", true); }
+		if(s.z === 4 && s.vK === 0) { relax(Object.assign({}, s, { vK: 1 }), 3.0, "Turn Valve K (open West gate)", true); }
+		if(s.z === 3 && s.vJ === 0 && !allow_Wall_Socket) { relax(Object.assign({}, s, { vJ: 1 }), 14.0, "Loop to Valve J (open NW inner gate)", true); }
+		// Crest pickups (0.2s)
+		if(s.z === 1 && !(s.held & 1) && !(s.sock & 2)) { relax(Object.assign({}, s, { held: s.held | 1 }), 0.2, "Pickup SE Crest", true); }
+		if(s.z === 3 && !(s.held & 2) && !(s.sock & 4)) { relax(Object.assign({}, s, { held: s.held | 2 }), 0.2, "Pickup North Crest", true); }
+		if(s.z === 4 && !(s.held & 4) && !(s.sock & 1)) { relax(Object.assign({}, s, { held: s.held | 4 }), 0.2, "Pickup West Crest", true); }
+		// Crest sockets (0.2s) — Config 1 & 2 preserve intentional ≤2.0m wall-bar North crest socket trick!
+		if(s.z === 2 && (s.held & 1) && !(s.sock & 2)) { relax(Object.assign({}, s, { sock: s.sock | 2 }), 0.2, "Socket East Crest", true); }
+		if(s.z === 5 && (s.held & 4) && !(s.sock & 1)) { relax(Object.assign({}, s, { sock: s.sock | 1 }), 0.2, "Socket West Crest", true); }
+		if(s.z === 3 && (s.held & 2) && !(s.sock & 4) && allow_Wall_Socket) { relax(Object.assign({}, s, { sock: s.sock | 4 }), 0.2, "Socket North Crest through iron bars (≤2.0m — skips Valve J!)", true); }
+		if(s.z === 6 && (s.held & 2) && !(s.sock & 4)) { relax(Object.assign({}, s, { sock: s.sock | 4 }), 0.2, "Socket North Crest (interior)", true); }
+		// Horn pickup
+		if(s.z === 7 && s.sock === 7 && s.horn === 0) { relax(Object.assign({}, s, { horn: 1 }), 1.2, "Claim Horn of Cunning", true); }
+	}
+
+	const seq = [];
+	let interact_Sec = 0;
+	let travel_Sec = 0;
+	let ck = goal_Key;
+	while(ck >= 0 && prev.has(ck))
+	{
+		const pr = prev.get(ck);
+		seq.push(pr.act);
+		if(pr.is_Interact) { interact_Sec += pr.dt; } else { travel_Sec += pr.dt; }
+		ck = pr.pk;
+	}
+	seq.reverse();
+	const valves_Turned = [];
+	if(goal_State && goal_State.vI) { valves_Turned.push("I"); }
+	if(goal_State && goal_State.vK) { valves_Turned.push("K"); }
+	if(goal_State && goal_State.vJ) { valves_Turned.push("J"); }
+	const wall_Used = Boolean(allow_Wall_Socket && goal_State && !goal_State.vJ);
+	const tot_S = Number((travel_Sec + interact_Sec).toFixed(1));
+	return {
+		config_Id: cfg,
+		wall_Socket_Used: wall_Used,
+		valves_Turned: valves_Turned,
+		steps: seq,
+		travel_Sec: Number(travel_Sec.toFixed(1)),
+		interact_Sec: Number(interact_Sec.toFixed(1)),
+		total_Sec: tot_S,
+		summary_Text: "Valves " + valves_Turned.join("+") + (wall_Used ? " · Wall-bar N socket (skips J)" : " · Full 3-valve") + " · ~" + tot_S + "s"
+	};
+}
+
+/* ---------- Optional Sectional Stealth Evaluator (OFF by default) ---------- */
+function evaluate_Quest_Sectional_Stealth(quest, steps, eng_Summary, opts, phys)
+{
+	if(!opts || !opts.stealth_Mode || !Array.isArray(steps) || steps.length === 0) { return null; }
+	const skill = Math.max(0, Number(opts.stealth_Skill !== undefined ? opts.stealth_Skill : 45));
+	const speed_Map = { sneak_base: 0.50, stealthy_fast: 0.75, shadowdancer: 0.95 };
+	const sneak_Mult = speed_Map[String(opts.stealth_Speed_Mode || "stealthy_fast")] || 0.75;
+	const party_Cfg = String(opts.stealth_Party_Mode || "auto");
+	const prow_Party = (typeof ddo_Prowess_Profile !== "undefined" && ddo_Prowess_Profile) ? Number(ddo_Prowess_Profile.party_Size || 1) : 1;
+	const is_Grouped_Shared = (party_Cfg === "grouped") || (party_Cfg === "auto" && prow_Party >= 2);
+	const is_Split_Wing = (party_Cfg === "split");
+
+	if(is_Grouped_Shared)
+	{
+		return {
+			enabled: true,
+			suppressed_Reason: "Suppressed in grouped shared-spine party (switch to Solo or Split Wing for isolated stealth legs)",
+			stealth_Legs: 0,
+			total_Saved_Sec: 0,
+			leg_Map: new Map()
+		};
+	}
+
+	const el = (quest && quest.enemy_Layer) ? quest.enemy_Layer : null;
+	const exact_Arr = (el && Array.isArray(el.exact)) ? el.exact : [];
+	const room_Arr = (el && Array.isArray(el.rooms)) ? el.rooms : [];
+	const leg_Map = new Map();
+	let stealth_Legs = 0;
+	let total_Saved_Sec = 0;
+
+	// Check Phase 1 perception & 16m backstab-pull safety on each leg
+	for(let s = 0; s < steps.length; s++)
+	{
+		const st = steps[s];
+		const nd = st.node;
+		if(!nd || st.used_DDoor) { continue; }
+		const cell_Set = new Set((st.path_Cells || []).map(Number));
+		const t_Run = Math.max(1.0, Number(st.travel_Sec || 0));
+		const c_Combat = Math.max(0, Number(st.combat_Sec || 0));
+		if(is_Split_Wing && nd.type !== "optional" && nd.type !== "lever" && nd.type !== "valve" && nd.type !== "collect_item") { continue; }
+		// Mandatory kill objectives cannot be stealthed past
+		if(nd.type === "kill_boss" || nd.type === "clear_gate_encounter") { continue; }
+
+		// Gather nearby perception hazards along leg cells
+		let has_TS = false, has_All_See = false, asleep_Cnt = 0, turret_Cnt = 0, max_Spot = 0, max_Listen = 0, nearby_Cnt = 0;
+		const inspect_P = (p, cnt) =>
+		{
+			if(!p) { return; }
+			nearby_Cnt += cnt;
+			if(p.ts) { has_TS = true; }
+			if(p.st === "All" || p.st === "AllSeeing") { has_All_See = true; }
+			if(p.sl) { asleep_Cnt += Number(p.sl === true ? cnt : p.sl); }
+			if(p.tu) { turret_Cnt += Number(p.tu === true ? cnt : p.tu); }
+			max_Spot = Math.max(max_Spot, Number(p.sv || 0));
+			max_Listen = Math.max(max_Listen, Number(p.hv || 0));
+		};
+		for(let ei = 0; ei < exact_Arr.length; ei++)
+		{
+			const ex = exact_Arr[ei];
+			if(ex && cell_Set.has(Number(ex.c))) { inspect_P(ex.p, 1); }
+		}
+		for(let ri = 0; ri < room_Arr.length; ri++)
+		{
+			const rm = room_Arr[ri];
+			if(rm && cell_Set.has(Number(rm.c))) { inspect_P(rm.p, Number(rm.cnt || 1)); }
+		}
+		if(nearby_Cnt === 0 && c_Combat < 6) { continue; }
+
+		// Compute perception DC & detection chance (asleep enemies & turrets are easier to slip by)
+		const base_DC = Math.max(max_Spot, max_Listen, 22);
+		const perc_Mod = (has_TS ? 14 : 0) + (has_All_See ? 18 : 0) - Math.min(10, asleep_Cnt * 1.5) - Math.min(6, turret_Cnt * 1.0);
+		const eff_DC = Math.max(10, base_DC + perc_Mod);
+		const detect_Prob = (skill >= eff_DC + 10) ? 0.05 : (skill >= eff_DC ? 0.22 : (skill >= eff_DC - 10 ? 0.55 : 0.90));
+		// 16m backstab-pull safety check for interactables (levers, valves, chests, shrines)
+		const is_Interact = (nd.type === "lever" || nd.type === "valve" || nd.type === "chest" || nd.type === "shrine" || nd.type === "collect_item");
+		const backstab_Penalty_Sec = (is_Interact && nearby_Cnt > 0 && !has_All_See) ? (detect_Prob > 0.3 ? 4.0 : 1.5) : 0;
+
+		const combat_Option_Sec = t_Run + Math.max(c_Combat, nearby_Cnt * 1.8);
+		const zerg_DA_Risk = Math.min(28, nearby_Cnt * 1.6);
+		const zerg_Option_Sec = t_Run + zerg_DA_Risk + (c_Combat * 0.35);
+		const stealth_Option_Sec = (t_Run / sneak_Mult) + (c_Combat * detect_Prob) + backstab_Penalty_Sec;
+
+		const best_Non_Stealth = Math.min(combat_Option_Sec, zerg_Option_Sec);
+		const saved = best_Non_Stealth - stealth_Option_Sec;
+		const recommended = (saved > 1.5) && (!has_All_See || skill >= eff_DC + 6);
+
+		const rec = {
+			step_Num: st.step_Num,
+			recommended: recommended,
+			stealth_Sec: Number(stealth_Option_Sec.toFixed(1)),
+			combat_Sec: Number(combat_Option_Sec.toFixed(1)),
+			zerg_Sec: Number(zerg_Option_Sec.toFixed(1)),
+			saved_Sec: Number(Math.max(0, saved).toFixed(1)),
+			eff_DC: Math.round(eff_DC),
+			detect_Pct: Math.round(detect_Prob * 100),
+			has_TS: has_TS,
+			has_All_See: has_All_See,
+			nearby_Cnt: nearby_Cnt,
+			backstab_Safe: !is_Interact || detect_Prob <= 0.35,
+			note: recommended
+				? ("Stealth saves ~" + saved.toFixed(1) + "s (vs " + (zerg_Option_Sec < combat_Option_Sec ? "Zerg" : "Combat") + "; DC ~" + Math.round(eff_DC) + ", " + Math.round(detect_Prob * 100) + "% detect)")
+				: (has_All_See ? "All-Seeing enemy blocks stealth" : ("Non-stealth faster (" + best_Non_Stealth.toFixed(1) + "s vs " + stealth_Option_Sec.toFixed(1) + "s sneak)"))
+		};
+		leg_Map.set(st.step_Num, rec);
+		if(recommended)
+		{
+			stealth_Legs++;
+			total_Saved_Sec += Math.max(0, saved);
+		}
+	}
+
+	return {
+		enabled: true,
+		suppressed_Reason: "",
+		stealth_Legs: stealth_Legs,
+		total_Saved_Sec: Number(total_Saved_Sec.toFixed(1)),
+		skill: skill,
+		speed_Mode: opts.stealth_Speed_Mode || "stealthy_fast",
+		party_Mode: party_Cfg,
+		leg_Map: leg_Map
+	};
+}
+
 function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 {
 	if(typeof DDO_QUEST_INTERIOR_DATA === "undefined" || !DDO_QUEST_INTERIOR_DATA[quest_Key]) { return null; }
@@ -2655,6 +3737,7 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 	const variant_Key = Object.keys(active_Variants).length > 0 ? JSON.stringify(active_Variants) : "";
 	const cache_Key = quest_Key + "|" + opts.route_Mode + "|" + (opts.has_Open_Lock ? 1 : 0) + (opts.has_Search ? 1 : 0) + (opts.has_Runes ? 1 : 0) + (opts.disarm_Traps ? 1 : 0) + (opts.include_Collectables ? 1 : 0)
 		+ "|" + (opts.ddoor_Source || "none") + "," + Number(opts.ddoor_Scroll_Weight_Cost !== undefined ? opts.ddoor_Scroll_Weight_Cost : get_DDoor_Scroll_Weight_Cost()).toFixed(2) + "," + (opts.caster_Speed || "standard") + "," + (opts.has_Quicken ? 1 : 0) + "," + (opts.has_Longstrider ? 1 : 0)
+		+ "|st:" + (opts.stealth_Mode ? 1 : 0) + "," + Number(opts.stealth_Skill || 45) + "," + (opts.stealth_Speed_Mode || "stealthy_fast") + "," + (opts.stealth_Party_Mode || "auto")
 		+ "|" + phys.ground_MPS.toFixed(2) + "," + phys.swim_MPS.toFixed(2) + "," + phys.swim_Skill + "," + phys.ladder_MPS.toFixed(2) + "," + phys.jump_Skill + "," + (phys.feather_Fall ? 1 : 0)
 		+ "|" + val_Info.row_Base_Wt.toFixed(3) + "," + val_Info.baseline_WT.toFixed(3) + "," + val_Info.wt_Per_Collectable.toFixed(4)
 		+ "|" + (val_Info.row ? (Number(val_Info.row._expected_Item_Custom_Weight || 0).toFixed(3) + "," + Number(val_Info.row.average_Sentient_Experience || 0).toFixed(1)) : "0")
@@ -2879,6 +3962,7 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 	}
 
 	node_Decisions.set(start_Node.id, { routed: true, step_Num: 0, reason: "Quest Entrance (Start)", delta_Wt: 0, delta_Sec: 0, delta_WT: 0 });
+	let crucible_Maze_Sol = null;
 
 	function record_Visit(target_Node, path_Res, reason_Txt, wt_Credit)
 	{
@@ -2894,7 +3978,16 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 				node_Decisions.set(dc.door.id, { routed: true, step_Num: 0, reason: "Opened en route: " + dc.via, delta_Wt: 0, delta_Sec: dc.cost_Sec, delta_WT: 0 });
 			}
 		}
-		const i_Sec = get_Node_Interaction_Sec(target_Node);
+		let i_Sec = get_Node_Interaction_Sec(target_Node);
+		if(target_Node && target_Node.maze_Solver === "crucible_cunning")
+		{
+			const cfg_Sel = (active_Variants && active_Variants.crucible_crest_config) || "config_1";
+			crucible_Maze_Sol = solve_Crucible_Maze_State_Space(cfg_Sel, opts);
+			if(crucible_Maze_Sol && Number.isFinite(crucible_Maze_Sol.total_Sec))
+			{
+				i_Sec = crucible_Maze_Sol.total_Sec;
+			}
+		}
 		const raw_C_Sec = Math.max(0, Number(target_Node.combat_Sec || 0));
 		let c_Sec = (raw_C_Sec > 0 && typeof scale_Quest_Encounter_Combat_Sec === "function")
 			? scale_Quest_Encounter_Combat_Sec(raw_C_Sec, target_Node, quest)
@@ -3328,8 +4421,25 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 					}
 					return true;
 				}
-				if(!path.blocked_By || path.blocked_By.length === 0) { return false; }
 				let unlocked_Any = false;
+				if(Array.isArray(path.blocked_By_Current_Triggers) && path.blocked_By_Current_Triggers.length > 0)
+				{
+					for(let ct = 0; ct < path.blocked_By_Current_Triggers.length; ct++)
+					{
+						const tid = path.blocked_By_Current_Triggers[ct];
+						const t_Node = node_By_Id.get(tid);
+						if(t_Node && !satisfied.has(tid) && !active_Set.has(tid))
+						{
+							if(resolve_And_Visit(t_Node, "Slow overpowering current for " + _sanitize_Quest_Display_Label(target_Node.label), 0, depth_Guard + 1, active_Set))
+							{
+								unlocked_Any = true;
+								break;
+							}
+						}
+					}
+					if(unlocked_Any) { continue; }
+				}
+				if(!path.blocked_By || path.blocked_By.length === 0) { return false; }
 				for(let b = 0; b < path.blocked_By.length; b++)
 				{
 					const b_Door = path.blocked_By[b];
@@ -4098,12 +5208,29 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 		scoop_Worthy_Detours(0, false, true);
 	}
 
-	// Optional traps along the routed cells (if user enabled Disarm Traps)
+	// Optional traps & fuzzy-radius / traversed-area enemy engagement along the routed cells
 	const routed_Cell_Set = new Set();
 	for(let s = 0; s < steps.length; s++)
 	{
 		const pc = steps[s].path_Cells || [];
 		for(let k = 0; k < pc.length; k++) { routed_Cell_Set.add(pc[k]); }
+	}
+	const engagement_Summary = quest.enemy_Layer
+		? compute_Quest_Route_Enemy_Engagement(quest, steps, routed_Cell_Set, cell_Map, visited_Node_Ids, node_By_Id, opts, total_Travel_Sec)
+		: null;
+	if(engagement_Summary)
+	{
+		total_Combat_Sec += engagement_Summary.en_Route_Combat_Sec;
+		total_Travel_Sec += engagement_Summary.da_Travel_Penalty_Sec;
+	}
+	const stealth_Summary = evaluate_Quest_Sectional_Stealth(quest, steps, engagement_Summary, opts, phys);
+	if(stealth_Summary && stealth_Summary.leg_Map)
+	{
+		for(let si = 0; si < steps.length; si++)
+		{
+			const sr = stealth_Summary.leg_Map.get(steps[si].step_Num);
+			if(sr) { steps[si].stealth_Info = sr; }
+		}
 	}
 	for(let i = 0; i < nodes.length; i++)
 	{
@@ -4134,23 +5261,32 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 		}
 		else if(n.type === "encounter" && !node_Decisions.has(n.id))
 		{
-			const on_Route = routed_Cell_Set.has(Number(n.cell));
-			if(on_Route)
+			const on_Route_Cell = routed_Cell_Set.has(Number(n.cell));
+			const pull_Prob = (engagement_Summary && engagement_Summary.pack_Prob_Map.has(n.id))
+				? engagement_Summary.pack_Prob_Map.get(n.id)
+				: (on_Route_Cell ? 1.0 : 0.0);
+			if(pull_Prob >= 0.12)
 			{
 				const base_C_Raw = Math.max(0, Number(n.combat_Sec || 8));
 				const base_C = (base_C_Raw > 0 && typeof scale_Quest_Encounter_Combat_Sec === "function")
 					? scale_Quest_Encounter_Combat_Sec(base_C_Raw, n, quest)
 					: base_C_Raw;
-				const mult_C = n.optional_Pack ? 0 : (opts.route_Mode === "speedrun" ? 0.35 : (opts.route_Mode === "full" ? 1.0 : 0.70));
-				const eff_C = Math.round(base_C * mult_C);
+				const mult_C = n.optional_Pack
+					? (opts.route_Mode === "full" ? 0.5 : 0)
+					: (opts.route_Mode === "speedrun" ? 0.30 : (opts.route_Mode === "full" ? 1.0 : 0.72));
+				const eff_C = Math.round(base_C * mult_C * pull_Prob);
 				total_Combat_Sec += eff_C;
+				const pct_Lbl = Math.round(pull_Prob * 100) + "% pull";
 				node_Decisions.set(n.id, {
-					routed: true,
+					routed: pull_Prob >= 0.35,
 					step_Num: 0,
 					en_Route_Encounter: true,
+					pull_Prob: pull_Prob,
 					reason: n.optional_Pack
-						? "Optional pack along route (skippable)"
-						: (opts.route_Mode === "speedrun" ? "Encountered along route (~" + eff_C + "s run-through)" : "Encountered directly along active route (~" + eff_C + "s combat)"),
+						? ("Optional pack near route (" + pct_Lbl + " · skippable)")
+						: (opts.route_Mode === "speedrun"
+							? ("Aggroed en route (" + pct_Lbl + " · ~" + eff_C + "s run-through)")
+							: ("Engaged along active route (" + pct_Lbl + " · ~" + eff_C + "s combat)")),
 					delta_Wt: 0,
 					delta_Sec: eff_C,
 					delta_WT: 0
@@ -4161,7 +5297,8 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 				node_Decisions.set(n.id, {
 					routed: false,
 					step_Num: 0,
-					reason: n.optional_Pack ? "Optional / skippable side pack (off active route)" : "Side-room encounter (off active route)",
+					pull_Prob: pull_Prob,
+					reason: n.optional_Pack ? "Optional / skippable side pack (off active route)" : "Side-room encounter (outside aggro range / behind wall)",
 					delta_Wt: 0,
 					delta_Sec: 0,
 					delta_WT: 0
@@ -4342,6 +5479,9 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 		blocked_Walls: Object.keys(blocked_Walls_Map),
 		active_Variants: active_Variants,
 		active_Variant_Notes: active_Variant_Notes,
+		engagement_Summary: engagement_Summary,
+		maze_Solution: crucible_Maze_Sol,
+		stealth_Summary: stealth_Summary,
 		summary: {
 			total_Dist_M: Math.round(total_Dist_M),
 			travel_Sec: Math.round(total_Travel_Sec),
@@ -4363,7 +5503,11 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 			post_Comp_Steps: post_Comp_Steps,
 			uses_NavMesh: Boolean(quest.navMesh && Array.isArray(quest.navMesh.polys) && quest.navMesh.polys.length > 0),
 			jump_Count: total_Jump_Count,
-			drop_Count: total_Drop_Count
+			drop_Count: total_Drop_Count,
+			da_Level: engagement_Summary ? engagement_Summary.da_Level : "None",
+			active_Chasers: engagement_Summary ? engagement_Summary.active_Chasers : 0,
+			da_Travel_Penalty_Sec: engagement_Summary ? engagement_Summary.da_Travel_Penalty_Sec : 0,
+			traversed_Area_Pct: engagement_Summary ? Math.round(engagement_Summary.traversed_Area_Frac * 100) : 0
 		}
 	};
 	if(_quest_Route_LRU_Cache.size >= _QUEST_ROUTE_LRU_MAX)
@@ -4562,13 +5706,51 @@ function render_Quest_Live_Stats_Bar(quest_Name, sol)
 		}
 	}
 
+	if(!window._qm_Stealth_UI_Synced)
+	{
+		load_Quest_Stealth_Prefs();
+		window._qm_Stealth_UI_Synced = true;
+	}
+	let dr_Pill_HTML = "";
+	if(typeof compute_Quest_DR_Immunity_Delta_T === "function" && row.adventure_Type !== "Adventure Area")
+	{
+		const q_Obj_DR = (typeof DDO_QUEST_INTERIOR_DATA !== "undefined" && DDO_QUEST_INTERIOR_DATA && DDO_QUEST_INTERIOR_DATA[quest_Name]) ? DDO_QUEST_INTERIOR_DATA[quest_Name] : null;
+		const dt_Res = compute_Quest_DR_Immunity_Delta_T(row, q_Obj_DR);
+		if(dt_Res && (dt_Res.has_Immunity_Wall || dt_Res.total_Delta_T_Sec >= 20))
+		{
+			const rid_DR = (typeof get_Row_ID === "function") ? get_Row_ID(row) : (row.adventure_Tier + "::" + row.adventure_Name);
+			const safe_RID_DR = escape_HTML_Attribute(rid_DR).replace(/'/g, "\\'");
+			const dr_Cls = dt_Res.severity === "red" ? "is_DR_Red" : "is_DR_Yellow";
+			const dr_Lbl = dt_Res.has_Immunity_Wall
+				? "🛑 Immunity Wall"
+				: ((dt_Res.severity === "red" ? "🔴 DR +" : "🟡 DR +") + Math.round(dt_Res.total_Delta_T_Sec) + "s");
+			const dr_Tip = (dt_Res.has_Immunity_Wall ? (dt_Res.wall_Reason + "\n") : "")
+				+ "Estimated DR / Immunity Penalty: +" + dt_Res.total_Delta_T_Sec + "s (Bypassable: +" + dt_Res.bypassable_Delta_T_Sec + "s · Hard: +" + dt_Res.hard_Delta_T_Sec + "s)\nClick to inspect per-monster Δt in Combat Calculator";
+			dr_Pill_HTML = "<button type = \"button\" class = \"qm_Live_Stat_Pill " + dr_Cls + "\" onclick = \"open_Combat_Sim_For_Quest('" + safe_RID_DR + "')\" title = \"" + escape_HTML_Attribute(dr_Tip) + "\"><strong>" + escape_HTML_Attribute(dr_Lbl) + "</strong></button>";
+		}
+	}
+	let stealth_Pill_HTML = "";
+	if(sol && sol.stealth_Summary && sol.stealth_Summary.enabled)
+	{
+		if(sol.stealth_Summary.suppressed_Reason)
+		{
+			stealth_Pill_HTML = "<span class = \"qm_Live_Stat_Pill qm_Stealth_Pill\" title = \"" + escape_HTML_Attribute(sol.stealth_Summary.suppressed_Reason) + "\">🥷 Stealth: Grouped</span>";
+		}
+		else if(sol.stealth_Summary.stealth_Legs > 0)
+		{
+			stealth_Pill_HTML = "<span class = \"qm_Live_Stat_Pill qm_Stealth_Pill\" title = \"" + sol.stealth_Summary.stealth_Legs + " leg(s) where sneaking beats both combat and running through\">🥷 Stealth −" + Math.round(sol.stealth_Summary.total_Saved_Sec) + "s (" + sol.stealth_Summary.stealth_Legs + ")</span>";
+		}
+	}
+
 	bar.style.display = "flex";
 	bar.innerHTML = tier_Btns
 		+ "<span class = \"qm_Live_Stat_Pill\" title = \"Live Total Weight (Experience + Loot + Favor + Collectables + Wishlist)\"><span class = \"qm_Stat_K\">Weight</span><strong>" + tot_Wt.toFixed(2) + "</strong></span>"
 		+ "<span class = \"qm_Live_Stat_Pill is_XP\" title = \"" + escape_HTML_Attribute(xp_Tip) + "\"><span class = \"qm_Stat_K\">XP</span><strong>" + tot_XP.toLocaleString() + "</strong></span>"
 		+ "<span class = \"qm_Live_Stat_Pill\" title = \"" + escape_HTML_Attribute(time_Tip) + "\"><span class = \"qm_Stat_K\">Total Time</span><strong>" + tot_Time.toFixed(2) + "m</strong></span>"
 		+ "<span class = \"qm_Live_Stat_Pill is_WT\" title = \"" + escape_HTML_Attribute(wt_Tip) + "\"><span class = \"qm_Stat_K\">W/T</span><strong>" + wt_Per_Min.toFixed(2) + "</strong></span>"
-		+ rec_Diff_HTML;
+		+ rec_Diff_HTML
+		+ dr_Pill_HTML
+		+ stealth_Pill_HTML;
 }
 
 function render_Quest_Floor_Pill_Bar(quest)
@@ -5171,6 +6353,7 @@ function on_Quest_Route_Leg_Click(ev, default_Step)
 function clear_Quest_Map_Route_Focus(preserve_Cycle = false)
 {
 	if(!preserve_Cycle) { _qm_Overlap_Cycle_Step = 0; }
+	hide_Quest_Hover_Aggro_Ring();
 	const svg = document.getElementById("hm_Overlay_SVG");
 	if(!svg) { return; }
 	svg.classList.remove("has_QM_Route_Focus", "has_QM_Wire_Focus");
@@ -5207,6 +6390,12 @@ function show_Quest_Route_Leg_Tooltip(ev, step_Num, overlap_Steps_Override = nul
 		+ (Number(st.combat_Sec || 0) > 0 ? (" · Combat ~" + Number(st.combat_Sec).toFixed(0) + "s") : "")
 		+ (mod_Bits.length > 0 ? (" · " + escape_HTML_Attribute(mod_Bits.join(" · "))) : "") + "</div>"
 		+ (st.reason ? ("<div class = \"hm_Tip_Sub\" style = \"margin-top:2px; color:#cbd5e1;\">" + escape_HTML_Attribute(st.reason) + "</div>") : "")
+		+ (st.node && st.node.maze_Solver === "crucible_cunning" && sol.maze_Solution
+			? ("<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; color:#38bdf8;\"><strong>🧩 Maze Solver:</strong> " + escape_HTML_Attribute(sol.maze_Solution.summary_Text) + "<br>" + escape_HTML_Attribute(sol.maze_Solution.steps.slice(0, 6).join(" → ")) + (sol.maze_Solution.steps.length > 6 ? " → …" : "") + "</div>")
+			: "")
+		+ (st.stealth_Info
+			? ("<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; color:" + (st.stealth_Info.recommended ? "#c4b5fd" : "#94a3b8") + ";\"><strong>🥷 Stealth Check:</strong> " + escape_HTML_Attribute(st.stealth_Info.note) + " (Sneak " + st.stealth_Info.stealth_Sec + "s · Combat " + st.stealth_Info.combat_Sec + "s · Zerg " + st.stealth_Info.zerg_Sec + "s)</div>")
+			: "")
 		+ ov_Hint
 		+ (st.used_DDoor ? "<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; color:#c084fc;\">Click or right-click the violet DDoor arc to skip or adjust Dimension Door</div>" : "");
 	tip.style.display = "block";
@@ -5890,6 +7079,13 @@ function show_Quest_Interior_Node_Tooltip(ev, node_Id)
 		{
 			html += "<div class = \"hm_Tip_Sub\" style = \"margin-top:2px; color:#e2e8f0;\"><strong>Roster:</strong> " + escape_HTML_Attribute(node.roster.join(", ")) + "</div>";
 		}
+		if(node.perc)
+		{
+			html += format_Enemy_Perception_HTML(node.perc, true, Number(node.mob_Count || 1));
+		}
+		const px_Per_M_Pk = get_Quest_Local_Px_Per_M(sol.quest, node.z);
+		const agg_Pk = get_Enemy_Aggro_Radius_M(node.perc, true, Number(node.mob_Count || 1));
+		show_Quest_Hover_Aggro_Ring(node.u, node.v, agg_Pk.radius_M * px_Per_M_Pk, "pack", agg_Pk.label);
 	}
 	const timing_Bits = [];
 	if(i_Sec > 0) { timing_Bits.push("Interact: " + i_Sec.toFixed(1) + "s"); }
@@ -5956,6 +7152,199 @@ function show_Quest_Interior_Node_Tooltip(ev, node_Id)
 	tip.style.display = "block";
 	set_Quest_Map_Node_Wiring_Focus(node_Id);
 	if(typeof move_Hub_Map_Tooltip === "function") { move_Hub_Map_Tooltip(ev); }
+}
+
+function show_Quest_Exact_Enemy_Tooltip(ev, enemy_Id)
+{
+	const tip = document.getElementById("hm_Hover_Tooltip");
+	const sol = quest_Interior_Last_Solution;
+	if(!tip || !sol || !sol.quest || !sol.quest.enemy_Layer || !Array.isArray(sol.quest.enemy_Layer.exact)) { return; }
+	const ex = sol.quest.enemy_Layer.exact.find(e => e && e.id === enemy_Id);
+	if(!ex) { return; }
+	const eng = (sol.engagement_Summary && sol.engagement_Summary.exact_By_Id) ? sol.engagement_Summary.exact_By_Id.get(ex.id) : null;
+	const agg = get_Enemy_Aggro_Radius_M(ex.p, false, 1);
+	const px_Per_M = get_Quest_Local_Px_Per_M(sol.quest, ex.z);
+	show_Quest_Hover_Aggro_Ring(ex.u, ex.v, agg.radius_M * px_Per_M, "exact", agg.label);
+
+	const prec_Txt = (ex.prec === "room" || ex.prec === "bracket")
+		? "📍 Room-Anchored Boss"
+		: (ex.am ? "📍 Exact Ambush Coordinate" : "📍 Exact Monster Coordinate");
+	const tags = [];
+	if(ex.b) { tags.push("☠ Boss / Named"); }
+	if(ex.am) { tags.push("⚠ Ambush Trigger"); }
+	if(ex.gk) { tags.push("🔒 Gatekeeper"); }
+	if(ex.op) { tags.push("☆ Optional"); }
+	if(ex.ep) { tags.push("⚡ Epic/Legendary Only"); }
+	if(ex.hr) { tags.push("Heroic Only"); }
+	if(ex.hp) { tags.push("Hard+"); }
+	if(ex.el) { tags.push("Elite+"); }
+
+	let html = "<div class = \"hm_Tip_Title\">" + (ex.b ? "☠ " : "") + escape_HTML_Attribute(_sanitize_Quest_Display_Label(ex.n)) + "</div>"
+		+ "<div class = \"hm_Tip_Sub\" style = \"color:#fca5a5;\">" + escape_HTML_Attribute(prec_Txt) + " · Elevation " + Number(ex.z || 0).toFixed(1) + "m</div>";
+	if(tags.length > 0)
+	{
+		html += "<div class = \"hm_Tip_Sub\" style = \"margin-top:2px; color:#fbbf24; font-weight:700;\">" + escape_HTML_Attribute(tags.join(" · ")) + "</div>";
+	}
+	html += format_Enemy_Perception_HTML(ex.p, false, 1);
+	if(eng)
+	{
+		const pct = Math.round(eng.prob * 100);
+		const eng_Col = pct >= 70 ? "#f87171" : (pct >= 25 ? "#fbbf24" : "#86efac");
+		const eng_Txt = eng.already_Paid
+			? "⚔ Mandatory encounter on active route (included in step combat)"
+			: (pct > 0
+				? ("⚔ Pull Likelihood: " + pct + "% (" + eng.dist_M + "m from route" + (eng.social_Pulled ? " · social ally pull" : "") + ")")
+				: (eng.hop > 2 ? ("✓ Safe — separated by walls (" + eng.dist_M + "m)") : ("✓ Safe — outside aggro range (" + eng.dist_M + "m vs " + eng.aggro_M + "m)")));
+		html += "<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; color:" + eng_Col + "; font-weight:700;\">" + escape_HTML_Attribute(eng_Txt) + "</div>";
+	}
+	tip.innerHTML = html;
+	tip.style.display = "block";
+	if(typeof move_Hub_Map_Tooltip === "function") { move_Hub_Map_Tooltip(ev); }
+}
+
+function show_Quest_Room_Enemy_Tooltip(ev, room_Id)
+{
+	const tip = document.getElementById("hm_Hover_Tooltip");
+	const sol = quest_Interior_Last_Solution;
+	if(!tip || !sol || !sol.quest || !sol.quest.enemy_Layer || !Array.isArray(sol.quest.enemy_Layer.rooms)) { return; }
+	const rm = sol.quest.enemy_Layer.rooms.find(r => r && r.id === room_Id);
+	if(!rm) { return; }
+	const rm_Cnt = Math.max(1, Number(rm.cnt || 1));
+	const eng = (sol.engagement_Summary && sol.engagement_Summary.room_By_Id) ? sol.engagement_Summary.room_By_Id.get(rm.id) : null;
+	const agg = get_Enemy_Aggro_Radius_M(rm.p, true, rm_Cnt);
+	const u_Rad = Math.max(8, Number(rm.rad || 13));
+	const px_Per_M = get_Quest_Local_Px_Per_M(sol.quest, rm.z);
+	const eff_R = Math.hypot(u_Rad, agg.radius_M * 0.74);
+	show_Quest_Hover_Aggro_Ring(rm.u, rm.v, u_Rad * px_Per_M, "room", "±" + u_Rad + "m room · ~" + agg.radius_M.toFixed(0) + "m aggro", eff_R * px_Per_M);
+
+	const prec_Txt = rm.prec === "room"
+		? ("📍 Room-Anchored Group (±" + u_Rad + "m uncertainty)")
+		: ("📍 Room-Cluster Group (±" + u_Rad + "m uncertainty)");
+	let html = "<div class = \"hm_Tip_Title\">" + (rm.b ? "☠ " : "⚔ ") + rm_Cnt + " Room " + (rm_Cnt === 1 ? "Enemy" : "Enemies") + "</div>"
+		+ "<div class = \"hm_Tip_Sub\" style = \"color:#fcd34d;\">" + escape_HTML_Attribute(prec_Txt) + " · Elevation " + Number(rm.z || 0).toFixed(1) + "m</div>";
+	if(Array.isArray(rm.sp) && rm.sp.length > 0)
+	{
+		const sp_Txt = rm.sp.map(pair => pair[1] + "× " + _sanitize_Quest_Display_Label(pair[0])).join(", ");
+		html += "<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; color:#f8fafc;\"><strong>Enemies:</strong> " + escape_HTML_Attribute(sp_Txt) + "</div>";
+	}
+	else if(rm.lbl)
+	{
+		html += "<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; color:#f8fafc;\">" + escape_HTML_Attribute(_sanitize_Quest_Display_Label(rm.lbl)) + "</div>";
+	}
+	const tags = [];
+	if(rm.b) { tags.push("☠ " + rm.b + " Boss"); }
+	if(rm.am) { tags.push("⚠ " + rm.am + " Ambush"); }
+	if(rm.gk) { tags.push("🔒 Gatekeeper Group"); }
+	if(rm.op) { tags.push("☆ Optional / Skippable"); }
+	if(tags.length > 0)
+	{
+		html += "<div class = \"hm_Tip_Sub\" style = \"margin-top:2px; color:#fca5a5;\">" + escape_HTML_Attribute(tags.join(" · ")) + "</div>";
+	}
+	html += format_Enemy_Perception_HTML(rm.p, true, rm_Cnt);
+	if(eng)
+	{
+		const pct = Math.round(eng.prob * 100);
+		const eng_Col = pct >= 60 ? "#f87171" : (pct >= 20 ? "#fbbf24" : "#86efac");
+		const eng_Txt = eng.already_Paid
+			? "⚔ Mandatory encounter on active route (included in step combat)"
+			: (pct > 0
+				? ("⚔ Fuzzy Pull Expectation: " + pct + "% (~" + eng.expected_Cnt + " enemies · " + eng.dist_M + "m from route)")
+				: ("✓ Low / zero pull risk (" + eng.dist_M + "m from route)"));
+		html += "<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; color:" + eng_Col + "; font-weight:700;\">" + escape_HTML_Attribute(eng_Txt) + "</div>";
+	}
+	tip.innerHTML = html;
+	tip.style.display = "block";
+	if(typeof move_Hub_Map_Tooltip === "function") { move_Hub_Map_Tooltip(ev); }
+}
+
+function render_Quest_Unlocalized_Enemies_HUD(quest, sol)
+{
+	const ov_El = document.getElementById("qm_Unlocalized_Overlay");
+	if(!ov_El) { return; }
+	const el = (quest && quest.enemy_Layer) ? quest.enemy_Layer : null;
+	const unloc = (el && el.unlocalized) ? el.unlocalized : null;
+	const u_Cnt = unloc ? Number(unloc.cnt || 0) : 0;
+	if(!unloc || u_Cnt <= 0)
+	{
+		ov_El.style.display = "none";
+		ov_El.innerHTML = "";
+		return;
+	}
+	const eng = (sol && sol.engagement_Summary) ? sol.engagement_Summary : null;
+	const da_Lvl = eng ? eng.da_Level : "None";
+	const da_Disabled = eng ? Boolean(eng.da_Disabled) : Boolean(el.da && el.da.disabled);
+	const da_T = eng && Array.isArray(eng.da_Thresholds) ? eng.da_Thresholds : [12, 16, 20, 24];
+
+	ov_El.style.display = "flex";
+	ov_El.classList.toggle("is_Minimized", Boolean(quest_Interior_Unlocalized_Overlay_Minimized));
+
+	if(quest_Interior_Unlocalized_Overlay_Minimized)
+	{
+		const da_Bit = (!da_Disabled && da_Lvl && da_Lvl !== "None")
+			? (" · <span class = \"qm_Unloc_DA_Pill is_" + da_Lvl + "\">DA: " + da_Lvl + "</span>")
+			: "";
+		ov_El.innerHTML = "<button type = \"button\" class = \"qm_Unloc_Restore_Btn\" onclick = \"toggle_Quest_Unlocalized_Overlay_Minimized(false)\" title = \"Inspect quest enemies without a fixed map room anchor, traversed-area engagement expectation, and Dungeon Alert thresholds\">"
+			+ "❓ Unlocalized Enemies (" + u_Cnt + ")" + da_Bit + " ▾</button>";
+		return;
+	}
+
+	const exact_Cnt = Array.isArray(el.exact) ? el.exact.length : 0;
+	const room_Cnt = Array.isArray(el.rooms) ? el.rooms.length : 0;
+	const area_Pct = eng ? Math.round(eng.traversed_Area_Frac * 100) : 0;
+	const exp_Unloc = eng ? eng.unloc_Expected : 0;
+	const meta_Line = area_Pct > 0
+		? ("Dynamic / unanchored spawns not pinned to a single room. Route traverses ~<strong>" + area_Pct + "%</strong> of dungeon → est. ~<strong>" + exp_Unloc + "</strong> engaged (" + exact_Cnt + " exact pins · " + room_Cnt + " room groups on map).")
+		: ("Dynamic / unanchored spawns not pinned to a single room (" + exact_Cnt + " exact pins · " + room_Cnt + " room groups on map).");
+
+	const fmt_T = (v) => Number(v) >= 500 ? "Off" : String(v);
+	const da_Pill_Cls = da_Disabled ? "is_None" : ("is_" + da_Lvl);
+	const da_Pill_Txt = da_Disabled
+		? "DA Disabled"
+		: (da_Lvl === "None"
+			? ("DA: Safe (~" + (eng ? eng.active_Chasers : 0) + " chasers)")
+			: ("DA: " + da_Lvl + " (~" + (eng ? eng.active_Chasers : 0) + " chasers" + (eng && eng.da_Travel_Penalty_Sec > 0 ? (" · +" + eng.da_Travel_Penalty_Sec + "s Harried") : "") + ")"));
+	const da_Bar_HTML = "<div class = \"qm_Unloc_DA_Bar\">"
+		+ "<span class = \"qm_Unloc_DA_Pill " + da_Pill_Cls + "\">" + escape_HTML_Attribute(da_Pill_Txt) + "</span>"
+		+ (da_Disabled ? "" : ("<span class = \"pl_Sub_Hint\">Thresholds G" + fmt_T(da_T[0]) + "/Y" + fmt_T(da_T[1]) + "/O" + fmt_T(da_T[2]) + "/R" + fmt_T(da_T[3]) + "</span>"))
+		+ "</div>";
+
+	const see_Lbl_U = { Training: "Training", Low: "Low", Med: "Medium", Medium: "Medium", High: "High", All: "All-Seeing", AllSeeing: "All-Seeing" };
+	const hear_Lbl_U = { Training: "Training", VLow: "Very Low", VeryLow: "Very Low", Low: "Low", Med: "Medium", Medium: "Medium", High: "High", VHigh: "Very High", VeryHigh: "Very High", All: "All-Hearing", AllHearing: "All-Hearing" };
+	const sp_Arr = Array.isArray(unloc.species) ? unloc.species : [];
+	const rows_HTML = sp_Arr.map(sp =>
+	{
+		const is_B = Number(sp.b || 0) > 0;
+		const p = sp.p || {};
+		const bits = [];
+		if(p.st) { bits.push("Sight: " + (see_Lbl_U[String(p.st)] || String(p.st)) + (p.sv ? (" (" + p.sv + ")") : "")); }
+		if(p.av) { bits.push("360°"); }
+		if(p.ts) { bits.push("True Seeing"); }
+		if(p.ht && !p.in) { bits.push("Hear: " + (hear_Lbl_U[String(p.ht)] || String(p.ht))); }
+		if(p.in) { bits.push("Ignores Noise"); }
+		if(p.er > 0) { bits.push("Aggro " + p.er + "m"); }
+		if(sp.am || p.man) { bits.push("Ambush"); }
+		if(p.tf) { bits.push("Alerts Allies"); }
+		if(p.ld === -1) { bits.push("Long Leash"); }
+		else if(p.ld > 0) { bits.push("Leash " + p.ld + "m"); }
+		if(p.tu) { bits.push("Stationary Ranged"); }
+		if(p.sl) { bits.push("Sleeping"); }
+		if(sp.ep) { bits.push("Epic/Leg+"); }
+		return "<div class = \"qm_Unloc_Row" + (is_B ? " is_Boss" : "") + "\">"
+			+ "<div class = \"qm_Unloc_Row_Top\">"
+			+   "<span class = \"qm_Unloc_Name\">" + (is_B ? "☠ " : "") + escape_HTML_Attribute(_sanitize_Quest_Display_Label(sp.n)) + "</span>"
+			+   "<span class = \"qm_Unloc_Cnt\">×" + Number(sp.k || 1) + "</span>"
+			+ "</div>"
+			+ (bits.length > 0 ? ("<div class = \"qm_Unloc_Tags\">" + escape_HTML_Attribute(bits.join(" · ")) + "</div>") : "")
+			+ "</div>";
+	}).join("");
+
+	ov_El.innerHTML = "<div class = \"qm_Unloc_Header\">"
+		+ "<span class = \"qm_Unloc_Heading\">❓ Unlocalized Enemies <span class = \"pl_Sub_Hint\">(" + u_Cnt + ")</span></span>"
+		+ "<button type = \"button\" class = \"qm_Mini_Btn\" onclick = \"toggle_Quest_Unlocalized_Overlay_Minimized(true)\" title = \"Minimize Unlocalized Enemies drawer\">−</button>"
+		+ "</div>"
+		+ "<div class = \"qm_Unloc_Meta\">" + meta_Line + "</div>"
+		+ da_Bar_HTML
+		+ "<div class = \"qm_Unloc_List\">" + rows_HTML + "</div>";
 }
 
 function build_Quest_Optionals_List_HTML(quest, sol)
@@ -6541,7 +7930,8 @@ function get_Quest_Completion_Meta(quest, sol)
 		if(Number(es.exact_Mobs || 0) > 0) { p_Bits.push(es.exact_Mobs + " exact"); }
 		if(Number(es.room_Mobs || 0) > 0) { p_Bits.push(es.room_Mobs + " room"); }
 		if(Number(es.bracket_Mobs || 0) > 0) { p_Bits.push(es.bracket_Mobs + " cluster"); }
-		if(Number(es.estimated_Mobs || 0) > 0) { p_Bits.push(es.estimated_Mobs + " est."); }
+		const unloc_Disp = (es.unlocalized_Mobs !== undefined) ? Number(es.unlocalized_Mobs || 0) : Number(es.estimated_Mobs || 0);
+		if(unloc_Disp > 0) { p_Bits.push(unloc_Disp + (es.unlocalized_Mobs !== undefined ? " unlocalized" : " est.")); }
 		tip_Lines.push("");
 		tip_Lines.push("Enemies: " + es.total_Mobs + " across " + (es.pack_Count || 0) + " packs (" + loc_Pct + "% localized" + (p_Bits.length > 0 ? (": " + p_Bits.join(", ")) : "") + ")");
 		const tac_Bits = [];
@@ -6593,11 +7983,14 @@ function render_Quest_Interior_Map_View()
 			const qm_Pre = (typeof get_Quest_Map_Manifest_Entry === "function") ? get_Quest_Map_Manifest_Entry(active_Quest_Interior_Key) : null;
 			const sel_Bar_Pre = document.getElementById("hm_Selected_Pin_Bar");
 			const opt_Ov_Pre = document.getElementById("qm_Optionals_Overlay");
+			const unloc_Ov_Pre = document.getElementById("qm_Unlocalized_Overlay");
 			const pit_Btn_Pre = document.getElementById("qm_Pit_Schematic_Btn");
 			const back_Btn_Pre = document.getElementById("hm_Floating_Back_Btn");
 			const title_Badge_Pre = document.getElementById("hm_Viewport_Title_Badge");
 			if(sel_Bar_Pre) { sel_Bar_Pre.style.display = "none"; }
 			if(opt_Ov_Pre) { opt_Ov_Pre.style.display = "none"; opt_Ov_Pre.innerHTML = ""; }
+			if(unloc_Ov_Pre) { unloc_Ov_Pre.style.display = "none"; unloc_Ov_Pre.innerHTML = ""; }
+			sync_Quest_Enemy_View_Toggle_UI(null);
 			if(pit_Btn_Pre) { pit_Btn_Pre.style.display = "none"; }
 			if(back_Btn_Pre)
 			{
@@ -6692,6 +8085,8 @@ function render_Quest_Interior_Map_View()
 	if(!sol) { return; }
 
 	render_Quest_Interior_Optionals_Menu(quest, sol);
+	sync_Quest_Enemy_View_Toggle_UI(quest);
+	render_Quest_Unlocalized_Enemies_HUD(quest, sol);
 	render_Quest_Live_Stats_Bar(quest.quest_Name, sol);
 
 	const svg_El = document.getElementById("hm_Overlay_SVG");
@@ -7026,14 +8421,15 @@ function render_Quest_Interior_Map_View()
 	//    - Transit-map side-by-side parallel two-lane offset (apply_Parallel_Lane_Offsets_To_Legs) separates out-and-back / shared hallways cleanly!
 	//    - Rendered in REVERSE step order (steps.length - 1 down to 0) so earlier segments sit higher; clicking any overlap cycles to segments underneath!
 	const route_Parts = [];
-	const build_Ground_Segment_SVG = (seg_Pts, leg_Color, leg_W, leg_Op, on_Floor_Override = null) =>
+	const build_Ground_Segment_SVG = (seg_Pts, leg_Color, leg_W, leg_Op, on_Floor_Override = null, leg_Dash = "") =>
 	{
 		if(seg_Pts.length < 2) { return ""; }
 		const on_Floor_Seg = (typeof on_Floor_Override === "boolean") ? on_Floor_Override : ((opts.floor_Filter === "all") || seg_Pts.some(p => in_Floor(p.z)));
 		const eff_Op = on_Floor_Seg ? leg_Op : "0.18";
 		const d_Attr = seg_Pts.map((p, idx) => (idx === 0 ? "M " : "L ") + p.u.toFixed(1) + "," + p.v.toFixed(1)).join(" ");
+		const dash_Attr = leg_Dash ? (" stroke-dasharray = \"" + leg_Dash + "\"") : "";
 		let seg_Out = "<path class = \"qm_Route_Casing\" d = \"" + d_Attr + "\" fill = \"none\" stroke = \"rgba(2,6,23,0.88)\" stroke-width = \"" + (Number(leg_W) + 2.6) + "\" stroke-linecap = \"round\" stroke-linejoin = \"round\" opacity = \"" + eff_Op + "\" pointer-events = \"none\"/>"
-			+ "<path class = \"qm_Route_Line\" d = \"" + d_Attr + "\" fill = \"none\" stroke = \"" + leg_Color + "\" stroke-width = \"" + leg_W + "\" stroke-linecap = \"round\" stroke-linejoin = \"round\" opacity = \"" + eff_Op + "\" pointer-events = \"none\"/>"
+			+ "<path class = \"qm_Route_Line\" d = \"" + d_Attr + "\" fill = \"none\" stroke = \"" + leg_Color + "\" stroke-width = \"" + leg_W + "\"" + dash_Attr + " stroke-linecap = \"round\" stroke-linejoin = \"round\" opacity = \"" + eff_Op + "\" pointer-events = \"none\"/>"
 			+ "<path class = \"qm_Route_Hit\" d = \"" + d_Attr + "\" fill = \"none\" stroke = \"transparent\" stroke-width = \"14\" stroke-linecap = \"round\" stroke-linejoin = \"round\" pointer-events = \"stroke\"/>";
 		const mid_I = Math.floor(seg_Pts.length / 2);
 		const pA = seg_Pts[Math.max(0, mid_I - 1)];
@@ -7085,7 +8481,9 @@ function render_Quest_Interior_Map_View()
 		const pc = st.path_Cells || [];
 		if(nav_Pts.length < 2 && pc.length < 2) { step_Chunks_List[s] = null; continue; }
 		const is_Forced_Leg = Boolean(st.node && st.node._is_Forced_WP);
-		const leg_Color = is_Forced_Leg ? "#f472b6" : "#38bdf8";
+		const is_Stealth_Leg = Boolean(st.stealth_Info && st.stealth_Info.recommended);
+		const leg_Color = is_Forced_Leg ? "#f472b6" : (is_Stealth_Leg ? "#a78bfa" : "#38bdf8");
+		const leg_Dash = is_Stealth_Leg ? "7 4" : "";
 		const leg_Op = s === 0 ? "0.96" : "0.88";
 		const leg_W = s === 0 ? "3.2" : "2.6";
 		const chunks = [];
@@ -7153,7 +8551,7 @@ function render_Quest_Interior_Map_View()
 			}
 			push_Ground(cur_Seg);
 		}
-		step_Chunks_List[s] = { st: st, leg_Color: leg_Color, leg_W: leg_W, leg_Op: leg_Op, chunks: chunks };
+		step_Chunks_List[s] = { st: st, leg_Color: leg_Color, leg_W: leg_W, leg_Op: leg_Op, leg_Dash: leg_Dash, chunks: chunks };
 	}
 	const offset_Ground_Polys = (all_Ground_Chunks.length >= 2 && typeof apply_Parallel_Lane_Offsets_To_Legs === "function")
 		? apply_Parallel_Lane_Offsets_To_Legs(all_Ground_Chunks, 3.0)
@@ -7175,7 +8573,7 @@ function render_Quest_Interior_Map_View()
 			if(ch.kind === "ground")
 			{
 				const pts_Draw = offset_Ground_Polys[ch.ground_Idx] || all_Ground_Chunks[ch.ground_Idx];
-				leg_Buf.push(build_Ground_Segment_SVG(pts_Draw, rec.leg_Color, rec.leg_W, rec.leg_Op, ch.on_Floor));
+				leg_Buf.push(build_Ground_Segment_SVG(pts_Draw, rec.leg_Color, rec.leg_W, rec.leg_Op, ch.on_Floor, rec.leg_Dash || ""));
 			}
 			else
 			{
@@ -7300,8 +8698,13 @@ function render_Quest_Interior_Map_View()
 		parts.push("<g class = \"qm_Random_Walls_Layer\">" + wall_Parts.join("") + "</g>");
 	}
 
+	// 4D. Live Hover Aggro / Uncertainty Ring Overlay (rendered underneath interactive pins)
+	parts.push("<g id = \"qm_Hover_Aggro_Overlay\" pointer-events = \"none\"></g>");
+
 	// 5. Interactive Dungeon Nodes (Doors, Portals, Keys, Levers, Crests/Sockets, Objectives, Optionals, Chests, Collectables, Traps, Shrines)
 	// Outer <g transform="translate(u,v)"> positions the pin; inner <g class="qm_Node_Pin_Inner"> handles zoom-invariant CSS scaling cleanly!
+	const has_Detailed_Enemies = Boolean(quest.enemy_Layer && ((Array.isArray(quest.enemy_Layer.exact) && quest.enemy_Layer.exact.length > 0) || (Array.isArray(quest.enemy_Layer.rooms) && quest.enemy_Layer.rooms.length > 0)));
+	const eff_Enemy_Mode = has_Detailed_Enemies ? quest_Interior_Enemy_View_Mode : "packs";
 	const node_Parts = [];
 	const nodes = (quest.nodes || []).concat(Array.isArray(sol.forced_Waypoints) ? sol.forced_Waypoints : []);
 	const non_Door_Coords = new Set();
@@ -7321,12 +8724,16 @@ function render_Quest_Interior_Map_View()
 		if(leg_K && !n._is_Forced_WP) { quest_Node_Counts[leg_K] = (quest_Node_Counts[leg_K] || 0) + 1; }
 		if(!n._is_Forced_WP && typeof should_Show_Quest_Interior_Node === "function" && !should_Show_Quest_Interior_Node(n.type)) { continue; }
 		const dec = sol.node_Decisions.get(n.id) || { routed: false, step_Num: 0 };
+		// In Enemies Only mode, hide generic non-gatekeeper encounter pack circles so exact pins & room conglomerates shine cleanly
+		if(n.type === "encounter" && eff_Enemy_Mode === "enemies" && !dec.step_Num && !(Array.isArray(n.unlocks) && n.unlocks.length > 0)) { continue; }
 		const st = get_Quest_Node_Visual_Style(n);
 		const on_F = (n.z === undefined || n.z === null) ? true : in_Floor(n.z);
 		const is_Entrance_Pin = (n.type === "entrance" || n.type === "start");
 		const is_Exit_Door_Pin = (n.type === "exit_door" || n.type === "end_exit" || n.type === "recall");
 		const is_Final_Recall_Pin = Boolean(!is_Exit_Door_Pin && !is_Entrance_Pin && last_Step_Node_Id && n.id === last_Step_Node_Id);
-		const op = !on_F ? "0.24" : (dec.routed || is_Entrance_Pin || n._is_Forced_WP ? "1.0" : (is_Exit_Door_Pin ? "0.92" : (n.type === "portal" ? "0.82" : (n.type === "landmark" ? "0.66" : "0.52"))));
+		const is_Gatekeeper_Pack = (n.type === "encounter" && (dec.step_Num > 0 || (Array.isArray(n.unlocks) && n.unlocks.length > 0)));
+		const base_Op = !on_F ? 0.24 : (dec.routed || is_Entrance_Pin || n._is_Forced_WP ? 1.0 : (is_Exit_Door_Pin ? 0.92 : (n.type === "portal" ? 0.82 : (n.type === "landmark" ? 0.66 : 0.52))));
+		const op = (n.type === "encounter" && eff_Enemy_Mode === "both" && !is_Gatekeeper_Pack) ? (base_Op * 0.56).toFixed(2) : base_Op.toFixed(2);
 		const safe_Id = (typeof escape_JS_Single_Attr === "function") ? escape_JS_Single_Attr(n.id) : escape_HTML_Attribute(n.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
 		const safe_Quest_Key = (typeof escape_JS_Single_Attr === "function") ? escape_JS_Single_Attr(quest.quest_Name) : escape_HTML_Attribute(quest.quest_Name).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
@@ -7435,6 +8842,115 @@ function render_Quest_Interior_Map_View()
 	}
 	parts.push("<g class = \"qm_Nodes_Layer\">" + node_Parts.join("") + "</g>");
 
+	// 5B. Detailed 3-Tier Enemy Layer (Tier 2 Room Conglomerates + Tier 1 Individual Exact Monster & Boss Pins)
+	const show_Enc_Layer = (typeof should_Show_Quest_Interior_Node !== "function") || should_Show_Quest_Interior_Node("encounter");
+	if(has_Detailed_Enemies && eff_Enemy_Mode !== "packs" && show_Enc_Layer)
+	{
+		const el = quest.enemy_Layer;
+		const det_Parts = [];
+		const room_Arr = Array.isArray(el.rooms) ? el.rooms : [];
+		const exact_Arr = Array.isArray(el.exact) ? el.exact : [];
+
+		// Tier 2: Room / shared-generator conglomerates with soft uncertainty ring + compact roster badge
+		for(let ri = 0; ri < room_Arr.length; ri++)
+		{
+			const rm = room_Arr[ri];
+			const on_F = (rm.z === undefined || rm.z === null) ? true : in_Floor(rm.z);
+			const rm_Eng = (sol.engagement_Summary && sol.engagement_Summary.room_By_Id) ? sol.engagement_Summary.room_By_Id.get(rm.id) : null;
+			const is_Hot = Boolean(rm_Eng && rm_Eng.prob >= 0.35);
+			const rm_Op = !on_F ? "0.18" : (is_Hot ? "0.98" : "0.78");
+			const safe_Rid = (typeof escape_JS_Single_Attr === "function") ? escape_JS_Single_Attr(rm.id) : escape_HTML_Attribute(rm.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+			if(on_F)
+			{
+				const px_Per_M = get_Quest_Local_Px_Per_M(quest, rm.z);
+				const u_Rad_Px = Math.min(72, Math.max(12, Number(rm.rad || 13) * px_Per_M));
+				det_Parts.push("<circle cx = \"" + Number(rm.u).toFixed(1) + "\" cy = \"" + Number(rm.v).toFixed(1) + "\" r = \"" + u_Rad_Px.toFixed(1) + "\" fill = \"" + (is_Hot ? "rgba(245,158,11,0.08)" : "rgba(245,158,11,0.04)") + "\" stroke = \"rgba(245,158,11," + (is_Hot ? "0.45" : "0.26") + ")\" stroke-width = \"1.2\" stroke-dasharray = \"4 3\" pointer-events = \"none\"/>");
+			}
+			const raw_Lbl = _sanitize_Quest_Display_Label(rm.lbl || (rm.cnt + " Enemies"));
+			const short_Lbl = raw_Lbl.length > 26 ? (raw_Lbl.slice(0, 25) + "…") : raw_Lbl;
+			const pill_Txt = (rm.b ? "☠ " : "⚔ ") + rm.cnt + " · " + short_Lbl;
+			const pill_W = Math.max(54, Math.min(168, pill_Txt.length * 4.5 + 14));
+			const stroke_Col = rm.b ? "#fef08a" : (is_Hot ? "#fb923c" : "#f59e0b");
+			const fill_Col = rm.b ? "rgba(127,29,29,0.92)" : "rgba(69,26,3,0.90)";
+			det_Parts.push("<g class = \"qm_Room_Cong_Pos\" transform = \"translate(" + Number(rm.u).toFixed(1) + "," + Number(rm.v).toFixed(1) + ")\">"
+				+ "<g class = \"qm_Room_Cong_Inner\" opacity = \"" + rm_Op + "\" style = \"cursor:pointer;\" onmouseenter = \"show_Quest_Room_Enemy_Tooltip(event, '" + safe_Rid + "')\" onmousemove = \"move_Hub_Map_Tooltip(event)\" onmouseleave = \"hide_Hub_Map_Tooltip(); hide_Quest_Hover_Aggro_Ring()\">"
+				+   "<rect x = \"" + (-pill_W * 0.5).toFixed(1) + "\" y = \"-8.5\" width = \"" + pill_W.toFixed(1) + "\" height = \"17\" rx = \"8.5\" fill = \"" + fill_Col + "\" stroke = \"" + stroke_Col + "\" stroke-width = \"" + (is_Hot ? "1.6" : "1.2") + "\" stroke-dasharray = \"4 2\"/>"
+				+   "<text x = \"0\" y = \"3.0\" text-anchor = \"middle\" font-size = \"7.6\" font-weight = \"800\" fill = \"#fef3c7\" pointer-events = \"none\">" + escape_HTML_Attribute(pill_Txt) + "</text>"
+				+ "</g></g>");
+		}
+
+		// Tier 1: Individual exact-localized enemy & boss pins at true unclamped coordinates
+		// Apply tiny deterministic micro-fanout (5.5px) ONLY when two exact pins overlap < 3.5px on the same floor
+		const placed_Exact = [];
+		for(let ei = 0; ei < exact_Arr.length; ei++)
+		{
+			const ex = exact_Arr[ei];
+			let pu = Number(ex.u), pv = Number(ex.v);
+			let overlap_Idx = 0;
+			for(let pi = 0; pi < placed_Exact.length; pi++)
+			{
+				const pe = placed_Exact[pi];
+				if(Math.abs(pe.z - Number(ex.z || 0)) <= 4.5 && Math.hypot(pe.u - pu, pe.v - pv) < 3.5)
+				{
+					overlap_Idx++;
+				}
+			}
+			placed_Exact.push({ u: pu, v: pv, z: Number(ex.z || 0) });
+			if(overlap_Idx > 0)
+			{
+				const ang = ((overlap_Idx - 1) * 137.5) * (Math.PI / 180);
+				const dist = 5.5 + Math.floor((overlap_Idx - 1) / 6) * 4.5;
+				pu += Math.cos(ang) * dist;
+				pv += Math.sin(ang) * dist;
+			}
+			const on_F = (ex.z === undefined || ex.z === null) ? true : in_Floor(ex.z);
+			const ex_Eng = (sol.engagement_Summary && sol.engagement_Summary.exact_By_Id) ? sol.engagement_Summary.exact_By_Id.get(ex.id) : null;
+			const is_Hot = Boolean(ex_Eng && ex_Eng.prob >= 0.50);
+			const ex_Op = !on_F ? "0.20" : (ex.b || is_Hot ? "1.0" : "0.86");
+			const safe_Eid = (typeof escape_JS_Single_Attr === "function") ? escape_JS_Single_Attr(ex.id) : escape_HTML_Attribute(ex.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+			const p = ex.p || {};
+			const is_Boss = Boolean(ex.b);
+			const is_Amb = Boolean(ex.am || Number(p.er) === -1);
+			const is_Turret = Boolean(p.tu);
+			const is_Asleep = Boolean(p.sl);
+			const has_Special_Sense = Boolean(p.av || p.ts);
+
+			let pin_Body = "";
+			if(is_Boss)
+			{
+				pin_Body = "<circle cx = \"0\" cy = \"0\" r = \"9.0\" fill = \"rgba(220,38,38,0.24)\" stroke = \"#fef08a\" stroke-width = \"1.1\" pointer-events = \"none\"/>"
+					+ "<circle cx = \"0\" cy = \"0\" r = \"6.8\" fill = \"#b91c1c\" stroke = \"#fef08a\" stroke-width = \"1.8\"/>"
+					+ "<text x = \"0\" y = \"2.8\" text-anchor = \"middle\" font-size = \"8.0\" font-weight = \"900\" fill = \"#fef9c3\" pointer-events = \"none\">☠</text>";
+			}
+			else if(is_Amb)
+			{
+				pin_Body = "<polygon points = \"0,-6.4 6.0,4.8 -6.0,4.8\" fill = \"#ea580c\" stroke = \"" + (is_Hot ? "#ffffff" : "#fed7aa") + "\" stroke-width = \"1.4\"/>"
+					+ "<text x = \"0\" y = \"3.2\" text-anchor = \"middle\" font-size = \"7.2\" font-weight = \"900\" fill = \"#fff7ed\" pointer-events = \"none\">!</text>";
+			}
+			else if(is_Turret)
+			{
+				pin_Body = "<circle cx = \"0\" cy = \"0\" r = \"5.8\" fill = \"rgba(34,211,238,0.22)\" stroke = \"#22d3ee\" stroke-width = \"1.1\" pointer-events = \"none\"/>"
+					+ "<circle cx = \"0\" cy = \"0\" r = \"4.1\" fill = \"#dc2626\" stroke = \"#cffafe\" stroke-width = \"1.3\"/>";
+			}
+			else if(is_Asleep)
+			{
+				pin_Body = "<circle cx = \"0\" cy = \"0\" r = \"5.0\" fill = \"#312e81\" stroke = \"#a78bfa\" stroke-width = \"1.4\"/>"
+					+ "<text x = \"0\" y = \"2.2\" text-anchor = \"middle\" font-size = \"6.4\" font-weight = \"800\" fill = \"#e0e7ff\" pointer-events = \"none\">z</text>";
+			}
+			else
+			{
+				const s_Col = has_Special_Sense ? "#fde047" : (is_Hot ? "#ffffff" : "#fecaca");
+				pin_Body = "<circle cx = \"0\" cy = \"0\" r = \"4.5\" fill = \"" + (is_Hot ? "#ef4444" : "#b91c1c") + "\" stroke = \"" + s_Col + "\" stroke-width = \"" + (has_Special_Sense || is_Hot ? "1.6" : "1.2") + "\"/>";
+			}
+
+			det_Parts.push("<g class = \"qm_Enemy_Pin_Pos\" transform = \"translate(" + pu.toFixed(1) + "," + pv.toFixed(1) + ")\">"
+				+ "<g class = \"qm_Enemy_Pin_Inner\" opacity = \"" + ex_Op + "\" style = \"cursor:pointer;\" onmouseenter = \"show_Quest_Exact_Enemy_Tooltip(event, '" + safe_Eid + "')\" onmousemove = \"move_Hub_Map_Tooltip(event)\" onmouseleave = \"hide_Hub_Map_Tooltip(); hide_Quest_Hover_Aggro_Ring()\">"
+				+ pin_Body
+				+ "</g></g>");
+		}
+		parts.push("<g class = \"qm_Detailed_Enemies_Layer\">" + det_Parts.join("") + "</g>");
+	}
+
 	// Optional Toggleable Side-by-Side Compass Rose & True-Metric Scale Bar Overlay on Quest Interior Maps
 	if(typeof render_Map_Compass_Scale_Overlay_SVG === "function")
 	{
@@ -7519,6 +9035,11 @@ function render_Quest_Interior_Map_View()
 			const cur_Tip = sol.phys.water_Current.label + " · Downstream: " + dn_MPS + " m/s · Upstream at Swim " + sol.phys.swim_Skill + ": " + (up_MPS > 0 ? (up_MPS + " m/s (swim-back unlocked!)") : ("Blocked (need >" + (sol.phys.water_Current.tier * 10 - 100) + " Swim to overcome)"));
 			phys_Pills.push("<span class = \"qm_Physics_Pill\" title = \"" + escape_HTML_Attribute(cur_Tip) + "\">🌊 Current T" + sol.phys.water_Current.tier + (up_MPS > 0 ? " ⇄" : " →") + "</span>");
 		}
+		if(sm.da_Level && sm.da_Level !== "None")
+		{
+			const da_Tip = "Estimated Dungeon Alert from active trailing enemies (~" + sm.active_Chasers + " chasers; route covers ~" + sm.traversed_Area_Pct + "% of dungeon)" + (sm.da_Travel_Penalty_Sec > 0 ? (" · +" + sm.da_Travel_Penalty_Sec + "s Harried penalty included") : "");
+			phys_Pills.push("<span class = \"qm_Unloc_DA_Pill is_" + escape_HTML_Attribute(sm.da_Level) + "\" title = \"" + escape_HTML_Attribute(da_Tip) + "\">🚨 DA: " + escape_HTML_Attribute(sm.da_Level) + (sm.da_Travel_Penalty_Sec > 0 ? (" (+" + sm.da_Travel_Penalty_Sec + "s)") : "") + "</span>");
+		}
 		const stats_HTML = steps.length > 0
 			? ("<span>Distance: <strong>" + sm.total_Dist_M + "m</strong></span>"
 				+ "<span>Est. Time: <strong>" + sm.total_Min.toFixed(2) + "m</strong> <span class = \"pl_Sub_Hint\">(Run " + sm.travel_Sec + "s · Interact " + sm.interact_Sec + "s · Combat " + sm.combat_Sec + "s)</span></span>"
@@ -7548,6 +9069,7 @@ function render_Quest_Interior_Map_View()
 			+ dd_Badge
 			+ wall_Badge
 			+ phys_Pills.join("")
+			+ (sol.maze_Solution ? ("<span class = \"qm_Live_Stat_Pill\" title = \"" + escape_HTML_Attribute(sol.maze_Solution.steps.join(" → ")) + "\">🧩 Maze: " + escape_HTML_Attribute(sol.maze_Solution.summary_Text) + "</span>") : "")
 			+ variant_HTML
 			+ "<span>Mode: <strong>" + escape_HTML_Attribute(mode_Lbl) + "</strong></span>"
 			+ stats_HTML;
@@ -7602,7 +9124,11 @@ function render_Quest_Interior_Map_View()
 		const tp_Leg = tp_Links.length > 0
 			? "<span><span class = \"qm_Leg_Dot\" style = \"background:#c084fc;\"></span> Portal Link (⚡ One-Way · ⇄ Chamber)</span>"
 			: "";
+		const det_Leg = (has_Detailed_Enemies && eff_Enemy_Mode !== "packs")
+			? "<span><span class = \"qm_Leg_Dot\" style = \"background:#ef4444;\"></span> Exact Enemy · <span class = \"qm_Leg_Dot\" style = \"background:#ea580c;\"></span> Ambush · <span class = \"qm_Leg_Dot\" style = \"background:#dc2626; border-color:#22d3ee;\"></span> Turret · <span class = \"qm_Leg_Dot\" style = \"background:#312e81; border-color:#a78bfa;\"></span> Sleeping · <span class = \"qm_Leg_Dot\" style = \"background:#f59e0b;\"></span> Room Group</span>"
+			: "";
 		leg_El.innerHTML = tp_Leg
-			+ "<span class = \"hm_Attribution_Text\">3D Dungeon Map · Use 🗺 Legend to toggle individual pins · Hover any pin for ΔW / ΔT &amp; unlock chain · Double-click Entrance/Finish to exit</span>";
+			+ det_Leg
+			+ "<span class = \"hm_Attribution_Text\">3D Dungeon Map · Use 🗺 Legend to toggle individual pins · Hover any pin for ΔW / ΔT &amp; aggro range · Double-click Entrance/Finish to exit</span>";
 	}
 }

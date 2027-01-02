@@ -698,7 +698,7 @@ function init_Hub_Map_Zoom_Pan_Listeners()
 	vp.addEventListener("wheel", function(ev)
 	{
 		if(active_Hub_Map_View_Layer !== "hub" && active_Hub_Map_View_Layer !== "quest") { return; }
-		if(ev.target && ev.target.closest && (ev.target.closest(".qm_Optionals_Overlay") || ev.target.closest(".hm_Legend_Dock") || ev.target.closest(".hm_Left_Net_Dock") || ev.target.closest(".hm_Radial_Selector_Overlay") || ev.target.closest(".qm_Floor_Pill_Bar") || ev.target.closest(".hm_Viewport_Route_Dur_Badge") || ev.target.closest(".hm_Viewport_TopLeft_Bar") || ev.target.closest(".hm_Area_Search_Wrap"))) { return; }
+		if(ev.target && ev.target.closest && (ev.target.closest(".qm_Optionals_Overlay") || ev.target.closest(".qm_Unlocalized_Overlay") || ev.target.closest(".hm_Legend_Dock") || ev.target.closest(".hm_Left_Net_Dock") || ev.target.closest(".hm_Radial_Selector_Overlay") || ev.target.closest(".qm_Floor_Pill_Bar") || ev.target.closest(".hm_Viewport_Route_Dur_Badge") || ev.target.closest(".hm_Viewport_TopLeft_Bar") || ev.target.closest(".hm_Area_Search_Wrap"))) { return; }
 		ev.preventDefault();
 		const factor = ev.deltaY < 0 ? 1.22 : (1 / 1.22);
 		const svg = document.getElementById("hm_Overlay_SVG");
@@ -712,7 +712,7 @@ function init_Hub_Map_Zoom_Pan_Listeners()
 	vp.addEventListener("mousedown", function(ev)
 	{
 		if(ev.button !== 0) { return; }
-		if(ev.target && ev.target.closest && (ev.target.closest(".hm_Zoom_Controls") || ev.target.closest(".hm_Floating_Back_Btn") || ev.target.closest(".qm_Optionals_Overlay") || ev.target.closest(".hm_Legend_Dock") || ev.target.closest(".hm_Left_Net_Dock") || ev.target.closest(".hm_Radial_Selector_Overlay") || ev.target.closest(".qm_Floor_Pill_Bar") || ev.target.closest(".hm_Viewport_Route_Dur_Badge") || ev.target.closest(".hm_Viewport_TopLeft_Bar") || ev.target.closest(".hm_Area_Search_Wrap"))) { return; }
+		if(ev.target && ev.target.closest && (ev.target.closest(".hm_Zoom_Controls") || ev.target.closest(".hm_Floating_Back_Btn") || ev.target.closest(".qm_Optionals_Overlay") || ev.target.closest(".qm_Unlocalized_Overlay") || ev.target.closest(".hm_Legend_Dock") || ev.target.closest(".hm_Left_Net_Dock") || ev.target.closest(".hm_Radial_Selector_Overlay") || ev.target.closest(".qm_Floor_Pill_Bar") || ev.target.closest(".hm_Viewport_Route_Dur_Badge") || ev.target.closest(".hm_Viewport_TopLeft_Bar") || ev.target.closest(".hm_Area_Search_Wrap"))) { return; }
 		hub_Map_Zoom_State.dragging = true;
 		hub_Map_Zoom_State.moved = false;
 		hub_Map_Zoom_State.start_X = ev.clientX;
@@ -759,7 +759,7 @@ function init_Hub_Map_Zoom_Pan_Listeners()
 		if(ev.target && ev.target.closest && (ev.target.closest(".hm_Radial_Selector_Overlay") || ev.target.closest(".hm_Hist_Back_Btn"))) { return; }
 		if(active_Hub_Map_View_Layer === "quest")
 		{
-			if(ev.target && ev.target.closest && (ev.target.closest(".qm_Node_Pos") || ev.target.closest(".qm_DDoor_Arc_Group") || ev.target.closest(".qm_Route_Leg_Group") || ev.target.closest(".hm_Viewport_TopLeft_Bar") || ev.target.closest(".hm_Legend_Dock") || ev.target.closest(".hm_Left_Net_Dock") || ev.target.closest(".qm_Optionals_Overlay"))) { return; }
+			if(ev.target && ev.target.closest && (ev.target.closest(".qm_Node_Pos") || ev.target.closest(".qm_Enemy_Pin_Pos") || ev.target.closest(".qm_Room_Cong_Pos") || ev.target.closest(".qm_DDoor_Arc_Group") || ev.target.closest(".qm_Route_Leg_Group") || ev.target.closest(".hm_Viewport_TopLeft_Bar") || ev.target.closest(".hm_Legend_Dock") || ev.target.closest(".hm_Left_Net_Dock") || ev.target.closest(".qm_Optionals_Overlay") || ev.target.closest(".qm_Unlocalized_Overlay"))) { return; }
 			if(typeof open_Quest_Map_Point_Context_Menu === "function") { open_Quest_Map_Point_Context_Menu(ev); }
 			return;
 		}
@@ -5957,6 +5957,8 @@ function render_Hub_Map_Tab()
 	record_Map_Nav_History_Current();
 	const opt_Ov = document.getElementById("qm_Optionals_Overlay");
 	if(opt_Ov && !is_Quest) { opt_Ov.style.display = "none"; }
+	const unloc_Ov = document.getElementById("qm_Unlocalized_Overlay");
+	if(unloc_Ov && !is_Quest) { unloc_Ov.style.display = "none"; }
 	const dur_Badge = document.getElementById("hm_Viewport_Route_Dur_Badge");
 	if(dur_Badge && !is_Quest) { dur_Badge.style.display = "none"; }
 	const fl_Bar = document.getElementById("qm_Floor_Pill_Bar");
@@ -7815,6 +7817,38 @@ let _hm_Pending_Forced_Detour = null;
 function _save_Hub_Forced_Detours()
 {
 	try { localStorage.setItem("ddo_hub_forced_detours", JSON.stringify(hub_Map_Forced_Detours)); } catch(e) {}
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function get_Hub_Map_UI_Prefs_For_Save()
+{
+	return {
+		forced_Detours: JSON.parse(JSON.stringify(hub_Map_Forced_Detours || {})),
+		deneith_Spell_Default: (typeof get_House_Deneith_Spell_Default === "function") ? get_House_Deneith_Spell_Default() : "word_of_recall",
+		world_Atlas_Line_Hover: Boolean(typeof world_Atlas_Line_Hover_Enabled !== "undefined" ? world_Atlas_Line_Hover_Enabled : true),
+		compass_Scale_Visible: (typeof is_Map_Compass_Scale_Overlay_Visible === "function") ? is_Map_Compass_Scale_Overlay_Visible() : true
+	};
+}
+
+function restore_Hub_Map_UI_Prefs_From_Save(saved)
+{
+	if(!saved || typeof saved !== "object") { return; }
+	if(saved.forced_Detours && typeof saved.forced_Detours === "object")
+	{
+		hub_Map_Forced_Detours = JSON.parse(JSON.stringify(saved.forced_Detours));
+	}
+	if(saved.deneith_Spell_Default && typeof travel_Map_State !== "undefined" && travel_Map_State)
+	{
+		travel_Map_State.deneith_Spell_Default = (saved.deneith_Spell_Default === "teleport") ? "teleport" : "word_of_recall";
+	}
+	if(saved.world_Atlas_Line_Hover !== undefined && typeof world_Atlas_Line_Hover_Enabled !== "undefined")
+	{
+		world_Atlas_Line_Hover_Enabled = Boolean(saved.world_Atlas_Line_Hover);
+	}
+	if(saved.compass_Scale_Visible !== undefined && typeof _map_Compass_Scale_Overlay_Visible !== "undefined")
+	{
+		_map_Compass_Scale_Overlay_Visible = Boolean(saved.compass_Scale_Visible);
+	}
 }
 
 function get_Hub_Forced_Detours(hub_Name)

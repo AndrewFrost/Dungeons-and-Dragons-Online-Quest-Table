@@ -352,6 +352,18 @@ function load_Rotation_State_From_Storage()
 function save_Rotation_State_To_Storage()
 {
 	try { localStorage.setItem("ddo_qt_rotation_v2", JSON.stringify(ddo_Rotation_State)); } catch(e) {}
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function get_Rotation_State_For_Save()
+{
+	return JSON.parse(JSON.stringify(ddo_Rotation_State));
+}
+
+function restore_Rotation_State_From_Save(saved)
+{
+	if(!saved || typeof saved !== "object") { return; }
+	ddo_Rotation_State = Object.assign({}, ddo_Rotation_State, saved);
 }
 
 function apply_Rotation_Kit_Preset(kit_Key)

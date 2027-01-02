@@ -2931,7 +2931,7 @@ function create_Table_Row_Element(row_Data, i)
 		{
 			if(row_Data.adventure_Pack_Link && row_Data.adventure_Pack_Link !== "")
 			{
-				new_Table_Data.innerHTML = "<a href = " + row_Data.adventure_Pack_Link + ">" + row_Data.adventure_Pack + "</a>";
+				new_Table_Data.innerHTML = "<a href = \"" + escape_HTML_Attribute(row_Data.adventure_Pack_Link) + "\">" + escape_HTML_Attribute(row_Data.adventure_Pack) + "</a>";
 			}
 			else
 			{
@@ -2979,7 +2979,7 @@ function create_Table_Row_Element(row_Data, i)
 					let saga_HTML = "";
 					for(let j = 0; j < saga_Names.length; j++)
 					{
-						saga_HTML += "<a href = " + saga_Links[j] + ">" + saga_Names[j] + "</a>";
+						saga_HTML += "<a href = \"" + escape_HTML_Attribute(saga_Links[j]) + "\">" + escape_HTML_Attribute(saga_Names[j]) + "</a>";
 						if(j !== saga_Names.length - 1)
 						{
 							saga_HTML += ", ";
@@ -3268,7 +3268,7 @@ function build_Table_Row_HTML_For_Boot(row_Data, is_Zebra, defer_Heavy = false)
 		else if(property === "adventure_Pack")
 		{
 			inner = (row_Data.adventure_Pack_Link && row_Data.adventure_Pack_Link !== "")
-				? ("<a href = " + row_Data.adventure_Pack_Link + ">" + row_Data.adventure_Pack + "</a>")
+				? ("<a href = \"" + escape_HTML_Attribute(row_Data.adventure_Pack_Link) + "\">" + escape_HTML_Attribute(row_Data.adventure_Pack) + "</a>")
 				: escape_HTML_Text_Fast(row_Data.adventure_Pack);
 		}
 		else if(property === "chest_Properties")
@@ -3298,7 +3298,7 @@ function build_Table_Row_HTML_For_Boot(row_Data, is_Zebra, defer_Heavy = false)
 					let s_HTML = "";
 					for(let j = 0; j < saga_Names.length; j++)
 					{
-						s_HTML += "<a href = " + saga_Links[j] + ">" + saga_Names[j] + "</a>";
+						s_HTML += "<a href = \"" + escape_HTML_Attribute(saga_Links[j]) + "\">" + escape_HTML_Attribute(saga_Names[j]) + "</a>";
 						if(j !== saga_Names.length - 1) { s_HTML += ", "; }
 					}
 					inner = s_HTML;
@@ -3343,6 +3343,11 @@ function build_Table_Row_HTML_For_Boot(row_Data, is_Zebra, defer_Heavy = false)
 		else if(property === "average_Sentient_Experience")
 		{
 			inner = String(row_Data.average_Sentient_Experience);
+		}
+		else if(property === "average_Reaper_Fragments")
+		{
+			inner = String(row_Data.average_Reaper_Fragments);
+			attrs += " data-lazy-tip = \"reaper_Frags\"";
 		}
 		else if(property === "cluster_Density")
 		{

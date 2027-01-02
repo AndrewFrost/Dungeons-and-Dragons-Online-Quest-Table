@@ -114,6 +114,19 @@ function load_Combat_Calc_State_From_Storage()
 function save_Combat_Calc_State_To_Storage()
 {
 	try { localStorage.setItem("ddo_qt_combat_calc_v1", JSON.stringify(combat_Calc_State)); } catch(e) {}
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+}
+
+function get_Combat_Calc_State_For_Save()
+{
+	return JSON.parse(JSON.stringify(combat_Calc_State));
+}
+
+function restore_Combat_Calc_State_From_Save(saved)
+{
+	if(!saved || typeof saved !== "object") { return; }
+	combat_Calc_State = Object.assign({}, combat_Calc_State, saved);
+	if(!Array.isArray(combat_Calc_State.bypasses)) { combat_Calc_State.bypasses = ["Slashing", "Magic"]; }
 }
 
 function apply_Combat_Calc_Preset(preset_Key)
@@ -151,6 +164,82 @@ function on_Combat_Calc_Base_Weapon_Changed(weapon_Name)
 				combat_Calc_State.bypasses.push(w.dmg_Type);
 			}
 		}
+	}
+	sync_Weapon_APM_Into_Combat_Calc();
+}
+
+let _cc_Named_Weapon_Opts_Cache = "";
+let _cc_Named_Weapon_Map_Cache = null;
+
+function _ensure_Named_Weapon_Index()
+{
+	if(_cc_Named_Weapon_Map_Cache) { return _cc_Named_Weapon_Map_Cache; }
+	const map = new Map();
+	if(typeof DAT_ITEM_PROFILES !== "undefined" && DAT_ITEM_PROFILES && typeof ITEMS_BY_ID !== "undefined" && ITEMS_BY_ID instanceof Map)
+	{
+		const opts = [];
+		ITEMS_BY_ID.forEach((reg, key) =>
+		{
+			const dp = DAT_ITEM_PROFILES[key];
+			if(!dp || !dp.w || !dp.w.dice || dp.w.wt === "Shield") { return; }
+			const lbl = reg.name + " (ML " + (dp.ml || reg.ml || 1) + " " + dp.w.wt + ")";
+			map.set(lbl.toLowerCase(), { key: key, name: reg.name, ml: Number(dp.ml || reg.ml || 1), w: dp.w });
+			map.set(String(reg.name).toLowerCase(), { key: key, name: reg.name, ml: Number(dp.ml || reg.ml || 1), w: dp.w });
+			opts.push("<option value = \"" + escape_HTML_Attribute(lbl) + "\">");
+		});
+		_cc_Named_Weapon_Opts_Cache = opts.join("");
+	}
+	_cc_Named_Weapon_Map_Cache = map;
+	return map;
+}
+
+function _get_Named_Weapon_Datalist_HTML()
+{
+	_ensure_Named_Weapon_Index();
+	return _cc_Named_Weapon_Opts_Cache || "";
+}
+
+function apply_Named_Weapon_To_Combat_Calc(raw_Label)
+{
+	const map = _ensure_Named_Weapon_Index();
+	const entry = map.get(String(raw_Label || "").trim().toLowerCase());
+	if(!entry || !entry.w) { return; }
+	const w = entry.w;
+	// Parse dice e.g. "2d6" -> average base damage scaled by [W]
+	const dm = String(w.dice || "1d8").match(/(\d+)d(\d+)(?:\+(\d+))?/i);
+	const avg_Die = dm ? (Number(dm[1]) * (Number(dm[2]) + 1) * 0.5 + Number(dm[3] || 0)) : 4.5;
+	const w_Mult = Math.max(1, Number(w.wMod || 1));
+	combat_Calc_State.base_Weapon = entry.name;
+	combat_Calc_State.base_Dmg = Math.max(8, Math.round(avg_Die * w_Mult + entry.ml * 0.9));
+	combat_Calc_State.crit_Min = Number(w.cMin || 20);
+	combat_Calc_State.crit_Mult = Number(w.cMult || 2);
+	const wt_Lo = String(w.wt || "").toLowerCase();
+	if(wt_Lo.includes("great crossbow")) { combat_Calc_State.weapon_Style = "gxb"; }
+	else if(wt_Lo.includes("repeating")) { combat_Calc_State.weapon_Style = "rxbow"; }
+	else if(wt_Lo.includes("crossbow")) { combat_Calc_State.weapon_Style = "lxbow"; }
+	else if(wt_Lo.includes("bow")) { combat_Calc_State.weapon_Style = "longbow"; }
+	else if(wt_Lo.includes("throwing") || wt_Lo.includes("shuriken") || wt_Lo.includes("dart")) { combat_Calc_State.weapon_Style = "thrown"; }
+	else if(wt_Lo.includes("greatsword") || wt_Lo.includes("greataxe") || wt_Lo.includes("falchion") || wt_Lo.includes("maul") || wt_Lo.includes("greatclub")) { combat_Calc_State.weapon_Style = "thf_sword"; }
+	else if(wt_Lo.includes("quarterstaff")) { combat_Calc_State.weapon_Style = "thf_staff"; }
+	else if(wt_Lo.includes("handwraps")) { combat_Calc_State.weapon_Style = "unarmed"; }
+	else { combat_Calc_State.weapon_Style = "swf"; }
+	// Apply .dat DR bypasses (Material + DamageFlags)
+	const bp = new Set(Array.isArray(combat_Calc_State.bypasses) ? combat_Calc_State.bypasses : []);
+	const mat_Lo = String(w.mat || "").toLowerCase();
+	if(["silver", "cold iron", "adamantine", "byeshk", "mithral"].includes(mat_Lo)) { bp.add(mat_Lo === "mithral" ? "silver" : mat_Lo); }
+	if(Array.isArray(w.flags))
+	{
+		const fMap = { slash: "slashing", pierce: "piercing", bludgeon: "bludgeoning", magic: "magic", good: "good", evil: "evil", lawful: "lawful", chaotic: "chaotic", silver: "silver", adamantine: "adamantine", "cold iron": "cold iron", byeshk: "byeshk" };
+		for(let i = 0; i < w.flags.length; i++)
+		{
+			const k = fMap[String(w.flags[i] || "").toLowerCase()];
+			if(k) { bp.add(k); }
+		}
+	}
+	combat_Calc_State.bypasses = Array.from(bp);
+	if(typeof show_Toast_Message === "function")
+	{
+		show_Toast_Message("Applied weapon: " + entry.name + " (" + w_Mult + "[" + w.dice + "] " + w.cMin + "-20/x" + w.cMult + (w.mat ? (" · " + w.mat) : "") + ")", 2800);
 	}
 	sync_Weapon_APM_Into_Combat_Calc();
 }
@@ -209,8 +298,11 @@ function import_Gear_Planner_Into_Combat_Calc()
 		combat_Calc_State.ds_Pct = Math.max(gVal("doublestrike"), gVal("doubleshot")) + 15;
 	}
 	if(gVal("armor_pierce") > 0) { combat_Calc_State.fort_Bypass = gVal("armor_pierce") + 15; }
-	if(gVal("spell_power") > 0) { combat_Calc_State.power = Math.max(combat_Calc_State.power, gVal("spell_power") + ml * 8); }
+	if(gVal("melee_power") > 0 && combat_Calc_State.mode === "physical") { combat_Calc_State.power = Math.max(combat_Calc_State.power, gVal("melee_power") + ml * 4); }
+	if(gVal("ranged_power") > 0 && combat_Calc_State.mode === "physical") { combat_Calc_State.power = Math.max(combat_Calc_State.power, gVal("ranged_power") + ml * 4); }
+	if(gVal("spell_power") > 0 && combat_Calc_State.mode !== "physical") { combat_Calc_State.power = Math.max(combat_Calc_State.power, gVal("spell_power") + ml * 8); }
 	if(gVal("spell_lore") > 0) { combat_Calc_State.spell_Crit_Pct = Math.min(85, gVal("spell_lore") + 10); }
+	if(gVal("spell_pen") > 0) { combat_Calc_State.spell_Pen = Math.max(combat_Calc_State.spell_Pen || 0, gVal("spell_pen") + ml); }
 	if(gVal("vitality") > 0 || gVal("con") > 0)
 	{
 		combat_Calc_State.hp = Math.round(120 + ml * 24 + gVal("vitality") + gVal("con") * ml * 0.5);
@@ -221,6 +313,7 @@ function import_Gear_Planner_Into_Combat_Calc()
 		if(gVal("imbue_dice") > 0) { ddo_Rotation_State.imbue_Dice = Math.max(ddo_Rotation_State.imbue_Dice || 0, gVal("imbue_dice")); }
 		if(gVal("deception") > 0) { ddo_Rotation_State.sa_Flat = Math.round(gVal("deception") * 1.5); }
 		if(gVal("deadly") > 0) { ddo_Rotation_State.flat_Phys_Dmg = Math.max(ddo_Rotation_State.flat_Phys_Dmg || 30, Math.round(18 + ml * 1.4 + gVal("deadly"))); }
+		if(gVal("helpless_dmg") > 0) { ddo_Rotation_State.helpless_Bonus_Pct = Math.max(ddo_Rotation_State.helpless_Bonus_Pct || 0, gVal("helpless_dmg")); }
 		if(typeof save_Rotation_State_To_Storage === "function") { save_Rotation_State_To_Storage(); }
 	}
 	if(typeof sync_Gear_Detected_Debuffs === "function" && Array.isArray(res.slot_Items))
@@ -266,9 +359,16 @@ function on_Combat_Calc_Field_Changed(field, raw_Val, is_Bool = false)
 const _CC_REQ_TYPES = ["adamantine", "silver", "cold iron", "byeshk", "good", "evil", "lawful", "chaotic", "slashing", "bludgeoning", "piercing", "magic"];
 const _CC_BYPASS_BIT = { adamantine: 1, silver: 2, "cold iron": 4, byeshk: 8, good: 16, evil: 32, lawful: 64, chaotic: 128, slashing: 256, bludgeoning: 512, piercing: 1024, magic: 2048 };
 const _CC_BESTIARY_CACHE = new Map(); // qid -> ParsedEnemy[]
+let _cc_Bestiary_Cache_Hydrated = false;
 
 function _get_Parsed_Combat_Bestiary(qid, fallback_HP)
 {
+	const now_Hydrated = Boolean(typeof window !== "undefined" && window._monster_Bestiary_Details_Hydrated);
+	if(now_Hydrated !== _cc_Bestiary_Cache_Hydrated)
+	{
+		_CC_BESTIARY_CACHE.clear();
+		_cc_Bestiary_Cache_Hydrated = now_Hydrated;
+	}
 	if(_CC_BESTIARY_CACHE.has(qid)) { return _CC_BESTIARY_CACHE.get(qid); }
 	const raw_Arr = (typeof DEFAULT_QUEST_BESTIARY_ENEMIES !== "undefined" && Array.isArray(DEFAULT_QUEST_BESTIARY_ENEMIES[qid]))
 		? DEFAULT_QUEST_BESTIARY_ENEMIES[qid]
@@ -283,7 +383,9 @@ function _get_Parsed_Combat_Bestiary(qid, fallback_HP)
 		const raw_Tags = Array.isArray(e && e.dr) ? e.dr : (Array.isArray(e && e.aff) ? e.aff : []);
 		const dr_Reqs = []; // Array<{ mask, isAnd, label }>
 		let has_Flat_Phys = false;
+		let flat_Phys_Mult = 1.0;
 		let has_Magic_DR = false;
+		let has_Incorp = false;
 		const elem_Status = Object.create(null); // elemKey -> { mult, status }
 		for(let j = 0; j < raw_Tags.length; j++)
 		{
@@ -291,23 +393,30 @@ function _get_Parsed_Combat_Bestiary(qid, fallback_HP)
 			// monster_Manual.js stores 4-tuples [label, kind, pct, desc]; also accept plain strings
 			const raw_Lbl = Array.isArray(tag) ? String(tag[0] || "") : String(tag || "");
 			const tag_Kind = Array.isArray(tag) ? String(tag[1] || "").toLowerCase() : "";
+			const pct_Val = (Array.isArray(tag) && Number.isFinite(Number(tag[2])) && Number(tag[2]) > 0) ? Math.min(100, Number(tag[2])) : 0;
 			const lo = raw_Lbl.toLowerCase();
 			if(tag_Kind === "vuln" || lo.includes("vuln"))
 			{
+				const vuln_Mult = pct_Val > 0 ? (1.0 + pct_Val / 100.0) : 1.5;
 				for(let ei = 0; ei < COMBAT_CALC_ELEMENTS.length; ei++)
 				{
 					const ek = COMBAT_CALC_ELEMENTS[ei].key;
-					if(ek !== "none" && lo.includes(ek)) { elem_Status[ek] = { mult: 1.5, status: "vuln" }; }
+					if(ek !== "none" && lo.includes(ek)) { elem_Status[ek] = { mult: vuln_Mult, status: "vuln" }; }
 				}
 				continue;
 			}
-			if(tag_Kind === "abs" || lo.includes("absorb") || lo.includes("heal"))
+			if(tag_Kind === "absorb" || tag_Kind === "abs" || lo.includes("absorb") || lo.includes("heal"))
 			{
 				for(let ei = 0; ei < COMBAT_CALC_ELEMENTS.length; ei++)
 				{
 					const ek = COMBAT_CALC_ELEMENTS[ei].key;
 					if(ek !== "none" && (lo.includes(ek) || lo.includes("energy"))) { elem_Status[ek] = { mult: 0.0, status: "absorb" }; }
 				}
+				continue;
+			}
+			if(tag_Kind === "incorp" || lo.includes("incorporeal") || lo.includes("ghost touch") || lo.includes("ethereal"))
+			{
+				has_Incorp = true;
 				continue;
 			}
 			if(tag_Kind === "imm" || lo.includes("immun"))
@@ -336,11 +445,24 @@ function _get_Parsed_Combat_Bestiary(qid, fallback_HP)
 			}
 			if(mask !== 0)
 			{
-				dr_Reqs.push({ mask: mask, isAnd: lo.includes("+") || lo.includes(" and "), label: raw_Lbl });
+				const dr_Pct = pct_Val > 0 ? pct_Val : 25;
+				dr_Reqs.push({ mask: mask, isAnd: lo.includes("+") || lo.includes(" and "), label: raw_Lbl, pct: dr_Pct, mult: Math.max(0.05, 1.0 - dr_Pct / 100.0) });
 			}
-			else if(tag_Kind === "flat" || lo.includes("physical -25") || lo.includes("flat"))
+			else if(tag_Kind === "unbypass" || tag_Kind === "flat" || lo.includes("physical -20") || lo.includes("physical -25") || lo.includes("physical -50") || lo.includes("flat"))
 			{
+				const drop_P = pct_Val > 0 ? pct_Val : (lo.includes("50") ? 50 : (lo.includes("20") ? 20 : 25));
 				has_Flat_Phys = true;
+				flat_Phys_Mult = Math.min(flat_Phys_Mult, Math.max(0.05, 1.0 - drop_P / 100.0));
+			}
+		}
+		if(st.vu && typeof st.vu === "object")
+		{
+			const v_Keys = Object.keys(st.vu);
+			for(let vi = 0; vi < v_Keys.length; vi++)
+			{
+				const ek = String(v_Keys[vi]).toLowerCase();
+				const vn = Number(st.vu[v_Keys[vi]] || 0);
+				if(vn > 0) { elem_Status[ek] = { mult: 1.0 + vn / 100.0, status: "vuln" }; }
 			}
 		}
 		parsed[i] = {
@@ -348,12 +470,18 @@ function _get_Parsed_Combat_Bestiary(qid, fallback_HP)
 			k: Math.max(1, Number((e && e.k) || 1)),
 			hp: Number(st.hp || 0),
 			fort: Math.max(0, Number(st.ft !== undefined ? st.ft : (st.fort || 0))),
-			prr: Math.max(0, Number(st.prr || 0)),
-			mrr: Math.max(0, Number(st.mrr || 0)),
+			prr: Math.max(0, Number(st.pr !== undefined ? st.pr : (st.prr || 0))),
+			mrr: Math.max(0, Number(st.mr !== undefined ? st.mr : (st.mrr || 0))),
 			ev: Number(st.ev || 0),
+			sr: Math.max(0, Number(st.sr || 0)),
+			r5: Number(st.r5 || 0),
+			sneak_Immune: Boolean(st.si),
+			is_Optional: Boolean(e && e.o),
 			dr_Reqs: dr_Reqs,
 			has_Flat_Phys: has_Flat_Phys,
+			flat_Phys_Mult: flat_Phys_Mult,
 			has_Magic_DR: has_Magic_DR,
+			has_Incorp: has_Incorp,
 			elem_Status: elem_Status
 		};
 	}
@@ -440,7 +568,7 @@ function evaluate_Combat_Profile_Against_Row(row, cfg)
 		const eff_Fort = Math.max(0, Math.min(100, fort + Number(db_Live.fort_Delta || 0) - fort_Bypass)) / 100.0;
 		const eff_Crit_Prob = is_Spell ? raw_Crit_Prob : (raw_Crit_Prob * (1.0 - eff_Fort));
 
-		let phys_DR = false;
+		let phys_DR_Mult = 1.0;
 		let missing_Bypasses = null;
 		if(!is_Spell)
 		{
@@ -450,16 +578,22 @@ function evaluate_Combat_Profile_Against_Row(row, cfg)
 				const met = req.isAnd ? ((bypass_Mask & req.mask) === req.mask) : ((bypass_Mask & req.mask) !== 0);
 				if(!met)
 				{
-					phys_DR = true;
+					phys_DR_Mult *= Number(req.mult || 0.75);
 					if(!missing_Bypasses) { missing_Bypasses = []; }
 					missing_Bypasses.push(req.label);
 				}
 			}
+			if(e.has_Incorp && !(c.ghost_Touch || bp_Arr.some(b => String(b).toLowerCase().includes("ghost"))))
+			{
+				phys_DR_Mult *= 0.50;
+				if(!missing_Bypasses) { missing_Bypasses = []; }
+				missing_Bypasses.push("Incorporeal (-50% · Ghost Touch)");
+			}
 			if(e.has_Flat_Phys)
 			{
-				phys_DR = true;
+				phys_DR_Mult *= Number(e.flat_Phys_Mult || 0.75);
 				if(!missing_Bypasses) { missing_Bypasses = []; }
-				missing_Bypasses.push("Physical -25%");
+				missing_Bypasses.push("Physical -" + Math.round((1.0 - Number(e.flat_Phys_Mult || 0.75)) * 100) + "%");
 			}
 		}
 
@@ -503,11 +637,12 @@ function evaluate_Combat_Profile_Against_Row(row, cfg)
 		else
 		{
 			const prr_Mult = res_Fn(prr);
-			const dr_M = phys_DR ? 0.75 : 1.0;
-			if(phys_DR && missing_Bypasses)
+			const dr_M = Math.max(0.05, phys_DR_Mult);
+			if(dr_M < 0.995 && missing_Bypasses)
 			{
-				note_Tag = "DR -25% (" + missing_Bypasses.slice(0, 2).join(", ") + ")";
-				if(warnings.length < 4 && kills >= 3) { warnings.push("⚠ " + e.g + " (" + kills + "x): missing " + missing_Bypasses[0] + " bypass (-25% dmg)"); }
+				const drop_P = Math.round((1.0 - dr_M) * 100);
+				note_Tag = "DR -" + drop_P + "% (" + missing_Bypasses.slice(0, 2).join(", ") + ")";
+				if(warnings.length < 4 && kills >= 3) { warnings.push("⚠ " + e.g + " (" + kills + "x): missing " + missing_Bypasses[0] + " (-" + drop_P + "% dmg)"); }
 			}
 			if(prr < 0) { note_Tag += (note_Tag === "Full Dmg" ? "" : " · ") + "PRR " + Math.round(prr) + " (×" + prr_Mult.toFixed(2) + ")"; }
 			if(eff_Fort >= 0.75) { note_Tag += (note_Tag === "Full Dmg" ? "" : " · ") + Math.round(eff_Fort * 100) + "% Fort"; }
@@ -516,6 +651,8 @@ function evaluate_Combat_Profile_Against_Row(row, cfg)
 
 		const eff_DPS = Math.max(1, base_Hit * (1.0 + eff_Crit_Prob * (crit_Mult - 1.0)) * ds_Mult * attacks_Sec * reaper_Player_Dmg_Mult * dmg_Mult);
 		const ttk_Sec = hp / eff_DPS;
+		const full_Row_DPS = Math.max(1, base_Hit * (1.0 + eff_Crit_Prob * (crit_Mult - 1.0)) * ds_Mult * attacks_Sec * reaper_Player_Dmg_Mult * (is_Spell ? res_Fn(mrr) : res_Fn(prr)));
+		const dt_Loss_Sec = Math.max(0, ((hp / eff_DPS) - (hp / full_Row_DPS)) * kills * 0.45);
 		weighted_DPS_Sum += eff_DPS * kills;
 		total_Kill_Weight += kills;
 		total_Est_Combat_Sec += Math.min(45, ttk_Sec) * kills * 0.45; // AoE/cleave factor ~0.45
@@ -527,6 +664,7 @@ function evaluate_Combat_Profile_Against_Row(row, cfg)
 			fort: fort,
 			eff_DPS: Math.round(eff_DPS),
 			ttk_Sec: Number(ttk_Sec.toFixed(2)),
+			dt_Sec: Number(dt_Loss_Sec.toFixed(1)),
 			note: note_Tag
 		});
 	}
@@ -650,11 +788,18 @@ function render_Combat_Calculator_Tab()
 		c.selected_Row_ID = get_Row_ID(sel_Row);
 	}
 
-	const ev = sel_Row ? evaluate_Combat_Profile_Against_Row(sel_Row, c) : null;
+	const active_Sub = c.active_Subtab === "rotation" ? "rotation" : "sim";
+	const subtab_Bar_Html = "<div class = \"rot_Subtab_Bar\">"
+		+ "<button type = \"button\" class = \"rot_Subtab_Btn" + (active_Sub === "sim" ? " is_Active" : "") + "\" onclick = \"switch_Combat_Calc_Subtab('sim')\">📊 Build, Prowess &amp; Casual → R10 Sim</button>"
+		+ "<button type = \"button\" class = \"rot_Subtab_Btn" + (active_Sub === "rotation" ? " is_Active" : "") + "\" onclick = \"switch_Combat_Calc_Subtab('rotation')\">🔄 Ability Rotation V2, Weaving &amp; Party Debuffs</button>"
+		+ "</div>";
+
+	// Bug #3 fix: skip ALL sim/peer/Casual->R10/DR work when Rotation V2 subtab is active!
+	const ev = (active_Sub === "sim" && sel_Row) ? evaluate_Combat_Profile_Against_Row(sel_Row, c) : null;
 
 	// Peer bracket comparison (top 6 fastest vs hardest quests within ±1 level of selected quest!)
 	let peer_Html = "";
-	if(sel_Row)
+	if(active_Sub === "sim" && sel_Row)
 	{
 		const t_Lvl = Number(sel_Row.level || 10);
 		const peers = [];
@@ -740,15 +885,52 @@ function render_Combat_Calculator_Tab()
 					+     "<option value = \"u82\"" + ((p.reaper_Curve || "u82") === "u82" ? " selected" : "") + ">Update 82 Unified (~13% R10)</option>"
 					+     "<option value = \"classic\"" + (p.reaper_Curve === "classic" ? " selected" : "") + ">Classic Pre-U82 (R7–R10 Spell)</option>"
 					+   "</select></label>"
+					+   "<label title = \"Minimum net seconds saved required before recommending a gear or snapshot swap\">Min Swap Δt (s): <input type = \"number\" id = \"cc_Min_Swap_Sec_Input\" class = \"filter_Number_Input\" style = \"width:48px;\" min = \"0\" max = \"120\" step = \"1\" value = \"" + Number(p.min_Swap_Net_Sec !== undefined ? p.min_Swap_Net_Sec : 5) + "\" onchange = \"on_Min_Swap_Net_Sec_Changed(this.value)\"></label>"
 					+ "</div>"
 					+ "<table class = \"cdm_Table\"><thead><tr><th>Difficulty</th><th>Est. Total Time</th><th>Est. Combat</th><th>Survival / Wipe Risk</th><th>Est. XP / RXP</th><th>Est. Weight</th><th>W/T</th></tr></thead><tbody>" + diff_Rows + "</tbody></table>"
 					+ "</div>";
 			}
 		}
 
+		const dt_Info = (typeof compute_Quest_DR_Immunity_Delta_T === "function")
+			? compute_Quest_DR_Immunity_Delta_T(sel_Row, (typeof DDO_QUEST_INTERIOR_DATA !== "undefined" && DDO_QUEST_INTERIOR_DATA) ? DDO_QUEST_INTERIOR_DATA[sel_Row.adventure_Name] : null, c)
+			: null;
+		const dt_By_Name = new Map();
+		if(dt_Info && Array.isArray(dt_Info.per_Enemy))
+		{
+			for(let di = 0; di < dt_Info.per_Enemy.length; di++) { dt_By_Name.set(dt_Info.per_Enemy[di].name, dt_Info.per_Enemy[di]); }
+		}
+		const tiered_Alerts = [];
+		if(dt_Info)
+		{
+			if(dt_Info.has_Immunity_Wall)
+			{
+				tiered_Alerts.push({ cls: "is_Wall", text: "🛑 IMMUNITY WALL — " + dt_Info.wall_Reason });
+			}
+			else if(dt_Info.total_Delta_T_Sec >= 60)
+			{
+				tiered_Alerts.push({ cls: "is_Warn_Red", text: "🔴 DR / Immunity Penalty: +" + dt_Info.total_Delta_T_Sec + "s estimated time lost (Bypassable: +" + dt_Info.bypassable_Delta_T_Sec + "s · Hard: +" + dt_Info.hard_Delta_T_Sec + "s)" });
+			}
+			else if(dt_Info.total_Delta_T_Sec >= 20)
+			{
+				tiered_Alerts.push({ cls: "is_Warn_Yellow", text: "🟡 DR / Immunity Penalty: +" + dt_Info.total_Delta_T_Sec + "s estimated time lost (Bypassable: +" + dt_Info.bypassable_Delta_T_Sec + "s · Hard: +" + dt_Info.hard_Delta_T_Sec + "s)" });
+			}
+		}
+		ev.warnings.concat(ev.def_Tips).forEach(w => { tiered_Alerts.push({ cls: "", text: w }); });
+
 		const e_Rows = ev.enemy_Rows.map(er =>
-			"<tr><td><strong>" + escape_HTML_Attribute(er.name) + "</strong></td><td>~" + er.kills + "</td><td>" + er.hp.toLocaleString() + "</td><td>" + er.fort + "%</td><td><strong>" + er.eff_DPS.toLocaleString() + "</strong></td><td>" + er.ttk_Sec + "s</td><td class = \"cdm_Muted_Cell\">" + escape_HTML_Attribute(er.note) + "</td></tr>"
-		).join("");
+		{
+			const dtr = dt_By_Name.get(er.name);
+			const dt_Val = dtr ? Number(dtr.dt_Sec || 0) : Number(er.dt_Sec || 0);
+			const dt_Badge = dtr && dtr.is_Wall
+				? ("<strong style = \"color:#f87171;\">🛑 +" + Math.round(dt_Val) + "s</strong>")
+				: (dt_Val >= 15
+					? ("<strong style = \"color:#f87171;\">+" + dt_Val.toFixed(1) + "s</strong>")
+					: (dt_Val >= 4
+						? ("<span style = \"color:#fbbf24;\">+" + dt_Val.toFixed(1) + "s</span>")
+						: ("<span class = \"cdm_Muted_Cell\">+" + dt_Val.toFixed(1) + "s</span>")));
+			return "<tr><td><strong>" + escape_HTML_Attribute(er.name) + "</strong></td><td>~" + er.kills + "</td><td>" + er.hp.toLocaleString() + "</td><td>" + er.fort + "%</td><td><strong>" + er.eff_DPS.toLocaleString() + "</strong></td><td>" + er.ttk_Sec + "s</td><td>" + dt_Badge + "</td><td class = \"cdm_Muted_Cell\">" + escape_HTML_Attribute(er.note) + "</td></tr>";
+		}).join("");
 		result_Html = diff_Sim_Html
 			+ "<div class = \"cc_Summary_Grid\">"
 			+ "<div class = \"cc_Stat_Box\"><div class = \"cc_Stat_Lbl\">Effective Quest DPS</div><div class = \"cc_Stat_Val\" style = \"color:#38bdf8;\">" + ev.avg_Eff_DPS.toLocaleString() + "</div><div class = \"pl_Sub_Hint\">" + ev.dps_Efficiency_Pct + "% of " + ev.raw_DPS.toLocaleString() + " raw · Est. Combat ~" + ev.est_Combat_Min + "m</div></div>"
@@ -756,17 +938,17 @@ function render_Combat_Calculator_Tab()
 			+ "<div class = \"cc_Stat_Box\"><div class = \"cc_Stat_Lbl\">Quest Saves vs. DC ~" + ev.bench_DC + "</div><div class = \"cc_Stat_Val\" style = \"font-size:14px;\"><span style = \"color:#f87171;\">F " + ev.saves_Pct.fort + "%</span> · <span style = \"color:#4ade80;\">R " + ev.saves_Pct.ref + "%</span> · <span style = \"color:#60a5fa;\">W " + ev.saves_Pct.will + "%</span></div><div class = \"pl_Sub_Hint\">Estimated save pass chance</div></div>"
 			+ "<div class = \"cc_Stat_Box\"><div class = \"cc_Stat_Lbl\">Survivability Rating</div><div class = \"cc_Stat_Val\" style = \"color:" + ev.surv_Color + ";\">" + ev.survival_Score + " / 100 (" + ev.surv_Label + ")</div><div class = \"pl_Sub_Hint\">Evaluated vs. monsters &amp; Quest Dangers</div></div>"
 			+ "</div>"
-			+ ((ev.warnings.length > 0 || ev.def_Tips.length > 0)
-				? ("<div class = \"cc_Alerts_Strip\">" + ev.warnings.concat(ev.def_Tips).map(w => "<div class = \"cc_Alert_Line\">" + escape_HTML_Attribute(w) + "</div>").join("") + "</div>")
+			+ (tiered_Alerts.length > 0
+				? ("<div class = \"cc_Alerts_Strip\">" + tiered_Alerts.map(a => "<div class = \"cc_Alert_Line" + (a.cls ? (" " + a.cls) : "") + "\">" + escape_HTML_Attribute(a.text) + "</div>").join("") + "</div>")
 				: "")
-			+ "<div class = \"cc_Card\"><div class = \"cc_Card_Title\">🎯 Per-Monster Effective DPS &amp; TTK in " + escape_HTML_Attribute(sel_Row.adventure_Name) + " (Quest Monster Profiles)</div>"
-			+ "<table class = \"cdm_Table\"><thead><tr><th>Enemy Type</th><th>Est. Count</th><th>HP</th><th>Fort</th><th>Eff. DPS</th><th>TTK</th><th>Interaction / Counter</th></tr></thead><tbody>" + e_Rows + "</tbody></table></div>"
+			+ "<div class = \"cc_Card\"><div class = \"cc_Card_Title\">🎯 Per-Monster Effective DPS, TTK &amp; Δt Lost in " + escape_HTML_Attribute(sel_Row.adventure_Name) + " (Quest Monster Profiles)</div>"
+			+ "<table class = \"cdm_Table\"><thead><tr><th>Enemy Type</th><th>Est. Count</th><th>HP</th><th>Fort</th><th>Eff. DPS</th><th>TTK</th><th>Δt Lost</th><th>Interaction / Counter</th></tr></thead><tbody>" + e_Rows + "</tbody></table></div>"
 			+ peer_Html;
 	}
 
-	// Build Weapon Attack Speed (APM) Auto-Calculator bar for physical mode
+	// Build Weapon Attack Speed (APM) Auto-Calculator bar + .dat Named Weapon lookup for physical mode
 	let weapon_Speed_Bar_Html = "";
-	if(c.mode === "physical" && typeof DDO_WEAPON_ATTACK_PROFILES !== "undefined")
+	if(active_Sub === "sim" && c.mode === "physical" && typeof DDO_WEAPON_ATTACK_PROFILES !== "undefined")
 	{
 		const style_Opts = Object.keys(DDO_WEAPON_ATTACK_PROFILES)
 			.filter(k => k !== "eldritch_blast")
@@ -808,15 +990,11 @@ function render_Combat_Calculator_Tab()
 			+   "<label class = \"inline_Check_Label\"><input type = \"checkbox\"" + (c.is_Moving ? " checked" : "") + " onchange = \"on_Combat_Calc_Weapon_Speed_Changed('is_Moving', this.checked, true)\"> Moving</label>"
 			+   (is_Ranged_W ? ("<label class = \"inline_Check_Label\"><input type = \"checkbox\"" + (c.rapid_Shot ? " checked" : "") + " onchange = \"on_Combat_Calc_Weapon_Speed_Changed('rapid_Shot', this.checked, true)\"> Rapid Shot</label><label class = \"inline_Check_Label\"><input type = \"checkbox\"" + (c.rapid_Reload ? " checked" : "") + " onchange = \"on_Combat_Calc_Weapon_Speed_Changed('rapid_Reload', this.checked, true)\"> Rapid Reload</label>") : "")
 			+   (is_TWF_W ? ("<label class = \"inline_Check_Label\"><input type = \"checkbox\"" + (c.ptwf ? " checked" : "") + " onchange = \"on_Combat_Calc_Weapon_Speed_Changed('ptwf', this.checked, true)\"> PTWF (65% OH DS)</label>") : "")
+			+   "<label title = \"Pick any verified named weapon to apply its exact dice, [W], crit profile &amp; DR bypasses\">Named Weapon: <input list = \"cc_Named_Weapons_List\" style = \"width:165px;\" placeholder = \"Search named weapon…\" onchange = \"apply_Named_Weapon_To_Combat_Calc(this.value)\"></label>"
+			+   "<datalist id = \"cc_Named_Weapons_List\">" + _get_Named_Weapon_Datalist_HTML() + "</datalist>"
 			+   apm_Badge
 			+ "</div></div>";
 	}
-
-	const active_Sub = c.active_Subtab === "rotation" ? "rotation" : "sim";
-	const subtab_Bar_Html = "<div class = \"rot_Subtab_Bar\">"
-		+ "<button type = \"button\" class = \"rot_Subtab_Btn" + (active_Sub === "sim" ? " is_Active" : "") + "\" onclick = \"switch_Combat_Calc_Subtab('sim')\">📊 Build, Prowess &amp; Casual → R10 Sim</button>"
-		+ "<button type = \"button\" class = \"rot_Subtab_Btn" + (active_Sub === "rotation" ? " is_Active" : "") + "\" onclick = \"switch_Combat_Calc_Subtab('rotation')\">🔄 Ability Rotation V2, Weaving &amp; Party Debuffs</button>"
-		+ "</div>";
 
 	const final_Result_Html = subtab_Bar_Html + (active_Sub === "rotation"
 		? (typeof render_Rotation_Optimizer_Panel === "function" ? render_Rotation_Optimizer_Panel(sel_Row) : "<div class = \"cc_Card\">Loading Rotation Optimizer…</div>")

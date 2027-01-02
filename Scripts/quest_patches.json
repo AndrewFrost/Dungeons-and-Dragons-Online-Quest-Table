@@ -173,23 +173,38 @@
           "id": "tp_boss_interior", "from_Cell": 70, "to_Cell": 2,
           "label": "Milk Plaza Portal -> Boss Interior & Upper Roof", "short_Tag": "⇄ Boss Interior",
           "color": "#c084fc", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": 24, "one_Way": false
+        },
+        {
+          "id": "tp_cat_1f_2f", "from_Cell": 7, "to_Cell": 11,
+          "label": "Boss Interior Stairs -> 2nd Floor (Mimic)", "short_Tag": "⇄ 2F Mimic",
+          "color": "#f59e0b", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": 14, "one_Way": false
+        },
+        {
+          "id": "tp_cat_2f_roof", "from_Cell": 6, "to_Cell": 20,
+          "label": "Interior Stairs -> Upper Roof (Edmund)", "short_Tag": "⇄ Upper Roof",
+          "color": "#ef4444", "kind": "portal", "cost_Sec": 2.5, "curve_Offset": -16, "one_Way": false
+        },
+        {
+          "id": "tp_cat_1f_olivia", "from_Cell": 4, "to_Cell": 14,
+          "label": "Interior Stairs -> Upper Hall (Olivia Finish)", "short_Tag": "⇄ Upper Hall",
+          "color": "#22c55e", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": 14, "one_Way": false
         }
       ],
       "add_Nodes": [
         { "id": "obj_cat_max",      "type": "talk_npc",             "cell": 4,   "order": 1,  "interact_Sec": 2.0, "label": "Speak to Maximillian Hall", "detail": "Receive initial report inside Maximillian Hall." },
-        { "id": "obj_cat_olivia1",  "type": "talk_npc",             "cell": 24,  "order": 2,  "interact_Sec": 2.0, "requires": ["obj_cat_max"], "label": "Speak to Olivia Snow", "detail": "Exit Maximillian Hall to the streets and meet Olivia to begin tracking the polymorphed dragon." },
-        { "id": "obj_cat_toughs",   "type": "clear_gate_encounter", "cell": 104, "order": 3,  "combat_Sec": 14.0, "requires": ["obj_cat_olivia1"], "label": "Defeat Alley Toughs & Murph the Rat", "detail": "Clear the ambush pack to unlock the alley gate toward the merchants." },
-        { "id": "obj_cat_dairy",    "type": "talk_npc",             "cell": 139, "order": 4,  "interact_Sec": 2.0, "requires": ["obj_cat_toughs"], "label": "Speak to Mellanie (Dairy Merchant)", "detail": "Learn how to lure the cat-dragon with fresh milk." },
-        { "id": "obj_cat_artif",    "type": "talk_npc",             "cell": 125, "order": 5,  "interact_Sec": 2.0, "requires": ["obj_cat_dairy"], "label": "Speak to Merle (Cannith Artificer)", "detail": "Learn about the Artificer's Crystal distraction." },
-        { "id": "obj_cat_weaver",   "type": "talk_npc",             "cell": 50,  "order": 6,  "interact_Sec": 2.0, "requires": ["obj_cat_artif"], "label": "Speak to Renee (Weaver)", "detail": "Locate the Giant Ball of Twine to smash through the living-creature barrier." },
-        { "id": "obj_cat_twine",    "type": "lever",                "cell": 50,  "order": 7,  "interact_Sec": 2.0, "requires": ["obj_cat_weaver"], "label": "Unleash Ball of Twine (Break Barrier)", "detail": "Roll the inanimate Ball of Twine through the magical living-creature barrier." },
-        { "id": "obj_cat_crystal",  "type": "lever",                "cell": 198, "order": 8,  "interact_Sec": 2.0, "requires": ["obj_cat_twine"], "label": "Activate Artificer's Crystal", "detail": "Trigger the sparkling crystal lure in the east alley." },
-        { "id": "obj_cat_milk",     "type": "lever",                "cell": 67,  "order": 9,  "interact_Sec": 2.0, "requires": ["obj_cat_crystal"], "label": "Activate Milk Fountain", "detail": "Turn on the Milk Fountain (lower SE terrace) to open access to the Boss Interior." },
+        { "id": "obj_cat_olivia1",  "type": "talk_npc",             "cell": 23,  "u": 420.0, "v": 583.0, "order": 2,  "interact_Sec": 2.0, "requires": ["obj_cat_max"], "label": "Speak to Olivia Snow", "detail": "Exit Maximillian Hall to the streets and meet Olivia to begin tracking the polymorphed dragon." },
+        { "id": "obj_cat_toughs",   "type": "clear_gate_encounter", "cell": 104, "u": 246.2, "v": 208.2, "order": 3,  "combat_Sec": 14.0, "requires": ["obj_cat_olivia1"], "label": "Defeat Alley Toughs & Murph the Rat", "detail": "Clear the ambush pack at Murph's alley spawn to unlock the path toward the merchants." },
+        { "id": "obj_cat_dairy",    "type": "talk_npc",             "cell": 116, "u": 387.0, "v": 63.0,  "order": 4,  "interact_Sec": 2.0, "requires": ["obj_cat_toughs"], "label": "Speak to Mellanie (Dairy Merchant)", "detail": "Learn how to lure the cat-dragon with fresh milk (northern alcove)." },
+        { "id": "obj_cat_artif",    "type": "talk_npc",             "cell": 125, "order": 5,  "interact_Sec": 2.0, "requires": ["obj_cat_dairy"], "label": "Speak to Merle (Cannith Artificer)", "detail": "Learn about the Artificer's Crystal distraction in the NE workshop." },
+        { "id": "obj_cat_weaver",   "type": "talk_npc",             "cell": 63,  "u": 824.0, "v": 607.0, "order": 6,  "interact_Sec": 2.0, "requires": ["obj_cat_artif"], "label": "Speak to Renee (Weaver)", "detail": "Meet Renee at the eastern crossroads to locate the Giant Ball of Twine." },
+        { "id": "obj_cat_twine",    "type": "lever",                "cell": 52,  "u": 716.6, "v": 608.3, "order": 7,  "interact_Sec": 2.0, "requires": ["obj_cat_weaver"], "label": "Unleash Ball of Twine (Break Barrier)", "detail": "Roll the inanimate Ball of Twine from the storeroom south of Renee through the magical living-creature barrier." },
+        { "id": "obj_cat_crystal",  "type": "lever",                "cell": 198, "u": 653.6, "v": 731.2, "order": 8,  "interact_Sec": 2.0, "requires": ["obj_cat_twine"], "label": "Activate Artificer's Crystal", "detail": "Trigger the sparkling crystal lure in the east alley alcove (Murph spawn anchor)." },
+        { "id": "obj_cat_milk",     "type": "lever",                "cell": 75,  "u": 879.2, "v": 987.0, "order": 9,  "interact_Sec": 2.0, "requires": ["obj_cat_crystal"], "label": "Activate Milk Fountain", "detail": "Turn on the Milk Fountain in Milk Plaza (static wall fountain anchor) to open access to the Boss Interior." },
         { "id": "obj_cat_mimic",    "type": "kill_boss",            "cell": 11,  "order": 10, "combat_Sec": 20.0, "interact_Sec": 1.5, "requires": ["obj_cat_milk"], "label": "Confront & Defeat Boss Mimic", "detail": "Enter Boss Interior, confront the Mimic impostor, and force its retreat." },
         { "id": "obj_cat_edmund",   "type": "talk_npc",             "cell": 20,  "order": 11, "interact_Sec": 2.0, "requires": ["obj_cat_mimic"], "label": "Comfort Edmund the Red Dragon", "detail": "Calm the polymorphed Red Dragon on the upper roof." },
         { "id": "obj_cat_finish",   "type": "talk_npc",             "cell": 14,  "order": 12, "interact_Sec": 2.0, "requires": ["obj_cat_edmund"], "ends_Quest": true, "recall_On_Complete": true, "label": "Report to Olivia Snow (Complete)", "detail": "Speak to Olivia Snow to complete Catastrophe and claim the end chest." },
-        { "id": "opt_cat_mephit",   "type": "optional",             "cell": 110, "combat_Sec": 14.0, "opt_Pct": 0.20, "opt_Match": "mephit", "label": "Opt: Slay Fire Mephit Miniboss (+20% XP)", "detail": "Side alley miniboss surrounded by scorched tomes (+20% base XP)." },
-        { "id": "opt_cat_rust",     "type": "optional",             "cell": 78,  "combat_Sec": 14.0, "opt_Pct": 0.10, "opt_Match": "rust", "label": "Opt: Slay Rust Monster Miniboss (+10% XP)", "detail": "Side miniboss near corroded armor pile (+10% base XP)." }
+        { "id": "opt_cat_mephit",   "type": "optional",             "cell": 110, "u": 467.3, "v": 204.9, "combat_Sec": 14.0, "opt_Pct": 0.20, "opt_Match": "mephit", "label": "Opt: Slay Fire Mephit Miniboss (+20% XP)", "detail": "Side alley miniboss surrounded by scorched tomes (+20% base XP)." },
+        { "id": "opt_cat_rust",     "type": "optional",             "cell": 78,  "u": 788.8, "v": 1005.4, "combat_Sec": 14.0, "opt_Pct": 0.10, "opt_Match": "rust", "label": "Opt: Slay Rust Monster Miniboss (+10% XP)", "detail": "Side miniboss near corroded armor pile in SW Milk Plaza (+10% base XP)." }
       ],
       "patch_Optionals": {
         "mephit": { "xp_Pct": 20, "node_Id": "opt_cat_mephit" },
@@ -250,6 +265,7 @@
       "verified_Confidence": true,
       "retire_When": "Automated phased NPC disambiguation and zero-XP tactical optional impact modeling are automated.",
       "meta_Patch": { "recall_On_Complete": true },
+      "replace_Teleports": [],
       "remove_Nodes": ["pin_19", "obj_cru_champs"],
       "patch_Nodes": {
         "pin_10": { "type": "talk_npc", "order": 1, "interact_Sec": 1.8, "label": "C1a: Speak to Jorgundal (#1 — Intro Briefing)", "detail": "Speak to Commander Jorgundal ar'Grund first to unlock Entrance Cavern champion dialogues. If skipping all Entrance Cavern champion sabotages, collapses automatically with Talk #2 into a single 'Speak to Jorgundal (×2)' step!" },
@@ -258,25 +274,25 @@
         "pin_3": { "label": "North Crest Socket (Through-Wall Reachable ≤2.0m)", "detail": "Maze of Cunning North crest socket — sits directly behind iron bars (≤2.0m reach), so you can socket it right through the wall from the corridor without turning Valve J!" },
         "chest_1": { "label": "End Reward Chest (Entrance Cavern West)", "requires": ["obj_cru_arena"], "detail": "Bonus chest in the Entrance Cavern — unlocked after completing the Arena of Power (routed before Recall if opened)." },
         "chest_2": { "label": "Jorgundal's Arena Victory Chest", "requires": ["obj_cru_arena"], "detail": "End chest beside Commander Jorgundal — unlocked after completing the Arena of Power (routed before Recall)." },
-        "door_2": { "door_Kind": "encounter", "cell": 100, "edge_Blocks": [[4, 98], [98, 99], [98, 101], [99, 100], [5, 243], [243, 98]], "interact_Sec": 0, "requires": ["obj_cru_arena"], "label": "Arena West Gate (Sealed Until Arena Complete)", "detail": "Impassable from the Entrance Cavern until the Arena of Power is completed (enter Arena via the NE diagonal tunnel after collecting all 4 Horns!)." },
-        "door_6": { "door_Kind": "lever", "cell": 308, "edge_Block": [308, 104], "interact_Sec": 0, "requires": ["obj_horn_cunning", "obj_horn_agility", "obj_horn_instinct", "obj_horn_endur"], "label": "Arena East Entry Gate (4 Horns)", "detail": "Opens once all 4 Horns are retrieved and socketed into the Gilded Dragon Heads." },
-        "door_16": { "door_Kind": "closed", "interact_Sec": 0, "_remove": ["requires"] },
+        "door_2": { "door_Kind": "encounter", "cell": 100, "edge_Blocks": [[4, 98], [98, 99], [98, 101], [99, 100], [5, 243], [243, 98]], "_remove": ["edge_Block"], "interact_Sec": 0, "requires": ["obj_cru_arena"], "label": "Arena West Gate (Sealed Until Arena Complete)", "detail": "Impassable from the Entrance Cavern until the Arena of Power is completed (enter Arena via the NE diagonal tunnel after collecting all 4 Horns!)." },
+        "door_6": { "door_Kind": "lever", "cell": 308, "edge_Blocks": [[308, 104], [109, 104]], "_remove": ["edge_Block"], "interact_Sec": 0, "requires": ["obj_horn_cunning", "obj_horn_agility", "obj_horn_instinct", "obj_horn_endur"], "label": "Arena East Entry Gate (4 Horns)", "detail": "Opens once all 4 Horns are retrieved and socketed into the Gilded Dragon Heads." },
+        "door_16": { "door_Kind": "closed", "interact_Sec": 0, "_remove": ["edge_Block", "requires"] },
         "door_3": { "door_Kind": "barrier", "interact_Sec": 0, "edge_Block": [126, 150], "_remove": ["edge_Blocks"], "requires": ["obj_cru_turnin"], "label": "Maze Overlook Iron Bars (Impassable)", "detail": "Upper SE Valve Overlook balcony behind floor-to-ceiling prison bars (10m above Maze floor — cannot jump up from Maze)." },
         "door_4": { "door_Kind": "barrier", "interact_Sec": 0, "edge_Block": [126, 150], "_remove": ["edge_Blocks"], "requires": ["obj_cru_turnin"], "label": "Maze Overlook Iron Bars (Impassable)", "detail": "Upper Maze Overlook behind prison bars — must exit Maze via the East corridor (c128 → c290 → c38)." },
         "door_5": { "door_Kind": "barrier", "interact_Sec": 0, "edge_Block": [126, 150], "_remove": ["edge_Blocks"], "requires": ["obj_cru_turnin"], "label": "Maze Overlook Iron Bars (Impassable)", "detail": "Upper Maze Overlook behind prison bars." },
-        "door_7":  { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze Swinging Gate (Valve I)", "detail": "Controlled by Maze Valve I (switches perpendicular corridors)." },
-        "door_8":  { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze East Exit Gate (Valve I)", "detail": "Swinging gate leading out to the East Maze Exit corridor (c128 → c290 → c38)." },
-        "door_9":  { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze North-East Gate (Valve I/J)", "detail": "Swinging gate near the North-East crest corridor & wall-reachable North socket." },
-        "door_10": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze North Gate (Valve I)", "detail": "Swinging gate along the northern crest corridor." },
-        "door_11": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze North-West Gate (Valve J)", "detail": "Swinging gate controlled by Valve J (bypassed when socketing North crest through the bars!)." },
-        "door_12": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze West Gate (Valve K)", "detail": "Swinging gate controlled by Valve K." },
-        "door_13": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze South-West Outer Gate (Valve K)", "detail": "Swinging gate controlled by Valve K leading to the West crest." },
-        "door_14": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Maze South-West Inner Gate (Valve K)", "detail": "Swinging gate controlled by Valve K near the West socket." },
-        "door_15": { "door_Kind": "lever", "cell": 114, "edge_Block": [114, 115], "interact_Sec": 0, "requires": ["obj_cru_start_trials"], "label": "Maze Entry Gate (Opened by Jorgundal #2)", "detail": "Opens when you return to Commander Jorgundal to begin the Trials." }
+        "door_7":  { "door_Kind": "barrier", "maze_Valve_Gate": true, "requires": ["obj_horn_cunning"], "interact_Sec": 0, "label": "Maze Swinging Gate (Valve I)", "detail": "Controlled by Maze Valve I (switches perpendicular corridors — solved automatically by the Maze state-space solver)." },
+        "door_8":  { "door_Kind": "barrier", "maze_Valve_Gate": true, "requires": ["obj_horn_cunning"], "interact_Sec": 0, "label": "Maze East Exit Gate (Valve I)", "detail": "Swinging gate leading out to the East Maze Exit corridor (c128 → c290 → c38) after completing the Maze." },
+        "door_9":  { "door_Kind": "barrier", "maze_Valve_Gate": true, "requires": ["obj_horn_cunning"], "interact_Sec": 0, "label": "Maze North-East Gate (Valve I/J)", "detail": "Swinging gate near the North-East crest corridor & wall-reachable North socket." },
+        "door_10": { "door_Kind": "barrier", "maze_Valve_Gate": true, "requires": ["obj_horn_cunning"], "interact_Sec": 0, "label": "Maze North Gate (Valve I)", "detail": "Swinging gate along the northern crest corridor." },
+        "door_11": { "door_Kind": "barrier", "maze_Valve_Gate": true, "requires": ["obj_horn_cunning"], "interact_Sec": 0, "label": "Maze North-West Gate (Valve J)", "detail": "Swinging gate controlled by Valve J (bypassed when socketing North crest through the bars!)." },
+        "door_12": { "door_Kind": "barrier", "maze_Valve_Gate": true, "requires": ["obj_horn_cunning"], "interact_Sec": 0, "label": "Maze West Gate (Valve K)", "detail": "Swinging gate controlled by Valve K." },
+        "door_13": { "door_Kind": "barrier", "maze_Valve_Gate": true, "requires": ["obj_horn_cunning"], "interact_Sec": 0, "label": "Maze South-West Outer Gate (Valve K)", "detail": "Swinging gate controlled by Valve K leading to the West crest." },
+        "door_14": { "door_Kind": "barrier", "maze_Valve_Gate": true, "requires": ["obj_horn_cunning"], "interact_Sec": 0, "label": "Maze South-West Inner Gate (Valve K)", "detail": "Swinging gate controlled by Valve K near the West socket." },
+        "door_15": { "door_Kind": "lever", "cell": 114, "edge_Blocks": [[114, 115], [114, 147], [114, 133]], "_remove": ["edge_Block"], "interact_Sec": 0, "requires": ["obj_cru_start_trials"], "label": "Maze Entry Gate (Opened by Jorgundal #2)", "detail": "Opens when you return to Commander Jorgundal to begin the Trials." }
       },
       "add_Nodes": [
         { "id": "obj_cru_start_trials", "type": "talk_npc", "cell": 54, "order": 2, "interact_Sec": 1.8, "requires": ["pin_10"], "collapse_With_Prev_Id": "pin_10", "collapsed_Label": "C1: Speak to Jorgundal (×2 to Start Trials)", "unlocks": ["door_15"], "label": "C1b: Return to Jorgundal (#2 — Begin Trials)", "detail": "After finishing any Entrance Cavern Champion sabotages (Vrall / Daggertooth → Gorn), return to Commander Jorgundal to begin the Trials and open the Maze of Cunning! Collapses into a single '×2' step if skipping Entrance Cavern sabotages." },
-        { "id": "obj_horn_cunning",  "type": "collect_item", "cell": 148, "order": 3, "interact_Sec": 18.0, "combat_Sec": 18.0, "requires": ["obj_cru_start_trials"], "gives_Token": { "token_Id": "horn_cunning", "qty": 1 }, "label": "C2: Maze of Cunning -> Horn of Cunning", "detail": "Enter Maze from South (c114). Use Valve I & Valve K (2nd player or hireling) to fetch the 3 randomized crests (West/SE/NE), socket North crest right through the iron bars (≤2.0m, skips Valve J!), place West & East crests, claim Horn of Cunning in central chamber (c148), and exit EAST (c128 → c290 → c38)." },
+        { "id": "obj_horn_cunning",  "type": "collect_item", "cell": 148, "order": 3, "interact_Sec": 18.0, "combat_Sec": 18.0, "maze_Solver": "crucible_cunning", "requires": ["obj_cru_start_trials"], "gives_Token": { "token_Id": "horn_cunning", "qty": 1 }, "label": "C2: Maze of Cunning -> Horn of Cunning", "detail": "Enter Maze from South (c114). Automated state-space solver computes optimal Valve I / J / K flips, crest pickups & sockets (preserving Config 1's through-bars North socket trick!), claims Horn of Cunning (c148), and exits EAST (c128 → c290 → c38)." },
         { "id": "obj_horn_agility",  "type": "collect_item", "cell": 8,   "order": 4, "interact_Sec": 3.0, "combat_Sec": 10.0, "requires": ["obj_horn_cunning"], "gives_Token": { "token_Id": "horn_agility", "qty": 1 }, "label": "C3: Chamber of Agility -> Horn of Agility", "detail": "Cross the Collapsing Floor Hall (31/32 panels break on step — no safe path pattern except 1 unwired tile in Row 5; giving Gorn the sabotaged map clears it first!) and east spike/blade wing to claim Horn of Agility." },
         { "id": "obj_horn_instinct", "type": "collect_item", "cell": 242, "order": 4, "interact_Sec": 6.0, "combat_Sec": 16.0, "requires": ["obj_horn_cunning"], "gives_Token": { "token_Id": "horn_instinct", "qty": 1 }, "label": "C4: Test of Instinct -> Horn of Instinct", "detail": "Consult the Tome of Instinct, open the matching numbered plaque door (A–F), and claim Horn of Instinct." },
         { "id": "lever_current",     "type": "valve",        "cell": 24,  "interact_Sec": 2.5, "modifies_Edge_Tag": "crucible_current", "label": "Current Slow-Down Lever & Fan Valve", "detail": "Optional switch slowing the Test of Endurance underwater current (skipped if Swim skill >= 40 or using Dimension Door)." },
@@ -289,7 +305,19 @@
         { "id": "obj_cru_turnin",    "type": "talk_npc",     "cell": 54,  "order": 7, "interact_Sec": 2.0, "requires": ["obj_cru_arena"], "ends_Quest": true, "recall_On_Complete": true, "label": "C8: Report to Jorgundal (Complete)", "detail": "Walk west through the newly opened Arena Gate to speak with Jorgundal ar'Grund, loot end chests, and Recall!" }
       ],
       "edge_Modifiers": [
-        { "id": "mod_crucible_current", "tag": "crucible_current", "trigger_Node_Id": "lever_current", "current_Tier_Before": 90, "current_Tier_After": 20, "cells": [24, 25, 26, 27, 28, 29, 30, 31, 32, 58, 59, 60, 61, 62, 63, 64] }
+        {
+          "id": "mod_crucible_current",
+          "tag": "crucible_current",
+          "trigger_Node_Id": "lever_current",
+          "current_Tier_Before": 90,
+          "current_Tier_After": 5,
+          "cells": [25, 26, 27, 28, 29, 30, 31, 32, 58, 59, 60, 61, 62, 63, 64, 65],
+          "flow_Chains": [
+            [63, 62, 59, 58, 30, 60, 29, 28, 27, 26, 25, 65],
+            [58, 32, 31],
+            [63, 64, 61, 60]
+          ]
+        }
       ],
       "variant_Selectors": [
         {
@@ -415,19 +443,20 @@
       "patch_Nodes": {
         "pin_1": { "type": "exit_door", "label": "Leave the Fortress", "detail": "Exit back to Devil Battlefield." },
         "door_3": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Courtyard Entry Gate", "_remove": ["requires"] },
-        "door_1": { "door_Kind": "lever", "cell": 103, "edge_Blocks": [[93, 2], [93, 80], [138, 2], [89, 2]], "interact_Sec": 0, "requires": ["obj_bop_finalclear"], "label": "Sealed Sub-Pocket Boundary", "detail": "Prevents bypassing floor transition portals." },
+        "door_1": { "door_Kind": "lever", "cell": 103, "edge_Blocks": [[93, 2], [93, 80], [138, 2], [89, 2]], "_remove": ["edge_Block"], "interact_Sec": 0, "requires": ["obj_bop_finalclear"], "label": "Sealed Sub-Pocket Boundary", "detail": "Prevents bypassing floor transition portals." },
         "door_7": { "door_Kind": "closed", "interact_Sec": 1.0, "label": "Inner Courtyard Passage", "_remove": ["requires"] }
       },
       "replace_Teleports": [
         { "id": "tp_bop_1f_to_2f", "from_Cell": 106, "to_Cell": 90,  "label": "1st Floor North Portal -> 2nd Floor Ramparts",        "short_Tag": "⇄ 2F Ramparts",    "color": "#c084fc", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": -26, "one_Way": false },
-        { "id": "tp_bop_2f_to_3f", "from_Cell": 117, "to_Cell": 76,  "label": "2nd Floor North Portal -> 3rd Floor Battlements",     "short_Tag": "⇄ 3F Battlements", "color": "#f59e0b", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": -24, "one_Way": false }
+        { "id": "tp_bop_2f_to_3f", "from_Cell": 117, "to_Cell": 76,  "label": "2nd Floor North Portal -> 3rd Floor Battlements",     "short_Tag": "⇄ 3F Battlements", "color": "#f59e0b", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": -24, "one_Way": false },
+        { "id": "tp_bop_3f_to_keep", "from_Cell": 72, "to_Cell": 49, "label": "3rd Floor Battlements Portal -> Inner Keep",          "short_Tag": "⇄ Inner Keep",     "color": "#ef4444", "kind": "portal", "cost_Sec": 2.0, "curve_Offset": 14,  "one_Way": false }
       ],
       "add_Nodes": [
         { "id": "obj_bop_courtyard",   "type": "objective",            "cell": 97,  "order": 1, "combat_Sec": 18.0, "label": "C1: Breach 1F Courtyard Vanguard", "detail": "Push north from the 1st Floor Entrance into the Courtyard (watch for randomly spawned blocking walls — click any wall pin to toggle!)." },
         { "id": "obj_bop_switches",    "type": "lever",                "cell": 113, "order": 2, "interact_Sec": 6.0, "requires": ["obj_bop_courtyard"], "label": "C2: Flip 3 Courtyard Switches (Unlock 2F Portal)", "detail": "Activate the 3 persistent Courtyard switches (3-input LeverMaster circuit) to unlock the North Portal up to the 2nd Floor Ramparts (c106)." },
         { "id": "obj_bop_ramparts",    "type": "clear_gate_encounter", "cell": 124, "order": 3, "combat_Sec": 26.0, "requires": ["obj_bop_switches"], "label": "C3: Traverse 2F Ramparts & Quartermaster", "detail": "Take the 1F North Portal to the 2nd Floor Ramparts (top-right panel), navigate around random blocking walls, and defeat the Quartermaster to reach the North Portal (c117)." },
         { "id": "obj_bop_battlements", "type": "clear_gate_encounter", "cell": 73,  "order": 4, "combat_Sec": 26.0, "requires": ["obj_bop_ramparts"], "label": "C4: Clear 3F Battlements & Troll Lieutenant", "detail": "Arrive at the 3rd Floor Battlements (top-left panel), cross the lava bridges, and defeat the Troll Lieutenant guarding the Inner Keep." },
-        { "id": "obj_bop_keep",        "type": "objective",            "cell": 45,  "order": 5, "interact_Sec": 1.0, "requires": ["obj_bop_battlements"], "label": "C5: Enter the Inner Keep", "detail": "Cross the Inner Keep threshold portal into Erisande's sanctum." },
+        { "id": "obj_bop_keep",        "type": "objective",            "cell": 49,  "order": 5, "interact_Sec": 1.0, "requires": ["obj_bop_battlements"], "label": "C5: Enter the Inner Keep", "detail": "Cross the Inner Keep threshold portal into Erisande's sanctum." },
         { "id": "obj_bop_erisande",    "type": "kill_boss",            "cell": 30,  "order": 6, "combat_Sec": 38.0, "requires": ["obj_bop_keep"], "label": "C6: Slay Erisande the Marilith", "detail": "Defeat Erisande the Marilith in the central Inner Keep chamber." },
         { "id": "obj_bop_finalclear",  "type": "clear_gate_encounter", "cell": 30,  "order": 7, "combat_Sec": 14.0, "requires": ["obj_bop_erisande"], "ends_Quest": true, "recall_On_Complete": true, "label": "C7: Clear Final Devil Guardians (Complete)", "detail": "Finish all remaining devils in Erisande's chamber to complete Bastion of Power and Recall to Amrath!" }
       ],

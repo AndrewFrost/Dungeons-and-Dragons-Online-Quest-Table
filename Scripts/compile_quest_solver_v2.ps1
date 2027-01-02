@@ -543,7 +543,7 @@ foreach ($cf in $chunkFiles) {
             }
 
             # 6. Replace or append named internal Teleport Links
-            if ($patch.ContainsKey("replace_Teleports") -and $patch["replace_Teleports"]) {
+            if ($patch.ContainsKey("replace_Teleports") -and $null -ne $patch["replace_Teleports"]) {
                 $tpOut.Clear()
                 foreach ($tp in @($patch["replace_Teleports"])) {
                     $tpc = @{}
@@ -795,6 +795,10 @@ foreach ($cf in $chunkFiles) {
         # Ensure teleport endpoints also connect in cellAdj so verify_project & solver can always traverse
         if ($tpOut.Count -gt 0) {
             $q["teleport_Links"] = [object[]]$tpOut.ToArray()
+        } elseif ($patch -and $patch.ContainsKey("replace_Teleports")) {
+            [void]$q.Remove("teleport_Links")
+        }
+        if ($tpOut.Count -gt 0) {
             foreach ($tp in $tpOut) {
                 $fc = [int]$tp["from_Cell"]; $tc = [int]$tp["to_Cell"]
                 if ($cellById.ContainsKey($fc) -and $cellById.ContainsKey($tc)) {

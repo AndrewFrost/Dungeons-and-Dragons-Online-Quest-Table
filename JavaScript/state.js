@@ -1266,7 +1266,15 @@ function build_Current_User_State_Payload()
 			quest_Interior_Optionals: typeof get_Quest_Interior_Optional_Overrides_For_Save === "function" ? get_Quest_Interior_Optional_Overrides_For_Save() : null,
 			quest_Interior_Forced_Waypoints: (typeof quest_Interior_Forced_Waypoints !== "undefined" && quest_Interior_Forced_Waypoints && Object.keys(quest_Interior_Forced_Waypoints).length > 0) ? JSON.parse(JSON.stringify(quest_Interior_Forced_Waypoints)) : null,
 			quest_Interior_Skipped_DDoors: (typeof quest_Interior_Skipped_DDoors !== "undefined" && quest_Interior_Skipped_DDoors && Object.keys(quest_Interior_Skipped_DDoors).length > 0) ? JSON.parse(JSON.stringify(quest_Interior_Skipped_DDoors)) : null,
-			loot_Display: typeof get_Loot_Display_Settings_For_Save === "function" ? get_Loot_Display_Settings_For_Save() : null
+			loot_Display: typeof get_Loot_Display_Settings_For_Save === "function" ? get_Loot_Display_Settings_For_Save() : null,
+			gear_Planner: typeof get_Gear_Planner_State_For_Save === "function" ? get_Gear_Planner_State_For_Save() : null,
+			combat_Calc: typeof get_Combat_Calc_State_For_Save === "function" ? get_Combat_Calc_State_For_Save() : null,
+			rotation_Opt: typeof get_Rotation_State_For_Save === "function" ? get_Rotation_State_For_Save() : null,
+			level_Planner: typeof get_Level_Planner_State_For_Save === "function" ? get_Level_Planner_State_For_Save() : null,
+			prowess_Profile: typeof get_Prowess_Profile_For_Save === "function" ? get_Prowess_Profile_For_Save() : null,
+			party_Debuffs: typeof get_Party_Debuff_State_For_Save === "function" ? get_Party_Debuff_State_For_Save() : null,
+			quest_Interior_UI_Prefs: typeof get_Quest_Interior_UI_Prefs_For_Save === "function" ? get_Quest_Interior_UI_Prefs_For_Save() : null,
+			hub_Map_UI_Prefs: typeof get_Hub_Map_UI_Prefs_For_Save === "function" ? get_Hub_Map_UI_Prefs_For_Save() : null
 		} : null,
 		autocomplete: {
 			character_Name: character_Name_Input_Box_Element.value,
@@ -1789,6 +1797,38 @@ function apply_User_State_To_App(state)
 		{
 			quest_Interior_Skipped_DDoors = JSON.parse(JSON.stringify(user_State.planners.quest_Interior_Skipped_DDoors));
 		}
+		if(user_State.planners.gear_Planner && typeof restore_Gear_Planner_State_From_Save === "function")
+		{
+			restore_Gear_Planner_State_From_Save(user_State.planners.gear_Planner);
+		}
+		if(user_State.planners.combat_Calc && typeof restore_Combat_Calc_State_From_Save === "function")
+		{
+			restore_Combat_Calc_State_From_Save(user_State.planners.combat_Calc);
+		}
+		if(user_State.planners.rotation_Opt && typeof restore_Rotation_State_From_Save === "function")
+		{
+			restore_Rotation_State_From_Save(user_State.planners.rotation_Opt);
+		}
+		if(user_State.planners.level_Planner && typeof restore_Level_Planner_State_From_Save === "function")
+		{
+			restore_Level_Planner_State_From_Save(user_State.planners.level_Planner);
+		}
+		if(user_State.planners.prowess_Profile && typeof restore_Prowess_Profile_From_Save === "function")
+		{
+			restore_Prowess_Profile_From_Save(user_State.planners.prowess_Profile);
+		}
+		if(user_State.planners.party_Debuffs && typeof restore_Party_Debuff_State_From_Save === "function")
+		{
+			restore_Party_Debuff_State_From_Save(user_State.planners.party_Debuffs);
+		}
+		if(user_State.planners.quest_Interior_UI_Prefs && typeof restore_Quest_Interior_UI_Prefs_From_Save === "function")
+		{
+			restore_Quest_Interior_UI_Prefs_From_Save(user_State.planners.quest_Interior_UI_Prefs);
+		}
+		if(user_State.planners.hub_Map_UI_Prefs && typeof restore_Hub_Map_UI_Prefs_From_Save === "function")
+		{
+			restore_Hub_Map_UI_Prefs_From_Save(user_State.planners.hub_Map_UI_Prefs);
+		}
 	}
 
 	if(user_State.view_Mode && typeof restore_View_Mode_State_From_Save === "function")
@@ -2214,6 +2254,16 @@ function delete_Local_Storage()
 		if(active_Profile_ID === "default")
 		{
 			try { window.localStorage.removeItem(LEGACY_TABLE_STORAGE_KEY); } catch(err) {}
+			const orphan_Keys = [
+				"ddo_qt_combat_calc_v1", "ddo_qt_rotation_v2", "ddo_qt_rotation_v1",
+				"ddo_qt_level_planner_v1", "ddo_qt_prowess_v1", "ddo_qt_party_debuffs_v2",
+				"ddo_qt_enemy_view_mode_v1", "ddo_qt_stealth_v1", "ddo_hub_forced_detours",
+				"ddo_deneith_spell_default", "ddo_world_atlas_line_hover", "ddo_map_compass_scale_visible"
+			];
+			for(let oi = 0; oi < orphan_Keys.length; oi++)
+			{
+				try { window.localStorage.removeItem(orphan_Keys[oi]); } catch(err) {}
+			}
 		}
 		clear_User_State_IDB(active_Profile_ID);
 		user_State = create_Empty_User_State();

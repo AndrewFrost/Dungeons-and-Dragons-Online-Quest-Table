@@ -2231,6 +2231,71 @@ function render_Item_Inspector_Modal()
 	{
 		html += "<div class = \"ii_Muted\">Detailed stat lines are not cached locally for this item — use the DDO Wiki link above for full text.</div>";
 	}
+	// Authoritative .dat weapon/armor/set/Cannith baseline block (read-only informational benchmark)
+	const dp = (typeof DAT_ITEM_PROFILES !== "undefined" && DAT_ITEM_PROFILES) ? (DAT_ITEM_PROFILES[key] || null) : null;
+	if(dp && dp.w)
+	{
+		const w = dp.w;
+		const w_Tags = [];
+		if(w.wt) { w_Tags.push(w.wt); }
+		if(w.dice) { w_Tags.push((w.wMod || 1) + "[" + w.dice + "]"); }
+		if(w.cMin && w.cMult) { w_Tags.push(w.cMin + "-20 / x" + w.cMult); }
+		if(w.mat) { w_Tags.push("Material: " + w.mat); }
+		if(Array.isArray(w.flags) && w.flags.length > 0) { w_Tags.push(w.flags.join(", ")); }
+		if(w.sent) { w_Tags.push("Sentient-Ready"); }
+		html += "<div class = \"ii_Core_Stat\" style = \"font-size:11.5px;opacity:0.92;\"><strong>Weapon Profile:</strong> " + escape_HTML_Attribute(w_Tags.join(" · ")) + "</div>";
+	}
+	if(dp && dp.a && (dp.a.ac > 0 || dp.a.mdb < 99 || dp.a.asf > 0))
+	{
+		const a_Tags = [];
+		if(dp.a.aType) { a_Tags.push(dp.a.aType); }
+		if(dp.a.ac > 0) { a_Tags.push("AC +" + dp.a.ac); }
+		if(dp.a.mdb < 99) { a_Tags.push("MDB " + dp.a.mdb); }
+		if(dp.a.acp) { a_Tags.push("ACP " + dp.a.acp); }
+		if(dp.a.asf > 0) { a_Tags.push("ASF " + dp.a.asf + "%"); }
+		html += "<div class = \"ii_Core_Stat\" style = \"font-size:11.5px;opacity:0.92;\"><strong>Armor Profile:</strong> " + escape_HTML_Attribute(a_Tags.join(" · ")) + "</div>";
+	}
+	if(dp && Array.isArray(dp.sets) && dp.sets.length > 0 && typeof DDO_SET_BONUSES !== "undefined" && DDO_SET_BONUSES)
+	{
+		for(let si = 0; si < dp.sets.length; si++)
+		{
+			const sRec = DDO_SET_BONUSES[dp.sets[si]];
+			if(!sRec || !Array.isArray(sRec.tiers) || sRec.tiers.length === 0) { continue; }
+			const t_Str = sRec.tiers.map(t => "(" + t.p + "pc) " + t.d).join(" | ");
+			html += "<div class = \"ii_Note_Box\" style = \"margin-top:6px;\"><strong>Set — " + escape_HTML_Attribute(sRec.name) + ":</strong> " + escape_HTML_Attribute(t_Str) + "</div>";
+		}
+	}
+	if(dp && Array.isArray(dp.st) && dp.st.length > 0 && typeof DDO_CANNITH_BASELINE !== "undefined" && DDO_CANNITH_BASELINE && DDO_CANNITH_BASELINE.curves)
+	{
+		const cmp_ML = Math.max(1, Math.min(36, Number(ml || dp.ml || 1)));
+		const cc_Map = {
+			str: "ability", dex: "ability", con: "ability", int: "ability", wis: "ability", cha: "ability",
+			prr: "sheltering", mrr: "sheltering", fort: "fort", dodge: "dodge", hamp: "hamp",
+			vitality: "false_life", deadly: "deadly", accuracy: "accuracy", seeker: "seeker",
+			doublestrike: "doublestrike", doubleshot: "doubleshot", armor_pierce: "armor_pierce",
+			deception: "deception", spell_power: "spell_power", spell_lore: "spell_lore",
+			spell_dc: "spell_dc", spell_pen: "spell_pen", wizardry: "wizardry", speed: "speed"
+		};
+		const ch_Suf = { enhancement: "enh", insightful: "ins", competence: "comp", equipment: "equip", resistance: "res" };
+		const cmp_Parts = [];
+		for(let ti = 0; ti < dp.st.length && cmp_Parts.length < 4; ti++)
+		{
+			const tup = dp.st[ti];
+			const base_C = cc_Map[tup[0]];
+			const suf = ch_Suf[tup[1]] || "enh";
+			const curve = base_C ? (DDO_CANNITH_BASELINE.curves[base_C + "_" + suf] || DDO_CANNITH_BASELINE.curves[base_C + "_enh"] || DDO_CANNITH_BASELINE.curves[base_C + "_comp"] || DDO_CANNITH_BASELINE.curves[base_C + "_equip"]) : null;
+			if(!curve || !Array.isArray(curve.v)) { continue; }
+			const cc_Val = Number(curve.v[cmp_ML] || 0);
+			if(cc_Val <= 0) { continue; }
+			const delta = Number(tup[2] || 0) - cc_Val;
+			const sign = delta > 0 ? "+" : "";
+			cmp_Parts.push(String(tup[0]).toUpperCase() + " " + tup[2] + " vs CC " + cc_Val + " (" + sign + delta + ")");
+		}
+		if(cmp_Parts.length > 0)
+		{
+			html += "<div class = \"ii_Core_Stat\" style = \"font-size:11px;margin-top:6px;opacity:0.88;\"><strong>vs. Cannith Crafting ML " + cmp_ML + ":</strong> " + escape_HTML_Attribute(cmp_Parts.join(" · ")) + "</div>";
+		}
+	}
 	if(reg && reg.note)
 	{
 		html += "<div class = \"ii_Note_Box\">" + escape_HTML_Attribute(reg.note) + "</div>";

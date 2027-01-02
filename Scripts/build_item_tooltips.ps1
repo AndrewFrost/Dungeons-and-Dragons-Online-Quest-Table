@@ -843,10 +843,18 @@ foreach ($link in ($neededLinks.Keys | Sort-Object)) {
     $bind = [regex]::Replace($bind, '\bbta\b', 'BtA', 'IgnoreCase')
     $bind = [regex]::Replace($bind, '\bboa\b', 'BoA', 'IgnoreCase')
     $bind = [regex]::Replace($bind, '\bboe\b', 'BoE', 'IgnoreCase')
-    if ($bind.ToLowerInvariant() -eq 'no' -or $bind.ToLowerInvariant() -eq 'none') { $bind = 'Unbound' }
+    # Clean noisy wiki Bind template leftovers (e.g. "no, , 1", "no, , drops=death")
+    $bind = [regex]::Replace($bind, ',\s*drops=death', ' (drops on death)', 'IgnoreCase')
+    $bind = [regex]::Replace($bind, '\bno\s*,\s*,?\s*1?\b', 'Unbound', 'IgnoreCase')
+    $bind = [regex]::Replace($bind, '(,\s*){2,}', ', ').Trim(' ', ',')
+    if (-not $bind -or $bind.ToLowerInvariant() -eq 'no' -or $bind.ToLowerInvariant() -eq 'none') { $bind = 'Unbound' }
     $setRaw = Get-SingleParam $c 'set'
     $set = [regex]::Replace($setRaw, '\[\[(?:[^|\]]*\|)?([^\]]+)\]\]', '$1').Trim()
-    $enhs = Get-EnhancementsList $c
+    $enhs = @(Get-EnhancementsList $c)
+    # Fix lowercase "blue Augment Slot" casing typo across all items
+    for ($ei = 0; $ei -lt $enhs.Count; $ei++) {
+        $enhs[$ei] = [regex]::Replace([string]$enhs[$ei], '\bblue Augment Slot\b', 'Blue Augment Slot')
+    }
 
     $entry = [ordered]@{}
     if ($type) { $entry["t"] = [System.Net.WebUtility]::HtmlDecode($type) }
@@ -869,6 +877,109 @@ foreach ($link in ($neededLinks.Keys | Sort-Object)) {
         $matched++
     }
 }
+
+# Fallback & enrichment from local .dat DAT_ITEM_PROFILES (fills Heroic WPM, Calamitous weapons, Nickels, crafting ingredients!)
+$datEffPath = Join-Path $repoRoot "JavaScript\dat_Item_Effects.js"
+$datProfiles = @{}
+$datSetBonuses = @{}
+if (Test-Path $datEffPath) {
+    $rawDE = [System.IO.File]::ReadAllText($datEffPath, [System.Text.Encoding]::UTF8)
+    Add-Type -AssemblyName System.Web.Extensions
+    $serDE = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+    $serDE.MaxJsonLength = [int]::MaxValue
+    $sb0 = $rawDE.IndexOf("const DDO_SET_BONUSES = ")
+    if ($sb0 -ge 0) {
+        $sbStart = $rawDE.IndexOf("{", $sb0)
+        $sbEnd = $rawDE.IndexOf(";`nconst DAT_ITEM_PROFILES", $sbStart)
+        if ($sbEnd -lt 0) { $sbEnd = $rawDE.IndexOf(";`r`nconst DAT_ITEM_PROFILES", $sbStart) }
+        if ($sbEnd -gt $sbStart) { $datSetBonuses = $serDE.DeserializeObject($rawDE.Substring($sbStart, $sbEnd - $sbStart)) }
+    }
+    $ip0 = $rawDE.IndexOf("const DAT_ITEM_PROFILES = ")
+    if ($ip0 -ge 0) {
+        $ipStart = $rawDE.IndexOf("{", $ip0)
+        $ipEnd = $rawDE.IndexOf(";`n(function()", $ipStart)
+        if ($ipEnd -lt 0) { $ipEnd = $rawDE.IndexOf(";`r`n(function()", $ipStart) }
+        if ($ipEnd -gt $ipStart) { $datProfiles = $serDE.DeserializeObject($rawDE.Substring($ipStart, $ipEnd - $ipStart)) }
+    }
+}
+$metaByLink = @{}
+foreach ($r in $rows) {
+    foreach ($it in $r.available_Items) {
+        if ($it.item_Link -and -not $metaByLink.ContainsKey($it.item_Link)) {
+            $metaByLink[$it.item_Link] = $it
+        }
+    }
+}
+$datFilled = 0
+foreach ($link in ($neededLinks.Keys | Sort-Object)) {
+    $shortKey = $link -replace '^https://ddowiki\.com/page/', ''
+    $existing = if ($tooltips.Contains($shortKey)) { $tooltips[$shortKey] } else { $null }
+    $hasEffs = ($null -ne $existing -and $existing.Contains("e") -and $existing["e"].Count -gt 0)
+    if ($hasEffs) { continue }
+    $prof = if ($datProfiles.ContainsKey($shortKey)) { $datProfiles[$shortKey] } else { $null }
+    $meta = $metaByLink[$link]
+    $entry = if ($null -ne $existing) { $existing } else { [ordered]@{} }
+    if ($prof) {
+        if (-not $entry.Contains("t")) {
+            if ($prof.ContainsKey("w")) { $entry["t"] = [string]$prof["w"]["wt"] }
+            elseif ($prof.ContainsKey("slot") -and $prof["slot"]) { $entry["t"] = [string]$prof["slot"] }
+        }
+        if (-not $entry.Contains("s") -and $prof.ContainsKey("slot") -and $prof["slot"]) { $entry["s"] = [string]$prof["slot"] }
+        if (-not $entry.Contains("b") -and $prof.ContainsKey("bind") -and $prof["bind"]) {
+            $entry["b"] = ([string]$prof["bind"]) -replace '\|drop_death', ' (drops on death)'
+        }
+        if (-not $entry.Contains("d") -and $prof.ContainsKey("w")) {
+            $wo = $prof["w"]
+            $wModStr = if ($wo["wMod"] -and [double]$wo["wMod"] -gt 0) { "$($wo['wMod'])" } else { "1" }
+            $flStr = if ($wo.ContainsKey("flags") -and $wo["flags"].Count -gt 0) { " " + ($wo["flags"] -join ", ") } else { "" }
+            $entry["d"] = "${wModStr}[$($wo['dice'])]$flStr ($($wo['cMin'])-20 / x$($wo['cMult']))"
+        }
+        if (-not $entry.Contains("ac") -and $prof.ContainsKey("a") -and [int]$prof["a"]["ac"] -gt 0) { $entry["ac"] = "+$($prof['a']['ac'])" }
+        $effOut = New-Object System.Collections.ArrayList
+        if ($prof.ContainsKey("eff")) {
+            foreach ($ef in $prof["eff"]) {
+                $es = [regex]::Replace([string]$ef, '\bblue Augment Slot\b', 'Blue Augment Slot')
+                if ($es) { [void]$effOut.Add($es) }
+            }
+        }
+        if ($prof.ContainsKey("sets")) {
+            foreach ($sid in $prof["sets"]) {
+                if ($datSetBonuses.ContainsKey($sid)) {
+                    $sn = [string]$datSetBonuses[$sid]["name"]
+                    if (-not $entry.Contains("set")) { $entry["set"] = $sn }
+                    [void]$effOut.Add("Set: $sn")
+                }
+            }
+        }
+        if ($prof.ContainsKey("augs")) {
+            foreach ($ag in $prof["augs"]) {
+                $as = [regex]::Replace([string]$ag, '\bblue Augment Slot\b', 'Blue Augment Slot')
+                if ($as) { [void]$effOut.Add($as) }
+            }
+        }
+        if ($effOut.Count -gt 0) { $entry["e"] = @($effOut) }
+    }
+    if (-not $entry.Contains("t") -and $meta -and $meta.item_Type) {
+        $entry["t"] = ([string]$meta.item_Type) -replace '_', ' '
+    }
+    if (-not $entry.Contains("e") -or $entry["e"].Count -eq 0) {
+        if ($meta -and $meta.item_Type -eq "Crafting_Ingredient") {
+            $entry["e"] = @("Crafting Ingredient (see wiki link for recipes)")
+        } elseif ($meta -and $meta.item_Type -eq "Creature_Companion") {
+            $entry["e"] = @("Cosmetic Creature Companion Certificate")
+        } elseif ($shortKey -match "Duergarcraft_Weapon_or_Shield") {
+            $entry["e"] = @("Random named Duergarcraft weapon or shield drop pool (Update 81)")
+        } elseif ($shortKey -eq "Item:Cursed_Blade_of_Jack_Jibbers") {
+            $entry["e"] = @("Clicky (1/rest): Self-Raise Dead as undead wraith for 1 min (10 min cooldown)")
+        }
+    }
+    if ($entry.Count -gt 0) {
+        if (-not $tooltips.Contains($shortKey)) { $matched++ }
+        $tooltips[$shortKey] = $entry
+        $datFilled++
+    }
+}
+Write-Output ("DAT fallback enriched $datFilled items with missing/empty wiki tooltips.")
 
 # Intern repeated enhancement strings (>= 2 occurrences) into ITEM_EFFECT_POOL to slash file size & parse time
 $effFreq = @{}
