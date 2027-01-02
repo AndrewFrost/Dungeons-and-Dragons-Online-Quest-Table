@@ -256,14 +256,37 @@ function resolve_Item_Slot_Keys(item_Key, tt, meta, raw_Type, item_Obj)
 
 const _ITEM_VIS_CLASS_CACHE = new Map();
 let _item_Vis_Cache_Has_TT = false;
+let _item_Vis_Cache_Has_Legacy = false;
+
+function _get_Any_Dat_Item_Profile(item_Key)
+{
+	if(!item_Key) { return null; }
+	if(typeof DAT_ITEM_PROFILES !== "undefined" && DAT_ITEM_PROFILES && DAT_ITEM_PROFILES[item_Key])
+	{
+		return DAT_ITEM_PROFILES[item_Key];
+	}
+	if(typeof DAT_LEGACY_ITEM_PROFILES !== "undefined" && DAT_LEGACY_ITEM_PROFILES && DAT_LEGACY_ITEM_PROFILES[item_Key])
+	{
+		return DAT_LEGACY_ITEM_PROFILES[item_Key];
+	}
+	return null;
+}
+
+function _dat_Armor_Type_To_Label(a_Type)
+{
+	const map = { Cloth: "Clothing", Light: "Light Armor", Medium: "Medium Armor", Heavy: "Heavy Armor", Docent: "Docent" };
+	return map[String(a_Type || "")] || "";
+}
 
 function get_Item_Visual_Class(item_Key, item_Obj = null)
 {
 	const has_TT = (typeof ITEM_TOOLTIPS !== "undefined" && Boolean(ITEM_TOOLTIPS));
-	if(has_TT !== _item_Vis_Cache_Has_TT)
+	const has_Legacy = (typeof DAT_LEGACY_ITEM_PROFILES !== "undefined" && Boolean(DAT_LEGACY_ITEM_PROFILES));
+	if(has_TT !== _item_Vis_Cache_Has_TT || has_Legacy !== _item_Vis_Cache_Has_Legacy)
 	{
 		_ITEM_VIS_CLASS_CACHE.clear();
 		_item_Vis_Cache_Has_TT = has_TT;
+		_item_Vis_Cache_Has_Legacy = has_Legacy;
 	}
 	const raw_Type = String((item_Obj && item_Obj.item_Type) || "");
 	const is_Rare_Table = Boolean(item_Obj && Array.isArray(item_Obj.drop_Table) && item_Obj.drop_Table.includes("Rare_Item_Drop"));
@@ -274,13 +297,20 @@ function get_Item_Visual_Class(item_Key, item_Obj = null)
 		return _ITEM_VIS_CLASS_CACHE.get(cache_Key);
 	}
 	const tt = (has_TT && item_Key) ? ITEM_TOOLTIPS[item_Key] : null;
+	const dp_Fallback = (!tt && item_Key) ? _get_Any_Dat_Item_Profile(item_Key) : null;
+	const tt_Eff = tt || (dp_Fallback ? {
+		s: dp_Fallback.slot === "Cloak" ? "Back" : (dp_Fallback.slot || ""),
+		t: (dp_Fallback.w && dp_Fallback.w.wt) || (dp_Fallback.a && dp_Fallback.a.aType ? (_dat_Armor_Type_To_Label(dp_Fallback.a.aType) || dp_Fallback.slot) : (dp_Fallback.slot || "")),
+		b: dp_Fallback.bind || "",
+		e: Array.isArray(dp_Fallback.eff) ? dp_Fallback.eff : []
+	} : null);
 	const meta = (typeof get_Dat_Item_Meta === "function" && item_Key) ? get_Dat_Item_Meta(item_Key) : null;
-	const tt_T = String((tt && tt.t) || "");
-	const tt_S = String((tt && tt.s) || "");
+	const tt_T = String((tt_Eff && tt_Eff.t) || "");
+	const tt_S = String((tt_Eff && tt_Eff.s) || "");
 	const is_Artifact = Boolean(meta && meta.ma === 1);
 	const anomalies = (meta && Array.isArray(meta.q)) ? meta.q.slice() : [];
 
-	const slot_Keys = resolve_Item_Slot_Keys(item_Key, tt, meta, raw_Type, item_Obj);
+	const slot_Keys = resolve_Item_Slot_Keys(item_Key, tt_Eff, meta, raw_Type, item_Obj);
 	const is_Multi_Slot = slot_Keys.length > 1;
 	const primary_Slot = slot_Keys[0] || "other";
 
@@ -360,14 +390,14 @@ function get_Item_Visual_Class(item_Key, item_Obj = null)
 		is_Multi_Slot: is_Multi_Slot,
 		cls: cls,
 		slot_Label: slot_Label,
-		binding: (tt && tt.b) ? String(tt.b) : "",
+		binding: (tt_Eff && tt_Eff.b) ? String(tt_Eff.b) : "",
 		is_Artifact: is_Artifact,
 		is_Rare: is_Rare_Table,
 		has_Anomaly: anomalies.length > 0,
 		anomalies: anomalies,
 		tt: tt,
 		meta: meta,
-		_effects_Lower: (tt && Array.isArray(tt.e) && tt.e.length > 0) ? tt.e.join(" ").toLowerCase() : ""
+		_effects_Lower: (tt_Eff && Array.isArray(tt_Eff.e) && tt_Eff.e.length > 0) ? tt_Eff.e.join(" ").toLowerCase() : ""
 	};
 	if(cache_Key) { _ITEM_VIS_CLASS_CACHE.set(cache_Key, out); }
 	return out;
@@ -2083,19 +2113,23 @@ function equip_Item_In_Gear_Planner_From_Inspector(item_Key, slot_Key)
 {
 	if(typeof open_Planners_Modal !== "function") { return; }
 	const reg = ITEMS_BY_ID.get(item_Key);
-	if(!reg) { return; }
+	const dp = _get_Any_Dat_Item_Profile(item_Key);
+	if(!reg && !dp) { return; }
+	const item_Name = reg ? reg.name : ((dp && dp.name) || item_Key.replace(/^Item:/, "").replace(/_/g, " "));
+	const item_ML = Number((reg && reg.ml) || (dp && dp.ml) || 0);
 	const do_Equip = function()
 	{
 		if(typeof gear_Planner_State === "undefined") { return; }
+		if(dp && dp.legacy) { gear_Planner_State.include_Legacy = true; }
 		gear_Planner_State.locked_Slots[slot_Key] = item_Key;
-		if(reg.ml > 0)
+		if(item_ML > 0)
 		{
-			if(reg.ml > gear_Planner_State.max_ML) { gear_Planner_State.max_ML = reg.ml; }
-			if(reg.ml < gear_Planner_State.min_ML) { gear_Planner_State.min_ML = Math.max(1, reg.ml - 5); }
+			if(item_ML > gear_Planner_State.max_ML) { gear_Planner_State.max_ML = Math.min(36, item_ML); }
+			if(item_ML < gear_Planner_State.min_ML) { gear_Planner_State.min_ML = Math.max(1, item_ML - 5); }
 		}
 		close_Item_Inspector_Modal();
 		open_Planners_Modal("gear_planner");
-		if(typeof show_Toast_Message === "function") { show_Toast_Message("Locked " + reg.name + " into Gear Planner (" + slot_Key + ")"); }
+		if(typeof show_Toast_Message === "function") { show_Toast_Message("Locked " + item_Name + " into Gear Planner (" + slot_Key + ")"); }
 	};
 	if(typeof gear_Planner_State === "undefined" && typeof ensure_Lazy_Script_Group === "function")
 	{
@@ -2144,13 +2178,21 @@ function render_Item_Inspector_Modal()
 	const key = _item_Inspector_Active_Key;
 	const safe_Key = escape_JS_Single_Attr(key);
 	const reg = ITEMS_BY_ID.get(key) || null;
+	const dp = _get_Any_Dat_Item_Profile(key);
 	const vis = get_Item_Visual_Class(key, reg ? { item_Type: reg.type } : null);
-	const name = reg ? reg.name : key.replace(/^Item:/, "").replace(/_/g, " ");
-	const ml = Number((reg && reg.ml) || (vis.meta && vis.meta.ml) || 0);
-	const wiki_Link = (reg && reg.link) ? reg.link : ("https://ddowiki.com/page/" + key);
+	const name = (reg && reg.name) || (dp && dp.name) || key.replace(/^Item:/, "").replace(/_/g, " ");
+	const ml = Number((reg && reg.ml) || (dp && dp.ml) || (vis.meta && vis.meta.ml) || 0);
+	const is_Legacy_Only = Boolean(!reg && dp && dp.legacy);
+	const wiki_Link = (reg && reg.link) ? reg.link : ("https://ddowiki.com/page/" + encodeURIComponent(name.replace(/\s+/g, "_")));
+	const comp_Link = (dp && dp.compUrl) ? String(dp.compUrl) : "";
 	const is_Obt = Boolean(reg && reg.obtained);
+	const is_Leg_Owned = is_Legacy_Only && typeof is_Legacy_Item_Owned === "function" && is_Legacy_Item_Owned(key);
 	const is_Wish = typeof is_Item_Wishlisted === "function" && is_Item_Wishlisted(key);
 	const custom_Val = Number((reg && reg.custom_Value) || 0);
+	const ml_Badge_Txt = ml > 0
+		? ((dp && dp.noMl) ? "ML 1 (No ML)" : ((dp && dp.mlEst) ? ("~ML " + ml) : ("ML " + ml)))
+		: "";
+	const ml_Badge_Title = (dp && dp.mlNote) ? (" title = \"" + escape_HTML_Attribute(dp.mlNote) + "\"") : "";
 
 	if(title_El)
 	{
@@ -2183,15 +2225,20 @@ function render_Item_Inspector_Modal()
 	// 1. Top Action & Variant Switcher Bar
 	let html = "<div class = \"ii_Action_Bar\">"
 		+ "<div class = \"ii_Meta_Pills\">"
-		+ (ml > 0 ? ("<span class = \"ii_Pill is_ML\">ML " + ml + "</span>") : "")
+		+ (ml_Badge_Txt ? ("<span class = \"ii_Pill is_ML\"" + ml_Badge_Title + ">" + escape_HTML_Attribute(ml_Badge_Txt) + "</span>") : "")
 		+ "<span class = \"ii_Pill\">" + escape_HTML_Attribute(vis.slot_Label) + "</span>"
 		+ (vis.binding ? ("<span class = \"ii_Pill is_Bind\">" + escape_HTML_Attribute(vis.binding) + "</span>") : "")
+		+ (dp && dp.legacy ? "<span class = \"ii_Pill is_Legacy\">Legacy / Bank Gear</span>" : "")
+		+ (dp && dp.pool ? ("<span class = \"ii_Pill is_Pool\">" + escape_HTML_Attribute(dp.pool) + " Pool</span>") : "")
 		+ "</div>"
 		+ "<div class = \"ii_Controls\">"
-		+ "<label class = \"ii_Obt_Lbl\"><input type = \"checkbox\"" + (is_Obt ? " checked" : "") + " onchange = \"set_Item_Obtained('" + safe_Key + "', this.checked); render_Item_Inspector_Modal();\"> Obtained</label>"
-		+ "<button type = \"button\" class = \"inline_Small_Button" + (is_Wish ? " primary_Action_Btn" : "") + "\" onclick = \"toggle_Item_Wishlist('" + safe_Key + "'); render_Item_Inspector_Modal();\">" + (is_Wish ? "★ Wishlisted" : "☆ Add to Wishlist") + "</button>"
-		+ "<span class = \"ii_Wt_Wrap\">Weight: <input type = \"number\" class = \"filter_Number_Input\" style = \"width:52px;\" value = \"" + custom_Val + "\" step = \"5\" onchange = \"set_Item_Custom_Value('" + safe_Key + "', this.value); render_Item_Inspector_Modal();\"></span>"
+		+ (!is_Legacy_Only
+			? ("<label class = \"ii_Obt_Lbl\"><input type = \"checkbox\"" + (is_Obt ? " checked" : "") + " onchange = \"set_Item_Obtained('" + safe_Key + "', this.checked); render_Item_Inspector_Modal();\"> Obtained</label>"
+				+ "<button type = \"button\" class = \"inline_Small_Button" + (is_Wish ? " primary_Action_Btn" : "") + "\" onclick = \"toggle_Item_Wishlist('" + safe_Key + "'); render_Item_Inspector_Modal();\">" + (is_Wish ? "★ Wishlisted" : "☆ Add to Wishlist") + "</button>"
+				+ "<span class = \"ii_Wt_Wrap\">Weight: <input type = \"number\" class = \"filter_Number_Input\" style = \"width:52px;\" value = \"" + custom_Val + "\" step = \"5\" onchange = \"set_Item_Custom_Value('" + safe_Key + "', this.value); render_Item_Inspector_Modal();\"></span>")
+			: ("<label class = \"ii_Obt_Lbl\" title = \"Mark this legacy item as owned in your bank so Gear Planner prioritizes it\"><input type = \"checkbox\"" + (is_Leg_Owned ? " checked" : "") + " onchange = \"if(typeof set_Legacy_Item_Owned === 'function'){set_Legacy_Item_Owned('" + safe_Key + "', this.checked);}\"> 🏦 Owned in Bank</label>"))
 		+ (gp_Slot ? ("<button type = \"button\" class = \"inline_Small_Button\" onclick = \"equip_Item_In_Gear_Planner_From_Inspector('" + safe_Key + "', '" + escape_JS_Single_Attr(gp_Slot) + "');\">⚙ Gear Planner (" + escape_HTML_Attribute(gp_Slot) + ")</button>") : "")
+		+ (comp_Link ? ("<a class = \"inline_Small_Button ii_Wiki_Link\" href = \"" + escape_HTML_Attribute(comp_Link) + "\" target = \"_blank\" rel = \"noopener\">Compendium ↗</a>") : "")
 		+ "<a class = \"inline_Small_Button ii_Wiki_Link\" href = \"" + escape_HTML_Attribute(wiki_Link) + "\" target = \"_blank\" rel = \"noopener\">DDO Wiki ↗</a>"
 		+ "</div></div>";
 
@@ -2227,12 +2274,18 @@ function render_Item_Inspector_Modal()
 		}
 		else { html += "<div class = \"ii_Muted\">No static enchantments listed for this item.</div>"; }
 	}
+	else if(dp && ((Array.isArray(dp.eff) && dp.eff.length > 0) || (Array.isArray(dp.augs) && dp.augs.length > 0)))
+	{
+		const lines = [];
+		if(Array.isArray(dp.eff)) { for(let i = 0; i < dp.eff.length; i++) { lines.push(dp.eff[i]); } }
+		if(Array.isArray(dp.augs)) { for(let i = 0; i < dp.augs.length; i++) { lines.push(dp.augs[i]); } }
+		html += "<ul class = \"ii_Ench_List\">" + lines.map(format_Enchantment_Line_HTML).join("") + "</ul>";
+	}
 	else
 	{
 		html += "<div class = \"ii_Muted\">Detailed stat lines are not cached locally for this item — use the DDO Wiki link above for full text.</div>";
 	}
-	// Authoritative .dat weapon/armor/set/Cannith baseline block (read-only informational benchmark)
-	const dp = (typeof DAT_ITEM_PROFILES !== "undefined" && DAT_ITEM_PROFILES) ? (DAT_ITEM_PROFILES[key] || null) : null;
+	// Authoritative weapon/armor/set/Cannith baseline block (read-only informational benchmark)
 	if(dp && dp.w)
 	{
 		const w = dp.w;
@@ -2295,6 +2348,10 @@ function render_Item_Inspector_Modal()
 		{
 			html += "<div class = \"ii_Core_Stat\" style = \"font-size:11px;margin-top:6px;opacity:0.88;\"><strong>vs. Cannith Crafting ML " + cmp_ML + ":</strong> " + escape_HTML_Attribute(cmp_Parts.join(" · ")) + "</div>";
 		}
+	}
+	if(dp && dp.mlNote)
+	{
+		html += "<div class = \"ii_Note_Box\" style = \"margin-top:6px;font-size:11.5px;\">ℹ " + escape_HTML_Attribute(dp.mlNote) + "</div>";
 	}
 	if(reg && reg.note)
 	{
@@ -2446,7 +2503,28 @@ function render_Item_Inspector_Modal()
 	html += "<div class = \"ii_Card\"><div class = \"ii_Card_Hdr\">🗺️ Where It Drops &amp; Live Farming Odds (" + source_Cards.length + " source" + (source_Cards.length === 1 ? "" : "s") + ")</div>";
 	if(source_Cards.length === 0)
 	{
-		html += "<div class = \"ii_Muted\">No quest chest drop source recorded in the table.</div>";
+		if(dp && dp.legacy)
+		{
+			const prov_Parts = [];
+			if(dp.drop) { prov_Parts.push("<strong>Original Source:</strong> " + escape_HTML_Attribute(dp.drop)); }
+			if(dp.pack) { prov_Parts.push("<strong>Pack / Event:</strong> " + escape_HTML_Attribute(dp.pack)); }
+			if(dp.upd) { prov_Parts.push("<strong>Introduced:</strong> " + escape_HTML_Attribute(dp.upd)); }
+			if(dp.pool) { prov_Parts.push("<strong>Pool:</strong> " + escape_HTML_Attribute(dp.pool)); }
+			if(dp.mlSrc) { prov_Parts.push("<strong>ML Source:</strong> " + escape_HTML_Attribute(dp.mlSrc === "dat" ? "Game Data" : (dp.mlSrc === "wiki+comp" ? "Wiki + Compendium" : (dp.mlSrc === "comp" ? "DDO Compendium" : (dp.mlSrc === "wiki" ? "DDO Wiki" : (dp.mlSrc === "noml" ? "No Min Level" : dp.mlSrc + " (estimated)")))))); }
+			html += "<div class = \"ii_Muted\"><strong>Legacy / Bank Gear (Unobtainable)</strong> — This retired or classic item is excluded from modern quest chest tables so drop-rate math stays accurate. Mark it <em>Owned in Bank</em> above to prioritize it in Gear Planner loadouts."
+				+ (prov_Parts.length > 0 ? ("<div style = \"margin-top:6px;line-height:1.5;\">" + prov_Parts.join("<br>") + "</div>") : "")
+				+ "</div>";
+		}
+		else if(dp && dp.pool)
+		{
+			html += "<div class = \"ii_Muted\"><strong>" + escape_HTML_Attribute(dp.pool) + " Multi-Weapon Pool</strong>"
+				+ (dp.pack ? (" (" + escape_HTML_Attribute(dp.pack) + ")") : "")
+				+ " — Individual variants are collapsed under their pool entry in quest chest tables so chest drop weights remain accurate, while expanded here and in the Combat Calculator.</div>";
+		}
+		else
+		{
+			html += "<div class = \"ii_Muted\">No quest chest drop source recorded in the table.</div>";
+		}
 	}
 	else
 	{

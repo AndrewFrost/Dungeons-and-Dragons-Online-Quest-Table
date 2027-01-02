@@ -10,3 +10,9 @@ ddo_all_hires_3d_maps.zip
 *.fb.png
 .DS_Store
 Thumbs.db
+
+# Dev toolchain, build output & Playwright artifacts
+node_modules/
+dist/
+test-results/
+playwright-report/

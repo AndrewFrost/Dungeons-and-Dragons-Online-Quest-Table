@@ -266,7 +266,7 @@ function on_Mobility_Profile_Changed()
 	mob.tumble_Feat_Leg_Trick_Shot = read_Bool("tm_Mob_Tumble_Leg_Trick");
 	mob.jump_Skill = Math.round(read_Num("tm_Mob_Jump_Skill", 40, 0, 40));
 	mob.feather_Fall = read_Bool("tm_Mob_Feather_Fall");
-	mob.swim_Skill = Math.round(read_Num("tm_Mob_Swim_Skill", 10, 0, 120));
+	mob.swim_Skill = Math.round(read_Num("tm_Mob_Swim_Skill", 10, 0, 400));
 	mob.vip_Public_Speed = read_Bool("tm_Mob_VIP_Speed");
 	travel_Map_State.mobility = mob;
 	render_Mobility_Profile_UI();
@@ -2037,31 +2037,52 @@ function compute_Optimal_Session_Route(opts)
 		max_Quests = 40;
 	}
 
-	// Build candidate pool from currently visible table rows
+	// Build candidate pool from currently visible table rows (plus any incomplete forced quests eligible at current level & their prereqs!)
 	const pool = [];
 	const done_Names_Sim = new Set();
+	const forced_Prereq_Keys = new Set();
+	const cur_Eff_Lvl_Sess = Math.max(1, Math.round(typeof get_Effective_Level === "function" ? get_Effective_Level() : 1));
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
 		const r = table_Body_Array[i];
 		const is_Done = r.completed === true || (typeof get_Completed_Difficulties_For_Row === "function" && get_Completed_Difficulties_For_Row(r).length > 0);
 		if(is_Done) { done_Names_Sim.add(r.adventure_Name); }
+		if(!is_Done && r.force_Include_This_Life === true && flag_First && typeof get_Effective_Flagging_Prereqs_For_Quest === "function")
+		{
+			const tier_Key = (r.adventure_Tier === "Heroic" ? "H::" : "E::");
+			const prs = get_Effective_Flagging_Prereqs_For_Quest(r.adventure_Name, opener_Bypass);
+			if(Array.isArray(prs))
+			{
+				for(let k = 0; k < prs.length; k++) { forced_Prereq_Keys.add(tier_Key + prs[k]); }
+			}
+		}
 	}
 	const min_WT_Cut = Math.max(0, Number(proximity_Min_WT_Cutoff || 0));
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
 		const r = table_Body_Array[i];
 		const tr = table_Row_Elements[i];
-		if(tr && tr.classList.contains("is_Filtered")) { continue; }
-		if(r.skip_This_Life === true) { continue; }
-		if(r.adventure_Type === "Adventure Area" || r.adventure_Type === "Non-Adventure") { continue; }
 		const is_Done = r.completed === true || (typeof get_Completed_Difficulties_For_Row === "function" && get_Completed_Difficulties_For_Row(r).length > 0);
+		const is_Forced = r.force_Include_This_Life === true && !is_Done;
+		const is_Forced_Prereq = !is_Done && forced_Prereq_Keys.has((r.adventure_Tier === "Heroic" ? "H::" : "E::") + r.adventure_Name);
+		const min_Entry_Lvl = typeof get_Quest_Min_Entry_Level === "function" ? get_Quest_Min_Entry_Level(r) : 1;
+		if(is_Forced || is_Forced_Prereq)
+		{
+			if(cur_Eff_Lvl_Sess < min_Entry_Lvl) { continue; }
+		}
+		else
+		{
+			if(tr && tr.classList.contains("is_Filtered")) { continue; }
+			if(r.skip_This_Life === true) { continue; }
+		}
+		if(r.adventure_Type === "Adventure Area" || r.adventure_Type === "Non-Adventure") { continue; }
 		if(skip_Done && is_Done) { continue; }
-		if(skip_Raids && typeof get_Raid_Lockout_Info === "function")
+		if(!is_Forced && !is_Forced_Prereq && skip_Raids && typeof get_Raid_Lockout_Info === "function")
 		{
 			const rl = get_Raid_Lockout_Info(r);
 			if(rl && rl.on_Timer) { continue; }
 		}
-		if(skip_Ransack && typeof get_Quest_Ransack_Info === "function")
+		if(!is_Forced && !is_Forced_Prereq && skip_Ransack && typeof get_Quest_Ransack_Info === "function")
 		{
 			const rk = get_Quest_Ransack_Info(r);
 			if(rk && rk.is_Ransacked) { continue; }
@@ -2086,7 +2107,10 @@ function compute_Optimal_Session_Route(opts)
 			local_WT: base_W / local_Time,
 			hub: info.hub,
 			realm: info.realm,
-			nodes: nodes
+			nodes: nodes,
+			is_Forced: is_Forced,
+			is_Forced_Prereq: is_Forced_Prereq,
+			min_Entry_Lvl: min_Entry_Lvl
 		});
 	}
 	if(pool.length === 0)
@@ -2166,7 +2190,8 @@ function compute_Optimal_Session_Route(opts)
 
 	for(let step_Num = 0; step_Num < max_Quests; step_Num++)
 	{
-		if(acc_XP >= target_XP) { break; }
+		const has_Pending_Forced = pool.some(c => (c.is_Forced || c.is_Forced_Prereq) && !used_IDs.has(c.row_ID));
+		if(acc_XP >= target_XP && !has_Pending_Forced) { break; }
 		const remaining = pool.filter(c => !used_IDs.has(c.row_ID) && !is_Blocked_By_Flagging(c));
 		if(remaining.length === 0) { break; }
 
@@ -2207,8 +2232,9 @@ function compute_Optimal_Session_Route(opts)
 			const lead = hub_Cands[0];
 			const transit = get_Transit_To(lead);
 
-			// Time budget check (always allow at least 1 quest if none picked yet)
-			if(steps.length > 0 && (acc_Time + transit.minutes + lead.local_Time) > max_Time_Min + 1.5)
+			// Time budget check (always allow at least 1 quest if none picked yet, and never drop forced quests!)
+			const hub_Has_Forced = hub_Cands.some(c => c.is_Forced || c.is_Forced_Prereq);
+			if(steps.length > 0 && !hub_Has_Forced && (acc_Time + transit.minutes + lead.local_Time) > max_Time_Min + 1.5)
 			{
 				continue;
 			}
@@ -2220,11 +2246,12 @@ function compute_Optimal_Session_Route(opts)
 			for(let j = 0; j < hub_Cands.length; j++)
 			{
 				const cj = hub_Cands[j];
-				if(j > 0 && (batch_T + cj.local_Time) > rem_Budget_Min + 2.0) { break; }
+				const cj_Forced = Boolean(cj.is_Forced || cj.is_Forced_Prereq);
+				if(j > 0 && !cj_Forced && (batch_T + cj.local_Time) > rem_Budget_Min + 2.0) { break; }
 				const sm = get_Saga_Momentum_Mult(cj.row);
 				const q_W = cj.base_W * sm.mult;
 				const q_Eff_WT = q_W / Math.max(0.1, cj.local_Time);
-				if(j > 0)
+				if(j > 0 && !cj_Forced)
 				{
 					const cur_Batch_WT = batch_W / Math.max(0.1, batch_T);
 					// Include quest in hub batch if it improves/holds batch W/T OR clears our cycle reference floor!
@@ -2260,9 +2287,57 @@ function compute_Optimal_Session_Route(opts)
 		if(hub_Evals.length === 0) { break; }
 		hub_Evals.sort((a, b) => b.final_Score - a.final_Score);
 
-		// Finish-current-hub hysteresis: if current hub still has solid quests (>= 85% of best competing hub's amortized batch W/T AND above cycle floor), finish it before leaving so we never revisit!
+		// Prioritize any ready forced quest / forced prereq in the current hub (0-detour grab!),
+		// or route the cheapest-transit pending forced quest once XP target is reached.
 		let win = hub_Evals[0];
-		if(sim_Hub && !win.is_Same_Hub)
+		const same_Hub_Forced = sim_Hub ? remaining.filter(c => c.hub === sim_Hub && (c.is_Forced || c.is_Forced_Prereq)) : [];
+		if(same_Hub_Forced.length > 0)
+		{
+			same_Hub_Forced.sort((a, b) => (b.is_Forced_Prereq ? 1 : 0) - (a.is_Forced_Prereq ? 1 : 0) || b.local_WT - a.local_WT);
+			const fc = same_Hub_Forced[0];
+			win = {
+				hub_Name: fc.hub,
+				lead: fc,
+				transit: get_Transit_To(fc),
+				batch_Cnt: same_Hub_Forced.length,
+				batch_Eff_WT: fc.local_WT,
+				is_Same_Hub: true,
+				is_Revisit: false,
+				final_Score: Infinity
+			};
+		}
+		else if(acc_XP >= target_XP && has_Pending_Forced)
+		{
+			const forced_Ready = remaining.filter(c => c.is_Forced || c.is_Forced_Prereq);
+			if(forced_Ready.length > 0)
+			{
+				let best_F = null, best_F_Tr = null;
+				for(let fi = 0; fi < forced_Ready.length; fi++)
+				{
+					const fc = forced_Ready[fi];
+					const ft = get_Transit_To(fc);
+					if(!best_F || ft.minutes < best_F_Tr.minutes - 1e-6 || (Math.abs(ft.minutes - best_F_Tr.minutes) <= 1e-6 && fc.local_WT > best_F.local_WT))
+					{
+						best_F = fc; best_F_Tr = ft;
+					}
+				}
+				win = {
+					hub_Name: best_F.hub,
+					lead: best_F,
+					transit: best_F_Tr,
+					batch_Cnt: 1,
+					batch_Eff_WT: best_F.local_WT,
+					is_Same_Hub: best_F.hub === sim_Hub,
+					is_Revisit: false,
+					final_Score: Infinity
+				};
+			}
+			else
+			{
+				break;
+			}
+		}
+		else if(sim_Hub && !win.is_Same_Hub)
 		{
 			const cur_Eval = hub_Evals.find(h => h.is_Same_Hub);
 			if(cur_Eval && cur_Eval.lead.local_WT >= batch_Floor_WT && cur_Eval.lead.local_WT >= (win.batch_Eff_WT * 0.86))
@@ -2272,7 +2347,7 @@ function compute_Optimal_Session_Route(opts)
 		}
 
 		const lead_Saga = get_Saga_Momentum_Mult(win.lead.row);
-		let why = lead_Saga.note;
+		let why = win.lead.is_Forced ? "🎯 Forced Quest (fastest detour)" : (win.lead.is_Forced_Prereq ? "🎯 Prereq for Forced Quest" : lead_Saga.note);
 		if(!why)
 		{
 			if(!sim_Hub) { why = win.batch_Cnt > 1 ? ("Best dense start (" + win.batch_Cnt + "-quest batch)") : "Highest W/T start"; }
@@ -2438,7 +2513,7 @@ function compute_Optimal_Session_Route(opts)
 	};
 }
 
-function order_Hub_Points_With_2Opt(hub_Name, origin_Pt, point_Items, mob_Cfg = null, mid_TP_Options = [], origin_Is_Quest = false)
+function order_Hub_Points_With_2Opt(hub_Name, origin_Pt, point_Items, mob_Cfg = null, mid_TP_Options = [], origin_Is_Quest = false, opts = null)
 {
 	if(!Array.isArray(point_Items) || point_Items.length <= 1) { return point_Items || []; }
 	const eff_Mob = mob_Cfg || ((travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS);
@@ -2449,6 +2524,45 @@ function order_Hub_Points_With_2Opt(hub_Name, origin_Pt, point_Items, mob_Cfg = 
 	const pts = new Array(M);
 	pts[0] = origin;
 	for(let i = 0; i < N; i++) { pts[i + 1] = point_Items[i]; }
+
+	// Build in-pool flagging prerequisite constraints (1-based indices) so 2-Opt preserves topological order!
+	const ignore_Prereqs = Boolean(opts && opts.ignore_Prereqs);
+	const opener_Bypass = Boolean(opts && opts.opener_Bypass);
+	const prereq_Of_Idx = new Array(M);
+	let has_Any_Prereq = false;
+	if(!ignore_Prereqs && typeof get_Effective_Flagging_Prereqs_For_Quest === "function")
+	{
+		const name_To_Idx = new Map();
+		const q_Names = new Array(M);
+		for(let i = 1; i < M; i++)
+		{
+			const it = pts[i];
+			const qn = String((it && (it.name || (it.row && it.row.adventure_Name) || (it.item && it.item.row && it.item.row.adventure_Name))) || "").trim();
+			q_Names[i] = qn;
+			if(qn) { name_To_Idx.set(qn.toLowerCase(), i); }
+		}
+		for(let i = 1; i < M; i++)
+		{
+			const qn = q_Names[i];
+			if(!qn) { continue; }
+			const prs = get_Effective_Flagging_Prereqs_For_Quest(qn, opener_Bypass);
+			if(!Array.isArray(prs) || prs.length === 0) { continue; }
+			const req_List = [];
+			for(let k = 0; k < prs.length; k++)
+			{
+				const p_Idx = name_To_Idx.get(String(prs[k] || "").toLowerCase());
+				if(p_Idx !== undefined && p_Idx !== i && !req_List.includes(p_Idx))
+				{
+					req_List.push(p_Idx);
+				}
+			}
+			if(req_List.length > 0)
+			{
+				prereq_Of_Idx[i] = req_List;
+				has_Any_Prereq = true;
+			}
+		}
+	}
 
 	// Flat (N+1)x(N+1) typed-array cost matrix computed lazily on demand — zero string keys or array slices in 2-Opt!
 	const cost_Mat = new Float64Array(M * M);
@@ -2467,7 +2581,7 @@ function order_Hub_Points_With_2Opt(hub_Name, origin_Pt, point_Items, mob_Cfg = 
 		return c;
 	};
 
-	// Nearest-neighbor seed using integer indices 1..N
+	// Nearest-neighbor seed respecting in-pool flagging prerequisites
 	const used = new Uint8Array(M);
 	const order = new Int32Array(N);
 	let cur_Idx = 0;
@@ -2478,15 +2592,54 @@ function order_Hub_Points_With_2Opt(hub_Name, origin_Pt, point_Items, mob_Cfg = 
 		for(let i = 1; i < M; i++)
 		{
 			if(used[i]) { continue; }
+			if(has_Any_Prereq && prereq_Of_Idx[i])
+			{
+				const reqs = prereq_Of_Idx[i];
+				let ready = true;
+				for(let r = 0; r < reqs.length; r++)
+				{
+					if(!used[reqs[r]]) { ready = false; break; }
+				}
+				if(!ready) { continue; }
+			}
 			const c = get_Cost(cur_Idx, i);
 			if(c < best_C) { best_C = c; best_I = i; }
+		}
+		if(best_I === -1)
+		{
+			// Cycle-safe fallback if a cyclic dependency ever occurred
+			for(let i = 1; i < M; i++)
+			{
+				if(used[i]) { continue; }
+				const c = get_Cost(cur_Idx, i);
+				if(c < best_C) { best_C = c; best_I = i; }
+			}
 		}
 		used[best_I] = 1;
 		order[step] = best_I;
 		cur_Idx = best_I;
 	}
 
-	// In-place O(N^2) delta 2-Opt (supports both symmetric & asymmetric teleport/drop leg costs with zero heap allocations!)
+	// Helper: check that reversing slice [lo..hi] does not flip any prereq u -> v where both lie inside [lo..hi]
+	const reversal_Violates_Prereq = (lo, hi) =>
+	{
+		if(!has_Any_Prereq) { return false; }
+		const in_Slice = new Uint8Array(M);
+		for(let s = lo; s <= hi; s++) { in_Slice[order[s]] = 1; }
+		for(let s = lo; s <= hi; s++)
+		{
+			const v_Node = order[s];
+			const reqs = prereq_Of_Idx[v_Node];
+			if(!reqs) { continue; }
+			for(let r = 0; r < reqs.length; r++)
+			{
+				if(in_Slice[reqs[r]]) { return true; }
+			}
+		}
+		return false;
+	};
+
+	// In-place O(N^2) delta 2-Opt (supports symmetric & asymmetric teleport/drop leg costs + topological validity!)
 	for(let pass = 0; pass < 14; pass++)
 	{
 		let improved = false;
@@ -2501,7 +2654,7 @@ function order_Hub_Points_With_2Opt(hub_Name, origin_Pt, point_Items, mob_Cfg = 
 				rev_Inner += get_Cost(order[j], order[j - 1]);
 				const old_Span = get_Cost(prev_Node, order[i]) + fwd_Inner + (j + 1 < N ? get_Cost(order[j], order[j + 1]) : 0);
 				const new_Span = get_Cost(prev_Node, order[j]) + rev_Inner + (j + 1 < N ? get_Cost(order[i], order[j + 1]) : 0);
-				if(new_Span < old_Span - 0.25)
+				if(new_Span < old_Span - 0.25 && !reversal_Violates_Prereq(i, j))
 				{
 					let lo = i, hi = j;
 					while(lo < hi) { const tmp = order[lo]; order[lo] = order[hi]; order[hi] = tmp; lo++; hi--; }

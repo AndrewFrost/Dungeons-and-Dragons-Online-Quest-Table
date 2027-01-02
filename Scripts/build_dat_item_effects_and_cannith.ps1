@@ -13,6 +13,7 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $datLootPath = Join-Path $repoRoot "JavaScript\dat_Loot_Data.js"
 $outPath = Join-Path $repoRoot "JavaScript\dat_Item_Effects.js"
+$legacyOutPath = Join-Path $repoRoot "JavaScript\dat_Legacy_Items.js"
 
 if (-not $DdoDir) {
     foreach ($cand in @(
@@ -46,11 +47,15 @@ $builderCs = "using System.Text.RegularExpressions;`nusing System.Web.Script.Ser
 
 public class DatItemEffectsBuilder {
     static readonly Dictionary<string, string> WEAPON_TYPE_MAP = new Dictionary<string, string> {
-        { "BastardSword", "Bastard Sword" }, { "BattleAxe", "Battle Axe" }, { "GreatAxe", "Greataxe" },
+        { "BastardSword", "Bastard Sword" }, { "Bastardsword", "Bastard Sword" },
+        { "BattleAxe", "Battle Axe" }, { "Battleaxe", "Battle Axe" },
+        { "GreatAxe", "Greataxe" },
         { "GreatCrossbow", "Great Crossbow" }, { "GreatClub", "Greatclub" }, { "GreatSword", "Greatsword" },
-        { "HandAxe", "Hand Axe" }, { "HeavyCrossbow", "Heavy Crossbow" }, { "HeavyMace", "Heavy Mace" },
+        { "HandAxe", "Hand Axe" }, { "Handaxe", "Hand Axe" },
+        { "HeavyCrossbow", "Heavy Crossbow" }, { "HeavyMace", "Heavy Mace" },
         { "HeavyPick", "Heavy Pick" }, { "LightCrossbow", "Light Crossbow" }, { "LightHammer", "Light Hammer" },
-        { "LightMace", "Light Mace" }, { "LightPick", "Light Pick" }, { "QuarterStaff", "Quarterstaff" },
+        { "LightMace", "Light Mace" }, { "Lightmace", "Light Mace" },
+        { "LightPick", "Light Pick" }, { "QuarterStaff", "Quarterstaff" },
         { "RepeatingHeavyCrossbow", "Repeating Heavy Crossbow" }, { "RepeatingLightCrossbow", "Repeating Light Crossbow" },
         { "ShortBow", "Shortbow" }, { "ShortSword", "Shortsword" }, { "LongBow", "Longbow" },
         { "LongSword", "Longsword" }, { "DwarvenWaraxe", "Dwarven Waraxe" }, { "DwarvenWarAxe", "Dwarven Waraxe" },
@@ -78,6 +83,7 @@ public class DatItemEffectsBuilder {
         if (wt == "Armor") return "Armor";
         if (wt == "Shield") return "Shield";
         if (wt == "Weapon") return "Weapon";
+        if (wt == "Wand") return "Weapon";
         if (wt == "Runearm") return "Rune Arm";
         if (wt == "Missile") return "Ammo";
         if (wt == "BagOfSingletons") return "Quiver";
@@ -373,18 +379,128 @@ public class DatItemEffectsBuilder {
 
     static bool IsIgnoredEffectName(string nm) {
         if (string.IsNullOrEmpty(nm)) return true;
-        string lo = nm.ToLowerInvariant();
-        if (lo == "minimum level" || lo.StartsWith("minimum level ") || lo == "prefix power" || lo == "suffix power" || lo == "extra one power" || lo == "extra two power") return true;
+        string lo = nm.ToLowerInvariant().Trim();
+        if (lo == "minimum level" || lo.StartsWith("minimum level ") || lo.Contains("minimum level (") || lo == "prefix power" || lo == "suffix power" || lo == "extra one power" || lo == "extra two power") return true;
         if (lo == "set bonus" || lo.Contains("augment slot")) return true;
+        if (Regex.IsMatch(lo, @"^required\s+level:?\s*\d+")) return true;
+        if (Regex.IsMatch(lo, @"^plus\s+\d+\s+(?:wear|weapon\s+cost|armor/shield\s+cost|accessory\s+cost)\s+modifier")) return true;
+        if (Regex.IsMatch(lo, @"^level\s+\d+\s+(?:weapon|armor|shield|item)\s+base$")) return true;
+        if (lo == "bound on equip" || lo == "bound on acquire" || lo == "random color" || lo == "starter" || lo == "blue_dark_b" || lo == "light blue-green" || lo == "black") return true;
+        if (Regex.IsMatch(lo, @"^upgradeable\s*-\s*tier\s*\d+$")) return true;
+        if (Regex.IsMatch(lo, @"^(?:epic|heroic|legendary)\s+(?:normal|hard|elite|casual)$")) return true;
         return false;
     }
 
-    public static void Run(string ddoDir, string dmJsonPath, string outJsPath) {
+    static readonly Regex GENERIC_GEAR_RX = new Regex(@"^(?:(?:Silver|Adamantine|Byeshk|Cold Iron|Flametouched Iron|Blessed Cold Iron|Blessed Silver|Anointed Cold Iron|Mithral|Masterwork|Darkwood|Densewood|Blueshine|Crystal)\s+)*(?:Returning\s+)?(?:Throwing\s+)?(?:Dagger|Dart|Shuriken|Axe|Battleaxe|Battle Axe|Greataxe|Handaxe|Hand Axe|Longsword|Shortsword|Greatsword|Bastard Sword|Scimitar|Falchion|Rapier|Khopesh|Kukri|Kama|Sickle|Club|Greatclub|Light Mace|Heavy Mace|Morningstar|Quarterstaff|Light Hammer|Throwing Hammer|Warhammer|Maul|Light Pick|Heavy Pick|Longbow|Shortbow|Composite Longbow|Composite Shortbow|Light Crossbow|Heavy Crossbow|Great Crossbow|Repeating Light Crossbow|Repeating Heavy Crossbow|Light Repeating Crossbow|Heavy Repeating Crossbow|Handwraps|Dwarven Axe|Dwarven Waraxe|Padded Armor|Leather Armor|Studded Leather Armor|Chain Shirt|Hide Armor|Scalemail|Chainmail|Breastplate|Brigandine|Splint Mail|Banded Mail|Half Plate|Full Plate|Robe|Outfit|Docent|Buckler|Wooden Buckler|Small Shield|Large Shield|Tower Shield|Wooden Tower Shield|Light Wooden Shield|Light Steel Shield|Heavy Wooden Shield|Heavy Steel Shield|Orb|Rune Arm|Magestaff)$", RegexOptions.IgnoreCase);
+
+    static readonly Regex TOEE_WEAPON_RX = new Regex(@"^(?:Epic\s+)?(?:Caustic|Doused|Electrified|Scorched)\s+(?:Bastard Sword|Battle Axe|Battleaxe|Club|Dagger|Dart|Dwarven Waraxe|Falchion|Great Crossbow|Greataxe|Greatclub|Greatsword|Hand Axe|Handaxe|Handwraps|Heavy Crossbow|Heavy Mace|Heavy Pick|Kama|Khopesh|Kukri|Light Crossbow|Light Hammer|Light Mace|Light Pick|Longbow|Longsword|Maul|Morningstar|Quarterstaff|Rapier|Repeating Heavy Crossbow|Repeating Light Crossbow|Scimitar|Shortbow|Shortsword|Shuriken|Sickle|Throwing Axe|Throwing Dagger|Throwing Hammer|Warhammer)$", RegexOptions.IgnoreCase);
+
+    static string CleanItemDisplayName(string raw) {
+        if (string.IsNullOrEmpty(raw)) return "";
+        string s = CleanStr(raw);
+        s = Regex.Replace(s, @"\[[A-Za-z0-9]+\]$", "").Trim();
+        s = Regex.Replace(s, @"\s+", " ").Trim();
+        return s;
+    }
+
+    static bool IsExcludedLegacyName(string cleanName) {
+        if (string.IsNullOrEmpty(cleanName) || cleanName.Length < 3) return true;
+        string up = cleanName.ToUpperInvariant();
+        if (up.StartsWith("DNT") || up.StartsWith("TBD") || up.StartsWith("TEST") ||
+            up.StartsWith("OLD ") || up.StartsWith("OLD_") || up.StartsWith("DEBUG") ||
+            up.StartsWith("DEV ") || up.StartsWith("ZZZ") || up.StartsWith("COPY OF") ||
+            cleanName.StartsWith("[")) return true;
+        if (Regex.IsMatch(cleanName, @"\bD\s*N\s*T\b", RegexOptions.IgnoreCase)) return true;
+        if (Regex.IsMatch(cleanName, @"^Flame\s+Blade$", RegexOptions.IgnoreCase)) return true;
+        if (Regex.IsMatch(cleanName, @"^\+\d+\s")) return true;
+        if (Regex.IsMatch(cleanName, @"(?:Cosmetic|Glamer|Mirror of|Template|Placeholder|DO NOT|Starter |Training |Hireling|Henchmen |Monster |NPC |Companion|Hair Dye|Armor Kit|Test |Debug )", RegexOptions.IgnoreCase)) return true;
+        if (Regex.IsMatch(cleanName, @"^Large (?:Wide|Thin) Quiver$|^Very Large (?:Wide|Thin) Quiver$|^Shard of Power$|^Elemental Gem", RegexOptions.IgnoreCase)) return true;
+        return false;
+    }
+
+    static bool IsBadPlusZeroEffect(string disp) {
+        if (string.IsNullOrEmpty(disp)) return true;
+        return Regex.IsMatch(disp, @"^\+0\b") || Regex.IsMatch(disp, @"\+0%?$");
+    }
+
+    static void ClassifyPool(string cleanName, string slot, int effML, out string pool, out string pack, out bool isRaid, out bool isLegacy) {
+        pool = ""; pack = ""; isRaid = false; isLegacy = true;
+        if (Regex.IsMatch(cleanName, @"^(?:Legendary\s+)?(?:Shining|Defiled)\s+Reliquary\b", RegexOptions.IgnoreCase)) {
+            pool = "Reliquary"; pack = "Vecna Unleashed"; isLegacy = false; return;
+        }
+        if (Regex.IsMatch(cleanName, @"\bof\s+the\s+Fallen\s+Age$", RegexOptions.IgnoreCase)) {
+            pool = "Fallen Age"; pack = "Magic of Myth Drannor"; isLegacy = false; return;
+        }
+        if (Regex.IsMatch(cleanName, @"^(?:Legendary\s+)?Duergarcraft\b", RegexOptions.IgnoreCase) &&
+            (slot == "Weapon" || slot == "Shield" || slot == "Rune Arm")) {
+            pool = "Duergarcraft"; pack = "Terror of Demogorgon"; isLegacy = false; return;
+        }
+        if (Regex.IsMatch(cleanName, @"^(?:Legendary\s+)?Alchemical\b", RegexOptions.IgnoreCase) &&
+            (slot == "Weapon" || slot == "Shield") && (effML == 0 || effML >= 10) &&
+            !Regex.IsMatch(cleanName, @"\b(?:Stone|Apprentice|Mage)\b", RegexOptions.IgnoreCase)) {
+            pool = "Alchemical"; pack = "Secrets of the Artificers"; isRaid = true; isLegacy = false; return;
+        }
+        if (TOEE_WEAPON_RX.IsMatch(cleanName) && slot == "Weapon") {
+            pool = "TOEE"; pack = "The Temple of Elemental Evil"; isLegacy = true; return;
+        }
+        if (Regex.IsMatch(cleanName, @"\bGreen\s*Steel\b", RegexOptions.IgnoreCase)) {
+            pack = cleanName.StartsWith("Legendary", StringComparison.OrdinalIgnoreCase) ? "The Codex and the Shroud" : "The Vale of Twilight";
+            isRaid = true; return;
+        }
+        if (Regex.IsMatch(cleanName, @"\bThunder-?Forged\b", RegexOptions.IgnoreCase)) {
+            pack = "The Shadowfell Conspiracy"; isRaid = true; return;
+        }
+        if (Regex.IsMatch(cleanName, @"\bDragontouched\b", RegexOptions.IgnoreCase)) {
+            pack = "Reaver's Reach"; return;
+        }
+    }
+
+    class DecodedWeenieResult {
+        public Dictionary<string, object> Rec;
+        public string RawName = "";
+        public string CleanName = "";
+        public string Slot = "";
+        public int EffML = 0;
+        public bool IsWeapon = false;
+        public bool IsArmorOrShield = false;
+        public bool IsSetItem = false;
+        public bool CanEquip = false;
+        public bool IsNamed = false;
+        public bool IsRaid = false;
+        public int Score = 0;
+    }
+
+    class LegacyCandidate {
+        public uint Did;
+        public string CleanName;
+        public string NormName;
+        public int EffML;
+        public string Pool;
+        public string Pack;
+        public bool IsRaid;
+        public bool IsLegacy;
+        public DecodedWeenieResult Dec;
+    }
+
+    static bool IsNamedOrRaidTreasure(string raw) {
+        if (string.IsNullOrEmpty(raw)) return false;
+        string c = CleanEnumName(raw);
+        return c == "Named" || c == "2" || c == "Raid" || c == "3";
+    }
+
+    static bool IsRaidTreasure(string raw) {
+        if (string.IsNullOrEmpty(raw)) return false;
+        string c = CleanEnumName(raw);
+        return c == "Raid" || c == "3";
+    }
+
+    public static void Run(string ddoDir, string dmJsonPath, string outJsPath, string legacyOutJsPath) {
         var eng = DdoDatEngine.Open(ddoDir);
         var pid = new Dictionary<string, uint>();
         foreach (var kv in eng.Schema) pid[kv.Value.Name] = kv.Key;
         uint pName = pid["Name"], pWType = pid["WeenieType"], pSlot = pid["Inventory_CompatibleSlot"];
         uint pML = pid["Usage_MinLevel"], pBaseLvl = pid["Treasure_BaseLevel"];
+        uint pMLOv = pid.ContainsKey("Usage_MinLevelOverride") ? pid["Usage_MinLevelOverride"] : 0u;
         uint pPrefP = pid["Treasure_PrefixPowerTotal"], pSuffP = pid["Treasure_SuffixPowerTotal"];
         uint pEx1P = pid["Treasure_ExtraOnePowerTotal"], pEx2P = pid["Treasure_ExtraTwoPowerTotal"];
         uint pSet1 = pid["Item_SetBonus_1"], pSet2 = pid["Item_SetBonus_2"];
@@ -402,6 +518,8 @@ public class DatItemEffectsBuilder {
         uint pRecName = pid["Recipe_Name"], pRecSchool = pid["Recipe_Crafting_School"], pRecAdd = pid["Recipe_Result_AddMutations"], pRecSlots = pid["Ingredient_ContainerSlots"];
         uint pMatName = pid["Material_Name"];
         uint pSetTable = pid["SetBonus_Table"];
+        uint pCanEquip = pid.ContainsKey("Inventory_CanBeEquipped") ? pid["Inventory_CanBeEquipped"] : 0u;
+        uint pTreasType = pid.ContainsKey("Treasure_Type") ? pid["Treasure_Type"] : 0u;
 
         var gfs = File.Open(eng.GameLogic.ArchivePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         var efs = File.Open(eng.LocalEnglish.ArchivePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -740,22 +858,16 @@ public class DatItemEffectsBuilder {
             };
         }
 
-        // 5. Extract DAT_ITEM_PROFILES for every item in DAT_ITEM_META
-        var profiles = new SortedDictionary<string, object>();
-        int wepCount = 0, armCount = 0, setItemCount = 0;
-        foreach (var kv in dm) {
-            string itemKey = kv.Key;
-            if (!kv.Value.ContainsKey("did")) continue;
-            uint d70 = Convert.ToUInt32(kv.Value["did"].ToString().Replace("0x", ""), 16);
-            uint d79 = (d70 & 0x00FFFFFFu) | 0x79000000u;
+        // Shared helper: decode a single 0x79xxxxxx item weenie into an authoritative profile
+        Func<uint, bool, DecodedWeenieResult> decodeItemWeenie = (d79, requireEquipNamedOrRaid) => {
             byte[] b = eng.GameLogic.ReadDid(gfs, d79);
-            if (b == null || b.Length < 6) continue;
+            if (b == null || b.Length < 6) return null;
 
             int p = 5; int cnt = DdoDatEngine.ReadCount(b, ref p);
-            string wtRaw = "", compatRaw = "", wepTypeRaw = "", dmgVal = "", armorTypeRaw = "";
-            int baseLvl = 0, useML = 0, prefP = 0, suffP = 0, ex1P = 0, ex2P = 0;
+            string rawName = "", wtRaw = "", compatRaw = "", wepTypeRaw = "", dmgVal = "", armorTypeRaw = "", treasRaw = "";
+            int baseLvl = 0, useML = 0, useMLOv = 0, prefP = 0, suffP = 0, ex1P = 0, ex2P = 0;
             int ac = 0, mdb = 0, acp = 0; double wMod = 0, asf = 0; int critRange = 0, critMod = 0;
-            bool isBoA = false, isBtA = false, isBoE = false, isDoD = false, sent = false;
+            bool isBoA = false, isBtA = false, isBoE = false, isDoD = false, sent = false, canEquip = false;
             uint matDid = 0; ulong dmgFlags = 0;
             string set1 = "", set2 = "";
             var effDids = new List<uint>();
@@ -763,9 +875,13 @@ public class DatItemEffectsBuilder {
 
             for (int i = 0; i < cnt && p + 8 <= b.Length; i++) {
                 uint k1 = BitConverter.ToUInt32(b, p); p += 8; var def = eng.Schema[k1];
-                if (k1 == pWType) wtRaw = eng.ReadAndFormatValue(b, ref p, def, efs, 0);
+                if (k1 == pName) rawName = eng.FormatStringInfo(eng.ReadStringInfo(b, ref p, efs), efs);
+                else if (k1 == pCanEquip) { canEquip = b[p++] != 0; }
+                else if (k1 == pTreasType) treasRaw = eng.ReadAndFormatValue(b, ref p, def, efs, 0);
+                else if (k1 == pWType) wtRaw = eng.ReadAndFormatValue(b, ref p, def, efs, 0);
                 else if (k1 == pSlot) compatRaw = eng.ReadAndFormatValue(b, ref p, def, efs, 0);
                 else if (k1 == pML) { useML = BitConverter.ToInt32(b, p); p += 4; }
+                else if (k1 == pMLOv) { useMLOv = BitConverter.ToInt32(b, p); p += 4; }
                 else if (k1 == pBaseLvl) { baseLvl = BitConverter.ToInt32(b, p); p += 4; }
                 else if (k1 == pPrefP) { prefP = BitConverter.ToInt32(b, p); p += 4; }
                 else if (k1 == pSuffP) { suffP = BitConverter.ToInt32(b, p); p += 4; }
@@ -815,30 +931,71 @@ public class DatItemEffectsBuilder {
                 } else eng.SkipTypedValue(b, ref p, def.DataType, 0);
             }
 
-            // Pass 1 over effDids: read Prefix/Suffix/ExtraOne/ExtraTwo Power & Minimum Level from hidden creation effects!
-            int effML = baseLvl > 0 ? baseLvl : useML;
+            string chkName = CleanItemDisplayName(rawName);
+            string wtEnumPre = CleanEnumName(wtRaw);
+            bool isNamedOrRaidPre = IsNamedOrRaidTreasure(treasRaw);
+            if (requireEquipNamedOrRaid) {
+                if (!canEquip) return null;
+                if (IsExcludedLegacyName(chkName)) return null;
+                if (wtEnumPre == "Ammo" || wtEnumPre == "Missile" || wtEnumPre == "Augment") return null;
+                if (!isNamedOrRaidPre) {
+                    bool isSpecialWt = (wtEnumPre == "Runearm" || wtEnumPre == "Wand");
+                    bool hasSetPre = (!string.IsNullOrEmpty(set1) && set1 != "Undef") || (!string.IsNullOrEmpty(set2) && set2 != "Undef");
+                    if (GENERIC_GEAR_RX.IsMatch(chkName)) return null;
+                    if (!isSpecialWt && !hasSetPre && effDids.Count < 2) return null;
+                } else {
+                    if (GENERIC_GEAR_RX.IsMatch(chkName) && !Regex.IsMatch(chkName, @"^(?:Swashbuckler|Buckler of)", RegexOptions.IgnoreCase)) {
+                        // Exclude plain generic Masterwork gear tagged Named in early .dat files
+                        if (effDids.Count <= 2) return null;
+                    }
+                }
+            }
+
+            // Pass 1 over effDids: read Prefix/Suffix/ExtraOne/ExtraTwo Power, Wear Modifier, and ALL Minimum Level signals!
+            int effML = Math.Max(baseLvl, useML);
+            int wearMod = 0;
+            bool hasDiffTag = false;
             foreach (var ed in effDids) {
                 var ei = getEffInfo(ed);
                 if (ei == null) continue;
                 string rawEn = ""; ei.TryGetValue("name", out rawEn);
+                string cleanEn = CleanStr(rawEn);
                 string modTxt = ""; ei.TryGetValue("mod", out modTxt);
-                if (rawEn != null && rawEn.StartsWith("Minimum Level ") && effML == 0) {
-                    int mld; if (int.TryParse(rawEn.Substring(14).Trim(), out mld) && mld > 0) effML = mld;
+                Match mEn;
+                if (!string.IsNullOrEmpty(cleanEn)) {
+                    if ((mEn = Regex.Match(cleanEn, @"^(?:Minimum|Required)\s+Level:?\s*(\d+)", RegexOptions.IgnoreCase)).Success) {
+                        int mld = int.Parse(mEn.Groups[1].Value); if (mld > effML) effML = mld;
+                    }
+                    if ((mEn = Regex.Match(cleanEn, @"^Level\s+(\d+)\s+(?:Weapon|Armor|Shield|Item)\s+Base$", RegexOptions.IgnoreCase)).Success) {
+                        int mld = int.Parse(mEn.Groups[1].Value); if (mld > effML) effML = mld;
+                    }
+                    if ((mEn = Regex.Match(cleanEn, @"^Plus\s+(\d+)\s+Wear\s+Modifier", RegexOptions.IgnoreCase)).Success) {
+                        int wm = int.Parse(mEn.Groups[1].Value); if (wm > wearMod) wearMod = wm;
+                    }
+                    if (Regex.IsMatch(cleanEn, @"^(?:Epic|Heroic|Legendary)\s+(?:Normal|Hard|Elite|Casual)$", RegexOptions.IgnoreCase)) {
+                        hasDiffTag = true;
+                    }
+                    if (Regex.IsMatch(cleanEn, @"^Bound on Acquire$", RegexOptions.IgnoreCase)) isBoA = true;
+                    if (Regex.IsMatch(cleanEn, @"^Bound on Equip$", RegexOptions.IgnoreCase)) isBoE = true;
                 }
                 if (!string.IsNullOrEmpty(modTxt)) {
-                    Match m;
-                    m = Regex.Match(modTxt, @"Treasure_BaseLevel=(\d+)");
-                    if (m.Success && effML == 0) effML = int.Parse(m.Groups[1].Value);
-                    m = Regex.Match(modTxt, @"Treasure_PrefixPowerTotal=(\d+)");
-                    if (m.Success) prefP += int.Parse(m.Groups[1].Value);
-                    m = Regex.Match(modTxt, @"Treasure_SuffixPowerTotal=(\d+)");
-                    if (m.Success) suffP += int.Parse(m.Groups[1].Value);
-                    m = Regex.Match(modTxt, @"Treasure_ExtraOnePowerTotal=(\d+)");
-                    if (m.Success) ex1P += int.Parse(m.Groups[1].Value);
-                    m = Regex.Match(modTxt, @"Treasure_ExtraTwoPowerTotal=(\d+)");
-                    if (m.Success) ex2P += int.Parse(m.Groups[1].Value);
+                    foreach (Match m in Regex.Matches(modTxt, @"(?:Treasure_BaseLevel|Usage_MinLevel)=(\d+)")) {
+                        int mld = int.Parse(m.Groups[1].Value); if (mld > effML && mld <= 36) effML = mld;
+                    }
+                    Match mp;
+                    mp = Regex.Match(modTxt, @"Treasure_PrefixPowerTotal=(\d+)");
+                    if (mp.Success) prefP += int.Parse(mp.Groups[1].Value);
+                    mp = Regex.Match(modTxt, @"Treasure_SuffixPowerTotal=(\d+)");
+                    if (mp.Success) suffP += int.Parse(mp.Groups[1].Value);
+                    mp = Regex.Match(modTxt, @"Treasure_ExtraOnePowerTotal=(\d+)");
+                    if (mp.Success) ex1P += int.Parse(mp.Groups[1].Value);
+                    mp = Regex.Match(modTxt, @"Treasure_ExtraTwoPowerTotal=(\d+)");
+                    if (mp.Success) ex2P += int.Parse(mp.Groups[1].Value);
                 }
             }
+            // Fallback to Usage_MinLevelOverride (preserves classic Rune Arm MLs like Coronach=7, Animus=19, Titan's Fist=11)
+            if (effML == 0 && useMLOv > 0 && useMLOv <= 36) effML = useMLOv;
+            if (requireEquipNamedOrRaid && hasDiffTag && effML == 0) return null;
             var vars = new Dictionary<string, double> {
                 { "Treasure_PrefixPowerTotal", prefP },
                 { "Treasure_SuffixPowerTotal", suffP },
@@ -871,6 +1028,7 @@ public class DatItemEffectsBuilder {
                 string disp = FormatPowerEffectName(rawEn, eq1, eq2, vars, enhV, getProgVal);
                 if (disp == "Bound to Account") { isBtA = true; continue; }
                 if (disp == "Bound to Character") { isBoA = true; continue; }
+                if (IsBadPlusZeroEffect(disp)) continue;
                 if (disp != "" && !effList.Contains(disp)) effList.Add(disp);
 
                 // Extract structured stat tuple from display name
@@ -888,10 +1046,10 @@ public class DatItemEffectsBuilder {
             var sets = new List<string>();
             if (!string.IsNullOrEmpty(set1) && set1 != "Undef" && setBonuses.ContainsKey(set1)) sets.Add(set1);
             if (!string.IsNullOrEmpty(set2) && set2 != "Undef" && setBonuses.ContainsKey(set2) && !sets.Contains(set2)) sets.Add(set2);
-            if (sets.Count > 0) setItemCount++;
 
             var rec = new Dictionary<string, object>();
             if (effML > 0) rec["ml"] = effML;
+            else if (wearMod > 0) rec["wm"] = wearMod;
             if (slot != "") rec["slot"] = slot;
             rec["bind"] = bind;
             if (sets.Count > 0) rec["sets"] = sets;
@@ -899,8 +1057,18 @@ public class DatItemEffectsBuilder {
             if (effList.Count > 0) rec["eff"] = effList;
             if (statTuples.Count > 0) rec["st"] = statTuples;
 
+            bool isWep = false, isArm = false;
             string wtEnum = CleanEnumName(wtRaw);
-            if (wtEnum == "Weapon" || (wepTypeRaw != "" && wepTypeRaw != "Undef" && wepTypeRaw != "Invalid")) {
+            if (wtEnum == "Wand") {
+                rec["w"] = new Dictionary<string, object> {
+                    { "wt", "Eternal Wand" },
+                    { "dice", "" },
+                    { "wMod", 1.0 },
+                    { "cMin", 20 },
+                    { "cMult", 2 }
+                };
+                isWep = true;
+            } else if (wtEnum == "Weapon" || (wepTypeRaw != "" && wepTypeRaw != "Undef" && wepTypeRaw != "Invalid")) {
                 string wtPretty = WEAPON_TYPE_MAP.ContainsKey(wepTypeRaw) ? WEAPON_TYPE_MAP[wepTypeRaw] : Regex.Replace(wepTypeRaw, "([a-z])([A-Z])", "$1 $2");
                 string matName = getMatName(matDid);
                 int cMin = critRange > 0 ? Math.Max(2, 21 - critRange) : 20;
@@ -917,7 +1085,7 @@ public class DatItemEffectsBuilder {
                 if (dFlags.Count > 0) wObj["flags"] = dFlags;
                 if (sent) wObj["sent"] = 1;
                 rec["w"] = wObj;
-                wepCount++;
+                isWep = true;
             }
             if (wtEnum == "Armor" || wtEnum == "Shield") {
                 var aObj = new Dictionary<string, object> {
@@ -928,10 +1096,184 @@ public class DatItemEffectsBuilder {
                 };
                 if (armorTypeRaw != "" && armorTypeRaw != "Undef") aObj["aType"] = armorTypeRaw;
                 rec["a"] = aObj;
-                armCount++;
+                isArm = true;
             }
 
-            profiles[itemKey] = rec;
+            string cleanName = CleanItemDisplayName(rawName);
+            int score = effList.Count + statTuples.Count * 2 + (sets.Count > 0 ? 5 : 0) + (namedAugs.Count > 0 ? 2 : 0) + ((isWep || isArm) ? 2 : 0);
+            return new DecodedWeenieResult {
+                Rec = rec,
+                RawName = rawName,
+                CleanName = cleanName,
+                Slot = slot,
+                EffML = effML,
+                IsWeapon = isWep,
+                IsArmorOrShield = isArm,
+                IsSetItem = sets.Count > 0,
+                CanEquip = canEquip,
+                IsNamed = IsNamedOrRaidTreasure(treasRaw),
+                IsRaid = IsRaidTreasure(treasRaw),
+                Score = score
+            };
+        };
+
+        // 5. Extract DAT_ITEM_PROFILES for every item in DAT_ITEM_META
+        var profiles = new SortedDictionary<string, object>();
+        var mappedD79s = new HashSet<uint>();
+        var mappedKeys = new HashSet<string>(StringComparer.Ordinal);
+        var mappedNameMls = new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
+        int wepCount = 0, armCount = 0, setItemCount = 0;
+        foreach (var kv in dm) {
+            string itemKey = kv.Key;
+            if (!kv.Value.ContainsKey("did")) continue;
+            uint d70 = Convert.ToUInt32(kv.Value["did"].ToString().Replace("0x", ""), 16);
+            uint d79 = (d70 & 0x00FFFFFFu) | 0x79000000u;
+            var dec = decodeItemWeenie(d79, false);
+            if (dec == null) continue;
+
+            // Upgraded Keeper of the Crimson Covenant (Dolurrh Mist in-place upgrade of Dull Dagger 0x79033D5F)
+            if (itemKey == "Item:Keeper_of_the_Crimson_Covenant") {
+                dec.Rec["ml"] = 29;
+                dec.Rec["slot"] = "Weapon";
+                dec.Rec["bind"] = "BtC";
+                dec.Rec["augs"] = new List<string> { "Red Augment Slot", "Orange Augment Slot" };
+                dec.Rec["eff"] = new List<string> {
+                    "+15 Enhancement Bonus",
+                    "Keen",
+                    "Litany of the Crimson Covenant: First",
+                    "Litany of the Crimson Covenant: Second",
+                    "Litany of the Crimson Covenant: Third",
+                    "Litany of the Crimson Covenant: Final"
+                };
+                dec.Rec["w"] = new Dictionary<string, object> {
+                    { "wt", "Dagger" },
+                    { "dice", "1d4+3" },
+                    { "wMod", 4.8 },
+                    { "cMin", 17 },
+                    { "cMult", 2 },
+                    { "mat", "Cold Iron" },
+                    { "flags", new List<string> { "Pierce", "Magic", "Cold Iron" } },
+                    { "sent", 1 }
+                };
+                dec.EffML = 29;
+                dec.Slot = "Weapon";
+                dec.IsWeapon = true;
+                dec.CleanName = "Keeper of the Crimson Covenant";
+            }
+
+            if (dec.IsWeapon) wepCount++;
+            if (dec.IsArmorOrShield) armCount++;
+            if (dec.IsSetItem) setItemCount++;
+
+            profiles[itemKey] = dec.Rec;
+            mappedD79s.Add(d79);
+            mappedKeys.Add(itemKey);
+            if (!string.IsNullOrEmpty(dec.CleanName)) {
+                HashSet<int> mls;
+                if (!mappedNameMls.TryGetValue(dec.CleanName, out mls)) {
+                    mls = new HashSet<int>();
+                    mappedNameMls[dec.CleanName] = mls;
+                }
+                mls.Add(dec.EffML);
+            }
+        }
+
+        // 6. Scan all unmapped 0x79xxxxxx weenies for Multi-Weapon Pools + Legacy / Classic Bank Gear
+        var bestByNameMl = new Dictionary<string, LegacyCandidate>(StringComparer.OrdinalIgnoreCase);
+        var distinctMlsByName = new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
+        int poolScanChecked = 0;
+
+        foreach (var kv in eng.GameLogic.ByDid) {
+            if ((kv.Key >> 24) != 0x79u) continue;
+            if (mappedD79s.Contains(kv.Key)) continue;
+            var dec = decodeItemWeenie(kv.Key, true);
+            if (dec == null) continue;
+            poolScanChecked++;
+
+            bool hasContent = dec.Rec.ContainsKey("eff") || dec.Rec.ContainsKey("st") || dec.Rec.ContainsKey("sets");
+            if (!hasContent) continue;
+            if (string.IsNullOrEmpty(dec.Slot) || dec.Slot == "Augment" || dec.Slot == "Ammo") continue;
+
+            // Skip items whose only remaining effect is plain "Masterwork" on non-named/old gear
+            if (dec.Rec.ContainsKey("eff") && !dec.Rec.ContainsKey("sets")) {
+                var eCheck = dec.Rec["eff"] as List<string>;
+                if (eCheck != null && eCheck.Count == 1 && eCheck[0] == "Masterwork") continue;
+            }
+
+            // Skip duplicate internal DIDs matching an already-mapped item's name & ML
+            HashSet<int> existingMls;
+            if (mappedNameMls.TryGetValue(dec.CleanName, out existingMls) && existingMls.Contains(dec.EffML)) continue;
+
+            string pool, pack; bool poolRaid, isLegacy;
+            ClassifyPool(dec.CleanName, dec.Slot, dec.EffML, out pool, out pack, out poolRaid, out isLegacy);
+            bool isRaid = dec.IsRaid || poolRaid;
+
+            string dedupKey = dec.CleanName.ToLowerInvariant() + "|" + dec.EffML;
+            LegacyCandidate prev;
+            if (!bestByNameMl.TryGetValue(dedupKey, out prev) || dec.Score > prev.Dec.Score || (dec.Score == prev.Dec.Score && kv.Key > prev.Did)) {
+                bestByNameMl[dedupKey] = new LegacyCandidate {
+                    Did = kv.Key,
+                    CleanName = dec.CleanName,
+                    NormName = dec.CleanName.ToLowerInvariant(),
+                    EffML = dec.EffML,
+                    Pool = pool,
+                    Pack = pack,
+                    IsRaid = isRaid,
+                    IsLegacy = isLegacy,
+                    Dec = dec
+                };
+            }
+            HashSet<int> dMls;
+            if (!distinctMlsByName.TryGetValue(dec.CleanName, out dMls)) {
+                dMls = new HashSet<int>();
+                distinctMlsByName[dec.CleanName] = dMls;
+            }
+            dMls.Add(dec.EffML);
+        }
+
+        var legacyProfiles = new SortedDictionary<string, object>();
+        var poolCounts = new SortedDictionary<string, int>();
+        int activePoolAdded = 0, legacyAdded = 0, legacyRaidCount = 0;
+
+        foreach (var cand in bestByNameMl.Values) {
+            string slug = Regex.Replace(cand.CleanName, @"\s+", "_");
+            string baseSlug = "Item:" + slug;
+            string finalKey = baseSlug;
+            var rec = cand.Dec.Rec;
+            rec["name"] = cand.CleanName;
+            if (cand.IsRaid) rec["raid"] = true;
+            if (!string.IsNullOrEmpty(cand.Pool)) {
+                rec["pool"] = cand.Pool;
+                rec["pack"] = cand.Pack;
+                if (!poolCounts.ContainsKey(cand.Pool)) poolCounts[cand.Pool] = 0;
+                poolCounts[cand.Pool]++;
+            }
+
+            if (cand.IsLegacy) {
+                bool multiMl = distinctMlsByName.ContainsKey(cand.CleanName) && distinctMlsByName[cand.CleanName].Count > 1;
+                if (mappedKeys.Contains(finalKey) || legacyProfiles.ContainsKey(finalKey) || multiMl) {
+                    finalKey = baseSlug + "_(Legacy_ML_" + cand.EffML + ")";
+                }
+                if (legacyProfiles.ContainsKey(finalKey)) {
+                    finalKey = finalKey + "_" + cand.Did.ToString("X");
+                }
+                rec["legacy"] = true;
+                legacyProfiles[finalKey] = rec;
+                legacyAdded++;
+                if (cand.IsRaid) legacyRaidCount++;
+            } else {
+                if (profiles.ContainsKey(finalKey)) {
+                    finalKey = baseSlug + "_(ML_" + cand.EffML + ")";
+                }
+                if (profiles.ContainsKey(finalKey)) {
+                    finalKey = finalKey + "_" + cand.Did.ToString("X");
+                }
+                profiles[finalKey] = rec;
+                activePoolAdded++;
+                if (cand.Dec.IsWeapon) wepCount++;
+                if (cand.Dec.IsArmorOrShield) armCount++;
+                if (cand.Dec.IsSetItem) setItemCount++;
+            }
         }
 
         gfs.Dispose(); efs.Dispose();
@@ -956,11 +1298,24 @@ public class DatItemEffectsBuilder {
         sb.AppendLine("(function(){const m=Object.create(null);const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();for(const k of Object.keys(DDO_SET_BONUSES)){const rec=DDO_SET_BONUSES[k];if(rec&&rec.name){m[norm(rec.name)]=k;m[norm(rec.name.replace(/\\s+set$/i,''))]=k;}}if(typeof globalThis!=='undefined'){globalThis.DDO_SET_BONUS_BY_NAME=m;}else if(typeof window!=='undefined'){window.DDO_SET_BONUS_BY_NAME=m;}})();");
 
         File.WriteAllText(outJsPath, sb.ToString(), new UTF8Encoding(false));
-        Console.WriteLine(string.Format("Wrote {0}: Cannith ML=1..36 ({1} curves), Sets={2}, ItemProfiles={3} (weapons={4}, armor/shields={5}, setItems={6}), Size={7:F1} KB",
-            outJsPath, statCurves.Count, setBonuses.Count, profiles.Count, wepCount, armCount, setItemCount, sb.Length / 1024.0));
+
+        var lsb = new StringBuilder(2 * 1024 * 1024);
+        lsb.AppendLine("/* Auto-generated retired & classic bank gear from local DDO client_gamelogic.dat via Scripts/build_dat_item_effects_and_cannith.ps1 */");
+        lsb.Append("const DAT_LEGACY_ITEM_PROFILES = ");
+        lsb.Append(ser.Serialize(legacyProfiles));
+        lsb.AppendLine(";");
+        File.WriteAllText(legacyOutJsPath, lsb.ToString(), new UTF8Encoding(false));
+
+        Console.WriteLine(string.Format("Wrote {0}: Cannith ML=1..36 ({1} curves), Sets={2}, ItemProfiles={3} (mapped={4}, activePool={5}, weapons={6}, armor/shields={7}, setItems={8}), Size={9:F1} KB",
+            outJsPath, statCurves.Count, setBonuses.Count, profiles.Count, mappedKeys.Count, activePoolAdded, wepCount, armCount, setItemCount, sb.Length / 1024.0));
+        Console.WriteLine(string.Format("Wrote {0}: LegacyProfiles={1} (raid={2}, scanned={3}), Size={4:F1} KB",
+            legacyOutJsPath, legacyAdded, legacyRaidCount, poolScanChecked, lsb.Length / 1024.0));
+        foreach (var pk in poolCounts) {
+            Console.WriteLine(string.Format("  Pool '{0}': {1} variants", pk.Key, pk.Value));
+        }
     }
 }
 '@
 
 Add-Type -TypeDefinition $builderCs -ReferencedAssemblies @("System.Web.Extensions")
-[DatItemEffectsBuilder]::Run($DdoDir, $tmpDmJson, $outPath)
+[DatItemEffectsBuilder]::Run($DdoDir, $tmpDmJson, $outPath, $legacyOutPath)

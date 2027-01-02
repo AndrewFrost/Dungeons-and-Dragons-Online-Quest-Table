@@ -88,7 +88,7 @@ foreach ($s in $loadedScripts) {
 
 # 5. JS code audit — read each code JS file ONCE and cache text!
 $dataJsNames = @(
-    'JSON_Table.js','dat_Loot_Data.js','dat_Item_Effects.js','dat_Quest_Givers.js','dat_Area_And_Quest_Meta.js',
+    'JSON_Table.js','dat_Loot_Data.js','dat_Item_Effects.js','dat_Legacy_Items.js','dat_Quest_Givers.js','dat_Area_And_Quest_Meta.js',
     'dat_Chest_Generic_And_Plat.js','dat_Puzzle_Atlas.js','item_Tooltips.js','quest_Meta.js',
     'monster_Manual.js','monster_Bestiary_Details.js','difficulty_XP.js',
     'hub_Map_Manifest.js','quest_Map_Manifest.js',
@@ -366,6 +366,7 @@ public static class DdoMapVerifierFast {
         var refHubImgs   = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var refQChunks   = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var refQImgs     = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var hubQuestPins = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
 
         // --- 10a. Hub Manifest & Hub Chunks ---
         string hubManPath = Path.Combine(root, @"JavaScript\hub_Map_Manifest.js");
@@ -429,7 +430,22 @@ public static class DdoMapVerifierFast {
                             CheckText(GetStr(po, "detail"), "Hub " + hk + " poi.detail", rxLeak, rxRaw, res.Issues);
                         }
                         var hqs = cObj.Contains("quests") ? cObj["quests"] as IList : null;
-                        if (hqs != null) foreach (object hqo in hqs) { var hq = hqo as IDictionary; if (hq != null) CheckText(GetStr(hq, "name"), "Hub " + hk + " quest", rxLeak, rxRaw, res.Issues); }
+                        if (hqs != null) foreach (object hqo in hqs) {
+                            var hq = hqo as IDictionary;
+                            if (hq == null) continue;
+                            string hqName = GetStr(hq, "name");
+                            CheckText(hqName, "Hub " + hk + " quest", rxLeak, rxRaw, res.Issues);
+                            string pinKey = GetStr(hq, "map_Key");
+                            if (string.IsNullOrEmpty(pinKey)) pinKey = hqName;
+                            if (!string.IsNullOrEmpty(pinKey)) {
+                                HashSet<string> hostSet;
+                                if (!hubQuestPins.TryGetValue(pinKey, out hostSet)) {
+                                    hostSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                                    hubQuestPins[pinKey] = hostSet;
+                                }
+                                hostSet.Add(hk);
+                            }
+                        }
                     }
                 }
             }
@@ -493,6 +509,11 @@ public static class DdoMapVerifierFast {
                             string hv = GetStr(qe, hfld);
                             if (!string.IsNullOrEmpty(hv) && res.ValidHubKeys.Count > 0 && !res.ValidHubKeys.Contains(hv))
                                 res.Issues.Add("[BAD QUEST HUB TARGET] " + qk + "." + hfld + " -> '" + hv + "' not in hub manifest");
+                        }
+                        string qParentHub = GetStr(qe, "parent_Hub");
+                        HashSet<string> hostingHubs;
+                        if (hubQuestPins.TryGetValue(qk, out hostingHubs) && hostingHubs.Count > 0 && !hostingHubs.Contains(qParentHub)) {
+                            res.Issues.Add("[QUEST PARENT HUB DRIFT] " + qk + ".parent_Hub = '" + qParentHub + "', but entrance pin is hosted on [" + string.Join(", ", hostingHubs) + "]");
                         }
 
                         string chFull = Path.Combine(root, chRel.Replace('/', '\\'));

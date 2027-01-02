@@ -546,7 +546,8 @@ const _LAZY_SCRIPT_GROUPS = {
 	level_planner:    ["JavaScript/level_Planner.js"],
 	map_downloader:   ["JavaScript/map_Downloader.js"],
 	item_tooltips:    ["JavaScript/item_Tooltips.js"],
-	bestiary_details: ["JavaScript/monster_Bestiary_Details.js"]
+	bestiary_details: ["JavaScript/monster_Bestiary_Details.js"],
+	legacy_items:     ["JavaScript/dat_Legacy_Items.js"]
 };
 
 function _is_Lazy_Script_Already_Global(rel_Path)
@@ -561,6 +562,7 @@ function _is_Lazy_Script_Already_Global(rel_Path)
 	if(rel_Path === "JavaScript/combat_Calculator.js") { return typeof render_Combat_Calculator_Tab === "function"; }
 	if(rel_Path === "JavaScript/level_Planner.js") { return typeof render_Level_Planner_Tab === "function"; }
 	if(rel_Path === "JavaScript/map_Downloader.js") { return typeof download_Current_Map_Image === "function"; }
+	if(rel_Path === "JavaScript/dat_Legacy_Items.js") { return typeof DAT_LEGACY_ITEM_PROFILES !== "undefined"; }
 	return false;
 }
 

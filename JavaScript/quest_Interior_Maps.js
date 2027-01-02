@@ -28,7 +28,7 @@ let quest_Interior_Optional_Overrides = {}; // { [quest_Key]: { [opt_Id]: { mode
 let quest_Interior_Forced_Waypoints = {}; // { [quest_Key]: [{ id, label, cell, u, v, z, after_Node_Id, before_Node_Id }] }
 let quest_Interior_Skipped_DDoors = {};   // { [quest_Key]: { [target_Node_Id]: true } }
 let quest_Interior_Variant_State = {}; // { [quest_Key]: { [selector_Id]: option_Id } }
-let quest_Route_Vis_State = { quest_Key: "", mode: "all", step_Num: 0, dimmed_Steps: new Set() };
+let quest_Route_Vis_State = { quest_Key: "", mode: "all", min_Step: 1, max_Step: 0, step_Num: 0, dimmed_Steps: new Set() };
 let quest_Interior_Optionals_Overlay_Minimized = true;
 let quest_Interior_Enemy_View_Mode = (function()
 {
@@ -1295,24 +1295,83 @@ function on_Quest_Map_Chest_Node_Click(ev, quest_Key, chest_Id)
 	set_Quest_Chest_Override_Mode(quest_Key, chest_Id, next);
 }
 
+function _clamp_Quest_Route_Step(val, total_Steps)
+{
+	const max_S = Math.max(1, Number(total_Steps || 1));
+	const n = Math.round(Number(val));
+	if(!Number.isFinite(n)) { return 1; }
+	return Math.max(1, Math.min(max_S, n));
+}
+
+function _format_Quest_Vis_Range_Preview(lo, hi)
+{
+	return lo === hi ? ("#" + lo + " only") : ("#" + lo + "–#" + hi);
+}
+
 function sync_Quest_Route_Vis_State(quest_Key, total_Steps)
 {
 	const qk = String(quest_Key || "");
 	const max_S = Math.max(0, Number(total_Steps || 0));
 	if(quest_Route_Vis_State.quest_Key !== qk)
 	{
-		quest_Route_Vis_State = { quest_Key: qk, mode: "all", step_Num: max_S, dimmed_Steps: new Set() };
+		quest_Route_Vis_State = {
+			quest_Key: qk,
+			mode: "all",
+			min_Step: max_S > 0 ? 1 : 0,
+			max_Step: max_S,
+			step_Num: max_S,
+			dimmed_Steps: new Set()
+		};
 		return quest_Route_Vis_State;
+	}
+	if(!(quest_Route_Vis_State.dimmed_Steps instanceof Set))
+	{
+		quest_Route_Vis_State.dimmed_Steps = new Set();
 	}
 	if(max_S === 0)
 	{
 		quest_Route_Vis_State.mode = "all";
+		quest_Route_Vis_State.min_Step = 0;
+		quest_Route_Vis_State.max_Step = 0;
 		quest_Route_Vis_State.step_Num = 0;
 		quest_Route_Vis_State.dimmed_Steps.clear();
 		return quest_Route_Vis_State;
 	}
-	if(quest_Route_Vis_State.step_Num <= 0 || quest_Route_Vis_State.step_Num > max_S)
+	// Normalize legacy "upto" mode into "range" [1, step_Num]
+	if(quest_Route_Vis_State.mode === "upto")
 	{
+		quest_Route_Vis_State.mode = "range";
+		quest_Route_Vis_State.min_Step = 1;
+		quest_Route_Vis_State.max_Step = _clamp_Quest_Route_Step(quest_Route_Vis_State.step_Num || max_S, max_S);
+	}
+	if(quest_Route_Vis_State.mode === "only")
+	{
+		const raw_N = (Number(quest_Route_Vis_State.min_Step) >= 1 && Number(quest_Route_Vis_State.min_Step) === Number(quest_Route_Vis_State.max_Step))
+			? quest_Route_Vis_State.min_Step
+			: (quest_Route_Vis_State.step_Num || quest_Route_Vis_State.min_Step || 1);
+		const n = _clamp_Quest_Route_Step(raw_N, max_S);
+		quest_Route_Vis_State.min_Step = n;
+		quest_Route_Vis_State.max_Step = n;
+		quest_Route_Vis_State.step_Num = n;
+	}
+	else if(quest_Route_Vis_State.mode === "range")
+	{
+		let lo = _clamp_Quest_Route_Step(quest_Route_Vis_State.min_Step || 1, max_S);
+		let hi = _clamp_Quest_Route_Step(quest_Route_Vis_State.max_Step > 0 ? quest_Route_Vis_State.max_Step : (quest_Route_Vis_State.step_Num || max_S), max_S);
+		if(lo > hi) { lo = hi; }
+		quest_Route_Vis_State.min_Step = lo;
+		quest_Route_Vis_State.max_Step = hi;
+		quest_Route_Vis_State.step_Num = hi;
+		if(lo === 1 && hi === max_S)
+		{
+			quest_Route_Vis_State.mode = "all";
+		}
+	}
+	else
+	{
+		quest_Route_Vis_State.mode = "all";
+		quest_Route_Vis_State.min_Step = 1;
+		quest_Route_Vis_State.max_Step = max_S;
 		quest_Route_Vis_State.step_Num = max_S;
 	}
 	for(const d of Array.from(quest_Route_Vis_State.dimmed_Steps))
@@ -1327,13 +1386,19 @@ function is_Quest_Route_Step_Dimmed(step_Num)
 	const sn = Number(step_Num || 0);
 	if(sn <= 0) { return false; }
 	if(quest_Route_Vis_State.dimmed_Steps && quest_Route_Vis_State.dimmed_Steps.has(sn)) { return true; }
-	if(quest_Route_Vis_State.mode === "upto" && quest_Route_Vis_State.step_Num > 0)
+	if(quest_Route_Vis_State.mode === "only")
 	{
-		return sn > quest_Route_Vis_State.step_Num;
+		const target_S = Number(quest_Route_Vis_State.min_Step) > 0 ? Number(quest_Route_Vis_State.min_Step) : Number(quest_Route_Vis_State.step_Num || 0);
+		return target_S > 0 ? sn !== target_S : false;
 	}
-	if(quest_Route_Vis_State.mode === "only" && quest_Route_Vis_State.step_Num > 0)
+	if(quest_Route_Vis_State.mode === "range" || quest_Route_Vis_State.mode === "upto")
 	{
-		return sn !== quest_Route_Vis_State.step_Num;
+		const lo = Number(quest_Route_Vis_State.min_Step) > 0 ? Number(quest_Route_Vis_State.min_Step) : 1;
+		const hi = Number(quest_Route_Vis_State.max_Step) > 0 ? Number(quest_Route_Vis_State.max_Step) : Number(quest_Route_Vis_State.step_Num || 0);
+		if(hi > 0)
+		{
+			return sn < lo || sn > hi;
+		}
 	}
 	return false;
 }
@@ -1349,6 +1414,10 @@ function apply_Quest_Route_Visibility_To_DOM()
 	const total_S = (sol && Array.isArray(sol.steps)) ? sol.steps.length : 0;
 	const qk = (sol && sol.quest) ? sol.quest.quest_Name : active_Quest_Interior_Key;
 	sync_Quest_Route_Vis_State(qk, total_S);
+	if(typeof document === "undefined" || typeof document.getElementById !== "function") { return; }
+	const mode = quest_Route_Vis_State.mode;
+	const cur_Min = total_S > 0 ? (quest_Route_Vis_State.min_Step || 1) : 0;
+	const cur_Max = total_S > 0 ? (quest_Route_Vis_State.max_Step || total_S) : 0;
 	const svg = document.getElementById("hm_Overlay_SVG");
 	if(svg)
 	{
@@ -1366,9 +1435,12 @@ function apply_Quest_Route_Visibility_To_DOM()
 			const sn = Number(ch.getAttribute("data-step-num") || 0);
 			const dimmed = is_Quest_Route_Step_Dimmed(sn);
 			const indiv_Dim = quest_Route_Vis_State.dimmed_Steps.has(sn);
-			const is_Scrub_Edge = (quest_Route_Vis_State.mode === "upto" || quest_Route_Vis_State.mode === "only") && quest_Route_Vis_State.step_Num === sn;
+			const is_Min_Edge = mode !== "all" && sn === cur_Min;
+			const is_Max_Edge = mode !== "all" && sn === cur_Max;
 			ch.classList.toggle("is_Dimmed_Step", dimmed);
-			ch.classList.toggle("is_Active_Scrub_Step", is_Scrub_Edge);
+			ch.classList.toggle("is_Range_Min_Edge", is_Min_Edge);
+			ch.classList.toggle("is_Range_Max_Edge", is_Max_Edge);
+			ch.classList.toggle("is_Active_Scrub_Step", is_Min_Edge || is_Max_Edge);
 			const eye = ch.querySelector(".qm_Chip_Eye_Btn");
 			if(eye)
 			{
@@ -1380,24 +1452,51 @@ function apply_Quest_Route_Visibility_To_DOM()
 		const bar = strip.querySelector(".qm_Scrubber_Bar");
 		if(bar)
 		{
-			const mode = quest_Route_Vis_State.mode;
-			const cur_N = quest_Route_Vis_State.step_Num || total_S;
 			const b_All = bar.querySelector("[data-vis-btn='all']");
-			const b_Upto = bar.querySelector("[data-vis-btn='upto']");
 			const b_Only = bar.querySelector("[data-vis-btn='only']");
-			const rng = bar.querySelector(".qm_Scrub_Slider");
+			const in_Min = bar.querySelector("[data-vis-input='min']");
+			const in_Max = bar.querySelector("[data-vis-input='max']");
+			const sl_Min = bar.querySelector("[data-vis-slider='min']");
+			const sl_Max = bar.querySelector("[data-vis-slider='max']");
+			const fill = bar.querySelector(".qm_Dual_Range_Fill");
 			const lbl = bar.querySelector(".qm_Scrub_Count");
 			const rst = bar.querySelector("[data-vis-btn='reset']");
-			if(b_All) { b_All.classList.toggle("is_Active", mode === "all" && quest_Route_Vis_State.dimmed_Steps.size === 0); }
-			if(b_Upto) { b_Upto.classList.toggle("is_Active", mode === "upto"); }
+			const max_Attr = String(Math.max(1, total_S));
+			const min_Val_Str = String(Math.max(1, Math.min(Math.max(1, total_S), cur_Min || 1)));
+			const max_Val_Str = String(Math.max(1, Math.min(Math.max(1, total_S), cur_Max || total_S || 1)));
+			const dim_Cnt = quest_Route_Vis_State.dimmed_Steps.size;
+			if(b_All) { b_All.classList.toggle("is_Active", mode === "all" && dim_Cnt === 0); }
 			if(b_Only) { b_Only.classList.toggle("is_Active", mode === "only"); }
-			if(rng) { rng.max = String(Math.max(1, total_S)); rng.value = String(Math.max(1, Math.min(total_S, cur_N))); }
+			if(in_Min) { in_Min.max = max_Attr; in_Min.value = min_Val_Str; }
+			if(in_Max) { in_Max.max = max_Attr; in_Max.value = max_Val_Str; }
+			if(sl_Min)
+			{
+				sl_Min.max = max_Attr;
+				sl_Min.value = min_Val_Str;
+				sl_Min.style.zIndex = (total_S > 0 && cur_Min >= total_S) ? "4" : "3";
+			}
+			if(sl_Max)
+			{
+				sl_Max.max = max_Attr;
+				sl_Max.value = max_Val_Str;
+				sl_Max.style.zIndex = (total_S > 0 && cur_Min >= total_S) ? "3" : "4";
+			}
+			if(fill)
+			{
+				const denom = Math.max(1, total_S - 1);
+				const pct_Min = total_S > 1 ? ((cur_Min - 1) / denom) * 100 : 0;
+				const pct_Max = total_S > 1 ? ((cur_Max - 1) / denom) * 100 : 100;
+				fill.style.left = pct_Min.toFixed(2) + "%";
+				fill.style.width = Math.max(0, pct_Max - pct_Min).toFixed(2) + "%";
+			}
 			if(lbl)
 			{
-				const dim_Cnt = quest_Route_Vis_State.dimmed_Steps.size;
-				lbl.textContent = mode === "upto"
-					? ("1–" + cur_N + " / " + total_S)
-					: (mode === "only" ? ("#" + cur_N + " / " + total_S) : ("All (" + total_S + ")" + (dim_Cnt > 0 ? (" · " + dim_Cnt + " ghost") : "")));
+				const ghost_Bit = dim_Cnt > 0 ? (" · " + dim_Cnt + " ghost") : "";
+				lbl.textContent = mode === "all"
+					? ("All (1–" + total_S + ")" + ghost_Bit)
+					: ((mode === "only" || cur_Min === cur_Max)
+						? ("#" + cur_Min + " / " + total_S + ghost_Bit)
+						: (cur_Min + "–" + cur_Max + " / " + total_S + ghost_Bit));
 			}
 			if(rst) { rst.style.display = has_Active_Quest_Route_Vis_Filter() ? "inline-flex" : "none"; }
 		}
@@ -1417,25 +1516,121 @@ function toggle_Quest_Route_Step_Dim(step_Num, force_Dim)
 	apply_Quest_Route_Visibility_To_DOM();
 }
 
-function set_Quest_Route_Vis_Mode(mode, step_Num)
+function set_Quest_Route_Vis_Range(min_Step, max_Step)
+{
+	const sol = quest_Interior_Last_Solution;
+	const total_S = (sol && Array.isArray(sol.steps)) ? sol.steps.length : 0;
+	if(total_S <= 0) { return; }
+	sync_Quest_Route_Vis_State((sol && sol.quest) ? sol.quest.quest_Name : active_Quest_Interior_Key, total_S);
+	const a = _clamp_Quest_Route_Step(min_Step, total_S);
+	const b = _clamp_Quest_Route_Step(max_Step, total_S);
+	const lo = Math.min(a, b);
+	const hi = Math.max(a, b);
+	quest_Route_Vis_State.min_Step = lo;
+	quest_Route_Vis_State.max_Step = hi;
+	quest_Route_Vis_State.step_Num = hi;
+	quest_Route_Vis_State.mode = (lo === 1 && hi === total_S) ? "all" : "range";
+	apply_Quest_Route_Visibility_To_DOM();
+}
+
+function set_Quest_Route_Vis_Min(step_Num)
+{
+	const sol = quest_Interior_Last_Solution;
+	const total_S = (sol && Array.isArray(sol.steps)) ? sol.steps.length : 0;
+	if(total_S <= 0) { return; }
+	sync_Quest_Route_Vis_State((sol && sol.quest) ? sol.quest.quest_Name : active_Quest_Interior_Key, total_S);
+	const lo = _clamp_Quest_Route_Step(step_Num, total_S);
+	let hi = (quest_Route_Vis_State.mode === "all")
+		? total_S
+		: _clamp_Quest_Route_Step(quest_Route_Vis_State.max_Step || total_S, total_S);
+	if(lo > hi) { hi = lo; }
+	quest_Route_Vis_State.min_Step = lo;
+	quest_Route_Vis_State.max_Step = hi;
+	quest_Route_Vis_State.step_Num = hi;
+	quest_Route_Vis_State.mode = (lo === 1 && hi === total_S) ? "all" : "range";
+	apply_Quest_Route_Visibility_To_DOM();
+}
+
+function set_Quest_Route_Vis_Max(step_Num)
+{
+	const sol = quest_Interior_Last_Solution;
+	const total_S = (sol && Array.isArray(sol.steps)) ? sol.steps.length : 0;
+	if(total_S <= 0) { return; }
+	sync_Quest_Route_Vis_State((sol && sol.quest) ? sol.quest.quest_Name : active_Quest_Interior_Key, total_S);
+	const hi = _clamp_Quest_Route_Step(step_Num, total_S);
+	let lo = (quest_Route_Vis_State.mode === "all")
+		? 1
+		: _clamp_Quest_Route_Step(quest_Route_Vis_State.min_Step || 1, total_S);
+	if(hi < lo) { lo = hi; }
+	quest_Route_Vis_State.min_Step = lo;
+	quest_Route_Vis_State.max_Step = hi;
+	quest_Route_Vis_State.step_Num = hi;
+	quest_Route_Vis_State.mode = (lo === 1 && hi === total_S) ? "all" : "range";
+	apply_Quest_Route_Visibility_To_DOM();
+}
+
+function step_Quest_Route_Scrubber_Bound(which, delta)
+{
+	const sol = quest_Interior_Last_Solution;
+	const total_S = (sol && Array.isArray(sol.steps)) ? sol.steps.length : 0;
+	if(total_S <= 0) { return; }
+	sync_Quest_Route_Vis_State((sol && sol.quest) ? sol.quest.quest_Name : active_Quest_Interior_Key, total_S);
+	const d = Number(delta || 0);
+	if(d === 0) { return; }
+	if(which === "min")
+	{
+		if(quest_Route_Vis_State.mode === "all")
+		{
+			if(d > 0) { set_Quest_Route_Vis_Min(Math.min(total_S, 1 + d)); }
+			return;
+		}
+		set_Quest_Route_Vis_Min(quest_Route_Vis_State.min_Step + d);
+	}
+	else if(which === "max")
+	{
+		if(quest_Route_Vis_State.mode === "all")
+		{
+			if(d < 0) { set_Quest_Route_Vis_Max(Math.max(1, total_S + d)); }
+			return;
+		}
+		set_Quest_Route_Vis_Max(quest_Route_Vis_State.max_Step + d);
+	}
+}
+
+function set_Quest_Route_Vis_Mode(mode, step_Num, max_Step_Opt)
 {
 	const sol = quest_Interior_Last_Solution;
 	const total_S = (sol && Array.isArray(sol.steps)) ? sol.steps.length : 0;
 	sync_Quest_Route_Vis_State((sol && sol.quest) ? sol.quest.quest_Name : active_Quest_Interior_Key, total_S);
-	const m = (mode === "upto" || mode === "only") ? mode : "all";
-	quest_Route_Vis_State.mode = m;
-	if(m === "all")
+	if(total_S <= 0) { apply_Quest_Route_Visibility_To_DOM(); return; }
+	if(mode === "only")
 	{
-		quest_Route_Vis_State.step_Num = total_S;
+		const fallback_N = quest_Route_Vis_State.mode === "all" ? 1 : (quest_Route_Vis_State.min_Step || 1);
+		const n = _clamp_Quest_Route_Step((step_Num !== undefined && Number(step_Num) >= 1) ? step_Num : fallback_N, total_S);
+		quest_Route_Vis_State.mode = "only";
+		quest_Route_Vis_State.min_Step = n;
+		quest_Route_Vis_State.max_Step = n;
+		quest_Route_Vis_State.step_Num = n;
+		apply_Quest_Route_Visibility_To_DOM();
+		return;
 	}
-	else if(step_Num !== undefined && Number(step_Num) >= 1)
+	if(mode === "upto")
 	{
-		quest_Route_Vis_State.step_Num = Math.max(1, Math.min(total_S, Number(step_Num)));
+		const hi = (step_Num !== undefined && Number(step_Num) >= 1) ? step_Num : (quest_Route_Vis_State.max_Step || total_S);
+		set_Quest_Route_Vis_Range(1, hi);
+		return;
 	}
-	else if(quest_Route_Vis_State.step_Num < 1 || quest_Route_Vis_State.step_Num > total_S)
+	if(mode === "range")
 	{
-		quest_Route_Vis_State.step_Num = Math.min(total_S, 1);
+		const lo = (step_Num !== undefined && Number(step_Num) >= 1) ? step_Num : (quest_Route_Vis_State.min_Step || 1);
+		const hi = (max_Step_Opt !== undefined && Number(max_Step_Opt) >= 1) ? max_Step_Opt : (quest_Route_Vis_State.max_Step || total_S);
+		set_Quest_Route_Vis_Range(lo, hi);
+		return;
 	}
+	quest_Route_Vis_State.mode = "all";
+	quest_Route_Vis_State.min_Step = 1;
+	quest_Route_Vis_State.max_Step = total_S;
+	quest_Route_Vis_State.step_Num = total_S;
 	apply_Quest_Route_Visibility_To_DOM();
 }
 
@@ -1446,30 +1641,51 @@ function step_Quest_Route_Scrubber(delta)
 	if(total_S <= 0) { return; }
 	sync_Quest_Route_Vis_State((sol && sol.quest) ? sol.quest.quest_Name : active_Quest_Interior_Key, total_S);
 	const d = Number(delta || 0);
+	if(d === 0) { return; }
 	if(quest_Route_Vis_State.mode === "all")
 	{
-		quest_Route_Vis_State.mode = "upto";
-		quest_Route_Vis_State.step_Num = d < 0 ? Math.max(1, total_S - 1) : 1;
+		if(d < 0) { set_Quest_Route_Vis_Range(1, Math.max(1, total_S - 1)); }
+		else { set_Quest_Route_Vis_Range(1, 1); }
+		return;
 	}
-	else
+	if(quest_Route_Vis_State.mode === "only")
 	{
-		quest_Route_Vis_State.step_Num = Math.max(1, Math.min(total_S, quest_Route_Vis_State.step_Num + d));
+		const n = _clamp_Quest_Route_Step(quest_Route_Vis_State.min_Step + d, total_S);
+		set_Quest_Route_Vis_Mode("only", n);
+		return;
 	}
-	apply_Quest_Route_Visibility_To_DOM();
+	const span = Math.max(0, quest_Route_Vis_State.max_Step - quest_Route_Vis_State.min_Step);
+	const max_Lo = Math.max(1, total_S - span);
+	const next_Lo = Math.max(1, Math.min(max_Lo, quest_Route_Vis_State.min_Step + d));
+	set_Quest_Route_Vis_Range(next_Lo, next_Lo + span);
 }
 
 function on_Quest_Route_Chip_Click(ev, step_Num)
 {
 	if(ev && ev.target && ev.target.closest && ev.target.closest(".qm_Chip_Eye_Btn")) { return; }
+	const sol = quest_Interior_Last_Solution;
+	const total_S = (sol && Array.isArray(sol.steps)) ? sol.steps.length : 0;
 	const sn = Number(step_Num || 0);
-	if(sn < 1) { return; }
-	if(quest_Route_Vis_State.mode === "upto" && quest_Route_Vis_State.step_Num === sn)
+	if(sn < 1 || total_S <= 0) { return; }
+	sync_Quest_Route_Vis_State((sol && sol.quest) ? sol.quest.quest_Name : active_Quest_Interior_Key, total_S);
+	if(ev && ev.shiftKey)
+	{
+		const cur_Lo = quest_Route_Vis_State.mode === "all" ? 1 : quest_Route_Vis_State.min_Step;
+		const cur_Hi = quest_Route_Vis_State.mode === "all" ? total_S : quest_Route_Vis_State.max_Step;
+		if(sn < cur_Lo) { set_Quest_Route_Vis_Min(sn); }
+		else if(sn > cur_Hi) { set_Quest_Route_Vis_Max(sn); }
+		else if((sn - cur_Lo) <= (cur_Hi - sn)) { set_Quest_Route_Vis_Min(sn); }
+		else { set_Quest_Route_Vis_Max(sn); }
+		return;
+	}
+	if((quest_Route_Vis_State.mode === "range" && quest_Route_Vis_State.min_Step === 1 && quest_Route_Vis_State.max_Step === sn)
+		|| (quest_Route_Vis_State.mode === "only" && quest_Route_Vis_State.min_Step === sn && sn === 1))
 	{
 		set_Quest_Route_Vis_Mode("all");
 	}
 	else
 	{
-		set_Quest_Route_Vis_Mode("upto", sn);
+		set_Quest_Route_Vis_Range(1, sn);
 	}
 }
 
@@ -1478,8 +1694,11 @@ function reset_Quest_Route_Visibility()
 	const sol = quest_Interior_Last_Solution;
 	const total_S = (sol && Array.isArray(sol.steps)) ? sol.steps.length : 0;
 	quest_Route_Vis_State.mode = "all";
+	quest_Route_Vis_State.min_Step = total_S > 0 ? 1 : 0;
+	quest_Route_Vis_State.max_Step = total_S;
 	quest_Route_Vis_State.step_Num = total_S;
-	quest_Route_Vis_State.dimmed_Steps.clear();
+	if(quest_Route_Vis_State.dimmed_Steps instanceof Set) { quest_Route_Vis_State.dimmed_Steps.clear(); }
+	else { quest_Route_Vis_State.dimmed_Steps = new Set(); }
 	apply_Quest_Route_Visibility_To_DOM();
 }
 
@@ -1724,10 +1943,18 @@ function evaluate_Quest_Water_Current_Step(mod, cell_U, cell_V, ux, uy, uz, tx, 
 			const fx = c_Next && c_Prev ? (c_Next.x - c_Prev.x) : (c_Next && c_Cur ? (c_Next.x - c_Cur.x) : (c_Cur && c_Prev ? (c_Cur.x - c_Prev.x) : 0));
 			const fy = c_Next && c_Prev ? (c_Next.y - c_Prev.y) : (c_Next && c_Cur ? (c_Next.y - c_Cur.y) : (c_Cur && c_Prev ? (c_Cur.y - c_Prev.y) : 0));
 			const sx = tx - ux, sy = ty - uy;
-			if((fx * fx + fy * fy) > 0.01 && (sx * sx + sy * sy) > 0.01)
+			const fLen = Math.hypot(fx, fy);
+			const sLen = Math.hypot(sx, sy);
+			if(fLen > 0.1 && sLen > 0.1 && ((sx * fx + sy * fy) / (fLen * sLen)) >= 0.15)
 			{
-				dir_Sign = (sx * fx + sy * fy) >= -0.05 ? 1 : -1;
+				dir_Sign = 1;
 				resolved_Dir = true;
+			}
+			else
+			{
+				// Intra-cell lateral/vertical/seam maneuver around boulders or waterfall steps — never hard-block;
+				// inter-cell flow_Chains transitions strictly enforce upstream current blocking.
+				return { cur_Tier: 0, dir_Sign: 1, speed_MPS: 0, blocked: false, trigger_Node_Id: trigger_Node_Id };
 			}
 		}
 	}
@@ -1826,8 +2053,9 @@ function get_Quest_Interior_Physics_Config(opts, quest)
 	const wade_Ratio = (typeof DDO_MOVEMENT_STATES !== "undefined" && DDO_MOVEMENT_STATES.shallow_Wading_Ratio) ? DDO_MOVEMENT_STATES.shallow_Wading_Ratio : (5.0 / 7.0);
 	const shallow_Wade_MPS = has_Longstrider ? ground_MPS : Math.max(2.5, ground_MPS * wade_Ratio);
 	const swim_Skill = Math.max(0, Number(o.swim_Skill !== undefined ? o.swim_Skill : (mob.swim_Skill || 0)));
-	// Exact DDO Swim formula: 1 + (base_Run_MPS * Swim / 100); Deep Lava applies 0.5x Swim penalty
-	const swim_MPS = Math.max(1.0, 1.0 + (base_Run_MPS * (swim_Skill / 100.0)));
+	// Exact DDO Swim formula: 1 + (base_Run_MPS * Swim / 100), capped at 30 m/s underwater terminal velocity; Deep Lava applies 0.5x Swim penalty
+	const swim_Term = (typeof DDO_MOVEMENT_STATES !== "undefined" && DDO_MOVEMENT_STATES.swim_Terminal_MPS) ? DDO_MOVEMENT_STATES.swim_Terminal_MPS : 30.0;
+	const swim_MPS = Math.min(swim_Term, Math.max(1.0, 1.0 + (base_Run_MPS * (swim_Skill / 100.0))));
 	const lava_Swim_MPS = Math.max(0.5, swim_MPS * 0.5);
 	// Ladder climb speed scales with unmounted movement speed (measured 1.27 m/s base at 100%; mounts cannot climb ladders); jumping grabs ladder face mid-air
 	const base_Ladder_MPS = (typeof DDO_BASE_LADDER_CLIMB_MPS !== "undefined" && DDO_BASE_LADDER_CLIMB_MPS > 0) ? DDO_BASE_LADDER_CLIMB_MPS : 1.27;
@@ -2018,6 +2246,7 @@ function build_Quest_Cell_Index(quest)
 function is_Quest_Door_Passable(door_Node, unlocked_Set, opts, from_Cell_Id = -1, to_Cell_Id = -1, quest = null)
 {
 	if(!door_Node || door_Node.type !== "door") { return { pass: true, cost_Sec: 0, via: "" }; }
+	if(opts && opts._ignore_Maze_Valve_Gates && door_Node.maze_Valve_Gate) { return { pass: true, cost_Sec: 0, via: "dynamic pivot geometry" }; }
 	if(unlocked_Set.has(door_Node.id)) { return { pass: true, cost_Sec: 0, via: "already open" }; }
 	const kind = String(door_Node.door_Kind || "closed");
 	const d_Sec = Number(door_Node.interact_Sec !== undefined ? door_Node.interact_Sec : DDO_QUEST_INTERACT_DEFAULTS.door_Sec);
@@ -2317,13 +2546,58 @@ function compute_Quest_3D_Field(quest, from_Cell, unlocked_Set, opts, phys, stop
 					let w_Mod = null;
 					if(Array.isArray(quest.edge_Modifiers) && quest.edge_Modifiers.length > 0)
 					{
-						for(let em = 0; em < quest.edge_Modifiers.length; em++)
+						// 1. Prefer an edge modifier whose flow_Chains contains BOTH cu.id and cv.id (matches _pick_Quest_Water_Modifier)
+						if(cu.id !== cv.id && quest.edge_Modifiers.length > 1)
 						{
-							const mod = quest.edge_Modifiers[em];
-							if(mod && Array.isArray(mod.cells) && (mod.cells.includes(cu.id) || mod.cells.includes(cv.id)))
+							for(let em = 0; em < quest.edge_Modifiers.length && !w_Mod; em++)
 							{
-								w_Mod = mod;
-								break;
+								const mod = quest.edge_Modifiers[em];
+								if(!mod || !Array.isArray(mod.flow_Chains) || mod.flow_Chains.length === 0) { continue; }
+								if(!mod._flow_Rank_Map)
+								{
+									const r_Map = new Map();
+									for(let ci = 0; ci < mod.flow_Chains.length; ci++)
+									{
+										const ch = mod.flow_Chains[ci];
+										if(!Array.isArray(ch)) { continue; }
+										for(let ri = 0; ri < ch.length; ri++)
+										{
+											const cid = Number(ch[ri]);
+											if(!r_Map.has(cid)) { r_Map.set(cid, []); }
+											r_Map.get(cid).push({ chain_Idx: ci, rank: ri });
+										}
+									}
+									mod._flow_Rank_Map = r_Map;
+								}
+								const rU = mod._flow_Rank_Map.get(Number(cu.id));
+								const rV = mod._flow_Rank_Map.get(Number(cv.id));
+								if(rU && rV)
+								{
+									for(let a = 0; a < rU.length && !w_Mod; a++)
+									{
+										for(let b = 0; b < rV.length; b++)
+										{
+											if(rU[a].chain_Idx === rV[b].chain_Idx && rU[a].rank !== rV[b].rank)
+											{
+												w_Mod = mod;
+												break;
+											}
+										}
+									}
+								}
+							}
+						}
+						// 2. Fallback to first single-cell match
+						if(!w_Mod)
+						{
+							for(let em = 0; em < quest.edge_Modifiers.length; em++)
+							{
+								const mod = quest.edge_Modifiers[em];
+								if(mod && Array.isArray(mod.cells) && (mod.cells.includes(cu.id) || mod.cells.includes(cv.id)))
+								{
+									w_Mod = mod;
+									break;
+								}
 							}
 						}
 					}
@@ -2666,11 +2940,12 @@ function get_Quest_NavMesh_Index(quest)
 
 	// Precompute quick lookup of edge_Modifiers by cellId (e.g. Crucible flowing water current!)
 	const mod_By_Cell = new Map();
-	if(Array.isArray(quest.edge_Modifiers))
+	const edge_Modifiers = Array.isArray(quest.edge_Modifiers) ? quest.edge_Modifiers : [];
+	if(edge_Modifiers.length > 0)
 	{
-		for(let em = 0; em < quest.edge_Modifiers.length; em++)
+		for(let em = 0; em < edge_Modifiers.length; em++)
 		{
-			const mod = quest.edge_Modifiers[em];
+			const mod = edge_Modifiers[em];
 			if(mod && Array.isArray(mod.cells))
 			{
 				for(let ci = 0; ci < mod.cells.length; ci++) { mod_By_Cell.set(Number(mod.cells[ci]), mod); }
@@ -2688,10 +2963,58 @@ function get_Quest_NavMesh_Index(quest)
 		adj: adj,
 		has_Teleports: has_Teleports,
 		mod_By_Cell: mod_By_Cell,
+		edge_Modifiers: edge_Modifiers,
 		snap_UV_Cell_To_Poly: snap_UV_Cell_To_Poly
 	};
 	quest._navMesh_Idx = built;
 	return built;
+}
+
+function _pick_Quest_Water_Modifier(nav, cell_U, cell_V)
+{
+	if(!nav) { return null; }
+	const u = Number(cell_U), v = Number(cell_V);
+	const mods = nav.edge_Modifiers;
+	if(u !== v && Array.isArray(mods) && mods.length > 1)
+	{
+		for(let mi = 0; mi < mods.length; mi++)
+		{
+			const mod = mods[mi];
+			if(!mod || !Array.isArray(mod.flow_Chains) || mod.flow_Chains.length === 0) { continue; }
+			if(!mod._flow_Rank_Map)
+			{
+				const r_Map = new Map();
+				for(let ci = 0; ci < mod.flow_Chains.length; ci++)
+				{
+					const ch = mod.flow_Chains[ci];
+					if(!Array.isArray(ch)) { continue; }
+					for(let ri = 0; ri < ch.length; ri++)
+					{
+						const cid = Number(ch[ri]);
+						if(!r_Map.has(cid)) { r_Map.set(cid, []); }
+						r_Map.get(cid).push({ chain_Idx: ci, rank: ri });
+					}
+				}
+				mod._flow_Rank_Map = r_Map;
+			}
+			const rU = mod._flow_Rank_Map.get(u);
+			const rV = mod._flow_Rank_Map.get(v);
+			if(rU && rV)
+			{
+				for(let a = 0; a < rU.length; a++)
+				{
+					for(let b = 0; b < rV.length; b++)
+					{
+						if(rU[a].chain_Idx === rV[b].chain_Idx && rU[a].rank !== rV[b].rank)
+						{
+							return mod;
+						}
+					}
+				}
+			}
+		}
+	}
+	return nav.mod_By_Cell.get(u) || nav.mod_By_Cell.get(v) || null;
 }
 
 function _resolve_NavMesh_Endpoint(nav, cell_Map, cell_Id, node_Obj)
@@ -2776,6 +3099,32 @@ function _pull_Funnel_Corridor(start_Pt, end_Pt, portal_List)
 	return out;
 }
 
+function _segments_Intersect_2D(ax, ay, bx, by, cx, cy, dx, dy, pad_M = 0.30)
+{
+	const vx = dx - cx, vy = dy - cy;
+	const L = Math.hypot(vx, vy) || 1;
+	const px0 = cx - (vx / L) * pad_M, py0 = cy - (vy / L) * pad_M;
+	const px1 = dx + (vx / L) * pad_M, py1 = dy + (vy / L) * pad_M;
+	const ccw = (x1, y1, x2, y2, x3, y3) => (y3 - y1) * (x2 - x1) - (y2 - y1) * (x3 - x1);
+	const d1 = ccw(ax, ay, bx, by, px0, py0), d2 = ccw(ax, ay, bx, by, px1, py1);
+	const d3 = ccw(px0, py0, px1, py1, ax, ay), d4 = ccw(px0, py0, px1, py1, bx, by);
+	if(((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) { return true; }
+	return false;
+}
+
+function _seg_Blocked_By_Doors(x0, y0, z0, x1, y1, z1, segs)
+{
+	if(!Array.isArray(segs) || segs.length === 0) { return false; }
+	const loZ = Math.min(z0, z1), hiZ = Math.max(z0, z1);
+	for(let i = 0; i < segs.length; i++)
+	{
+		const s = segs[i];
+		if(loZ > s.zMax || hiZ < s.zMin) { continue; }
+		if(_segments_Intersect_2D(x0, y0, x1, y1, s.x0, s.y0, s.x1, s.y1, 0.30)) { return true; }
+	}
+	return false;
+}
+
 function compute_Quest_NavMesh_Path(quest, cell_Map, from_Cell, to_Cell, unlocked_Set, opts, phys, from_Node = null, to_Node = null)
 {
 	const nav = get_Quest_NavMesh_Index(quest);
@@ -2783,8 +3132,9 @@ function compute_Quest_NavMesh_Path(quest, cell_Map, from_Cell, to_Cell, unlocke
 	const start_Pt = _resolve_NavMesh_Endpoint(nav, cell_Map, from_Cell, from_Node);
 	const end_Pt = _resolve_NavMesh_Endpoint(nav, cell_Map, to_Cell, to_Node);
 	if(!start_Pt || !end_Pt) { return null; }
+	const blocked_Segs = (opts && Array.isArray(opts._blocked_Segments) && opts._blocked_Segments.length > 0) ? opts._blocked_Segments : null;
 
-	if(start_Pt.polyIdx === end_Pt.polyIdx)
+	if(start_Pt.polyIdx === end_Pt.polyIdx && (!blocked_Segs || !_seg_Blocked_By_Doors(start_Pt.x, start_Pt.y, start_Pt.z, end_Pt.x, end_Pt.y, end_Pt.z, blocked_Segs)))
 	{
 		const d3 = Math.hypot(end_Pt.x - start_Pt.x, end_Pt.y - start_Pt.y, end_Pt.z - start_Pt.z);
 		const p0 = nav.polys[start_Pt.polyIdx];
@@ -2967,6 +3317,7 @@ function compute_Quest_NavMesh_Path(quest, cell_Map, from_Cell, to_Cell, unlocke
 					tz = e.mz;
 				}
 				next_Ex = tx; next_Ey = ty; next_Ez = tz;
+				if(blocked_Segs && (_seg_Blocked_By_Doors(ux, uy, uz, tx, ty, tz, blocked_Segs) || _seg_Blocked_By_Doors(pu.cx, pu.cy, pu.z, pv.cx, pv.cy, pv.z, blocked_Segs))) { continue; }
 				const dx = tx - ux, dy = ty - uy, dz = tz - uz;
 				step_Dist = Math.hypot(dx, dy, dz);
 				const area = Math.max(pu.area, pv.area);
@@ -2976,8 +3327,8 @@ function compute_Quest_NavMesh_Path(quest, cell_Map, from_Cell, to_Cell, unlocke
 				}
 				else if(area === 1 || mod_By_Cell.has(pu.cellId) || mod_By_Cell.has(pv.cellId))
 				{
-					const mod = mod_By_Cell.get(pu.cellId) || mod_By_Cell.get(pv.cellId) || null;
-					const base_Tier = water_Cur ? Number(water_Cur.tier || 0) : 0;
+					const mod = _pick_Quest_Water_Modifier(nav, pu.cellId, pv.cellId);
+					const base_Tier = (mod_By_Cell.size === 0 && water_Cur) ? Number(water_Cur.tier || 0) : 0;
 					const cur_Res = evaluate_Quest_Water_Current_Step(mod, pu.cellId, pv.cellId, ux, uy, uz, tx, ty, tz, unlocked_Set, swim_Skill, base_Tier, cell_Map);
 					if(cur_Res.cur_Tier > 0 && has_Cur_Fn)
 					{
@@ -3052,8 +3403,8 @@ function compute_Quest_NavMesh_Path(quest, cell_Map, from_Cell, to_Cell, unlocke
 				const appr = Math.hypot(e.x0 - ux, e.y0 - uy, e.z0 - uz);
 				const sw_Dist = Math.hypot(e.x1 - e.x0, e.y1 - e.y0, e.z1 - e.z0);
 				step_Dist = appr + sw_Dist;
-				const mod = mod_By_Cell.get(pu.cellId) || mod_By_Cell.get(pv.cellId) || null;
-				const base_Tier = water_Cur ? Number(water_Cur.tier || 0) : 0;
+				const mod = _pick_Quest_Water_Modifier(nav, pu.cellId, pv.cellId);
+				const base_Tier = (mod_By_Cell.size === 0 && water_Cur) ? Number(water_Cur.tier || 0) : 0;
 				const cur_Res = evaluate_Quest_Water_Current_Step(mod, pu.cellId, pv.cellId, e.x0, e.y0, e.z0, e.x1, e.y1, e.z1, unlocked_Set, swim_Skill, base_Tier, cell_Map);
 				let eff_Sw_MPS = swim_MPS;
 				if(cur_Res.cur_Tier > 0 && has_Cur_Fn)
@@ -3466,127 +3817,38 @@ function invalidate_Quest_Interior_Route_Cache(quest_Key = "")
 	}
 }
 
-/* ---------- Automated Crucible Maze of Cunning State-Space Solver ---------- */
-function solve_Crucible_Maze_State_Space(config_Id, opts)
+/* ---------- Automated Crucible Maze Solver Wrapper (core lives in src/solvers/crucibleMaze.ts -> crucible_Maze_Solver.js) ---------- */
+let _last_Crucible_Maze_Callout = "";
+
+function copy_Crucible_Maze_Callout()
 {
-	const cfg = String(config_Id || "config_1");
-	const allow_Wall_Socket = (cfg !== "config_3");
-	const alt_West_Sec = (cfg === "config_2") ? 3.0 : 0.0;
-	// Zones: 0=entry(c114), 1=se_vI, 2=east_mid, 3=north_alc(bars<=2m to N socket), 4=sw_vK, 5=west_alc, 6=nw_vJ, 7=horn(c148), 8=exit(c128)
-	// Bitmasks: crests_Held (1=SE, 2=N, 4=W), socketed (1=W, 2=E, 4=N), has_Horn (0|1)
-	const ZONE_NAMES = ["Entry", "Valve I / SE", "East Corridor", "North Alcove (Bars)", "Valve K / SW", "West Alcove", "Valve J / NW", "Horn Chamber", "East Exit"];
-	const edges = [];
-	const add_Bi = (a, b, sec, req_Fn) => { edges.push({ a: a, b: b, sec: sec, req: req_Fn }); edges.push({ a: b, b: a, sec: sec, req: req_Fn }); };
-	// Compact verified Maze topology (vI, vJ, vK ∈ {0, 1})
-	add_Bi(0, 1, 9.0, null);                              // South entry -> SE Valve I
-	add_Bi(1, 2, 10.0, s => s.vI === 1);                  // Valve I opens SE -> East corridor
-	add_Bi(2, 3, 12.0, s => s.vI === 1);                  // East corridor -> North crest/bars
-	add_Bi(1, 4, 14.0, null);                             // South loop -> SW Valve K
-	add_Bi(4, 5, 11.0, s => s.vK === 1);                  // Valve K opens SW -> West alcove
-	add_Bi(3, 6, 13.0, s => s.vJ === 1);                  // Valve J gate -> NW chamber
-	add_Bi(5, 6, 12.0, s => s.vK === 1 && s.vJ === 1);    // West <-> NW via K+J
-	add_Bi(2, 7, 10.0, s => s.sock === 7);                // All 3 crests socketed -> central Horn chamber
-	add_Bi(7, 8, 9.0,  s => s.horn === 1);                // Claim Horn -> East exit (c128 -> c290 -> c38)
-
-	// Actions at each zone: flip valve, pickup crest, socket crest, grab horn
-	const start = { z: 0, vI: 0, vJ: 0, vK: 0, held: 0, sock: 0, horn: 0 };
-	const key_Of = s => (s.z | (s.vI << 4) | (s.vJ << 5) | (s.vK << 6) | (s.held << 7) | (s.sock << 10) | (s.horn << 13));
-	const dist = new Map();
-	const prev = new Map();
-	const pq = [{ s: start, g: 0 }];
-	dist.set(key_Of(start), 0);
-	let goal_Key = -1;
-	let goal_State = null;
-
-	while(pq.length > 0)
+	const txt = String(_last_Crucible_Maze_Callout || "").trim();
+	if(!txt) { return; }
+	if(navigator && navigator.clipboard && typeof navigator.clipboard.writeText === "function")
 	{
-		let bi = 0;
-		for(let i = 1; i < pq.length; i++) { if(pq[i].g < pq[bi].g) { bi = i; } }
-		const cur = pq.splice(bi, 1)[0];
-		const ck = key_Of(cur.s);
-		if(cur.g > (dist.get(ck) !== undefined ? dist.get(ck) : Infinity) + 1e-6) { continue; }
-		if(cur.s.z === 8 && cur.s.horn === 1)
-		{
-			goal_Key = ck;
-			goal_State = cur.s;
-			break;
-		}
-		const relax = (ns, cost, act_Lbl, is_Interact) =>
-		{
-			const nk = key_Of(ns);
-			const ng = cur.g + cost;
-			if(ng + 1e-6 < (dist.get(nk) !== undefined ? dist.get(nk) : Infinity))
-			{
-				dist.set(nk, ng);
-				prev.set(nk, { pk: ck, act: act_Lbl, dt: cost, is_Interact: is_Interact });
-				pq.push({ s: ns, g: ng });
-			}
-		};
-		const s = cur.s;
-		// Corridor moves
-		for(let ei = 0; ei < edges.length; ei++)
-		{
-			const ed = edges[ei];
-			if(ed.a !== s.z) { continue; }
-			if(ed.req && !ed.req(s)) { continue; }
-			const extra = (ed.b === 5) ? alt_West_Sec : 0;
-			relax(Object.assign({}, s, { z: ed.b }), ed.sec + extra, "Move → " + ZONE_NAMES[ed.b], false);
-		}
-		// Valve toggles (3.0s turn)
-		if(s.z === 1 && s.vI === 0) { relax(Object.assign({}, s, { vI: 1 }), 3.0, "Turn Valve I (open East/North gates)", true); }
-		if(s.z === 4 && s.vK === 0) { relax(Object.assign({}, s, { vK: 1 }), 3.0, "Turn Valve K (open West gate)", true); }
-		if(s.z === 3 && s.vJ === 0 && !allow_Wall_Socket) { relax(Object.assign({}, s, { vJ: 1 }), 14.0, "Loop to Valve J (open NW inner gate)", true); }
-		// Crest pickups (0.2s)
-		if(s.z === 1 && !(s.held & 1) && !(s.sock & 2)) { relax(Object.assign({}, s, { held: s.held | 1 }), 0.2, "Pickup SE Crest", true); }
-		if(s.z === 3 && !(s.held & 2) && !(s.sock & 4)) { relax(Object.assign({}, s, { held: s.held | 2 }), 0.2, "Pickup North Crest", true); }
-		if(s.z === 4 && !(s.held & 4) && !(s.sock & 1)) { relax(Object.assign({}, s, { held: s.held | 4 }), 0.2, "Pickup West Crest", true); }
-		// Crest sockets (0.2s) — Config 1 & 2 preserve intentional ≤2.0m wall-bar North crest socket trick!
-		if(s.z === 2 && (s.held & 1) && !(s.sock & 2)) { relax(Object.assign({}, s, { sock: s.sock | 2 }), 0.2, "Socket East Crest", true); }
-		if(s.z === 5 && (s.held & 4) && !(s.sock & 1)) { relax(Object.assign({}, s, { sock: s.sock | 1 }), 0.2, "Socket West Crest", true); }
-		if(s.z === 3 && (s.held & 2) && !(s.sock & 4) && allow_Wall_Socket) { relax(Object.assign({}, s, { sock: s.sock | 4 }), 0.2, "Socket North Crest through iron bars (≤2.0m — skips Valve J!)", true); }
-		if(s.z === 6 && (s.held & 2) && !(s.sock & 4)) { relax(Object.assign({}, s, { sock: s.sock | 4 }), 0.2, "Socket North Crest (interior)", true); }
-		// Horn pickup
-		if(s.z === 7 && s.sock === 7 && s.horn === 0) { relax(Object.assign({}, s, { horn: 1 }), 1.2, "Claim Horn of Cunning", true); }
+		navigator.clipboard.writeText(txt).then(
+			function() { if(typeof show_Toast_Message === "function") { show_Toast_Message("Copied Maze /p callout to clipboard!", 2200); } },
+			function() { if(typeof show_Toast_Message === "function") { show_Toast_Message(txt, 4500); } }
+		);
 	}
-
-	const seq = [];
-	let interact_Sec = 0;
-	let travel_Sec = 0;
-	let ck = goal_Key;
-	while(ck >= 0 && prev.has(ck))
+	else if(typeof show_Toast_Message === "function")
 	{
-		const pr = prev.get(ck);
-		seq.push(pr.act);
-		if(pr.is_Interact) { interact_Sec += pr.dt; } else { travel_Sec += pr.dt; }
-		ck = pr.pk;
+		show_Toast_Message(txt, 4500);
 	}
-	seq.reverse();
-	const valves_Turned = [];
-	if(goal_State && goal_State.vI) { valves_Turned.push("I"); }
-	if(goal_State && goal_State.vK) { valves_Turned.push("K"); }
-	if(goal_State && goal_State.vJ) { valves_Turned.push("J"); }
-	const wall_Used = Boolean(allow_Wall_Socket && goal_State && !goal_State.vJ);
-	const tot_S = Number((travel_Sec + interact_Sec).toFixed(1));
-	return {
-		config_Id: cfg,
-		wall_Socket_Used: wall_Used,
-		valves_Turned: valves_Turned,
-		steps: seq,
-		travel_Sec: Number(travel_Sec.toFixed(1)),
-		interact_Sec: Number(interact_Sec.toFixed(1)),
-		total_Sec: tot_S,
-		summary_Text: "Valves " + valves_Turned.join("+") + (wall_Used ? " · Wall-bar N socket (skips J)" : " · Full 3-valve") + " · ~" + tot_S + "s"
-	};
 }
 
-/* ---------- Optional Sectional Stealth Evaluator (OFF by default) ---------- */
+/* ---------- Optional Sectional Stealth Evaluator (Always previews viability; active routing OFF by default) ---------- */
 function evaluate_Quest_Sectional_Stealth(quest, steps, eng_Summary, opts, phys)
 {
-	if(!opts || !opts.stealth_Mode || !Array.isArray(steps) || steps.length === 0) { return null; }
-	const skill = Math.max(0, Number(opts.stealth_Skill !== undefined ? opts.stealth_Skill : 45));
+	if(!Array.isArray(steps) || steps.length === 0) { return null; }
+	const is_Active = Boolean(opts && opts.stealth_Mode);
+	const def_Prefs = (typeof quest_Stealth_Prefs !== "undefined" && quest_Stealth_Prefs) ? quest_Stealth_Prefs : { skill: 45, speed_Mode: "stealthy_fast", party_Mode: "auto" };
+	const raw_Skill = (opts && opts.stealth_Skill !== undefined) ? opts.stealth_Skill : def_Prefs.skill;
+	const skill = Math.max(0, Number(raw_Skill !== undefined ? raw_Skill : 45));
+	const speed_Mode = String((opts && opts.stealth_Speed_Mode) || def_Prefs.speed_Mode || "stealthy_fast");
 	const speed_Map = { sneak_base: 0.50, stealthy_fast: 0.75, shadowdancer: 0.95 };
-	const sneak_Mult = speed_Map[String(opts.stealth_Speed_Mode || "stealthy_fast")] || 0.75;
-	const party_Cfg = String(opts.stealth_Party_Mode || "auto");
+	const sneak_Mult = speed_Map[speed_Mode] || 0.75;
+	const party_Cfg = String((opts && opts.stealth_Party_Mode) || def_Prefs.party_Mode || "auto");
 	const prow_Party = (typeof ddo_Prowess_Profile !== "undefined" && ddo_Prowess_Profile) ? Number(ddo_Prowess_Profile.party_Size || 1) : 1;
 	const is_Grouped_Shared = (party_Cfg === "grouped") || (party_Cfg === "auto" && prow_Party >= 2);
 	const is_Split_Wing = (party_Cfg === "split");
@@ -3594,12 +3856,37 @@ function evaluate_Quest_Sectional_Stealth(quest, steps, eng_Summary, opts, phys)
 	if(is_Grouped_Shared)
 	{
 		return {
-			enabled: true,
+			enabled: is_Active,
+			preview_Only: !is_Active,
 			suppressed_Reason: "Suppressed in grouped shared-spine party (switch to Solo or Split Wing for isolated stealth legs)",
 			stealth_Legs: 0,
 			total_Saved_Sec: 0,
 			leg_Map: new Map()
 		};
+	}
+
+	// Build deep-water swim cell set (binary-verified 0x0C000935: Water branch overrides Sneak & uses Speed.Swim)
+	const swim_Cell_Set = new Set();
+	if(quest && Array.isArray(quest.edge_Modifiers))
+	{
+		for(let em = 0; em < quest.edge_Modifiers.length; em++)
+		{
+			const mod = quest.edge_Modifiers[em];
+			if(!mod || !(mod.type === "water_current" || mod.current_Tier_Before !== undefined || mod.current_Tier_After !== undefined || Array.isArray(mod.flow_Chains))) { continue; }
+			if(Array.isArray(mod.cells))
+			{
+				for(let ci = 0; ci < mod.cells.length; ci++) { swim_Cell_Set.add(Number(mod.cells[ci])); }
+			}
+			if(Array.isArray(mod.flow_Chains))
+			{
+				for(let fc = 0; fc < mod.flow_Chains.length; fc++)
+				{
+					const ch = mod.flow_Chains[fc];
+					if(!Array.isArray(ch)) { continue; }
+					for(let ci = 0; ci < ch.length; ci++) { swim_Cell_Set.add(Number(ch[ci])); }
+				}
+			}
+		}
 	}
 
 	const el = (quest && quest.enemy_Layer) ? quest.enemy_Layer : null;
@@ -3647,6 +3934,14 @@ function evaluate_Quest_Sectional_Stealth(quest, steps, eng_Summary, opts, phys)
 		}
 		if(nearby_Cnt === 0 && c_Combat < 6) { continue; }
 
+		// Swim fraction along this leg: Water physics overrides Sneak speed (full Swim speed if stealthed before entering)
+		let swim_Cnt = 0;
+		if(swim_Cell_Set.size > 0 && cell_Set.size > 0)
+		{
+			cell_Set.forEach(cid => { if(swim_Cell_Set.has(cid)) { swim_Cnt++; } });
+		}
+		const swim_Frac = (cell_Set.size > 0 && swim_Cnt > 0) ? Math.min(1, swim_Cnt / cell_Set.size) : 0;
+
 		// Compute perception DC & detection chance (asleep enemies & turrets are easier to slip by)
 		const base_DC = Math.max(max_Spot, max_Listen, 22);
 		const perc_Mod = (has_TS ? 14 : 0) + (has_All_See ? 18 : 0) - Math.min(10, asleep_Cnt * 1.5) - Math.min(6, turret_Cnt * 1.0);
@@ -3659,15 +3954,20 @@ function evaluate_Quest_Sectional_Stealth(quest, steps, eng_Summary, opts, phys)
 		const combat_Option_Sec = t_Run + Math.max(c_Combat, nearby_Cnt * 1.8);
 		const zerg_DA_Risk = Math.min(28, nearby_Cnt * 1.6);
 		const zerg_Option_Sec = t_Run + zerg_DA_Risk + (c_Combat * 0.35);
-		const stealth_Option_Sec = (t_Run / sneak_Mult) + (c_Combat * detect_Prob) + backstab_Penalty_Sec;
+		const sneak_Travel_Sec = (t_Run * (1 - swim_Frac) / sneak_Mult) + (t_Run * swim_Frac);
+		const stealth_Option_Sec = sneak_Travel_Sec + (c_Combat * detect_Prob) + backstab_Penalty_Sec;
 
 		const best_Non_Stealth = Math.min(combat_Option_Sec, zerg_Option_Sec);
 		const saved = best_Non_Stealth - stealth_Option_Sec;
 		const recommended = (saved > 1.5) && (!has_All_See || skill >= eff_DC + 6);
+		const vs_Lbl = (zerg_Option_Sec < combat_Option_Sec ? "Zerg" : "Combat");
 
 		const rec = {
 			step_Num: st.step_Num,
+			active: is_Active,
+			viable: recommended,
 			recommended: recommended,
+			has_Swim: swim_Cnt > 0,
 			stealth_Sec: Number(stealth_Option_Sec.toFixed(1)),
 			combat_Sec: Number(combat_Option_Sec.toFixed(1)),
 			zerg_Sec: Number(zerg_Option_Sec.toFixed(1)),
@@ -3678,9 +3978,11 @@ function evaluate_Quest_Sectional_Stealth(quest, steps, eng_Summary, opts, phys)
 			has_All_See: has_All_See,
 			nearby_Cnt: nearby_Cnt,
 			backstab_Safe: !is_Interact || detect_Prob <= 0.35,
-			note: recommended
-				? ("Stealth saves ~" + saved.toFixed(1) + "s (vs " + (zerg_Option_Sec < combat_Option_Sec ? "Zerg" : "Combat") + "; DC ~" + Math.round(eff_DC) + ", " + Math.round(detect_Prob * 100) + "% detect)")
-				: (has_All_See ? "All-Seeing enemy blocks stealth" : ("Non-stealth faster (" + best_Non_Stealth.toFixed(1) + "s vs " + stealth_Option_Sec.toFixed(1) + "s sneak)"))
+			note: (recommended && is_Active)
+				? ("Stealth saves ~" + saved.toFixed(1) + "s (vs " + vs_Lbl + "; DC ~" + Math.round(eff_DC) + ", " + Math.round(detect_Prob * 100) + "% detect)")
+				: (recommended
+					? ("Stealth viable — saves ~" + saved.toFixed(1) + "s (enable 🥷 Stealth to activate; DC ~" + Math.round(eff_DC) + ", " + Math.round(detect_Prob * 100) + "% detect)")
+					: (has_All_See ? "All-Seeing enemy blocks stealth" : ("Non-stealth faster (" + best_Non_Stealth.toFixed(1) + "s vs " + stealth_Option_Sec.toFixed(1) + "s sneak)")))
 		};
 		leg_Map.set(st.step_Num, rec);
 		if(recommended)
@@ -3691,12 +3993,13 @@ function evaluate_Quest_Sectional_Stealth(quest, steps, eng_Summary, opts, phys)
 	}
 
 	return {
-		enabled: true,
+		enabled: is_Active,
+		preview_Only: !is_Active,
 		suppressed_Reason: "",
 		stealth_Legs: stealth_Legs,
 		total_Saved_Sec: Number(total_Saved_Sec.toFixed(1)),
 		skill: skill,
-		speed_Mode: opts.stealth_Speed_Mode || "stealthy_fast",
+		speed_Mode: speed_Mode,
 		party_Mode: party_Cfg,
 		leg_Map: leg_Map
 	};
@@ -3910,9 +4213,10 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 		return { cost_Sec: total_Sec, load_Sec: load_Sec, is_Cross_Block: is_Cross_Block, channel: ch };
 	}
 
-	function compute_Best_Path_With_DDoor(from_Cell_Id, to_Cell_Id, allow_DDoor = true, from_Node = null, to_Node = null)
+	function compute_Best_Path_With_DDoor(from_Cell_Id, to_Cell_Id, allow_DDoor = true, from_Node = null, to_Node = null, override_Opts = null)
 	{
-		const direct = compute_Quest_3D_Path(quest, cell_Map, from_Cell_Id, to_Cell_Id, satisfied, opts, phys, from_Node, to_Node);
+		const use_Opts = override_Opts || opts;
+		const direct = compute_Quest_3D_Path(quest, cell_Map, from_Cell_Id, to_Cell_Id, satisfied, use_Opts, phys, from_Node, to_Node);
 		if(!allow_DDoor || !ddoor_Cfg.allowed) { return direct; }
 		if(to_Node && skipped_DD_Map[to_Node.id]) { return direct; }
 		const f_Id = Number(from_Cell_Id);
@@ -3963,6 +4267,7 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 
 	node_Decisions.set(start_Node.id, { routed: true, step_Num: 0, reason: "Quest Entrance (Start)", delta_Wt: 0, delta_Sec: 0, delta_WT: 0 });
 	let crucible_Maze_Sol = null;
+	let crucible_Maze_Expanded = false;
 
 	function record_Visit(target_Node, path_Res, reason_Txt, wt_Credit)
 	{
@@ -3981,11 +4286,30 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 		let i_Sec = get_Node_Interaction_Sec(target_Node);
 		if(target_Node && target_Node.maze_Solver === "crucible_cunning")
 		{
-			const cfg_Sel = (active_Variants && active_Variants.crucible_crest_config) || "config_1";
-			crucible_Maze_Sol = solve_Crucible_Maze_State_Space(cfg_Sel, opts);
-			if(crucible_Maze_Sol && Number.isFinite(crucible_Maze_Sol.total_Sec))
+			if(crucible_Maze_Expanded)
 			{
-				i_Sec = crucible_Maze_Sol.total_Sec;
+				// All Maze walking & valve/crest/socket interactions were already recorded as individual legs!
+				i_Sec = 1.5;
+			}
+			else
+			{
+				const cfg_Sel = (active_Variants && active_Variants.crucible_crest_config) || "adaptive";
+				const strat_Sel = (active_Variants && active_Variants.crucible_maze_strategy) || "through_wall";
+				const p_Size = (typeof ddo_Prowess_Profile !== "undefined" && ddo_Prowess_Profile) ? Number(ddo_Prowess_Profile.party_Size || 1) : 1;
+				const maze_Opts = Object.assign({}, opts, {
+					party_Size: p_Size,
+					strategy: strat_Sel,
+					move_Speed_Mps: (phys && Number(phys.ground_MPS)) ? Number(phys.ground_MPS) : 11.2
+				});
+				if(typeof solve_Crucible_Maze_State_Space === "function")
+				{
+					crucible_Maze_Sol = solve_Crucible_Maze_State_Space(cfg_Sel, maze_Opts);
+					if(crucible_Maze_Sol && Number.isFinite(crucible_Maze_Sol.total_Sec))
+					{
+						i_Sec = crucible_Maze_Sol.total_Sec;
+						_last_Crucible_Maze_Callout = crucible_Maze_Sol.party_Callout || "";
+					}
+				}
 			}
 		}
 		const raw_C_Sec = Math.max(0, Number(target_Node.combat_Sec || 0));
@@ -4110,6 +4434,7 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 			node: target_Node,
 			path_Cells: path_Res.cells,
 			nav_Pts: Array.isArray(path_Res.nav_Pts) ? path_Res.nav_Pts : [],
+			valve_State: path_Res.valve_State || null,
 			jump_Count: Number(path_Res.jump_Count || 0),
 			drop_Count: Number(path_Res.drop_Count || 0),
 			travel_Sec: Number(t_Sec.toFixed(1)),
@@ -4384,11 +4709,74 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 				}
 			}
 
+			// 1C. Expand Crucible Maze of Cunning into physical NavMesh legs through every valve, crest & crest socket!
+			if(target_Node && target_Node.maze_Solver === "crucible_cunning" && !crucible_Maze_Expanded && typeof solve_Crucible_Maze_State_Space === "function")
+			{
+				const cfg_Sel = (active_Variants && active_Variants.crucible_crest_config) || "adaptive";
+				const strat_Sel = (active_Variants && active_Variants.crucible_maze_strategy) || "through_wall";
+				const p_Size = (typeof ddo_Prowess_Profile !== "undefined" && ddo_Prowess_Profile) ? Number(ddo_Prowess_Profile.party_Size || 1) : 1;
+				const maze_Opts = Object.assign({}, opts, {
+					party_Size: p_Size,
+					strategy: strat_Sel,
+					move_Speed_Mps: (phys && Number(phys.ground_MPS)) ? Number(phys.ground_MPS) : 11.2
+				});
+				crucible_Maze_Sol = solve_Crucible_Maze_State_Space(cfg_Sel, maze_Opts);
+				if(crucible_Maze_Sol)
+				{
+					_last_Crucible_Maze_Callout = crucible_Maze_Sol.party_Callout || "";
+					if(Array.isArray(crucible_Maze_Sol.route_Waypoints) && crucible_Maze_Sol.route_Waypoints.length > 0)
+					{
+						crucible_Maze_Expanded = true;
+						for(let wi = 0; wi < crucible_Maze_Sol.route_Waypoints.length; wi++)
+						{
+							const wp = crucible_Maze_Sol.route_Waypoints[wi];
+							const base_N = node_By_Id.get(wp.node_Id);
+							if(!base_N) { continue; }
+							const step_N = Object.assign({}, base_N, {
+								id: wp.step_Id || base_N.id,
+								label: wp.label,
+								detail: wp.detail,
+								interact_Sec: wp.interact_Sec
+							});
+							const leg_VS = wp.valve_State || { K: 0, I: 0, H: 0 };
+							const leg_Opts = Object.assign({}, opts, {
+								_ignore_Maze_Valve_Gates: true,
+								_blocked_Segments: (typeof get_Crucible_Maze_Blocked_Segments === "function")
+									? get_Crucible_Maze_Blocked_Segments(leg_VS)
+									: null
+							});
+							const wp_Path = compute_Quest_3D_Path(quest, cell_Map, cur_Cell, step_N.cell, satisfied, leg_Opts, phys, cur_Node, step_N);
+							if(wp_Path.reachable)
+							{
+								wp_Path.valve_State = leg_VS;
+								record_Visit(step_N, wp_Path, "Maze of Cunning (" + crucible_Maze_Sol.config_Label + ")", 0);
+							}
+							if(wp.node_Id && !satisfied.has(wp.node_Id))
+							{
+								satisfied.add(wp.node_Id);
+							}
+						}
+					}
+				}
+			}
+
 			// 2. Check 3D path from cur_Cell -> target_Node.cell (evaluating Dimension Door → Entrance shortcut when ready!);
 			//    if blocked OR if unlocking a local shortcut lever-gate beats a long loop detour, unlock the gate first!
+			const maze_Exit_VS = (crucible_Maze_Sol && (target_Node.maze_Solver === "crucible_cunning" || (cur_Node && cur_Node.maze_Solver === "crucible_cunning")))
+				? (crucible_Maze_Sol.exit_Valve_State || { K: 1, I: 1, H: 0 })
+				: null;
+			const step_Opts = maze_Exit_VS
+				? Object.assign({}, opts, {
+					_ignore_Maze_Valve_Gates: true,
+					_blocked_Segments: (typeof get_Crucible_Maze_Blocked_Segments === "function")
+						? get_Crucible_Maze_Blocked_Segments(maze_Exit_VS)
+						: null
+				})
+				: null;
 			for(let attempt = 0; attempt < 6; attempt++)
 			{
-				const path = compute_Best_Path_With_DDoor(cur_Cell, target_Node.cell, true, cur_Node, target_Node);
+				const path = compute_Best_Path_With_DDoor(cur_Cell, target_Node.cell, true, cur_Node, target_Node, step_Opts);
+				if(path.reachable && maze_Exit_VS) { path.valve_State = maze_Exit_VS; }
 				if(path.reachable)
 				{
 					// Loop-Shortcut Check: if the current open path is >8s, check whether pulling a local lever gate saves >=2s vs going the long way around!
@@ -4743,6 +5131,35 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 			}
 		}
 	}
+	// Apply declarative variant_Selectors include_Nodes / skip_Nodes defaults (never overrides explicit user clicks!)
+	if(Array.isArray(quest.variant_Selectors))
+	{
+		for(let vi = 0; vi < quest.variant_Selectors.length; vi++)
+		{
+			const sel = quest.variant_Selectors[vi];
+			const chosen_Id = active_Variants[sel.id];
+			const opt_Obj = (sel.options || []).find(o => o.id === chosen_Id) || (sel.options && sel.options[0]);
+			if(!opt_Obj) { continue; }
+			if(Array.isArray(opt_Obj.include_Nodes) && opts.route_Mode !== "speedrun")
+			{
+				for(let ii = 0; ii < opt_Obj.include_Nodes.length; ii++)
+				{
+					const nid = opt_Obj.include_Nodes[ii];
+					const cur_Ov = node_Opt_Override.get(nid);
+					if(!cur_Ov || cur_Ov === "auto") { node_Opt_Override.set(nid, "include"); }
+				}
+			}
+			if(Array.isArray(opt_Obj.skip_Nodes))
+			{
+				for(let si = 0; si < opt_Obj.skip_Nodes.length; si++)
+				{
+					const nid = opt_Obj.skip_Nodes[si];
+					const cur_Ov = node_Opt_Override.get(nid);
+					if(!cur_Ov || cur_Ov === "auto") { node_Opt_Override.set(nid, "skip"); }
+				}
+			}
+		}
+	}
 	// Scale optional node weights by live optional ransack remaining %
 	node_Opt_Ransack_Scale.forEach((sc, nid) =>
 	{
@@ -5019,6 +5436,7 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 					const is_Unlocked_Post_Chest = Boolean(n.type === "chest" && (
 						(node_Opt_Override.get(n.id) === "include")
 						|| (Array.isArray(n.requires) && n.requires.some(r => visited_Node_Ids.has(r)))
+						|| (n.end_Chest === true && (!Array.isArray(n.requires) || n.requires.every(r => visited_Node_Ids.has(r))))
 					));
 					if(!is_Post_Opt && !is_Unlocked_Post_Chest) { continue; }
 				}
@@ -5054,8 +5472,10 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 				const ev = evaluate_Detour_Bundle(n, cur_Field);
 				if(!ev.feasible) { continue; }
 				const est_D = Number(ev.est_Dist_M !== undefined ? ev.est_Dist_M : 0);
-				if(max_Detour_Dist_M > 0 && est_D > max_Detour_Dist_M && forced_St !== "include" && !ev.tactical_Time_Saver) { continue; }
-				if(forced_St === "include" || ev.tactical_Time_Saver || ev.delta_WT >= wt_Threshold || opts.route_Mode === "full" || (only_Post_Chests && est_D <= 40) || (only_Post_Completion_Opts && n.type === "chest" && est_D <= 35))
+				const is_End_Chest_Cand = Boolean((only_Post_Chests || only_Post_Completion_Opts) && n.type === "chest" && n.end_Chest === true);
+				const eff_Max_Dist = is_End_Chest_Cand ? Math.max(max_Detour_Dist_M, 110) : max_Detour_Dist_M;
+				if(eff_Max_Dist > 0 && est_D > eff_Max_Dist && forced_St !== "include" && !ev.tactical_Time_Saver && !(opts.route_Mode === "full" && n.before_Spine_Id)) { continue; }
+				if(forced_St === "include" || ev.tactical_Time_Saver || ev.delta_WT >= wt_Threshold || opts.route_Mode === "full" || (only_Post_Chests && est_D <= 40) || (only_Post_Completion_Opts && n.type === "chest" && est_D <= 35) || (is_End_Chest_Cand && est_D <= 110))
 				{
 					const boost = (forced_St === "include" ? 500 : 0) + (ev.tactical_Time_Saver ? (300 + ev.time_Saved_Sec) : 0);
 					const score = boost + ev.delta_WT / (1.0 + est_D / 120.0);
@@ -5078,8 +5498,9 @@ function solve_Optimal_Quest_Interior_Route(quest_Key, options)
 				const tag = cand_Ov === "include"
 					? (post_Bit + "Manual Override (Included)")
 					: (best_Eval.tactical_Time_Saver ? best_Eval.reason
+					: ((bn.end_Chest === true && (only_Post_Chests || only_Post_Completion_Opts)) ? (post_Bit + "End Reward Chest")
 					: (only_Post_Chests ? "End-Chamber Loot Chest"
-					: (opts.route_Mode === "full" ? (post_Bit + "Full Clear") : (post_Bit + "High ΔW/T (" + best_Eval.delta_WT.toFixed(2) + " ≥ " + wt_Threshold.toFixed(2) + ")"))));
+					: (opts.route_Mode === "full" ? (post_Bit + "Full Clear") : (post_Bit + "High ΔW/T (" + best_Eval.delta_WT.toFixed(2) + " ≥ " + wt_Threshold.toFixed(2) + ")"))))) ;
 				resolve_And_Visit(bn, tag + (rw && rw.breakdown ? (" · " + rw.breakdown) : ""), rw ? rw.weight : 0, 0);
 			}
 		}
@@ -6391,10 +6812,13 @@ function show_Quest_Route_Leg_Tooltip(ev, step_Num, overlap_Steps_Override = nul
 		+ (mod_Bits.length > 0 ? (" · " + escape_HTML_Attribute(mod_Bits.join(" · "))) : "") + "</div>"
 		+ (st.reason ? ("<div class = \"hm_Tip_Sub\" style = \"margin-top:2px; color:#cbd5e1;\">" + escape_HTML_Attribute(st.reason) + "</div>") : "")
 		+ (st.node && st.node.maze_Solver === "crucible_cunning" && sol.maze_Solution
-			? ("<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; color:#38bdf8;\"><strong>🧩 Maze Solver:</strong> " + escape_HTML_Attribute(sol.maze_Solution.summary_Text) + "<br>" + escape_HTML_Attribute(sol.maze_Solution.steps.slice(0, 6).join(" → ")) + (sol.maze_Solution.steps.length > 6 ? " → …" : "") + "</div>")
+			? ("<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; color:#38bdf8;\"><strong>🧩 Maze Solver:</strong> " + escape_HTML_Attribute(sol.maze_Solution.summary_Text)
+				+ (sol.maze_Solution.recommend_Hireling ? ("<br><span style = \"color:#fbbf24;\">🤝 " + escape_HTML_Attribute(sol.maze_Solution.hireling_Tip) + "</span>") : "")
+				+ (Array.isArray(sol.maze_Solution.decision_Branches) && !sol.maze_Solution.permutation ? ("<br>" + sol.maze_Solution.decision_Branches.slice(0, 3).map(b => "• " + escape_HTML_Attribute(b)).join("<br>")) : ("<br>" + escape_HTML_Attribute(sol.maze_Solution.steps.slice(0, 6).join(" → ")) + (sol.maze_Solution.steps.length > 6 ? " → …" : "")))
+				+ "</div>")
 			: "")
-		+ (st.stealth_Info
-			? ("<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; color:" + (st.stealth_Info.recommended ? "#c4b5fd" : "#94a3b8") + ";\"><strong>🥷 Stealth Check:</strong> " + escape_HTML_Attribute(st.stealth_Info.note) + " (Sneak " + st.stealth_Info.stealth_Sec + "s · Combat " + st.stealth_Info.combat_Sec + "s · Zerg " + st.stealth_Info.zerg_Sec + "s)</div>")
+		+ (st.stealth_Info && (st.stealth_Info.recommended || st.stealth_Info.active)
+			? ("<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; color:" + (st.stealth_Info.recommended ? (st.stealth_Info.active ? "#c084fc" : "#c4b5fd") : "#94a3b8") + ";\"><strong>" + (st.stealth_Info.active && st.stealth_Info.recommended ? "🥷 Active Stealth:" : (st.stealth_Info.recommended ? "🥷 Stealth Viable (OFF):" : "🥷 Stealth Check:")) + "</strong> " + escape_HTML_Attribute(st.stealth_Info.note) + " (Sneak " + st.stealth_Info.stealth_Sec + "s · Combat " + st.stealth_Info.combat_Sec + "s · Zerg " + st.stealth_Info.zerg_Sec + "s)" + (st.stealth_Info.has_Swim && st.stealth_Info.recommended ? " · Swim at full Swim speed if stealthed before entering water (cannot re-enter Sneak underwater)" : "") + "</div>")
 			: "")
 		+ ov_Hint
 		+ (st.used_DDoor ? "<div class = \"hm_Tip_Sub\" style = \"margin-top:3px; color:#c084fc;\">Click or right-click the violet DDoor arc to skip or adjust Dimension Door</div>" : "");
@@ -6598,6 +7022,144 @@ function build_Quest_DDoor_Inline_Controls_HTML(quest_Key)
 		+ "</div>";
 }
 
+function resolve_Quest_Node_Route_Steps(sol, node)
+{
+	const steps = (sol && Array.isArray(sol.steps)) ? sol.steps : [];
+	const total_S = steps.length;
+	if(!node || total_S === 0)
+	{
+		return { kind: "none", total_Steps: total_S, step_Nums: [], default_Min: 0, default_Max: 0, depart_Step: 0 };
+	}
+	const direct_Steps = [];
+	for(let i = 0; i < total_S; i++)
+	{
+		const st = steps[i];
+		const sn = Number(st && st.step_Num || 0);
+		if(st && st.node && st.node.id === node.id && sn >= 1)
+		{
+			if(direct_Steps.indexOf(sn) < 0) { direct_Steps.push(sn); }
+		}
+	}
+	if(direct_Steps.length > 0)
+	{
+		direct_Steps.sort((a, b) => a - b);
+		const first = direct_Steps[0];
+		const last = direct_Steps[direct_Steps.length - 1];
+		return {
+			kind: "step",
+			total_Steps: total_S,
+			step_Nums: direct_Steps,
+			default_Min: first,
+			default_Max: last,
+			depart_Step: first < total_S ? (first + 1) : 0
+		};
+	}
+	if(node.type === "entrance" || node.type === "start")
+	{
+		return { kind: "start", total_Steps: total_S, step_Nums: [1], default_Min: 1, default_Max: 0, depart_Step: 1 };
+	}
+	const dec = (sol.node_Decisions && typeof sol.node_Decisions.get === "function") ? sol.node_Decisions.get(node.id) : null;
+	const n_Cell = Number(node.cell);
+	if(dec && dec.routed && Number.isFinite(n_Cell))
+	{
+		const pass_Steps = [];
+		for(let i = 0; i < total_S; i++)
+		{
+			const st = steps[i];
+			const sn = Number(st && st.step_Num || 0);
+			if(sn < 1) { continue; }
+			const cells = Array.isArray(st.path_Cells) ? st.path_Cells : (Array.isArray(st.leg_Cells) ? st.leg_Cells : []);
+			let hit = false;
+			for(let ci = 0; ci < cells.length; ci++)
+			{
+				if(Number(cells[ci]) === n_Cell) { hit = true; break; }
+			}
+			if(hit && pass_Steps.indexOf(sn) < 0) { pass_Steps.push(sn); }
+		}
+		if(pass_Steps.length > 0)
+		{
+			pass_Steps.sort((a, b) => a - b);
+			return {
+				kind: "enroute",
+				total_Steps: total_S,
+				step_Nums: pass_Steps,
+				default_Min: pass_Steps[0],
+				default_Max: pass_Steps[pass_Steps.length - 1],
+				depart_Step: 0
+			};
+		}
+	}
+	return { kind: "none", total_Steps: total_S, step_Nums: [], default_Min: 0, default_Max: 0, depart_Step: 0 };
+}
+
+function build_Quest_Node_Segment_Range_Ctx_HTML(sol, node)
+{
+	const info = resolve_Quest_Node_Route_Steps(sol, node);
+	if(!info || info.kind === "none") { return ""; }
+	const qk = (sol && sol.quest) ? sol.quest.quest_Name : active_Quest_Interior_Key;
+	sync_Quest_Route_Vis_State(qk, info.total_Steps);
+	const mode = quest_Route_Vis_State.mode;
+	const cur_Lo = mode === "all" ? 1 : (quest_Route_Vis_State.min_Step || 1);
+	const cur_Hi = mode === "all" ? info.total_Steps : (quest_Route_Vis_State.max_Step || info.total_Steps);
+	let html = "";
+	if(info.kind === "start")
+	{
+		html += "<div class = \"hm_Ctx_Section\">👁 Segment Display Range (Start)</div>"
+			+ "<button type = \"button\" class = \"hm_Ctx_Item" + (mode !== "all" && cur_Lo === 1 ? " is_Accent" : "") + "\" onclick = \"set_Quest_Route_Vis_Min(1); close_Hub_Map_Context_Menu();\">⇤ Set as Min Segment (" + _format_Quest_Vis_Range_Preview(1, cur_Hi) + " · From Start)</button>";
+	}
+	else if(info.kind === "step" && info.step_Nums.length === 1)
+	{
+		const k = info.step_Nums[0];
+		const min_Hi = Math.max(k, cur_Hi);
+		const max_Lo = Math.min(k, cur_Lo);
+		const min_Lbl = k === info.total_Steps
+			? ("(#" + k + " only)")
+			: ("(" + _format_Quest_Vis_Range_Preview(k, min_Hi) + " · Include Arrival)");
+		html += "<div class = \"hm_Ctx_Section\">👁 Segment Display Range (Step #" + k + ")</div>"
+			+ "<button type = \"button\" class = \"hm_Ctx_Item" + (mode !== "all" && cur_Lo === k ? " is_Accent" : "") + "\" onclick = \"set_Quest_Route_Vis_Min(" + k + "); close_Hub_Map_Context_Menu();\">⇤ Set as Min Segment " + min_Lbl + "</button>";
+		if(info.depart_Step > 0)
+		{
+			const dep = info.depart_Step;
+			const dep_Hi = Math.max(dep, cur_Hi);
+			html += "<button type = \"button\" class = \"hm_Ctx_Item" + (mode !== "all" && cur_Lo === dep ? " is_Accent" : "") + "\" onclick = \"set_Quest_Route_Vis_Min(" + dep + "); close_Hub_Map_Context_Menu();\">↦ Set as Min Segment (" + _format_Quest_Vis_Range_Preview(dep, dep_Hi) + " · Leaving Here)</button>";
+		}
+		html += "<button type = \"button\" class = \"hm_Ctx_Item" + (mode !== "all" && cur_Hi === k ? " is_Accent" : "") + "\" onclick = \"set_Quest_Route_Vis_Max(" + k + "); close_Hub_Map_Context_Menu();\">⇥ Set as Max Segment (" + _format_Quest_Vis_Range_Preview(max_Lo, k) + " · Stop Here)</button>"
+			+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"set_Quest_Route_Vis_Mode('only', " + k + "); close_Hub_Map_Context_Menu();\">🎯 Show Only Segment #" + k + "</button>";
+	}
+	else if(info.kind === "enroute" && info.step_Nums.length === 1)
+	{
+		const k = info.step_Nums[0];
+		const min_Hi = Math.max(k, cur_Hi);
+		const max_Lo = Math.min(k, cur_Lo);
+		html += "<div class = \"hm_Ctx_Section\">👁 Segment Display Range (On Segment #" + k + ")</div>"
+			+ "<button type = \"button\" class = \"hm_Ctx_Item" + (mode !== "all" && cur_Lo === k ? " is_Accent" : "") + "\" onclick = \"set_Quest_Route_Vis_Min(" + k + "); close_Hub_Map_Context_Menu();\">⇤ Set as Min Segment (" + _format_Quest_Vis_Range_Preview(k, min_Hi) + ")</button>"
+			+ "<button type = \"button\" class = \"hm_Ctx_Item" + (mode !== "all" && cur_Hi === k ? " is_Accent" : "") + "\" onclick = \"set_Quest_Route_Vis_Max(" + k + "); close_Hub_Map_Context_Menu();\">⇥ Set as Max Segment (" + _format_Quest_Vis_Range_Preview(max_Lo, k) + ")</button>"
+			+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"set_Quest_Route_Vis_Mode('only', " + k + "); close_Hub_Map_Context_Menu();\">🎯 Show Only Segment #" + k + "</button>";
+	}
+	else
+	{
+		const disp_Nums = info.step_Nums.length > 4
+			? [info.step_Nums[0], info.step_Nums[1], info.step_Nums[2], info.step_Nums[info.step_Nums.length - 1]]
+			: info.step_Nums.slice();
+		html += "<div class = \"hm_Ctx_Section\">👁 Segment Display Range (Steps " + info.step_Nums.map(n => "#" + n).join(", ") + ")</div>";
+		for(let vi = 0; vi < disp_Nums.length; vi++)
+		{
+			const vn = disp_Nums[vi];
+			html += "<div class = \"qm_Seg_Range_Visit_Row\" onclick = \"event.stopPropagation();\">"
+				+ "<span class = \"qm_Seg_Visit_Lbl\">#" + vn + "</span>"
+				+ "<button type = \"button\" class = \"qm_Mini_Btn" + (mode !== "all" && cur_Lo === vn ? " is_Active" : "") + "\" onclick = \"set_Quest_Route_Vis_Min(" + vn + "); close_Hub_Map_Context_Menu();\" title = \"Set Step #" + vn + " as Min Segment\">⇤ Min</button>"
+				+ "<button type = \"button\" class = \"qm_Mini_Btn" + (mode !== "all" && cur_Hi === vn ? " is_Active" : "") + "\" onclick = \"set_Quest_Route_Vis_Max(" + vn + "); close_Hub_Map_Context_Menu();\" title = \"Set Step #" + vn + " as Max Segment\">⇥ Max</button>"
+				+ "<button type = \"button\" class = \"qm_Mini_Btn" + (mode === "only" && cur_Lo === vn ? " is_Active" : "") + "\" onclick = \"set_Quest_Route_Vis_Mode('only', " + vn + "); close_Hub_Map_Context_Menu();\" title = \"Show only Step #" + vn + "\">🎯 Only</button>"
+				+ "</div>";
+		}
+	}
+	if(has_Active_Quest_Route_Vis_Filter())
+	{
+		html += "<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"reset_Quest_Route_Visibility(); close_Hub_Map_Context_Menu();\">↺ Show All Route Segments</button>";
+	}
+	return html;
+}
+
 function open_Quest_DDoor_Context_Menu(ev, step_Num)
 {
 	if(ev) { ev.preventDefault(); ev.stopPropagation(); }
@@ -6606,10 +7168,22 @@ function open_Quest_DDoor_Context_Menu(ev, step_Num)
 	const st = (sol.steps || []).find(s => s.step_Num === Number(step_Num));
 	if(!st || !st.node) { return; }
 	const qk = sol.quest.quest_Name;
+	const total_S = Array.isArray(sol.steps) ? sol.steps.length : 0;
+	sync_Quest_Route_Vis_State(qk, total_S);
+	const mode = quest_Route_Vis_State.mode;
+	const cur_Lo = mode === "all" ? 1 : (quest_Route_Vis_State.min_Step || 1);
+	const cur_Hi = mode === "all" ? total_S : (quest_Route_Vis_State.max_Step || total_S);
+	const sn = st.step_Num;
 	const safe_QK = escape_HTML_Attribute(qk).replace(/'/g, "\\'");
 	const safe_NID = escape_HTML_Attribute(st.node.id).replace(/'/g, "\\'");
-	const html = "<div class = \"hm_Ctx_Header\">🌀 Dimension Door · Step #" + st.step_Num + " <span class = \"hm_Ctx_Sub\">(saves ~" + Math.round(st.ddoor_Saved_Sec || 0) + "s)</span></div>"
+	const html = "<div class = \"hm_Ctx_Header\">🌀 Dimension Door · Step #" + sn + " <span class = \"hm_Ctx_Sub\">(saves ~" + Math.round(st.ddoor_Saved_Sec || 0) + "s)</span></div>"
 		+ "<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"toggle_Quest_DDoor_Skip('" + safe_QK + "', '" + safe_NID + "', true); close_Hub_Map_Context_Menu();\">⊘ Skip This Dimension Door (Route Walking Instead)</button>"
+		+ "<div class = \"hm_Ctx_Sep\"></div>"
+		+ "<div class = \"hm_Ctx_Section\">👁 Segment Display Range</div>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item" + (mode !== "all" && cur_Lo === sn ? " is_Accent" : "") + "\" onclick = \"set_Quest_Route_Vis_Min(" + sn + "); close_Hub_Map_Context_Menu();\">⇤ Set as Min Segment (" + _format_Quest_Vis_Range_Preview(sn, Math.max(sn, cur_Hi)) + ")</button>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item" + (mode !== "all" && cur_Hi === sn ? " is_Accent" : "") + "\" onclick = \"set_Quest_Route_Vis_Max(" + sn + "); close_Hub_Map_Context_Menu();\">⇥ Set as Max Segment (" + _format_Quest_Vis_Range_Preview(Math.min(sn, cur_Lo), sn) + ")</button>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"set_Quest_Route_Vis_Mode('only', " + sn + "); close_Hub_Map_Context_Menu();\">🎯 Show Only Segment #" + sn + "</button>"
+		+ (has_Active_Quest_Route_Vis_Filter() ? "<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"reset_Quest_Route_Visibility(); close_Hub_Map_Context_Menu();\">↺ Show All Route Segments</button>" : "")
 		+ "<div class = \"hm_Ctx_Sep\"></div>"
 		+ "<div class = \"hm_Ctx_Section\">Dimension Door Settings</div>"
 		+ build_Quest_DDoor_Inline_Controls_HTML(qk);
@@ -6655,9 +7229,15 @@ function open_Quest_Map_Node_Context_Menu(ev, node_Id)
 
 	let html = "<div class = \"hm_Ctx_Header\">" + escape_HTML_Attribute(clean_Lbl) + "</div>";
 
+	const seg_Range_HTML = build_Quest_Node_Segment_Range_Ctx_HTML(sol, node);
+
 	// If this IS a user-defined Forced Waypoint, allow editing constraints or removing it!
 	if(node._is_Forced_WP)
 	{
+		if(seg_Range_HTML)
+		{
+			html += seg_Range_HTML + "<div class = \"hm_Ctx_Sep\"></div>";
+		}
 		html += "<div class = \"hm_Ctx_Section\">Waypoint Ordering Constraints</div>"
 			+ "<div class = \"qm_DDoor_Ctrl_Row\"><span>After:</span><select class = \"qm_Inline_Select\" onchange = \"update_Quest_Forced_Waypoint('" + safe_QK + "', '" + safe_Id + "', { after_Node_Id: this.value })\">" + _build_Quest_Step_Order_Select_Options(sol, node.after_Node_Id || "", "after") + "</select></div>"
 			+ "<div class = \"qm_DDoor_Ctrl_Row\"><span>Before:</span><select class = \"qm_Inline_Select\" onchange = \"update_Quest_Forced_Waypoint('" + safe_QK + "', '" + safe_Id + "', { before_Node_Id: this.value })\">" + _build_Quest_Step_Order_Select_Options(sol, node.before_Node_Id || "", "before") + "</select></div>"
@@ -6718,6 +7298,11 @@ function open_Quest_Map_Node_Context_Menu(ev, node_Id)
 			+ "<div class = \"hm_Ctx_Sep\"></div>";
 	}
 
+	if(seg_Range_HTML)
+	{
+		html += seg_Range_HTML + "<div class = \"hm_Ctx_Sep\"></div>";
+	}
+
 	// Force route through this node with optional Prerequisite / Post-requisite!
 	_qm_Pending_Forced_Point = {
 		quest_Key: qk,
@@ -6765,13 +7350,20 @@ function open_Quest_Route_Leg_Context_Menu(ev, step_Num)
 	const safe_TN = escape_HTML_Attribute(st.node ? st.node.id : "").replace(/'/g, "\\'");
 	const after_Pre = prev_St && prev_St.node ? prev_St.node.id : "";
 	const before_Pre = st.node ? st.node.id : "";
-	const is_Seg_Dim = is_Quest_Route_Step_Dimmed(st.step_Num);
-	const is_Indiv_Dim = quest_Route_Vis_State.dimmed_Steps && quest_Route_Vis_State.dimmed_Steps.has(st.step_Num);
-	let html = "<div class = \"hm_Ctx_Header\">🧭 Segment #" + st.step_Num + " → " + escape_HTML_Attribute(_sanitize_Quest_Display_Label(st.node && st.node.label)) + "</div>"
-		+ "<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"set_Quest_Map_Route_Focus(" + st.step_Num + ", '" + safe_TN + "', true); close_Hub_Map_Context_Menu();\">✨ Isolate / Highlight This Segment</button>"
-		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"toggle_Quest_Route_Step_Dim(" + st.step_Num + "); close_Hub_Map_Context_Menu();\">" + (is_Indiv_Dim ? ("👁 Restore Segment #" + st.step_Num + " Opacity") : ("◌ Make Segment #" + st.step_Num + " Transparent (Click-Through)")) + "</button>"
-		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"set_Quest_Route_Vis_Mode('upto', " + st.step_Num + "); close_Hub_Map_Context_Menu();\">⏭ Show Route Up To Step #" + st.step_Num + " (1–" + st.step_Num + ")</button>"
-		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"set_Quest_Route_Vis_Mode('only', " + st.step_Num + "); close_Hub_Map_Context_Menu();\">🎯 Show Only Step #" + st.step_Num + "</button>"
+	const total_S = Array.isArray(sol.steps) ? sol.steps.length : 0;
+	sync_Quest_Route_Vis_State(qk, total_S);
+	const mode = quest_Route_Vis_State.mode;
+	const cur_Lo = mode === "all" ? 1 : (quest_Route_Vis_State.min_Step || 1);
+	const cur_Hi = mode === "all" ? total_S : (quest_Route_Vis_State.max_Step || total_S);
+	const sn = st.step_Num;
+	const is_Seg_Dim = is_Quest_Route_Step_Dimmed(sn);
+	const is_Indiv_Dim = quest_Route_Vis_State.dimmed_Steps && quest_Route_Vis_State.dimmed_Steps.has(sn);
+	let html = "<div class = \"hm_Ctx_Header\">🧭 Segment #" + sn + " → " + escape_HTML_Attribute(_sanitize_Quest_Display_Label(st.node && st.node.label)) + "</div>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"set_Quest_Map_Route_Focus(" + sn + ", '" + safe_TN + "', true); close_Hub_Map_Context_Menu();\">✨ Isolate / Highlight This Segment</button>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"toggle_Quest_Route_Step_Dim(" + sn + "); close_Hub_Map_Context_Menu();\">" + (is_Indiv_Dim ? ("👁 Restore Segment #" + sn + " Opacity") : ("◌ Make Segment #" + sn + " Transparent (Click-Through)")) + "</button>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item" + (mode !== "all" && cur_Lo === sn ? " is_Accent" : "") + "\" onclick = \"set_Quest_Route_Vis_Min(" + sn + "); close_Hub_Map_Context_Menu();\">⇤ Set as Min Segment (" + _format_Quest_Vis_Range_Preview(sn, Math.max(sn, cur_Hi)) + ")</button>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item" + (mode !== "all" && cur_Hi === sn ? " is_Accent" : "") + "\" onclick = \"set_Quest_Route_Vis_Max(" + sn + "); close_Hub_Map_Context_Menu();\">⇥ Set as Max Segment (" + _format_Quest_Vis_Range_Preview(Math.min(sn, cur_Lo), sn) + ")</button>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"set_Quest_Route_Vis_Mode('only', " + sn + "); close_Hub_Map_Context_Menu();\">🎯 Show Only Segment #" + sn + "</button>"
 		+ (has_Active_Quest_Route_Vis_Filter() || is_Seg_Dim ? ("<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"reset_Quest_Route_Visibility(); close_Hub_Map_Context_Menu();\">↺ Show All Route Segments</button>") : "");
 	if(st.used_DDoor)
 	{
@@ -8378,6 +8970,40 @@ function render_Quest_Interior_Map_View()
 		parts.push("<g class = \"qm_Teleport_Links_Layer\">" + tp_Svg.join("") + "</g>");
 	}
 
+	// 2C. Crucible Maze of Cunning: 9 Dynamic Pivot Door Overlays (K=amber, I=cyan, H=violet)
+	if(quest.quest_Name === "The Crucible" && typeof CRUCIBLE_MAZE_PIVOT_DOORS !== "undefined" && Array.isArray(CRUCIBLE_MAZE_PIVOT_DOORS))
+	{
+		const maze_Floor_OK = (opts.floor_Filter === "all") || in_Floor(-109.0);
+		if(maze_Floor_OK)
+		{
+			const wx_To_U = (wx) => 321.5 + (wx + 60.0) * 2.8836;
+			const wy_To_V = (wy) => 422.8 - (wy - 240.0) * 2.8836;
+			const d_Cols = { K: "#f59e0b", I: "#38bdf8", H: "#c084fc" };
+			const pd_Svg = [];
+			for(let di = 0; di < CRUCIBLE_MAZE_PIVOT_DOORS.length; di++)
+			{
+				const pd = CRUCIBLE_MAZE_PIVOT_DOORS[di];
+				const col = d_Cols[pd.valve] || "#94a3b8";
+				const px = wx_To_U(pd.pivot[0]), py = wy_To_V(pd.pivot[1]);
+				const t0x = wx_To_U(pd.tip0[0]), t0y = wy_To_V(pd.tip0[1]);
+				const t1x = wx_To_U(pd.tip1[0]), t1y = wy_To_V(pd.tip1[1]);
+				const r = Math.hypot(t0x - px, t0y - py);
+				const cross = (t0x - px) * (t1y - py) - (t0y - py) * (t1x - px);
+				const sweep = cross >= 0 ? 1 : 0;
+				const mx = (t0x + t1x) * 0.5, my = (t0y + t1y) * 0.5;
+				pd_Svg.push("<g pointer-events = \"none\" opacity = \"0.85\">"
+					+ "<title>" + escape_HTML_Attribute(pd.id + " (Valve " + pd.valve + " pivot door — solid=initial, dashed=toggled)") + "</title>"
+					+ "<path d = \"M " + t0x.toFixed(1) + "," + t0y.toFixed(1) + " A " + r.toFixed(1) + "," + r.toFixed(1) + " 0 0," + sweep + " " + t1x.toFixed(1) + "," + t1y.toFixed(1) + "\" fill = \"none\" stroke = \"" + col + "\" stroke-width = \"1.0\" stroke-dasharray = \"2,2\" opacity = \"0.48\"/>"
+					+ "<line x1 = \"" + px.toFixed(1) + "\" y1 = \"" + py.toFixed(1) + "\" x2 = \"" + t1x.toFixed(1) + "\" y2 = \"" + t1y.toFixed(1) + "\" stroke = \"" + col + "\" stroke-width = \"1.6\" stroke-dasharray = \"3,2\" opacity = \"0.52\"/>"
+					+ "<line x1 = \"" + px.toFixed(1) + "\" y1 = \"" + py.toFixed(1) + "\" x2 = \"" + t0x.toFixed(1) + "\" y2 = \"" + t0y.toFixed(1) + "\" stroke = \"" + col + "\" stroke-width = \"2.8\" stroke-linecap = \"round\"/>"
+					+ "<circle cx = \"" + px.toFixed(1) + "\" cy = \"" + py.toFixed(1) + "\" r = \"2.6\" fill = \"#0f172a\" stroke = \"" + col + "\" stroke-width = \"1.5\"/>"
+					+ "<text x = \"" + mx.toFixed(1) + "\" y = \"" + (my + 2.5).toFixed(1) + "\" text-anchor = \"middle\" font-size = \"6.8\" font-weight = \"800\" fill = \"" + col + "\" stroke = \"#020617\" stroke-width = \"1.8\" paint-order = \"stroke\">" + escape_HTML_Attribute(pd.id) + "</text>"
+					+ "</g>");
+			}
+			parts.push("<g class = \"qm_Pivot_Doors_Layer\">" + pd_Svg.join("") + "</g>");
+		}
+	}
+
 	// 3. Dependency Wiring Links (Lever -> Gate, Key -> Locked Door, Crest -> Socket -> Door, Encounter -> Barrier)
 	if(opts.show_Wiring)
 	{
@@ -8421,14 +9047,23 @@ function render_Quest_Interior_Map_View()
 	//    - Transit-map side-by-side parallel two-lane offset (apply_Parallel_Lane_Offsets_To_Legs) separates out-and-back / shared hallways cleanly!
 	//    - Rendered in REVERSE step order (steps.length - 1 down to 0) so earlier segments sit higher; clicking any overlap cycles to segments underneath!
 	const route_Parts = [];
-	const build_Ground_Segment_SVG = (seg_Pts, leg_Color, leg_W, leg_Op, on_Floor_Override = null, leg_Dash = "") =>
+	const build_Ground_Segment_SVG = (seg_Pts, leg_Color, leg_W, leg_Op, on_Floor_Override = null, leg_Dash = "", under_Halo = null) =>
 	{
 		if(seg_Pts.length < 2) { return ""; }
 		const on_Floor_Seg = (typeof on_Floor_Override === "boolean") ? on_Floor_Override : ((opts.floor_Filter === "all") || seg_Pts.some(p => in_Floor(p.z)));
 		const eff_Op = on_Floor_Seg ? leg_Op : "0.18";
 		const d_Attr = seg_Pts.map((p, idx) => (idx === 0 ? "M " : "L ") + p.u.toFixed(1) + "," + p.v.toFixed(1)).join(" ");
 		const dash_Attr = leg_Dash ? (" stroke-dasharray = \"" + leg_Dash + "\"") : "";
-		let seg_Out = "<path class = \"qm_Route_Casing\" d = \"" + d_Attr + "\" fill = \"none\" stroke = \"rgba(2,6,23,0.88)\" stroke-width = \"" + (Number(leg_W) + 2.6) + "\" stroke-linecap = \"round\" stroke-linejoin = \"round\" opacity = \"" + eff_Op + "\" pointer-events = \"none\"/>"
+		let halo_Out = "";
+		if(under_Halo)
+		{
+			const outer_Col = under_Halo.outer_Color || "rgba(168, 85, 247, 0.30)";
+			const inner_Col = under_Halo.inner_Color || "rgba(168, 85, 247, 0.62)";
+			halo_Out = "<path class = \"qm_Route_Stealth_Halo\" d = \"" + d_Attr + "\" fill = \"none\" stroke = \"" + outer_Col + "\" stroke-width = \"" + (Number(leg_W) + 9.0).toFixed(1) + "\" stroke-linecap = \"round\" stroke-linejoin = \"round\" opacity = \"" + eff_Op + "\" pointer-events = \"none\"/>"
+				+ "<path class = \"qm_Route_Stealth_Halo\" d = \"" + d_Attr + "\" fill = \"none\" stroke = \"" + inner_Col + "\" stroke-width = \"" + (Number(leg_W) + 5.4).toFixed(1) + "\" stroke-linecap = \"round\" stroke-linejoin = \"round\" opacity = \"" + eff_Op + "\" pointer-events = \"none\"/>";
+		}
+		let seg_Out = halo_Out
+			+ "<path class = \"qm_Route_Casing\" d = \"" + d_Attr + "\" fill = \"none\" stroke = \"rgba(2,6,23,0.88)\" stroke-width = \"" + (Number(leg_W) + 2.6) + "\" stroke-linecap = \"round\" stroke-linejoin = \"round\" opacity = \"" + eff_Op + "\" pointer-events = \"none\"/>"
 			+ "<path class = \"qm_Route_Line\" d = \"" + d_Attr + "\" fill = \"none\" stroke = \"" + leg_Color + "\" stroke-width = \"" + leg_W + "\"" + dash_Attr + " stroke-linecap = \"round\" stroke-linejoin = \"round\" opacity = \"" + eff_Op + "\" pointer-events = \"none\"/>"
 			+ "<path class = \"qm_Route_Hit\" d = \"" + d_Attr + "\" fill = \"none\" stroke = \"transparent\" stroke-width = \"14\" stroke-linecap = \"round\" stroke-linejoin = \"round\" pointer-events = \"stroke\"/>";
 		const mid_I = Math.floor(seg_Pts.length / 2);
@@ -8448,7 +9083,7 @@ function render_Quest_Interior_Map_View()
 	{
 		const on_Floor_L = (opts.floor_Filter === "all") || in_Floor(pA.z) || in_Floor(pB.z);
 		const eff_Op = on_Floor_L ? leg_Op : "0.18";
-		const col = kind === "jump" ? "#a78bfa" : (kind === "drop" ? "#f59e0b" : "#22d3ee");
+		const col = kind === "jump" ? "#34d399" : (kind === "drop" ? "#f59e0b" : "#22d3ee");
 		const glyph = kind === "jump" ? "⬆" : (kind === "drop" ? "⬇" : "↕");
 		const mx = (pA.u + pB.u) * 0.5, my = (pA.v + pB.v) * 0.5;
 		const dx = pB.u - pA.u, dy = pB.v - pA.v;
@@ -8481,9 +9116,14 @@ function render_Quest_Interior_Map_View()
 		const pc = st.path_Cells || [];
 		if(nav_Pts.length < 2 && pc.length < 2) { step_Chunks_List[s] = null; continue; }
 		const is_Forced_Leg = Boolean(st.node && st.node._is_Forced_WP);
-		const is_Stealth_Leg = Boolean(st.stealth_Info && st.stealth_Info.recommended);
-		const leg_Color = is_Forced_Leg ? "#f472b6" : (is_Stealth_Leg ? "#a78bfa" : "#38bdf8");
-		const leg_Dash = is_Stealth_Leg ? "7 4" : "";
+		const is_Stealth_Viable = Boolean(st.stealth_Info && st.stealth_Info.recommended);
+		const is_Stealth_Active = Boolean(is_Stealth_Viable && st.stealth_Info.active);
+		const is_Stealth_Preview = Boolean(is_Stealth_Viable && !st.stealth_Info.active);
+		const leg_Color = is_Forced_Leg ? "#f472b6" : (is_Stealth_Active ? "#a855f7" : "#38bdf8");
+		const leg_Dash = "";
+		const under_Halo = (!is_Forced_Leg && is_Stealth_Preview)
+			? { outer_Color: "rgba(168, 85, 247, 0.30)", inner_Color: "rgba(168, 85, 247, 0.62)" }
+			: null;
 		const leg_Op = s === 0 ? "0.96" : "0.88";
 		const leg_W = s === 0 ? "3.2" : "2.6";
 		const chunks = [];
@@ -8551,7 +9191,7 @@ function render_Quest_Interior_Map_View()
 			}
 			push_Ground(cur_Seg);
 		}
-		step_Chunks_List[s] = { st: st, leg_Color: leg_Color, leg_W: leg_W, leg_Op: leg_Op, leg_Dash: leg_Dash, chunks: chunks };
+		step_Chunks_List[s] = { st: st, leg_Color: leg_Color, leg_W: leg_W, leg_Op: leg_Op, leg_Dash: leg_Dash, under_Halo: under_Halo, chunks: chunks };
 	}
 	const offset_Ground_Polys = (all_Ground_Chunks.length >= 2 && typeof apply_Parallel_Lane_Offsets_To_Legs === "function")
 		? apply_Parallel_Lane_Offsets_To_Legs(all_Ground_Chunks, 3.0)
@@ -8573,7 +9213,7 @@ function render_Quest_Interior_Map_View()
 			if(ch.kind === "ground")
 			{
 				const pts_Draw = offset_Ground_Polys[ch.ground_Idx] || all_Ground_Chunks[ch.ground_Idx];
-				leg_Buf.push(build_Ground_Segment_SVG(pts_Draw, rec.leg_Color, rec.leg_W, rec.leg_Op, ch.on_Floor, rec.leg_Dash || ""));
+				leg_Buf.push(build_Ground_Segment_SVG(pts_Draw, rec.leg_Color, rec.leg_W, rec.leg_Op, ch.on_Floor, rec.leg_Dash || "", rec.under_Halo));
 			}
 			else
 			{
@@ -8718,6 +9358,7 @@ function render_Quest_Interior_Map_View()
 	for(let i = 0; i < nodes.length; i++)
 	{
 		const n = nodes[i];
+		if(n.hidden_Pin) { continue; }
 		// Skip virtual gate doors that share exact coordinates with an explicit objective/portal node (e.g. Bag Seam gate)
 		if(n.type === "door" && Number(n.interact_Sec || 0) === 0 && non_Door_Coords.has(n.u + "|" + n.v)) { continue; }
 		const leg_K = (typeof get_Quest_Interior_Node_Legend_Key === "function") ? get_Quest_Interior_Node_Legend_Key(n.type) : String(n.type || "");
@@ -9032,7 +9673,10 @@ function render_Quest_Interior_Map_View()
 		{
 			const up_MPS = (typeof compute_Flowing_Water_Speed_MPS === "function") ? compute_Flowing_Water_Speed_MPS(sol.phys.swim_Skill, sol.phys.water_Current.tier, -1) : 0;
 			const dn_MPS = (typeof compute_Flowing_Water_Speed_MPS === "function") ? compute_Flowing_Water_Speed_MPS(sol.phys.swim_Skill, sol.phys.water_Current.tier, 1) : 0;
-			const cur_Tip = sol.phys.water_Current.label + " · Downstream: " + dn_MPS + " m/s · Upstream at Swim " + sol.phys.swim_Skill + ": " + (up_MPS > 0 ? (up_MPS + " m/s (swim-back unlocked!)") : ("Blocked (need >" + (sol.phys.water_Current.tier * 10 - 100) + " Swim to overcome)"));
+			const min_Sw = (typeof get_Min_Swim_To_Overcome_Current === "function")
+				? get_Min_Swim_To_Overcome_Current(sol.phys.water_Current.tier)
+				: Math.ceil(((sol.phys.water_Current.tier / 10.0 - 0.85) / 6.9444) * 100);
+			const cur_Tip = sol.phys.water_Current.label + " · Downstream: " + dn_MPS + " m/s · Upstream at Swim " + sol.phys.swim_Skill + ": " + (up_MPS > 0 ? (up_MPS + " m/s (upstream unlocked!)") : ("Blocked (need ≥" + min_Sw + " Swim to overcome)"));
 			phys_Pills.push("<span class = \"qm_Physics_Pill\" title = \"" + escape_HTML_Attribute(cur_Tip) + "\">🌊 Current T" + sol.phys.water_Current.tier + (up_MPS > 0 ? " ⇄" : " →") + "</span>");
 		}
 		if(sm.da_Level && sm.da_Level !== "None")
@@ -9069,7 +9713,11 @@ function render_Quest_Interior_Map_View()
 			+ dd_Badge
 			+ wall_Badge
 			+ phys_Pills.join("")
-			+ (sol.maze_Solution ? ("<span class = \"qm_Live_Stat_Pill\" title = \"" + escape_HTML_Attribute(sol.maze_Solution.steps.join(" → ")) + "\">🧩 Maze: " + escape_HTML_Attribute(sol.maze_Solution.summary_Text) + "</span>") : "")
+			+ (sol.maze_Solution
+				? ("<span class = \"qm_Live_Stat_Pill\" title = \"" + escape_HTML_Attribute((sol.maze_Solution.steps || []).join(" → ")) + "\">🧩 Maze: " + escape_HTML_Attribute(sol.maze_Solution.summary_Text) + "</span>"
+					+ (sol.maze_Solution.recommend_Hireling ? ("<span class = \"qm_Live_Stat_Pill\" style = \"color:#fbbf24;border-color:#d97706;\" title = \"" + escape_HTML_Attribute(sol.maze_Solution.hireling_Tip) + "\">🤝 Summon Hireling</span>") : "")
+					+ "<button type = \"button\" class = \"qm_Variant_Pill\" title = \"Copy DDO party chat callout (/p) for Crucible Maze\" onclick = \"copy_Crucible_Maze_Callout()\">📋 Copy /p Callout</button>")
+				: "")
 			+ variant_HTML
 			+ "<span>Mode: <strong>" + escape_HTML_Attribute(mode_Lbl) + "</strong></span>"
 			+ stats_HTML;
@@ -9084,20 +9732,43 @@ function render_Quest_Interior_Map_View()
 		else
 		{
 			const cur_Vis_Mode = quest_Route_Vis_State.mode;
-			const cur_Vis_N = Math.max(1, Math.min(steps.length, quest_Route_Vis_State.step_Num || steps.length));
+			const cur_Min = Math.max(1, Math.min(steps.length, quest_Route_Vis_State.min_Step || 1));
+			const cur_Max = Math.max(cur_Min, Math.min(steps.length, quest_Route_Vis_State.max_Step || steps.length));
 			const any_Vis_Dim = has_Active_Quest_Route_Vis_Filter();
 			const dim_Cnt = quest_Route_Vis_State.dimmed_Steps ? quest_Route_Vis_State.dimmed_Steps.size : 0;
-			const scrub_Txt = cur_Vis_Mode === "upto"
-				? ("1–" + cur_Vis_N + " / " + steps.length)
-				: (cur_Vis_Mode === "only" ? ("#" + cur_Vis_N + " / " + steps.length) : ("All (" + steps.length + ")" + (dim_Cnt > 0 ? (" · " + dim_Cnt + " ghost") : "")));
-			const scrubber_HTML = "<div class = \"qm_Scrubber_Bar\" title = \"Make route segments transparent individually (👁) or step through segments 1..N to declutter overlapping corridors\">"
+			const ghost_Bit = dim_Cnt > 0 ? (" · " + dim_Cnt + " ghost") : "";
+			const scrub_Txt = cur_Vis_Mode === "all"
+				? ("All (1–" + steps.length + ")" + ghost_Bit)
+				: ((cur_Vis_Mode === "only" || cur_Min === cur_Max)
+					? ("#" + cur_Min + " / " + steps.length + ghost_Bit)
+					: (cur_Min + "–" + cur_Max + " / " + steps.length + ghost_Bit));
+			const denom = Math.max(1, steps.length - 1);
+			const pct_Min = steps.length > 1 ? ((cur_Min - 1) / denom) * 100 : 0;
+			const pct_Max = steps.length > 1 ? ((cur_Max - 1) / denom) * 100 : 100;
+			const min_Z = cur_Min >= steps.length ? 4 : 3;
+			const max_Z = cur_Min >= steps.length ? 3 : 4;
+			const scrubber_HTML = "<div class = \"qm_Scrubber_Bar\" title = \"Set Min/Max visible segment range, make segments transparent individually (👁), or right-click any node/segment to set Min/Max\">"
 				+ "<span class = \"qm_Scrub_Label\">👁 Segments:</span>"
 				+ "<button type = \"button\" class = \"qm_Mini_Btn" + (cur_Vis_Mode === "all" && dim_Cnt === 0 ? " is_Active" : "") + "\" data-vis-btn = \"all\" onclick = \"reset_Quest_Route_Visibility()\" title = \"Show all route segments\">All</button>"
-				+ "<button type = \"button\" class = \"qm_Mini_Btn" + (cur_Vis_Mode === "upto" ? " is_Active" : "") + "\" data-vis-btn = \"upto\" onclick = \"set_Quest_Route_Vis_Mode('upto', quest_Route_Vis_State.mode === 'all' ? 1 : quest_Route_Vis_State.step_Num)\" title = \"Show all segments from Start up to Step #N\">Up to #N</button>"
-				+ "<button type = \"button\" class = \"qm_Mini_Btn" + (cur_Vis_Mode === "only" ? " is_Active" : "") + "\" data-vis-btn = \"only\" onclick = \"set_Quest_Route_Vis_Mode('only', quest_Route_Vis_State.mode === 'all' ? 1 : quest_Route_Vis_State.step_Num)\" title = \"Show only Step #N (all others transparent)\">Only #N</button>"
-				+ "<button type = \"button\" class = \"qm_Mini_Btn qm_Scrub_Arrow\" onclick = \"step_Quest_Route_Scrubber(-1)\" title = \"Previous step\">◀</button>"
-				+ "<input type = \"range\" class = \"qm_Scrub_Slider\" min = \"1\" max = \"" + steps.length + "\" value = \"" + cur_Vis_N + "\" oninput = \"set_Quest_Route_Vis_Mode(quest_Route_Vis_State.mode === 'only' ? 'only' : 'upto', Number(this.value))\" title = \"Scrub route segments 1.." + steps.length + "\">"
-				+ "<button type = \"button\" class = \"qm_Mini_Btn qm_Scrub_Arrow\" onclick = \"step_Quest_Route_Scrubber(1)\" title = \"Next step\">▶</button>"
+				+ "<button type = \"button\" class = \"qm_Mini_Btn" + (cur_Vis_Mode === "only" ? " is_Active" : "") + "\" data-vis-btn = \"only\" onclick = \"set_Quest_Route_Vis_Mode('only', quest_Route_Vis_State.mode === 'all' ? 1 : quest_Route_Vis_State.min_Step)\" title = \"Show only a single segment (all others transparent)\">Only</button>"
+				+ "<span class = \"qm_Scrub_Bound_Group is_Min_Bound\" title = \"Minimum visible segment\">"
+				+   "<span class = \"qm_Scrub_Bound_Lbl\">Min</span>"
+				+   "<button type = \"button\" class = \"qm_Mini_Btn qm_Scrub_Arrow\" onclick = \"step_Quest_Route_Scrubber_Bound('min', -1)\" title = \"Decrease minimum segment\">◀</button>"
+				+   "<input type = \"number\" class = \"qm_Scrub_Num_Input\" data-vis-input = \"min\" min = \"1\" max = \"" + steps.length + "\" value = \"" + cur_Min + "\" onchange = \"set_Quest_Route_Vis_Min(Number(this.value))\" onkeydown = \"if(event.key==='Enter'){this.blur();}\" aria-label = \"Minimum segment\">"
+				+   "<button type = \"button\" class = \"qm_Mini_Btn qm_Scrub_Arrow\" onclick = \"step_Quest_Route_Scrubber_Bound('min', 1)\" title = \"Increase minimum segment\">▶</button>"
+				+ "</span>"
+				+ "<div class = \"qm_Dual_Range_Wrap\" title = \"Drag handles to set visible segment range (Min–Max)\">"
+				+   "<div class = \"qm_Dual_Range_Track\"></div>"
+				+   "<div class = \"qm_Dual_Range_Fill\" style = \"left:" + pct_Min.toFixed(2) + "%; width:" + Math.max(0, pct_Max - pct_Min).toFixed(2) + "%;\"></div>"
+				+   "<input type = \"range\" class = \"qm_Dual_Range_Input is_Min_Slider\" data-vis-slider = \"min\" min = \"1\" max = \"" + steps.length + "\" value = \"" + cur_Min + "\" style = \"z-index:" + min_Z + ";\" oninput = \"set_Quest_Route_Vis_Min(Number(this.value))\" aria-label = \"Minimum segment slider\">"
+				+   "<input type = \"range\" class = \"qm_Dual_Range_Input is_Max_Slider\" data-vis-slider = \"max\" min = \"1\" max = \"" + steps.length + "\" value = \"" + cur_Max + "\" style = \"z-index:" + max_Z + ";\" oninput = \"set_Quest_Route_Vis_Max(Number(this.value))\" aria-label = \"Maximum segment slider\">"
+				+ "</div>"
+				+ "<span class = \"qm_Scrub_Bound_Group is_Max_Bound\" title = \"Maximum visible segment\">"
+				+   "<span class = \"qm_Scrub_Bound_Lbl\">Max</span>"
+				+   "<button type = \"button\" class = \"qm_Mini_Btn qm_Scrub_Arrow\" onclick = \"step_Quest_Route_Scrubber_Bound('max', -1)\" title = \"Decrease maximum segment\">◀</button>"
+				+   "<input type = \"number\" class = \"qm_Scrub_Num_Input\" data-vis-input = \"max\" min = \"1\" max = \"" + steps.length + "\" value = \"" + cur_Max + "\" onchange = \"set_Quest_Route_Vis_Max(Number(this.value))\" onkeydown = \"if(event.key==='Enter'){this.blur();}\" aria-label = \"Maximum segment\">"
+				+   "<button type = \"button\" class = \"qm_Mini_Btn qm_Scrub_Arrow\" onclick = \"step_Quest_Route_Scrubber_Bound('max', 1)\" title = \"Increase maximum segment\">▶</button>"
+				+ "</span>"
 				+ "<span class = \"qm_Scrub_Count\">" + escape_HTML_Attribute(scrub_Txt) + "</span>"
 				+ "<button type = \"button\" class = \"qm_Mini_Btn\" data-vis-btn = \"reset\" style = \"display:" + (any_Vis_Dim ? "inline-flex" : "none") + ";\" onclick = \"reset_Quest_Route_Visibility()\" title = \"Restore full opacity on all segments\">↺ Reset</button>"
 				+ "</div>";
@@ -9109,8 +9780,10 @@ function render_Quest_Interior_Map_View()
 				const safe_Id = escape_HTML_Attribute(st.node.id).replace(/'/g, "\\'");
 				const is_Dim = is_Quest_Route_Step_Dimmed(st.step_Num);
 				const is_Eye_Dim = quest_Route_Vis_State.dimmed_Steps && quest_Route_Vis_State.dimmed_Steps.has(st.step_Num);
-				const is_Scrub_Edge = (cur_Vis_Mode === "upto" || cur_Vis_Mode === "only") && cur_Vis_N === st.step_Num;
-				return "<span class = \"hm_Route_Chip qm_Route_Chip" + (st.after_Completion ? " is_Post_Finish" : "") + (is_Dim ? " is_Dimmed_Step" : "") + (is_Scrub_Edge ? " is_Active_Scrub_Step" : "") + "\" data-step-num = \"" + st.step_Num + "\" onclick = \"on_Quest_Route_Chip_Click(event, " + st.step_Num + ")\" oncontextmenu = \"open_Quest_Route_Leg_Context_Menu(event, " + st.step_Num + ")\" onmouseenter = \"show_Quest_Interior_Node_Tooltip(event, '" + safe_Id + "'); set_Quest_Map_Route_Focus(" + st.step_Num + ", '" + safe_Id + "')\" onmouseleave = \"hide_Hub_Map_Tooltip(); clear_Quest_Map_Route_Focus()\" title = \"Click to show route up to Step #" + st.step_Num + " · Click 👁 to toggle segment transparency · Right-click for segment options\">"
+				const is_Min_Edge = cur_Vis_Mode !== "all" && st.step_Num === cur_Min;
+				const is_Max_Edge = cur_Vis_Mode !== "all" && st.step_Num === cur_Max;
+				const is_Scrub_Edge = is_Min_Edge || is_Max_Edge;
+				return "<span class = \"hm_Route_Chip qm_Route_Chip" + (st.after_Completion ? " is_Post_Finish" : "") + (is_Dim ? " is_Dimmed_Step" : "") + (is_Min_Edge ? " is_Range_Min_Edge" : "") + (is_Max_Edge ? " is_Range_Max_Edge" : "") + (is_Scrub_Edge ? " is_Active_Scrub_Step" : "") + "\" data-step-num = \"" + st.step_Num + "\" onclick = \"on_Quest_Route_Chip_Click(event, " + st.step_Num + ")\" oncontextmenu = \"open_Quest_Route_Leg_Context_Menu(event, " + st.step_Num + ")\" onmouseenter = \"show_Quest_Interior_Node_Tooltip(event, '" + safe_Id + "'); set_Quest_Map_Route_Focus(" + st.step_Num + ", '" + safe_Id + "')\" onmouseleave = \"hide_Hub_Map_Tooltip(); clear_Quest_Map_Route_Focus()\" title = \"Click for 1–#" + st.step_Num + " · Shift+Click to adjust Min/Max · Right-click for Min/Max &amp; segment options\">"
 					+ "<button type = \"button\" class = \"qm_Chip_Eye_Btn" + (is_Eye_Dim ? " is_Eye_Dimmed" : "") + "\" onclick = \"event.stopPropagation(); toggle_Quest_Route_Step_Dim(" + st.step_Num + ")\" title = \"" + (is_Eye_Dim ? ("Restore Segment #" + st.step_Num + " opacity") : ("Make Segment #" + st.step_Num + " transparent (see & click through overlaps)")) + "\">" + (is_Eye_Dim ? "◌" : "👁") + "</button>"
 					+ "<strong>#" + st.step_Num + "</strong> " + post_Tag + dd_Bit + escape_HTML_Attribute(_sanitize_Quest_Display_Label(st.node.label))
 					+ " <span class = \"pl_Sub_Hint\">(" + Math.round(st.dist_M) + "m · " + Math.round(st.total_Sec) + "s" + wt_Bit + ")</span></span>";
@@ -9121,13 +9794,21 @@ function render_Quest_Interior_Map_View()
 	}
 	if(leg_El)
 	{
+		const any_Stealth_Active = steps.some(st => st.stealth_Info && st.stealth_Info.recommended && st.stealth_Info.active);
+		const any_Stealth_Preview = steps.some(st => st.stealth_Info && st.stealth_Info.recommended && !st.stealth_Info.active);
+		const stealth_Leg = any_Stealth_Active
+			? "<span><span style = \"display:inline-block; width:14px; height:3px; border-radius:2px; background:#38bdf8; vertical-align:middle; margin-right:3px;\"></span>Route · <span style = \"display:inline-block; width:14px; height:3px; border-radius:2px; background:#a855f7; vertical-align:middle; margin-right:3px;\"></span>Stealth Section</span>"
+			: (any_Stealth_Preview
+				? "<span><span style = \"display:inline-block; width:14px; height:3px; border-radius:2px; background:#38bdf8; vertical-align:middle; margin-right:3px;\"></span>Route · <span style = \"display:inline-block; width:14px; height:3px; border-radius:2px; background:#38bdf8; box-shadow:0 0 0 2px rgba(168,85,247,0.65); vertical-align:middle; margin-right:3px;\"></span>Stealth Viable (Toggle 🥷 Stealth)</span>"
+				: "");
 		const tp_Leg = tp_Links.length > 0
 			? "<span><span class = \"qm_Leg_Dot\" style = \"background:#c084fc;\"></span> Portal Link (⚡ One-Way · ⇄ Chamber)</span>"
 			: "";
 		const det_Leg = (has_Detailed_Enemies && eff_Enemy_Mode !== "packs")
 			? "<span><span class = \"qm_Leg_Dot\" style = \"background:#ef4444;\"></span> Exact Enemy · <span class = \"qm_Leg_Dot\" style = \"background:#ea580c;\"></span> Ambush · <span class = \"qm_Leg_Dot\" style = \"background:#dc2626; border-color:#22d3ee;\"></span> Turret · <span class = \"qm_Leg_Dot\" style = \"background:#312e81; border-color:#a78bfa;\"></span> Sleeping · <span class = \"qm_Leg_Dot\" style = \"background:#f59e0b;\"></span> Room Group</span>"
 			: "";
-		leg_El.innerHTML = tp_Leg
+		leg_El.innerHTML = stealth_Leg
+			+ tp_Leg
 			+ det_Leg
 			+ "<span class = \"hm_Attribution_Text\">3D Dungeon Map · Use 🗺 Legend to toggle individual pins · Hover any pin for ΔW / ΔT &amp; aggro range · Double-click Entrance/Finish to exit</span>";
 	}

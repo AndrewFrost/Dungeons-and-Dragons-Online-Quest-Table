@@ -451,6 +451,56 @@ const QUEST_CHAINS = [
 		note: "Walk-up Ravenloft raid — no quest flagging prerequisites required."
 	},
 	{
+		id: "sharn_part1_mid",
+		name: "Masterminds of Sharn Part 1 (Middle Quests)",
+		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
+		targets: ["Red Rain", "Best Laid Plans", "The Same Old Song"],
+		prereqs: ["A Sharn Welcome"],
+		note: "Requires A Sharn Welcome completion before starting Red Rain, Best Laid Plans, or The Same Old Song."
+	},
+	{
+		id: "sharn_part1_finale",
+		name: "Masterminds of Sharn Part 1 (Just Business)",
+		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
+		targets: ["Just Business"],
+		prereqs: ["A Sharn Welcome", "Red Rain", "Best Laid Plans", "The Same Old Song"],
+		note: "Requires all prior Sharn Part 1 quests before Just Business."
+	},
+	{
+		id: "sharn_part2_start",
+		name: "Masterminds of Sharn Part 2 (No Refunds)",
+		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
+		targets: ["No Refunds"],
+		prereqs: ["Just Business"],
+		note: "Requires completing Sharn Part 1 (Just Business) before starting Part 2 (No Refunds)."
+	},
+	{
+		id: "sharn_part2_mid",
+		name: "Masterminds of Sharn Part 2 (Middle Quests)",
+		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
+		targets: ["House of Pain", "Blown Deadline"],
+		prereqs: ["No Refunds"],
+		note: "Requires No Refunds completion before House of Pain or Blown Deadline."
+	},
+	{
+		id: "sharn_part2_finale",
+		name: "Masterminds of Sharn Part 2 (Reach for the Sky)",
+		kind: "chain",
+		walk_Up_Target: false,
+		opener_Bypassable: false,
+		targets: ["Reach for the Sky"],
+		prereqs: ["No Refunds", "House of Pain", "Blown Deadline"],
+		note: "Requires No Refunds, House of Pain, and Blown Deadline before Reach for the Sky."
+	},
+	{
 		id: "sharn_raids",
 		name: "Masterminds of Sharn (Too Hot to Handle)",
 		kind: "raid",
@@ -731,26 +781,54 @@ for(let i = 0; i < QUEST_CHAINS.length; i++)
 function get_Effective_Flagging_Prereqs_For_Quest(adventure_Name, allow_Opener_Bypass)
 {
 	if(!adventure_Name || typeof QUEST_CHAINS_BY_TARGET === "undefined") { return null; }
-	const chains = QUEST_CHAINS_BY_TARGET.get(adventure_Name);
-	if(!chains || chains.length === 0) { return null; }
-	const reqs = [];
-	const seen = new Set();
-	for(let i = 0; i < chains.length; i++)
+	const ordered = [];
+	const emitted = new Set();
+	const visiting = new Set();
+	const visit = (q_Name, is_Root) =>
 	{
-		const ch = chains[i];
-		if(!ch || ch.walk_Up_Target) { continue; }
-		if(allow_Opener_Bypass && ch.opener_Bypassable) { continue; }
-		const prs = ch.prereqs || [];
-		for(let j = 0; j < prs.length; j++)
+		if(!q_Name || visiting.has(q_Name) || emitted.has(q_Name)) { return; }
+		const chains = QUEST_CHAINS_BY_TARGET.get(q_Name);
+		if(!chains || chains.length === 0) { return; }
+		visiting.add(q_Name);
+		for(let i = 0; i < chains.length; i++)
 		{
-			if(prs[j] && prs[j] !== adventure_Name && !seen.has(prs[j]))
+			const ch = chains[i];
+			if(!ch || ch.walk_Up_Target) { continue; }
+			if(allow_Opener_Bypass && ch.opener_Bypassable) { continue; }
+			const prs = ch.prereqs || [];
+			for(let j = 0; j < prs.length; j++)
 			{
-				seen.add(prs[j]);
-				reqs.push(prs[j]);
+				const pr = prs[j];
+				if(!pr || pr === q_Name || pr === adventure_Name) { continue; }
+				visit(pr, false);
+				if(!emitted.has(pr))
+				{
+					emitted.add(pr);
+					ordered.push(pr);
+				}
 			}
 		}
+		visiting.delete(q_Name);
+		if(is_Root) { return; }
+	};
+	visit(adventure_Name, true);
+	return ordered.length > 0 ? ordered : null;
+}
+
+function get_Quest_Min_Entry_Level(row)
+{
+	if(!row) { return 1; }
+	const tier = String(row.adventure_Tier || "Heroic");
+	const q_Lvl = Math.max(1, Number(row.level || 1));
+	const raw_Name = String(row.adventure_Name || "").toLowerCase().replace(/['’`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+	const bestow_Tbl = (typeof DDO_QUEST_BESTOW_RULES !== "undefined" && DDO_QUEST_BESTOW_RULES) ? DDO_QUEST_BESTOW_RULES : null;
+	const rule = bestow_Tbl ? (bestow_Tbl[raw_Name] || bestow_Tbl[raw_Name.replace(/\s+(?:heroic|epic|legendary)$/, "").trim()] || null) : null;
+	const bestow_Min = rule ? Math.max(0, Number(rule.min_Bestow_Level || 0)) : 0;
+	if(tier === "Heroic")
+	{
+		return Math.max(1, bestow_Min > 1 ? bestow_Min : Math.max(1, q_Lvl - 3));
 	}
-	return reqs.length > 0 ? reqs : null;
+	return Math.max(20, bestow_Min >= 20 ? bestow_Min : 20);
 }
 
 /* ---------- Quest Tags Catalog ("What to Expect") ---------- */
@@ -1888,7 +1966,6 @@ const DDO_TRAVEL_BASE_EDGES = [
 	["Harbor", "Korthos"],
 	["Korthos", "Keep on the Borderlands"],
 	["Harbor", "Isle of Dread"],
-	["Harbor", "Sharn"],
 	["Harbor", "Sharn Cliffside Docks"],
 	["Korthos", "Korthos Island"],
 	["Marketplace", "Hall of Heroes"],
@@ -1999,7 +2076,8 @@ const DDO_TRAVEL_DIRECTED_EDGES = [
 	["The Feywild",        "Harbor",            "Aqal the Wanderer (1-way)"],
 	["Eveningstar Cavern", "Gatekeeper's Grove","Eberron & Demonweb Portal (1-way)"],
 	["Meridia",            "The Twelve",        "Bazbeaux (Farshifter — 1-way)"],
-	["The Portable Hole",  "Marketplace",       "Interdimensional Portal (1-way)"]
+	["The Portable Hole",  "Marketplace",       "Interdimensional Portal (1-way)"],
+	["Harbor",             "Sharn",             "Captain Alban Dranmore (Airship — 1-way arrival)"]
 ];
 
 const DDO_TRAVEL_NODE_RULES = [
@@ -2676,16 +2754,16 @@ function get_Jump_Physics_Profile(mobility_Cfg, is_Mounted = false)
 //   Combined zero-intercept fit = 1.270 m/s at 100% speed (strictly proportional; mounts cannot climb ladders!)
 const DDO_BASE_LADDER_CLIMB_MPS = 1.27;
 const DDO_LAVA_SWIM_MULTIPLIER = 0.50;
+const DDO_SWIM_TERMINAL_MPS = 30.0;
 function get_Water_Physics_Profile(mobility_Cfg)
 {
 	const cfg = Object.assign({}, DDO_MOBILITY_DEFAULTS, mobility_Cfg || {});
 	const raw_Swim = cfg.swim_Skill !== undefined ? Number(cfg.swim_Skill) : 10;
-	const swim_Skill = Math.max(0, Math.min(120, Math.round(Number.isFinite(raw_Swim) ? raw_Swim : 10)));
-	const eff_Swim = Math.min(99, swim_Skill);
+	const swim_Skill = Math.max(0, Math.min(400, Math.round(Number.isFinite(raw_Swim) ? raw_Swim : 10)));
 	const jp = get_Jump_Physics_Profile(cfg);
 	const hop_FF_Mult = (jp.feather_Fall && jp.jump_Skill >= 20) ? 1.05 : (jp.jump_Skill >= 15 ? 1.02 : 1.0);
 
-	const base_Swim_MPS = 1.0 + (DDO_BASE_RUN_SPEED_MPS * (eff_Swim / 100));
+	const base_Swim_MPS = Math.min(DDO_SWIM_TERMINAL_MPS, 1.0 + (DDO_BASE_RUN_SPEED_MPS * (swim_Skill / 100)));
 	let leap_Water_Bonus_MPS = 0;
 	const leap_Ids = Array.isArray(cfg.leaps) ? cfg.leaps : [];
 	for(let i = 0; i < leap_Ids.length; i++)
@@ -2737,7 +2815,7 @@ const DDO_MOVEMENT_STATES = {
 	combat_Shuffle_MPS: 6.0,
 	swim_Base_MPS: 5.25,
 	swim_Accel_MPS2: 10.0,
-	swim_Terminal_MPS: 30.0,
+	swim_Terminal_MPS: DDO_SWIM_TERMINAL_MPS,
 	air_Gravity_MPS2: 25.0,
 	air_Terminal_MPS: 50.0,
 	ff_Horiz_MPS: 6.0,
@@ -2756,31 +2834,38 @@ const DDO_HARRIED_SPEED_TIERS = [
 	{ tier: 8, penalty_Pct: 70, visible: true,  tumble_Pen: 80, label: "Dungeon Alert: Red (−70%, No Tumble)" }
 ];
 
+// Returns minimum Swim skill needed to advance upstream (>0.15 m/s) against current_Tier (cur_MPS = tier / 10.0).
+function get_Min_Swim_To_Overcome_Current(current_Tier = 30)
+{
+	const tier = Math.max(0, Number(current_Tier || 0));
+	if(tier <= 0) { return 0; }
+	const cur_MPS = tier / 10.0;
+	const needed_MPS = cur_MPS + 0.15 - 1.0;
+	if(needed_MPS <= 0) { return 0; }
+	return Math.ceil((needed_MPS / DDO_BASE_RUN_SPEED_MPS) * 100.0);
+}
+
 // Flowing Water Current Physics:
-// Current impulse tiers: 20 (Gentle), 30 (Standard Dungeon e.g. Crucible / Fathom), 90 (Extreme Torrent e.g. Into the Deep).
+// Current impulse tiers: 20 (Gentle), 30 (Standard Dungeon e.g. Fathom), 90 (High-Push / Extreme Torrent e.g. Crucible / Into the Deep).
 // dir_Sign: +1 = downstream (pushed with current), -1 = upstream (swimming against current).
-// Returns effective net speed in m/s (0 = overpowered by upstream current; requires Speed.Swim > current_Tier / 10 to advance).
+// Returns effective net speed in m/s (0 = overpowered by upstream current; requires still-water swim > cur_MPS + 0.15 m/s).
 function compute_Flowing_Water_Speed_MPS(swim_Skill, current_Tier = 30, dir_Sign = 1)
 {
 	const sw = Math.max(0, Number(swim_Skill || 0));
 	const tier = Math.max(0, Number(current_Tier || 0));
-	const base_Still = Math.max(1.0, 1.0 + (DDO_BASE_RUN_SPEED_MPS * (Math.min(120, sw) / 100.0)));
+	const base_Still = Math.min(DDO_MOVEMENT_STATES.swim_Terminal_MPS, Math.max(1.0, 1.0 + (DDO_BASE_RUN_SPEED_MPS * (sw / 100.0))));
 	if(tier <= 0) { return Number(base_Still.toFixed(2)); }
-	// Speed.Swim scales both swim thrust (10.0 * mult) and top swim speed (5.25 * mult)
-	// Base Speed.Swim starts at 1.0 at 0 Swim and scales smoothly with Swim skill (+1% per point, or ~+2% with dedicated gear/buffs)
-	const swim_Mult = 1.0 + (sw / 100.0);
-	const swim_Thrust = DDO_MOVEMENT_STATES.swim_Accel_MPS2 * swim_Mult;
+	const cur_MPS = tier / 10.0;
 	if(dir_Sign < 0)
 	{
-		// Upstream force-balance threshold: must exceed current impulse (tier 20 -> >2.0x, tier 30 -> >3.0x, tier 90 -> >9.0x)
-		const net_Thrust = swim_Thrust - tier;
-		if(net_Thrust <= 0.15) { return 0; }
-		const net_Ratio = net_Thrust / Math.max(1.0, swim_Thrust);
-		const v_Up = Math.max(0.35, base_Still * net_Ratio);
+		// Upstream velocity balance: still-water swim speed must exceed current velocity (tier/10 m/s) by >0.15 m/s
+		// Breakpoints: Tier 5 -> 0 Swim, Tier 20 (2 m/s) -> 17 Swim, Tier 30 (3 m/s) -> 31 Swim, Tier 90 (9 m/s) -> 118 Swim
+		const v_Up = base_Still - cur_MPS;
+		if(v_Up <= 0.15) { return 0; }
 		return Number(Math.min(DDO_MOVEMENT_STATES.swim_Terminal_MPS, v_Up).toFixed(2));
 	}
 	// Downstream boost: current accelerates player toward underwater terminal velocity (30 m/s)
-	const cur_Boost_MPS = (tier / 10.0) * 3.1; // tier 20 -> +6.2 m/s, tier 30 -> +9.3 m/s, tier 90 -> +27.9 m/s (capped at 30)
+	const cur_Boost_MPS = cur_MPS * 3.1;
 	const v_Down = Math.min(DDO_MOVEMENT_STATES.swim_Terminal_MPS, base_Still + cur_Boost_MPS);
 	return Number(v_Down.toFixed(2));
 }
@@ -2827,7 +2912,7 @@ function compute_Air_Jet_Transit_Sec(vz_Impulse, delta_Z_M, horiz_M = 0, cycle_O
 
 // Per-Quest Curated Water Current Profiles (tiers: 20 = Gentle, 30 = Standard Dungeon, 90 = Extreme Torrent)
 const DDO_QUEST_WATER_CURRENT_PROFILES = {
-	"The Crucible":               { tier: 30, flow_Dir: "downstream", label: "Crucible Swim Tunnel (Tier 30 Current)" },
+	"The Crucible":               { tier: 90, flow_Dir: "downstream", label: "Crucible High-Push Swim Tunnel (Tier 90 Current)" },
 	"Into the Deep":              { tier: 90, flow_Dir: "downstream", label: "Rushing Underwater Torrent (Tier 90 Current)" },
 	"Fathom the Depths":          { tier: 30, flow_Dir: "downstream", label: "Submerged Cavern Current (Tier 30 Current)" },
 	"Spies in the House":         { tier: 20, flow_Dir: "downstream", label: "Sewer Canal Flow (Tier 20 Current)" },

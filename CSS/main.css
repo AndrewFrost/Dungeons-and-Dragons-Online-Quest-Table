@@ -6889,6 +6889,71 @@ body.dark_Mode .hm_Route_TP_Pill
 }
 .hm_Overlay_SVG.has_Route_Focus .hm_Route_Leg_Group.is_Route_Highlighted .hm_Flow_Chevron { opacity: 1.0; }
 .hm_Overlay_SVG.has_Route_Focus .hm_Route_Leg_Group.is_Route_Highlighted .hm_Flow_Chevron path { fill: #7dd3fc; }
+.hm_Route_Drop_Halo, .hm_Route_Lift_Halo
+{
+	fill: none;
+	stroke: rgba(2, 6, 23, 0.90);
+	stroke-width: calc(4.8px * var(--hm-line-scale, 1));
+	stroke-linecap: round;
+	pointer-events: stroke;
+	cursor: pointer;
+}
+.hm_Route_Drop_Line
+{
+	fill: none;
+	stroke: #fbbf24;
+	stroke-width: calc(2.4px * var(--hm-line-scale, 1));
+	stroke-dasharray: 4.2 3.2;
+	stroke-linecap: round;
+	pointer-events: stroke;
+	cursor: pointer;
+}
+.hm_Route_Lift_Line
+{
+	fill: none;
+	stroke: #c084fc;
+	stroke-width: calc(2.4px * var(--hm-line-scale, 1));
+	stroke-dasharray: 3.5 3.0;
+	stroke-linecap: round;
+	pointer-events: stroke;
+	cursor: pointer;
+}
+.hm_Route_Jump_Line
+{
+	fill: none;
+	stroke: #34d399;
+	stroke-width: calc(2.3px * var(--hm-line-scale, 1));
+	stroke-dasharray: 3.4 2.8;
+	stroke-linecap: round;
+	pointer-events: stroke;
+	cursor: pointer;
+}
+.hm_Drop_Endpoint_Takeoff { fill: #fbbf24; stroke: #020617; stroke-width: 1.1; pointer-events: none; }
+.hm_Drop_Endpoint_Land { fill: rgba(251, 191, 36, 0.25); stroke: #fbbf24; stroke-width: 1.25; pointer-events: none; }
+.hm_Lift_Endpoint { fill: #c084fc; stroke: #020617; stroke-width: 1.1; pointer-events: none; }
+.hm_Route_Vert_Badge
+{
+	font-size: calc(8.4px * var(--hm-line-scale, 1));
+	font-weight: 800;
+	paint-order: stroke;
+	stroke: rgba(2, 6, 23, 0.94);
+	stroke-width: 2.6px;
+	stroke-linejoin: round;
+	pointer-events: none;
+}
+.hm_Route_Vert_Badge.is_Drop { fill: #fde68a; }
+.hm_Route_Vert_Badge.is_Lift { fill: #e9d5ff; }
+.hm_Route_Vert_Badge.is_Jump { fill: #6ee7b7; }
+.hm_Pin_Forced_Ring
+{
+	fill: none;
+	stroke: #f472b6;
+	stroke-width: 2.0px;
+	stroke-dasharray: 3.2 2.2;
+	filter: drop-shadow(0 0 3px rgba(244, 114, 182, 0.85));
+	pointer-events: none;
+}
+.hm_Route_Step_Chip.is_Forced_Quest { border-color: rgba(244, 114, 182, 0.72); box-shadow: 0 0 0 1px rgba(244, 114, 182, 0.22); }
 .hm_Portal_Label.is_Hover_Only, .hm_Quest_Label.is_Hover_Only, .hm_POI_Label.is_Hover_Only, .hm_QG_Label.is_Hover_Only
 {
 	opacity: 0;
@@ -10089,6 +10154,10 @@ body.dark_Mode .gp_Total_Chip.is_Miss { background: rgba(127, 29, 29, 0.35); bor
 .gp_Eff_Preview { font-size: 0.78em; opacity: 0.8; margin-top: 2px; white-space: normal; line-height: 1.28; word-break: break-word; }
 .gp_Inline_Set { color: #7c3aed; font-weight: 700; font-size: 0.85em; }
 body.dark_Mode .gp_Inline_Set { color: #c4b5fd; }
+.gp_Legacy_Badge { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 0.72em; font-weight: 700; background: rgba(217, 119, 6, 0.16); color: #b45309; vertical-align: middle; margin-left: 3px; }
+body.dark_Mode .gp_Legacy_Badge { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+.gp_Pool_Badge { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 0.72em; font-weight: 700; background: rgba(14, 165, 233, 0.14); color: #0369a1; vertical-align: middle; margin-left: 3px; }
+body.dark_Mode .gp_Pool_Badge { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
 .gp_Loadout_Table { table-layout: fixed; width: 100%; }
 .gp_Loadout_Table th, .gp_Loadout_Table td { text-align: left; vertical-align: middle; white-space: normal; word-break: break-word; padding: 5px 6px; font-size: 0.87em; }
 .gp_Slot_Swap_Sel { width: 100%; max-width: 162px; font-size: 0.83em; }
@@ -12089,9 +12158,13 @@ body.dark_Mode .ii_Action_Bar {
 }
 .ii_Pill.is_ML { background: rgba(2, 132, 199, 0.16); color: #0369a1; }
 .ii_Pill.is_Bind { background: rgba(147, 51, 234, 0.14); color: #6b21a8; }
+.ii_Pill.is_Legacy { background: rgba(217, 119, 6, 0.16); color: #b45309; }
+.ii_Pill.is_Pool { background: rgba(14, 165, 233, 0.15); color: #0369a1; }
 body.dark_Mode .ii_Pill { background: rgba(148, 163, 184, 0.2); color: #e2e8f0; }
 body.dark_Mode .ii_Pill.is_ML { background: rgba(56, 189, 248, 0.22); color: #bae6fd; }
 body.dark_Mode .ii_Pill.is_Bind { background: rgba(168, 85, 247, 0.24); color: #e9d5ff; }
+body.dark_Mode .ii_Pill.is_Legacy { background: rgba(245, 158, 11, 0.24); color: #fcd34d; }
+body.dark_Mode .ii_Pill.is_Pool { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
 .ii_Obt_Lbl {
 	display: inline-flex;
 	align-items: center;
@@ -13412,6 +13485,142 @@ body.dark_Mode .qm_Scrub_Label { color: #cbd5e1; }
 	cursor: pointer;
 	vertical-align: middle;
 }
+.qm_Scrub_Bound_Group {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 1px 4px;
+	border-radius: 5px;
+	background: rgba(148, 163, 184, 0.12);
+	border: 1px solid rgba(100, 116, 139, 0.25);
+}
+body.dark_Mode .qm_Scrub_Bound_Group {
+	background: rgba(30, 41, 59, 0.65);
+	border-color: rgba(148, 163, 184, 0.26);
+}
+.qm_Scrub_Bound_Lbl {
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.2px;
+	padding: 0 2px;
+}
+.qm_Scrub_Bound_Group.is_Min_Bound .qm_Scrub_Bound_Lbl { color: #059669; }
+.qm_Scrub_Bound_Group.is_Max_Bound .qm_Scrub_Bound_Lbl { color: #0284c7; }
+body.dark_Mode .qm_Scrub_Bound_Group.is_Min_Bound .qm_Scrub_Bound_Lbl { color: #34d399; }
+body.dark_Mode .qm_Scrub_Bound_Group.is_Max_Bound .qm_Scrub_Bound_Lbl { color: #38bdf8; }
+.qm_Scrub_Num_Input {
+	width: 40px;
+	padding: 1px 3px;
+	border-radius: 4px;
+	border: 1px solid rgba(100, 116, 139, 0.35);
+	background: rgba(255, 255, 255, 0.9);
+	color: #0f172a;
+	font-size: 11px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+body.dark_Mode .qm_Scrub_Num_Input {
+	background: rgba(15, 23, 42, 0.9);
+	border-color: rgba(148, 163, 184, 0.35);
+	color: #e2e8f0;
+}
+.qm_Dual_Range_Wrap {
+	position: relative;
+	width: 132px;
+	height: 22px;
+	display: inline-flex;
+	align-items: center;
+	vertical-align: middle;
+	margin: 0 2px;
+}
+.qm_Dual_Range_Track {
+	position: absolute;
+	left: 0;
+	right: 0;
+	height: 5px;
+	border-radius: 999px;
+	background: rgba(100, 116, 139, 0.32);
+	pointer-events: none;
+}
+body.dark_Mode .qm_Dual_Range_Track {
+	background: rgba(148, 163, 184, 0.28);
+}
+.qm_Dual_Range_Fill {
+	position: absolute;
+	height: 5px;
+	border-radius: 999px;
+	background: linear-gradient(90deg, #10b981, #38bdf8);
+	pointer-events: none;
+}
+.qm_Dual_Range_Input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	background: transparent;
+	pointer-events: none;
+	-webkit-appearance: none;
+	appearance: none;
+}
+.qm_Dual_Range_Input::-webkit-slider-runnable-track {
+	height: 5px;
+	background: transparent;
+}
+.qm_Dual_Range_Input::-moz-range-track {
+	height: 5px;
+	background: transparent;
+}
+.qm_Dual_Range_Input::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 13px;
+	height: 13px;
+	margin-top: -4px;
+	border-radius: 50%;
+	border: 2px solid #ffffff;
+	box-shadow: 0 1px 3px rgba(2, 6, 23, 0.45);
+	cursor: ew-resize;
+	pointer-events: auto;
+}
+.qm_Dual_Range_Input::-moz-range-thumb {
+	width: 13px;
+	height: 13px;
+	border-radius: 50%;
+	border: 2px solid #ffffff;
+	box-shadow: 0 1px 3px rgba(2, 6, 23, 0.45);
+	cursor: ew-resize;
+	pointer-events: auto;
+}
+.qm_Dual_Range_Input.is_Min_Slider::-webkit-slider-thumb { background: #10b981; }
+.qm_Dual_Range_Input.is_Max_Slider::-webkit-slider-thumb { background: #38bdf8; }
+.qm_Dual_Range_Input.is_Min_Slider::-moz-range-thumb { background: #10b981; }
+.qm_Dual_Range_Input.is_Max_Slider::-moz-range-thumb { background: #38bdf8; }
+.qm_Seg_Range_Visit_Row {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px;
+}
+.qm_Seg_Visit_Lbl {
+	min-width: 26px;
+	font-size: 10.5px;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	color: #cbd5e1;
+}
+.qm_Seg_Range_Visit_Row .qm_Mini_Btn {
+	flex: 1;
+	justify-content: center;
+}
+.qm_Seg_Range_Visit_Row .qm_Mini_Btn.is_Active {
+	background: rgba(56, 189, 248, 0.24);
+	border-color: #38bdf8;
+	color: #e0f2fe;
+	font-weight: 800;
+}
 .qm_Scrub_Arrow {
 	padding: 1px 6px !important;
 	min-width: 22px;
@@ -13472,6 +13681,12 @@ body.dark_Mode .qm_Chest_Ov_Row .qm_Mini_Btn.is_Active {
 .qm_Route_Chip.is_Active_Scrub_Step {
 	border-color: #38bdf8;
 	box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+}
+.qm_Route_Chip.is_Range_Min_Edge {
+	border-left: 3px solid #10b981;
+}
+.qm_Route_Chip.is_Range_Max_Edge {
+	border-right: 3px solid #38bdf8;
 }
 .qm_Chip_Eye_Btn {
 	display: inline-flex;
@@ -13668,8 +13883,7 @@ body.dark_Mode .qm_Stealth_Pill {
 	color: #ddd6fe;
 }
 .qm_Route_Leg_Stealth {
-	stroke: #a78bfa;
-	stroke-dasharray: 7 4;
+	stroke: #a855f7;
 }
 .cc_Prowess_Card {
 	margin-bottom: 10px;

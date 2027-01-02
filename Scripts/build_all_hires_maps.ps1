@@ -5,8 +5,9 @@
 #   -Mode StressTest      : Renders 28 stress-test quests (14 edge-case + 14 era calibration) + 5 hubs into preview dir + contact sheets
 #   -Mode Hubs            : Batch renders public hubs & wildernesses (Phase 3)
 #   -Mode Quests          : Batch renders quests by era/pack (Phase 4)
+#   -Mode SyncQuestHubs   : Syncs parent_Hub / recall_Hub across all quest chunks & manifest from hub pins + fixed location parser
 param(
-    [ValidateSet("Audit", "HubAnomalyCheck", "StressTest", "Hubs", "Quests")]
+    [ValidateSet("Audit", "HubAnomalyCheck", "StressTest", "Hubs", "Quests", "SyncQuestHubs")]
     [string]$Mode = "Audit",
     [string]$DdoDir = "",
     [string]$Batch = "All",
@@ -1033,7 +1034,7 @@ function Compress-ZRowRLE {
         $ch = $Row[$i]; $j = $i + 1
         while ($j -lt $n -and $Row[$j] -eq $ch) { $j++ }
         $cnt = $j - $i
-        if ($cnt -ge 4) { [void]$sb.Append('~').Append($cnt).Append($ch) }
+        if ($cnt -ge 4 -and -not ($ch -ge '0' -and $ch -le '9')) { [void]$sb.Append('~').Append($cnt).Append($ch) }
         else { [void]$sb.Append($ch, $cnt) }
         $i = $j
     }
@@ -1163,22 +1164,24 @@ function Get-NormalizedParentHub {
         "black anvil forest" = "Black Anvil Forest";
         "the necropolis" = "The Necropolis"; "necropolis" = "The Necropolis";
         "orchard of the macabre" = "Orchard of the Macabre";
-        "ruins of gianthold" = "Gianthold"; "gianthold" = "Gianthold";
+        "ruins of gianthold" = "Gianthold"; "ruins of gianthold (heroic)" = "Gianthold"; "ruins of gianthold (epic)" = "Gianthold"; "gianthold" = "Gianthold";
         "sands of menechtarun" = "Sands of Menechtarun"; "menechtarun" = "Sands of Menechtarun"; "zawabi's refuge" = "Zawabi's Refuge";
-        "restless isles" = "Restless Isles"; "the restless isles" = "Restless Isles";
+        "restless isles" = "Restless Isles"; "the restless isles" = "Restless Isles"; "volcano's mouth" = "Volcano's Mouth";
         "vale of twilight" = "Vale of Twilight"; "meridia" = "Meridia";
         "the subterrane" = "The Subterrane"; "the subterrane - central" = "The Subterrane"; "the subterrane - east" = "The Subterrane - East";
         "reaver's refuge" = "Reaver's Refuge"; "siber atoll" = "Siber Atoll";
+        "aussircaex's valley" = "Aussircaex's Valley"; "eerie forest" = "Eerie Forest"; "mount reysalon" = "Mount Reysalon"; "soami gardens" = "Soami Gardens";
         "amrath" = "Shavarath (Amrath)"; "devil battlefield" = "Devil Battlefield"; "shavarath" = "Shavarath (Amrath)";
         "the inspired quarter" = "Inspired Quarter"; "inspired quarter" = "Inspired Quarter";
         "house cannith" = "House Cannith"; "house cannith manufactury" = "Cannith Manufactury"; "cannith manufactury" = "Cannith Manufactury";
         "house deneith" = "House Deneith"; "house jorasco" = "House Jorasco"; "house kundarak" = "House Kundarak"; "house phiarlan" = "House Phiarlan";
-        "the twelve" = "The Twelve"; "tower of the twelve" = "Tower of the Twelve"; "lordsmarch plaza" = "Lordsmarch Plaza";
+        "the twelve" = "The Twelve"; "tower of the twelve" = "Tower of the Twelve"; "the tower of the twelve" = "Tower of the Twelve"; "lordsmarch plaza" = "Lordsmarch Plaza";
         "gatekeeper's grove" = "Gatekeeper's Grove"; "the gatekeepers' grove" = "Gatekeeper's Grove";
         "sharn" = "Sharn"; "sharn clifftop" = "Sharn"; "upper dura" = "Sharn"; "the cogs" = "The Cogs";
-        "sharn docks" = "Sharn Cliffside Docks"; "sharn cliffside docks" = "Sharn Cliffside Docks"; "the sharn docks" = "Sharn Cliffside Docks";
+        "sharn docks" = "Sharn Cliffside Docks"; "sharn cliffside docks" = "Sharn Cliffside Docks"; "the sharn docks" = "Sharn Cliffside Docks"; "cliffside docks district" = "Sharn Cliffside Docks";
         "morgrave university" = "Morgrave University"; "morgrave lower quad" = "Morgrave Lower Quad";
-        "eveningstar" = "Eveningstar"; "eveningstar cavern" = "Eveningstar Cavern";
+        "eveningstar" = "Eveningstar"; "eveningstar cavern" = "Eveningstar Cavern"; "eveningstar - cavern" = "Eveningstar Cavern";
+        "delera's tomb" = "Delera's Graveyard"; "threnal" = "Ruins of Threnal";
         "king's forest" = "King's Forest"; "the king's forest" = "King's Forest";
         "the underdark" = "The Underdark"; "underdark" = "The Underdark";
         "sschindylryn" = "Sschindylryn"; "the demonweb" = "The Demonweb"; "demonweb" = "The Demonweb";
@@ -1191,7 +1194,7 @@ function Get-NormalizedParentHub {
         "keep on the borderlands" = "Keep on the Borderlands"; "the borderlands" = "Keep on the Borderlands";
         "the feywild" = "The Feywild"; "feywild" = "The Feywild"; "wynwood hall" = "Wynwood Hall"; "court of the wild hunt" = "Court of the Wild Hunt";
         "saltmarsh" = "Saltmarsh";
-        "isle of dread" = "Isle of Dread"; "village of tanaroa" = "Village of Tanaroa";
+        "isle of dread" = "Isle of Dread"; "the isle of dread" = "Isle of Dread"; "isle of dread (wilderness)" = "Isle of Dread"; "village of tanaroa" = "Village of Tanaroa";
         "myth drannor" = "Myth Drannor"; "ruins of myth drannor" = "Ruins of Myth Drannor"; "outskirts of myth drannor" = "Myth Drannor";
         "lamordia" = "Lamordia"; "land of lamordia" = "Lamordia"; "ludendorf city hall" = "Ludendorf City Hall";
         "the darklake" = "The Darklake"; "darklake" = "The Darklake"; "gravenhollow" = "Gravenhollow";
@@ -1200,7 +1203,22 @@ function Get-NormalizedParentHub {
         "smuggler's rest" = "Smuggler's Rest"; "hall of heroes" = "Hall of Heroes"
     }
     if ($directMap.ContainsKey($lo)) { return $directMap[$lo] }
-    foreach ($k in ($directMap.Keys | Sort-Object Length -Descending)) {
+    $sortedKeys = @($directMap.Keys | Sort-Object Length -Descending)
+    # Split hierarchical "Parent - Subzone" strings and resolve RIGHT-TO-LEFT (most-specific subzone first!)
+    $parts = @($lo -split '\s+-\s+')
+    if ($parts.Count -gt 1) {
+        for ($pi = $parts.Count - 1; $pi -ge 0; $pi--) {
+            $seg = $parts[$pi].Trim()
+            if (-not $seg) { continue }
+            if ($directMap.ContainsKey($seg)) { return $directMap[$seg] }
+            $segClean = ($seg -replace '\s*\([^)]*\)\s*$', '').Trim()
+            if ($segClean -and $directMap.ContainsKey($segClean)) { return $directMap[$segClean] }
+            foreach ($k in $sortedKeys) {
+                if ($seg -like "*$k*") { return $directMap[$k] }
+            }
+        }
+    }
+    foreach ($k in $sortedKeys) {
         if ($lo -like "*$k*") { return $directMap[$k] }
     }
     return $loc
@@ -1233,6 +1251,7 @@ function Get-RecallHubForParent {
         "Sands of Menechtarun" = "Zawabi's Refuge";
         "Vale of Twilight" = "Meridia";
         "Restless Isles (Wilderness)" = "Restless Isles";
+        "Volcano's Mouth" = "Restless Isles";
         "Devil Battlefield" = "Shavarath (Amrath)";
         "Cannith Manufactury" = "House Cannith";
         "Artificer Workshops" = "House Cannith";
@@ -1515,6 +1534,154 @@ function Rebuild-QuestMapManifest {
 }
 
 # ============================================================================
+# MODE: SyncQuestHubs (Sync parent_Hub / recall_Hub from hub pins + fixed resolver)
+# ============================================================================
+if ($Mode -eq "SyncQuestHubs") {
+    Write-Host "=== MODE: SyncQuestHubs ==="
+    $hubMan = Read-JsJsonObject -Path (Join-Path $repoRoot "JavaScript\hub_Map_Manifest.js") -Marker "const DDO_HUB_MAP_MANIFEST ="
+    $validHubs = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+    $hubParentOf = @{}
+    foreach ($hk in $hubMan["hubs"].Keys) {
+        [void]$validHubs.Add([string]$hk)
+        $he = $hubMan["hubs"][$hk]
+        $hubParentOf[[string]$hk] = if ($he -and $he.ContainsKey("parent_Hub") -and $he["parent_Hub"]) { [string]$he["parent_Hub"] } else { "" }
+    }
+
+    # Build quest -> hosting hub(s) from all hub map chunks
+    $questToHubs = @{}
+    $hubDir = Join-Path $repoRoot "JavaScript\Map_Data\hubs"
+    $hubRegRx = New-Object System.Text.RegularExpressions.Regex('__ddoRegisterHubMapChunk\(\s*("(?:\\.|[^"\\])*")\s*,')
+    foreach ($hf in (Get-ChildItem $hubDir -Filter "*.js" | Sort-Object Name)) {
+        $ht = [IO.File]::ReadAllText($hf.FullName, [Text.Encoding]::UTF8)
+        $m = $hubRegRx.Match($ht)
+        if (-not $m.Success) { continue }
+        $hKey = [string]$ser.DeserializeObject($m.Groups[1].Value)
+        $hPayload = Read-HubChunkPayload -ChunkPath $hf.FullName
+        if (-not $hPayload) { continue }
+        $pairs = New-Object System.Collections.ArrayList
+        if ($hPayload.ContainsKey("hubs") -and $hPayload["hubs"] -is [System.Collections.IDictionary]) {
+            foreach ($sk in $hPayload["hubs"].Keys) { [void]$pairs.Add(@{ key = [string]$sk; obj = $hPayload["hubs"][$sk] }) }
+        } else {
+            [void]$pairs.Add(@{ key = $hKey; obj = $hPayload })
+        }
+        foreach ($pair in $pairs) {
+            $pk = $pair.key
+            $po = $pair.obj
+            if (-not $validHubs.Contains($pk) -or -not ($po -is [System.Collections.IDictionary]) -or -not $po.ContainsKey("quests") -or -not $po["quests"]) { continue }
+            foreach ($qo in $po["quests"]) {
+                if (-not ($qo -is [System.Collections.IDictionary])) { continue }
+                $qn = ""
+                foreach ($fld in @("map_Key", "name", "key", "label")) {
+                    if ($qo.ContainsKey($fld) -and $qo[$fld]) { $qn = [string]$qo[$fld]; break }
+                }
+                if (-not $qn) { continue }
+                if (-not $questToHubs.ContainsKey($qn)) { $questToHubs[$qn] = New-Object System.Collections.ArrayList }
+                if (-not $questToHubs[$qn].Contains($pk)) { [void]$questToHubs[$qn].Add($pk) }
+            }
+        }
+    }
+
+    $qMeta = Read-JsJsonObject -Path (Join-Path $repoRoot "JavaScript\quest_Meta.js") -Marker "const QUEST_GIVER_META ="
+    $jtRows = Read-JsonTableRows
+    $jtLocByName = @{}
+    foreach ($r in $jtRows) {
+        $rn = [string]$r["adventure_Name"]
+        $rl = [string]$r["location"]
+        if ($rn -and $rl -and -not $jtLocByName.ContainsKey($rn)) { $jtLocByName[$rn] = $rl }
+    }
+
+    $qDir = Join-Path $repoRoot "JavaScript\Map_Data\quests"
+    $totalUpdated = 0
+    $chunksDirty = 0
+    $unmappedHubWarnings = 0
+
+    foreach ($cf in (Get-ChildItem $qDir -Filter "*.js" | Sort-Object Name)) {
+        $ct = [IO.File]::ReadAllText($cf.FullName, [Text.Encoding]::UTF8)
+        $regIdx = $ct.IndexOf('__ddoRegisterQuestMapChunk(')
+        if ($regIdx -lt 0) { continue }
+        $j0 = $ct.IndexOf('{', $regIdx)
+        $j1 = $ct.LastIndexOf(');')
+        if ($j0 -lt 0 -or $j1 -le $j0) { continue }
+        $payload = $ser.DeserializeObject($ct.Substring($j0, $j1 - $j0))
+        if (-not $payload -or -not $payload.ContainsKey("quests") -or -not ($payload["quests"] -is [System.Collections.IDictionary])) { continue }
+
+        $dirty = $false
+        $slug = [IO.Path]::GetFileNameWithoutExtension($cf.Name)
+        foreach ($qk in @($payload["quests"].Keys | Sort-Object)) {
+            $q = $payload["quests"][$qk]
+            if (-not ($q -is [System.Collections.IDictionary])) { continue }
+            $curP = if ($q.ContainsKey("parent_Hub") -and $q["parent_Hub"]) { [string]$q["parent_Hub"] } else { "" }
+            $curR = if ($q.ContainsKey("recall_Hub") -and $q["recall_Hub"]) { [string]$q["recall_Hub"] } else { "" }
+            $metaE = if ($qMeta -and $qMeta.ContainsKey($qk) -and $qMeta[$qk] -is [System.Collections.IDictionary] -and $qMeta[$qk].ContainsKey("e")) { [string]$qMeta[$qk]["e"] } else { "" }
+            $jtLoc = if ($jtLocByName.ContainsKey($qk)) { [string]$jtLocByName[$qk] } else { "" }
+
+            $targetP = $curP
+            if ($questToHubs.ContainsKey($qk) -and $questToHubs[$qk].Count -eq 1) {
+                $targetP = [string]$questToHubs[$qk][0]
+            } elseif ($questToHubs.ContainsKey($qk) -and $questToHubs[$qk].Count -gt 1) {
+                $pins = @($questToHubs[$qk])
+                $metaNorm = if ($metaE) { Get-NormalizedParentHub -LocationRaw $metaE -PackRaw "" } else { "" }
+                if ($metaNorm -and $pins -contains $metaNorm) {
+                    $targetP = $metaNorm
+                } else {
+                    # Prefer a more specific sub-hub whose parent_Hub is also among the hosting hubs
+                    $subPick = $null
+                    foreach ($ph in $pins) {
+                        $pp = if ($hubParentOf.ContainsKey($ph)) { [string]$hubParentOf[$ph] } else { "" }
+                        if ($pp -and $pins -contains $pp) { $subPick = $ph; break }
+                    }
+                    if ($subPick) { $targetP = $subPick }
+                    elseif ($curP -and $pins -contains $curP) { $targetP = $curP }
+                    else { $targetP = [string]$pins[0] }
+                }
+            } else {
+                # Unpinned quest: resolve via QUEST_GIVER_META.e first, else JSON_Table location
+                $cand = ""
+                if ($metaE) {
+                    $mNorm = Get-NormalizedParentHub -LocationRaw $metaE -PackRaw ""
+                    if ($mNorm -and $validHubs.Contains($mNorm)) { $cand = $mNorm }
+                }
+                if (-not $cand -and $jtLoc) {
+                    $jNorm = Get-NormalizedParentHub -LocationRaw $jtLoc -PackRaw ""
+                    if ($jNorm -and $validHubs.Contains($jNorm)) { $cand = $jNorm }
+                }
+                if ($cand -and (($curP -eq "Marketplace" -and $cand -ne "Marketplace") -or (-not $curP) -or (-not $validHubs.Contains($curP)))) {
+                    $targetP = $cand
+                }
+            }
+
+            if ($targetP -and -not $validHubs.Contains($targetP)) {
+                Write-Warning ("Unmapped target hub '{0}' for quest '{1}'" -f $targetP, $qk)
+                $unmappedHubWarnings++
+                continue
+            }
+
+            $expectedR = if ($targetP) { Get-RecallHubForParent $targetP } else { "" }
+            $needRUpdate = ((-not $curR) -or ($curR -eq "Marketplace" -and $expectedR -ne "Marketplace") -or ($targetP -ne $curP))
+            if ($targetP -and ($targetP -ne $curP -or ($expectedR -and $needRUpdate -and $curR -ne $expectedR))) {
+                $newR = if ($needRUpdate) { $expectedR } else { $curR }
+                Write-Host ("  [{0}] {1}: {2}/{3} -> {4}/{5}" -f $slug, $qk, $curP, $curR, $targetP, $newR)
+                $q["parent_Hub"] = $targetP
+                $q["recall_Hub"] = $newR
+                $dirty = $true
+                $totalUpdated++
+            }
+        }
+
+        if ($dirty) {
+            $jsonBody = $ser.Serialize($payload)
+            $jsOut = "/* On-demand 3D Quest Map Pack Chunk: $slug */`r`nif(typeof __ddoRegisterQuestMapChunk === `"function`") { __ddoRegisterQuestMapChunk(" + $ser.Serialize($slug) + ", " + $jsonBody + "); }`r`n"
+            [IO.File]::WriteAllText($cf.FullName, $jsOut, $utf8NoBom)
+            $chunksDirty++
+        }
+    }
+
+    Rebuild-QuestMapManifest
+    Write-Host ("SyncQuestHubs complete: updated {0} quest(s) across {1} chunk(s) (warnings: {2})" -f $totalUpdated, $chunksDirty, $unmappedHubWarnings)
+    return
+}
+
+# ============================================================================
 # MODE: Hubs (Phase 3A Tier-2 Upgrades + Phase 3B Unmapped Atlas & Sub-Zones)
 # ============================================================================
 if ($Mode -eq "Hubs") {
@@ -1547,7 +1714,7 @@ if ($Mode -eq "Hubs") {
         @{ key="Sands of Menechtarun";      areaDid=0x700060EA; maxPx=4096; canopy=3.4; isSky=$false; forceCavern=$false },
         @{ key="Meridia";                   areaDid=0x70008551; maxPx=2800; canopy=3.6; isSky=$false; forceCavern=$false },
         @{ key="Vale of Twilight";          areaDid=0x70008550; maxPx=3800; canopy=3.4; isSky=$false; forceCavern=$false },
-        @{ key="The Cogs";                  areaDid=0x70030E8D; maxPx=3800; canopy=3.6; isSky=$false; forceCavern=$false; minTerrainZ=20.0; maxEntityZ=320.0 },
+        @{ key="The Cogs";                  areaDid=0x70030E8D; maxPx=3800; canopy=3.6; isSky=$false; forceCavern=$false; minTerrainZ=20.0; maxEntityZ=222.0; navCellPx=5; maxDeckAboveTerrain=220.0 },
         @{ key="Sharn Cliffside Docks";     areaDid=0x70031B19; maxPx=3200; canopy=3.6; isSky=$false; forceCavern=$false },
         @{ key="King's Forest";             areaDid=0x70017E9D; maxPx=4096; canopy=3.2; isSky=$false; forceCavern=$false; bx0=120; bx1=127; by0=119; by1=132 },
         @{ key="Barovia";                   areaDid=0x7002E828; maxPx=4096; canopy=3.2; isSky=$false; forceCavern=$false },
@@ -1728,6 +1895,8 @@ if ($Mode -eq "Hubs") {
                 MinEntityZ = if ($hs.ContainsKey("minEntityZ")) { [double]$hs.minEntityZ } else { -200.0 };
                 MaxEntityZ = if ($hs.ContainsKey("maxEntityZ")) { [double]$hs.maxEntityZ } else { 1400.0 };
                 IsSkyHub = [bool]$hs.isSky; MaxSidePx = [int]$hs.maxPx; TargetPxPerM = 5.0;
+                NavCellPxOverride = if ($hs.ContainsKey("navCellPx")) { [int]$hs.navCellPx } else { 0 };
+                MaxDeckAboveTerrain = if ($hs.ContainsKey("maxDeckAboveTerrain")) { [double]$hs.maxDeckAboveTerrain } else { 45.0 };
                 CanopyCutAboveGround = $canopy; AutoCropToPlayable = if ($hs.ContainsKey("autoCrop")) { [bool]$hs.autoCrop } else { $true };
                 OutPngPath = $tmpPng
             }
@@ -1745,7 +1914,7 @@ if ($Mode -eq "Hubs") {
                 zBase = $ores.ZBase; zStep = $ores.ZStep; is3D = $true;
                 grid = $rleGrid; zGrid = $rleZ
             }
-            if ($ores.ZTopRows -and $ores.ZTopRows.Count -gt 0 -and ($ores.ZTopRows | Where-Object { $_ -and $_ -match '[^ ]' }).Count -gt 0) {
+            if ($ores.ZTopRows -and $ores.ZTopRows.Count -gt 0 -and ($ores.ZTopRows | Where-Object { $_ -and $_ -match '[^ .]' }).Count -gt 0) {
                 $ngObj["zTopGrid"] = @($ores.ZTopRows | ForEach-Object { Compress-ZRowRLE $_ })
             }
             Convert-PngToWebP -PngPath $tmpPng -WebpPath $outWebp -Quality 82 -MaxSizeKB 2600 -FallbackMaxSide 2400 -KeepPng:$ContactSheet
@@ -1793,16 +1962,67 @@ if ($Mode -eq "Hubs") {
         $seenPoiN   = New-Object 'System.Collections.Generic.HashSet[string]'
         $seenPortK  = New-Object 'System.Collections.Generic.HashSet[string]'
 
+        # Curated world-coordinate overrides for portals with no 0x0E map pin in .dat (e.g. verified 0x01 telepad!)
+        $curatedPortalWorldOverrides = @{
+            "Devil Battlefield|Shavarath (Amrath)" = @{ wx = 22222.2; wy = 3457.5; wz = 167.8; label = "Portal to Amrath (Shavarath)" }
+            "The Cogs|Sharn" = @{ wx = 30012.0; wy = 15983.9; wz = 166.2; label = "Return to Sharn (Upper Cogs Lift)" }
+        }
+        # Curated removal of bogus legacy portal keys when upgrading an existing hub
+        $curatedPortalRemoveKeys = @{
+            "Sharn Cliffside Docks" = @("__Entry__")
+        }
+        # Curated verified .dat portals to inject even when upgrading an existing hub (idempotent by key)
+        $curatedPortalWorldAdditions = @{
+            "Sharn Cliffside Docks" = @(
+                @{ key = "Sharn";        wx = 31004.69; wy = 37620.03; wz = 66.81; kind = "hub";        label = "Cliffside Lift to Sharn Clifftop"; default_Arrival = $true }
+                @{ key = "Harbor";       wx = 30991.25; wy = 37587.66; wz = 66.85; kind = "airship";    label = "Airship Passage to Stormreach Harbor" }
+                @{ key = "__Teleport__"; wx = 30991.32; wy = 37587.72; wz = 66.85; kind = "teleporter"; label = "Sharn Boarding Pass (Lower Docks)" }
+            )
+            "The Cogs" = @(
+                @{ key = "Alcorin's Forge"; wx = 30144.3; wy = 15838.5; wz = 169.5; kind = "hub"; label = "Alcorin's Forge (Raid Staging)" }
+            )
+        }
+        # Curated verified .dat quests sharing an elevator/lift portal (with readable disp_U/disp_V fan-out)
+        $curatedQuestWorldAdditions = @{
+            "Sharn Cliffside Docks" = @(
+                @{ name = "The Underlane Assignment"; wx = 31036.9; wy = 37514.1; wz = 67.9; kind = "door"; du = -18.0; dv = -16.0 }
+                @{ name = "Members Only";             wx = 31036.9; wy = 37514.1; wz = 67.9; kind = "door"; du =  18.0; dv = -16.0 }
+                @{ name = "Safety in Numbers";        wx = 31036.9; wy = 37514.1; wz = 67.9; kind = "door"; du = -18.0; dv =  16.0 }
+                @{ name = "The Offshore Account";     wx = 31036.9; wy = 37514.1; wz = 67.9; kind = "door"; du =  18.0; dv =  16.0 }
+            )
+        }
+        $removeSet = New-Object 'System.Collections.Generic.HashSet[string]'
+        if ($curatedPortalRemoveKeys.ContainsKey($hk)) {
+            foreach ($rk in $curatedPortalRemoveKeys[$hk]) { [void]$removeSet.Add([string]$rk) }
+        }
+        $seenPortKeysExact = New-Object 'System.Collections.Generic.HashSet[string]'
+        $curatedDefArr = $null
+
         # 1) If upgrading an existing Tier-2 hub, preserve all curated portals, quests & POIs first!
         if ($oldHub) {
             foreach ($op in @($oldHub["portals"])) {
                 if (-not $op) { continue }
-                $lbl = Sanitize-PublicLabel ([string]$op["label"]) ([string]$op["key"])
-                $pt  = & $reprojectOldPin $op $lbl
-                $pRec = [ordered]@{ key = [string]$op["key"]; label = $lbl; u = $pt.u; v = $pt.v; kind = if ($op["kind"]) { [string]$op["kind"] } else { "hub" } }
+                $pKey = [string]$op["key"]
+                if ($removeSet.Contains($pKey)) { continue }
+                $lbl = Sanitize-PublicLabel ([string]$op["label"]) $pKey
+                $ovKey = "$hk|$pKey"
+                if ($curatedPortalWorldOverrides.ContainsKey($ovKey) -and [Math]::Abs($calAx) -gt 1e-6 -and [Math]::Abs($calAy) -gt 1e-6) {
+                    $ov = $curatedPortalWorldOverrides[$ovKey]
+                    $pt = @{
+                        u = [Math]::Round([Math]::Max(10.0, [Math]::Min($W - 10.0, ($ov.wx - $calBx) / $calAx)), 1)
+                        v = [Math]::Round([Math]::Max(10.0, [Math]::Min($H - 10.0, ($ov.wy - $calBy) / $calAy)), 1)
+                        oz = [Math]::Round([double]$ov.wz, 1)
+                    }
+                    if ($ov.label) { $lbl = $ov.label }
+                } else {
+                    $pt  = & $reprojectOldPin $op $lbl
+                }
+                $pRec = [ordered]@{ key = $pKey; label = $lbl; u = $pt.u; v = $pt.v; kind = if ($op["kind"]) { [string]$op["kind"] } else { "hub" } }
                 if ($null -ne $pt.oz) { $pRec["oz"] = $pt.oz }
+                if ($op.ContainsKey("arrival_Only") -and [bool]$op["arrival_Only"]) { $pRec["arrival_Only"] = $true }
                 [void]$portalsOut.Add($pRec)
                 [void]$seenPortK.Add((Normalize-DdoName $lbl))
+                [void]$seenPortKeysExact.Add($pKey)
             }
             foreach ($oq in @($oldHub["quests"])) {
                 if (-not $oq) { continue }
@@ -1825,6 +2045,40 @@ if ($Mode -eq "Hubs") {
                 if ($seenPoiN.Add($iPoiKey)) {
                     $iRec = [ordered]@{ name = $iName; category = [string]$oi["category"]; u = $pt.u; v = $pt.v; r = 10; detail = Sanitize-PublicLabel ([string]$oi["detail"]) $iName }
                     [void]$poisOut.Add($iRec)
+                }
+            }
+        }
+
+        # 1B) Inject curated verified .dat portals & shared-lift quests (idempotent)
+        if ([Math]::Abs($calAx) -gt 1e-6 -and [Math]::Abs($calAy) -gt 1e-6) {
+            if ($curatedPortalWorldAdditions.ContainsKey($hk)) {
+                foreach ($pa in $curatedPortalWorldAdditions[$hk]) {
+                    if ($pa.ContainsKey("default_Arrival") -and [bool]$pa.default_Arrival) { $curatedDefArr = [string]$pa.key }
+                    if ($seenPortKeysExact.Contains([string]$pa.key)) { continue }
+                    $pu = [Math]::Round([Math]::Max(10.0, [Math]::Min($W - 10.0, ($pa.wx - $calBx) / $calAx)), 1)
+                    $pv = [Math]::Round([Math]::Max(10.0, [Math]::Min($H - 10.0, ($pa.wy - $calBy) / $calAy)), 1)
+                    $pz = [Math]::Round([double]$pa.wz, 1)
+                    $pRec = [ordered]@{ key = [string]$pa.key; label = [string]$pa.label; u = $pu; v = $pv; oz = $pz; kind = [string]$pa.kind }
+                    [void]$portalsOut.Add($pRec)
+                    [void]$seenPortK.Add((Normalize-DdoName ([string]$pa.label)))
+                    [void]$seenPortKeysExact.Add([string]$pa.key)
+                }
+            }
+            if ($curatedQuestWorldAdditions.ContainsKey($hk)) {
+                foreach ($qa in $curatedQuestWorldAdditions[$hk]) {
+                    $qNorm = Normalize-DdoName ([string]$qa.name)
+                    if (-not $seenQuestN.Add($qNorm)) { continue }
+                    $qu = [Math]::Round([Math]::Max(10.0, [Math]::Min($W - 10.0, ($qa.wx - $calBx) / $calAx)), 1)
+                    $qv = [Math]::Round([Math]::Max(10.0, [Math]::Min($H - 10.0, ($qa.wy - $calBy) / $calAy)), 1)
+                    $du = if ($qa.ContainsKey("du")) { [double]$qa.du } else { 0.0 }
+                    $dv = if ($qa.ContainsKey("dv")) { [double]$qa.dv } else { 0.0 }
+                    $qRec = [ordered]@{
+                        name = [string]$qa.name; u = $qu; v = $qv;
+                        disp_U = [Math]::Round([Math]::Max(10.0, [Math]::Min($W - 10.0, $qu + $du)), 1);
+                        disp_V = [Math]::Round([Math]::Max(10.0, [Math]::Min($H - 10.0, $qv + $dv)), 1);
+                        oz = [Math]::Round([double]$qa.wz, 1); kind = [string]$qa.kind
+                    }
+                    [void]$questsOut.Add($qRec)
                 }
             }
         }
@@ -1876,7 +2130,7 @@ if ($Mode -eq "Hubs") {
         }
 
         # Guarantee at least one arrival portal
-        $defArr = if ($oldHub -and $oldHub["default_Arrival"]) { [string]$oldHub["default_Arrival"] } elseif ($portalsOut.Count -gt 0) { [string]$portalsOut[0]["key"] } else { "__Entry__" }
+        $defArr = if ($curatedDefArr) { $curatedDefArr } elseif ($oldHub -and $oldHub["default_Arrival"] -and -not $removeSet.Contains([string]$oldHub["default_Arrival"])) { [string]$oldHub["default_Arrival"] } elseif ($portalsOut.Count -gt 0) { [string]$portalsOut[0]["key"] } else { "__Entry__" }
         if ($portalsOut.Count -eq 0) {
             # Find first walkable grid cell near center
             $au = [Math]::Round($W * 0.5, 1); $av = [Math]::Round($H * 0.5, 1)

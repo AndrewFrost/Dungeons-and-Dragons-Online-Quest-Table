@@ -1109,7 +1109,7 @@ public static class DdoNavMesh3DBuilder {
         // Placed AFTER Step 9B & 10B so zero vertical links can bleed to submerged cells below (z <= -113).
         {
             int[] cruBridgeCells = new int[] { 240, 207, 206, 205, 208, 215, 218, 221, 241 };
-            HashSet<int> p291Set = null, p289Set = null, p292Set = null;
+            HashSet<int> p291Set = null, p289Set = null;
             bool hasCruEndpoints = polysByCell.TryGetValue(291, out p291Set) && p291Set.Count > 0
                                 && polysByCell.TryGetValue(289, out p289Set) && p289Set.Count > 0;
             if (hasCruEndpoints && cellCenterMap.ContainsKey(291) && cellCenterMap.ContainsKey(289)) {
@@ -1159,13 +1159,16 @@ public static class DdoNavMesh3DBuilder {
                         double px = (dl > 1e-4) ? (-dy / dl) * 0.30 : 0.30;
                         double py = (dl > 1e-4) ? ( dx / dl) * 0.30 : 0.0;
                         double x0 = mx - px, y0 = my - py, x1 = mx + px, y1 = my + py;
+                        long bck = ((long)Math.Min(polyA.CellId, polyB.CellId) << 32) | (uint)Math.Max(polyA.CellId, polyB.CellId);
+                        int bDoorIdx = -1;
+                        doorByPair.TryGetValue(bck, out bDoorIdx);
                         res.Edges.Add(new NavPortal3D {
                             PA = pa, PB = pb,
                             X0 = Math.Round(x0, 2), Y0 = Math.Round(y0, 2), Z0 = mz,
                             X1 = Math.Round(x1, 2), Y1 = Math.Round(y1, 2), Z1 = mz,
                             U0 = Math.Round(deckPk.Au * x0 + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * y0 + deckPk.Bv, 1),
                             U1 = Math.Round(deckPk.Au * x1 + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * y1 + deckPk.Bv, 1),
-                            DoorIdx = -1, IsBridge = true
+                            DoorIdx = bDoorIdx, IsBridge = true
                         });
                     };
                     Func<HashSet<int>, int, int> findNearestPoly = (HashSet<int> cSet, int targetPid) => {
@@ -1183,6 +1186,8 @@ public static class DdoNavMesh3DBuilder {
                     };
                     int p291Near = findNearestPoly(p291Set, bridgePids[0]);
                     if (p291Near >= 0) addBridgeEdge(p291Near, bridgePids[0]);
+                    // Connect c292 <-> c240 gated by gate_bridge_south (4:0xCB, opened by shortcut lever 4:0x11A at c292)
+                    HashSet<int> p292Set = null;
                     if (polysByCell.TryGetValue(292, out p292Set) && p292Set.Count > 0) {
                         int p292Near = findNearestPoly(p292Set, bridgePids[0]);
                         if (p292Near >= 0) addBridgeEdge(p292Near, bridgePids[0]);
@@ -1192,6 +1197,499 @@ public static class DdoNavMesh3DBuilder {
                     }
                     int p289Near = findNearestPoly(p289Set, bridgePids[bridgePids.Length - 1]);
                     if (p289Near >= 0) addBridgeEdge(bridgePids[bridgePids.Length - 1], p289Near);
+
+                    // Also bridge Crucible's single missing corridor cell c217 (30, 270, -115) connecting c216 <-> c217 <-> c220
+                    // so the Maze Exit (c38 -> c307 -> c200 -> c216 -> c217 -> c220 -> c306 -> c310 -> c39 -> c8) reaches Test of Agility cleanly!
+                    HashSet<int> p216Set = null, p220Set = null;
+                    if (!polysByCell.ContainsKey(217)
+                        && cellCenterMap.ContainsKey(217)
+                        && polysByCell.TryGetValue(216, out p216Set) && p216Set.Count > 0
+                        && polysByCell.TryGetValue(220, out p220Set) && p220Set.Count > 0) {
+                        double[] b217 = cellCenterMap[217];
+                        if (Math.Abs(b217[2] - (-115.0)) <= 4.0) {
+                            double bx = b217[0], by = b217[1], bz = -115.0;
+                            int gx0 = (int)Math.Round((bx - ox) / cs) - 2;
+                            int gy0 = (int)Math.Round((by - oy) / cs) - 2;
+                            int gx1 = gx0 + 3, gy1 = gy0 + 3;
+                            double wx0 = ox + gx0 * cs, wy0 = oy + gy0 * cs;
+                            double wx1 = ox + (gx1 + 1) * cs, wy1 = oy + (gy1 + 1) * cs;
+                            int p217 = res.Polys.Count;
+                            res.Polys.Add(new NavPoly3D {
+                                Id = p217,
+                                Gx0 = gx0, Gy0 = gy0, Gx1 = gx1, Gy1 = gy1,
+                                X0 = Math.Round(wx0, 2), Y0 = Math.Round(wy0, 2),
+                                X1 = Math.Round(wx1, 2), Y1 = Math.Round(wy1, 2),
+                                Z00 = bz, Z10 = bz, Z01 = bz, Z11 = bz,
+                                U0 = Math.Round(deckPk.Au * wx0 + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * wy0 + deckPk.Bv, 1),
+                                U1 = Math.Round(deckPk.Au * wx1 + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * wy1 + deckPk.Bv, 1),
+                                CellId = 217, Area = 0, PocketIdx = deckPocketIdx
+                            });
+                            Action<int, int> addMidEdge = (int pa, int pb) => {
+                                var polyA = res.Polys[pa]; var polyB = res.Polys[pb];
+                                double ax = 0.5 * (polyA.X0 + polyA.X1), ay = 0.5 * (polyA.Y0 + polyA.Y1);
+                                double ex = 0.5 * (polyB.X0 + polyB.X1), ey = 0.5 * (polyB.Y0 + polyB.Y1);
+                                double mx = 0.5 * (ax + ex), my = 0.5 * (ay + ey);
+                                double dx = ex - ax, dy = ey - ay, dl = Math.Sqrt(dx * dx + dy * dy);
+                                double px = (dl > 1e-4) ? (-dy / dl) * 0.30 : 0.30;
+                                double py = (dl > 1e-4) ? ( dx / dl) * 0.30 : 0.0;
+                                double x0 = mx - px, y0 = my - py, x1 = mx + px, y1 = my + py;
+                                res.Edges.Add(new NavPortal3D {
+                                    PA = pa, PB = pb,
+                                    X0 = Math.Round(x0, 2), Y0 = Math.Round(y0, 2), Z0 = bz,
+                                    X1 = Math.Round(x1, 2), Y1 = Math.Round(y1, 2), Z1 = bz,
+                                    U0 = Math.Round(deckPk.Au * x0 + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * y0 + deckPk.Bv, 1),
+                                    U1 = Math.Round(deckPk.Au * x1 + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * y1 + deckPk.Bv, 1),
+                                    DoorIdx = -1, IsBridge = true
+                                });
+                            };
+                            int p216Near = findNearestPoly(p216Set, p217);
+                            int p220Near = findNearestPoly(p220Set, p217);
+                            if (p216Near >= 0) addMidEdge(p216Near, p217);
+                            if (p220Near >= 0) addMidEdge(p217, p220Near);
+                        }
+                    }
+
+                    // Synthesize Upper Maze Catwalk (Z = -100.0) connecting c287 -> c174..c150 -> c288 -> c44
+                    // (narrow wall-top walkway erodes to 0 polys between c287 and c44; fresh quad for c152 avoids stray drop polys)
+                    {
+                        int[] catwalkCells = new int[] { 174, 155, 154, 153, 152, 151, 150, 288 };
+                        HashSet<int> p287Set = null, p44Set = null;
+                        bool hasCatEndpoints = polysByCell.TryGetValue(287, out p287Set) && p287Set.Count > 0
+                                            && polysByCell.TryGetValue(44, out p44Set) && p44Set.Count > 0;
+                        bool allCatAtZ = hasCatEndpoints;
+                        for (int ci = 0; ci < catwalkCells.Length && allCatAtZ; ci++) {
+                            int cc = catwalkCells[ci];
+                            if (!cellCenterMap.ContainsKey(cc) || Math.Abs(cellCenterMap[cc][2] - (-100.0)) > 6.0) allCatAtZ = false;
+                        }
+                        if (allCatAtZ) {
+                            int[] catPids = new int[catwalkCells.Length];
+                            for (int ci = 0; ci < catwalkCells.Length; ci++) {
+                                int cc = catwalkCells[ci];
+                                double[] cPos = cellCenterMap[cc];
+                                double cx = cPos[0], cy = cPos[1], cz = -100.0;
+                                int gx0 = (int)Math.Round((cx - ox) / cs) - 2;
+                                int gy0 = (int)Math.Round((cy - oy) / cs) - 2;
+                                int gx1 = gx0 + 3, gy1 = gy0 + 3;
+                                double wx0 = ox + gx0 * cs, wy0 = oy + gy0 * cs;
+                                double wx1 = ox + (gx1 + 1) * cs, wy1 = oy + (gy1 + 1) * cs;
+                                int cPid = res.Polys.Count;
+                                res.Polys.Add(new NavPoly3D {
+                                    Id = cPid,
+                                    Gx0 = gx0, Gy0 = gy0, Gx1 = gx1, Gy1 = gy1,
+                                    X0 = Math.Round(wx0, 2), Y0 = Math.Round(wy0, 2),
+                                    X1 = Math.Round(wx1, 2), Y1 = Math.Round(wy1, 2),
+                                    Z00 = cz, Z10 = cz, Z01 = cz, Z11 = cz,
+                                    U0 = Math.Round(deckPk.Au * wx0 + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * wy0 + deckPk.Bv, 1),
+                                    U1 = Math.Round(deckPk.Au * wx1 + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * wy1 + deckPk.Bv, 1),
+                                    CellId = cc, Area = 0, PocketIdx = deckPocketIdx
+                                });
+                                catPids[ci] = cPid;
+                            }
+                            Action<int, int> addCatEdge = (int pa, int pb) => {
+                                var polyA = res.Polys[pa]; var polyB = res.Polys[pb];
+                                double ax = 0.5 * (polyA.X0 + polyA.X1), ay = 0.5 * (polyA.Y0 + polyA.Y1);
+                                double ex = 0.5 * (polyB.X0 + polyB.X1), ey = 0.5 * (polyB.Y0 + polyB.Y1);
+                                double mx = 0.5 * (ax + ex), my = 0.5 * (ay + ey), mz = -100.0;
+                                double dx = ex - ax, dy = ey - ay, dl = Math.Sqrt(dx * dx + dy * dy);
+                                double px = (dl > 1e-4) ? (-dy / dl) * 0.30 : 0.30;
+                                double py = (dl > 1e-4) ? ( dx / dl) * 0.30 : 0.0;
+                                double x0 = mx - px, y0 = my - py, x1 = mx + px, y1 = my + py;
+                                long cck = ((long)Math.Min(polyA.CellId, polyB.CellId) << 32) | (uint)Math.Max(polyA.CellId, polyB.CellId);
+                                int cDoorIdx = -1;
+                                doorByPair.TryGetValue(cck, out cDoorIdx);
+                                res.Edges.Add(new NavPortal3D {
+                                    PA = pa, PB = pb,
+                                    X0 = Math.Round(x0, 2), Y0 = Math.Round(y0, 2), Z0 = mz,
+                                    X1 = Math.Round(x1, 2), Y1 = Math.Round(y1, 2), Z1 = mz,
+                                    U0 = Math.Round(deckPk.Au * x0 + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * y0 + deckPk.Bv, 1),
+                                    U1 = Math.Round(deckPk.Au * x1 + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * y1 + deckPk.Bv, 1),
+                                    DoorIdx = cDoorIdx, IsBridge = true
+                                });
+                            };
+                            int p287Near = findNearestPoly(p287Set, catPids[0]);
+                            if (p287Near >= 0) addCatEdge(p287Near, catPids[0]);
+                            for (int ci = 0; ci < catPids.Length - 1; ci++) {
+                                addCatEdge(catPids[ci], catPids[ci + 1]);
+                            }
+                            int p44Near = findNearestPoly(p44Set, catPids[catPids.Length - 1]);
+                            if (p44Near >= 0) addCatEdge(catPids[catPids.Length - 1], p44Near);
+
+                            // Also synthesize Western Upper Maze Catwalk rim (c174 <-> c156..c164 <-> c150) for NW Blue (c157) & SW Green (c161) puzzle wheels!
+                            int[] westCatwalkCells = new int[] { 156, 157, 158, 159, 160, 161, 162, 163, 164 };
+                            bool allWestAtZ = true;
+                            for (int wi = 0; wi < westCatwalkCells.Length && allWestAtZ; wi++) {
+                                int wc = westCatwalkCells[wi];
+                                if (!cellCenterMap.ContainsKey(wc) || Math.Abs(cellCenterMap[wc][2] - (-100.0)) > 6.0) allWestAtZ = false;
+                            }
+                            if (allWestAtZ) {
+                                int[] westPids = new int[westCatwalkCells.Length];
+                                for (int wi = 0; wi < westCatwalkCells.Length; wi++) {
+                                    int wc = westCatwalkCells[wi];
+                                    double[] wPos = cellCenterMap[wc];
+                                    double wx = wPos[0], wy = wPos[1], wz = -100.0;
+                                    int wgx0 = (int)Math.Round((wx - ox) / cs) - 2;
+                                    int wgy0 = (int)Math.Round((wy - oy) / cs) - 2;
+                                    int wgx1 = wgx0 + 3, wgy1 = wgy0 + 3;
+                                    double wwx0 = ox + wgx0 * cs, wwy0 = oy + wgy0 * cs;
+                                    double wwx1 = ox + (wgx1 + 1) * cs, wwy1 = oy + (wgy1 + 1) * cs;
+                                    int wPid = res.Polys.Count;
+                                    res.Polys.Add(new NavPoly3D {
+                                        Id = wPid,
+                                        Gx0 = wgx0, Gy0 = wgy0, Gx1 = wgx1, Gy1 = wgy1,
+                                        X0 = Math.Round(wwx0, 2), Y0 = Math.Round(wwy0, 2),
+                                        X1 = Math.Round(wwx1, 2), Y1 = Math.Round(wwy1, 2),
+                                        Z00 = wz, Z10 = wz, Z01 = wz, Z11 = wz,
+                                        U0 = Math.Round(deckPk.Au * wwx0 + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * wwy0 + deckPk.Bv, 1),
+                                        U1 = Math.Round(deckPk.Au * wwx1 + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * wwy1 + deckPk.Bv, 1),
+                                        CellId = wc, Area = 0, PocketIdx = deckPocketIdx
+                                    });
+                                    westPids[wi] = wPid;
+                                }
+                                addCatEdge(catPids[0], westPids[0]); // c174 <-> c156
+                                for (int wi = 0; wi < westPids.Length - 1; wi++) {
+                                    addCatEdge(westPids[wi], westPids[wi + 1]); // c156..c164
+                                }
+                                addCatEdge(westPids[westPids.Length - 1], catPids[6]); // c164 <-> c150 (leave c288 sealed behind door_puzzle_wheels)
+                            }
+                        }
+                    }
+
+                    // Synthesize Cutscene 3 -> Swim Pool ledge drop (c293 -> c15 -> one-way drop into c18 at z = -115)
+                    {
+                        HashSet<int> p293Set = null, p18Set = null;
+                        if (!polysByCell.ContainsKey(15)
+                            && cellCenterMap.ContainsKey(15)
+                            && Math.Abs(cellCenterMap[15][2] - (-105.0)) <= 6.0
+                            && polysByCell.TryGetValue(293, out p293Set) && p293Set.Count > 0
+                            && polysByCell.TryGetValue(18, out p18Set) && p18Set.Count > 0) {
+                            double[] b15 = cellCenterMap[15];
+                            double bx = b15[0], by = b15[1], bz = -105.0;
+                            int gx0 = (int)Math.Round((bx - ox) / cs) - 2;
+                            int gy0 = (int)Math.Round((by - oy) / cs) - 2;
+                            int gx1 = gx0 + 3, gy1 = gy0 + 3;
+                            double wx0 = ox + gx0 * cs, wy0 = oy + gy0 * cs;
+                            double wx1 = ox + (gx1 + 1) * cs, wy1 = oy + (gy1 + 1) * cs;
+                            int p15 = res.Polys.Count;
+                            res.Polys.Add(new NavPoly3D {
+                                Id = p15,
+                                Gx0 = gx0, Gy0 = gy0, Gx1 = gx1, Gy1 = gy1,
+                                X0 = Math.Round(wx0, 2), Y0 = Math.Round(wy0, 2),
+                                X1 = Math.Round(wx1, 2), Y1 = Math.Round(wy1, 2),
+                                Z00 = bz, Z10 = bz, Z01 = bz, Z11 = bz,
+                                U0 = Math.Round(deckPk.Au * wx0 + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * wy0 + deckPk.Bv, 1),
+                                U1 = Math.Round(deckPk.Au * wx1 + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * wy1 + deckPk.Bv, 1),
+                                CellId = 15, Area = 0, PocketIdx = deckPocketIdx
+                            });
+                            int p293Near = findNearestPoly(p293Set, p15);
+                            if (p293Near >= 0) {
+                                var polyA = res.Polys[p293Near]; var polyB = res.Polys[p15];
+                                double ax = 0.5 * (polyA.X0 + polyA.X1), ay = 0.5 * (polyA.Y0 + polyA.Y1);
+                                double ex = 0.5 * (polyB.X0 + polyB.X1), ey = 0.5 * (polyB.Y0 + polyB.Y1);
+                                double mx = 0.5 * (ax + ex), my = 0.5 * (ay + ey);
+                                double dx = ex - ax, dy = ey - ay, dl = Math.Sqrt(dx * dx + dy * dy);
+                                double px = (dl > 1e-4) ? (-dy / dl) * 0.30 : 0.30;
+                                double py = (dl > 1e-4) ? ( dx / dl) * 0.30 : 0.0;
+                                double x0 = mx - px, y0 = my - py, x1 = mx + px, y1 = my + py;
+                                res.Edges.Add(new NavPortal3D {
+                                    PA = p293Near, PB = p15,
+                                    X0 = Math.Round(x0, 2), Y0 = Math.Round(y0, 2), Z0 = bz,
+                                    X1 = Math.Round(x1, 2), Y1 = Math.Round(y1, 2), Z1 = bz,
+                                    U0 = Math.Round(deckPk.Au * x0 + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * y0 + deckPk.Bv, 1),
+                                    U1 = Math.Round(deckPk.Au * x1 + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * y1 + deckPk.Bv, 1),
+                                    DoorIdx = -1, IsBridge = true
+                                });
+                            }
+                            int p18Near = findNearestPoly(p18Set, p15);
+                            if (p18Near >= 0) {
+                                var p18Poly = res.Polys[p18Near];
+                                double tx = 0.5 * (p18Poly.X0 + p18Poly.X1);
+                                double ty = 0.5 * (p18Poly.Y0 + p18Poly.Y1);
+                                double tz = 0.25 * (p18Poly.Z00 + p18Poly.Z10 + p18Poly.Z01 + p18Poly.Z11);
+                                res.Links.Add(new NavLink3D {
+                                    PA = p15, PB = p18Near,
+                                    X0 = Math.Round(bx, 2), Y0 = Math.Round(by, 2), Z0 = bz,
+                                    X1 = Math.Round(tx, 2), Y1 = Math.Round(ty, 2), Z1 = Math.Round(tz, 2),
+                                    Kind = 2, Param = Math.Round(Math.Max(1.0, Math.Abs(bz - tz)), 1)
+                                });
+                            }
+                        }
+                    }
+
+                    // Bridge split vertical underwater components inside flooded cells c30, c32, and c59 (bidirectional Kind = 6 swim shafts)
+                    {
+                        int[] splitSwimCells = new int[] { 30, 32, 59 };
+                        foreach (int splitCid in splitSwimCells) {
+                            HashSet<int> sSplit = null;
+                            if (polysByCell.TryGetValue(splitCid, out sSplit) && sSplit.Count > 1) {
+                                var adjSplit = new Dictionary<int, List<int>>();
+                                foreach (int id in sSplit) adjSplit[id] = new List<int>(4);
+                                foreach (var e in res.Edges) {
+                                    if (sSplit.Contains(e.PA) && sSplit.Contains(e.PB)) {
+                                        adjSplit[e.PA].Add(e.PB); adjSplit[e.PB].Add(e.PA);
+                                    }
+                                }
+                                foreach (var lk in res.Links) {
+                                    if (sSplit.Contains(lk.PA) && sSplit.Contains(lk.PB)) {
+                                        adjSplit[lk.PA].Add(lk.PB);
+                                        if (lk.Kind == 6 || lk.Kind == 3) adjSplit[lk.PB].Add(lk.PA);
+                                    }
+                                }
+                                var compSplit = new List<List<int>>();
+                                var visSplit = new HashSet<int>();
+                                foreach (int id in sSplit) {
+                                    if (!visSplit.Add(id)) continue;
+                                    var cList = new List<int>(); var qq = new Queue<int>(); qq.Enqueue(id);
+                                    while (qq.Count > 0) {
+                                        int u = qq.Dequeue(); cList.Add(u);
+                                        foreach (int v in adjSplit[u]) if (visSplit.Add(v)) qq.Enqueue(v);
+                                    }
+                                    compSplit.Add(cList);
+                                }
+                                for (int ci = 0; ci < compSplit.Count - 1; ci++) {
+                                    int bestA = -1, bestB = -1; double bestD2 = 1e18;
+                                    foreach (int ia in compSplit[0]) {
+                                        var pa = res.Polys[ia];
+                                        double ax = 0.5 * (pa.X0 + pa.X1), ay = 0.5 * (pa.Y0 + pa.Y1);
+                                        foreach (int ib in compSplit[ci + 1]) {
+                                            var pb = res.Polys[ib];
+                                            double bx = 0.5 * (pb.X0 + pb.X1), by = 0.5 * (pb.Y0 + pb.Y1);
+                                            double d2 = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
+                                            if (d2 < bestD2) { bestD2 = d2; bestA = ia; bestB = ib; }
+                                        }
+                                    }
+                                    if (bestA >= 0 && bestB >= 0) {
+                                        var pa = res.Polys[bestA]; var pb = res.Polys[bestB];
+                                        double ax = 0.5 * (pa.X0 + pa.X1), ay = 0.5 * (pa.Y0 + pa.Y1);
+                                        double az = 0.25 * (pa.Z00 + pa.Z10 + pa.Z01 + pa.Z11);
+                                        double bx = 0.5 * (pb.X0 + pb.X1), by = 0.5 * (pb.Y0 + pb.Y1);
+                                        double bz = 0.25 * (pb.Z00 + pb.Z10 + pb.Z01 + pb.Z11);
+                                        res.Links.Add(new NavLink3D {
+                                            PA = bestA, PB = bestB,
+                                            X0 = Math.Round(ax, 2), Y0 = Math.Round(ay, 2), Z0 = Math.Round(az, 2),
+                                            X1 = Math.Round(bx, 2), Y1 = Math.Round(by, 2), Z1 = Math.Round(bz, 2),
+                                            Kind = 6, Param = Math.Round(Math.Abs(az - bz), 1)
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Synthesize East Swim South Alcove c61 (150, 300, -115) for Gold Key Locked Chest (4:0x0A6)
+                    // Connected ONLY to c60 via bidirectional Kind=6 swim shaft (honors lever_current fan valve; never links to c64!)
+                    {
+                        HashSet<int> p60Set = null;
+                        if (!polysByCell.ContainsKey(61)
+                            && cellCenterMap.ContainsKey(61)
+                            && Math.Abs(cellCenterMap[61][2] - (-115.0)) <= 6.0
+                            && polysByCell.TryGetValue(60, out p60Set) && p60Set.Count > 0) {
+                            double[] b61 = cellCenterMap[61];
+                            double bx = b61[0], by = b61[1], bz = -115.0;
+                            int gx0 = (int)Math.Round((bx - ox) / cs) - 2;
+                            int gy0 = (int)Math.Round((by - oy) / cs) - 2;
+                            int gx1 = gx0 + 3, gy1 = gy0 + 3;
+                            double wx0 = ox + gx0 * cs, wy0 = oy + gy0 * cs;
+                            double wx1 = ox + (gx1 + 1) * cs, wy1 = oy + (gy1 + 1) * cs;
+                            int p61 = res.Polys.Count;
+                            res.Polys.Add(new NavPoly3D {
+                                Id = p61,
+                                Gx0 = gx0, Gy0 = gy0, Gx1 = gx1, Gy1 = gy1,
+                                X0 = Math.Round(wx0, 2), Y0 = Math.Round(wy0, 2),
+                                X1 = Math.Round(wx1, 2), Y1 = Math.Round(wy1, 2),
+                                Z00 = bz, Z10 = bz, Z01 = bz, Z11 = bz,
+                                U0 = Math.Round(deckPk.Au * wx0 + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * wy0 + deckPk.Bv, 1),
+                                U1 = Math.Round(deckPk.Au * wx1 + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * wy1 + deckPk.Bv, 1),
+                                CellId = 61, Area = 0, PocketIdx = deckPocketIdx
+                            });
+                            int p60Near = findNearestPoly(p60Set, p61);
+                            if (p60Near >= 0) {
+                                var p60Poly = res.Polys[p60Near];
+                                double ax = 0.5 * (p60Poly.X0 + p60Poly.X1);
+                                double ay = 0.5 * (p60Poly.Y0 + p60Poly.Y1);
+                                double az = 0.25 * (p60Poly.Z00 + p60Poly.Z10 + p60Poly.Z01 + p60Poly.Z11);
+                                res.Links.Add(new NavLink3D {
+                                    PA = p60Near, PB = p61,
+                                    X0 = Math.Round(ax, 2), Y0 = Math.Round(ay, 2), Z0 = Math.Round(az, 2),
+                                    X1 = Math.Round(bx, 2), Y1 = Math.Round(by, 2), Z1 = Math.Round(bz, 2),
+                                    Kind = 6, Param = Math.Round(Math.Max(1.0, Math.Abs(az - bz)), 1)
+                                });
+                            }
+                        }
+                    }
+
+                    // Bridge Crucible's Test of Endurance flooded chimney exit c24 <-> c18 (both z = -115)
+                    // and the Arena West Gate corridor seam inside c98 (between its c99-side and c4-side polys; door_2 seals it until Arena victory!).
+                    Action<int, int, double> bridgeNearestPair = (int ca, int cb, double mz) => {
+                        HashSet<int> sa = null, sb = null;
+                        if (!polysByCell.TryGetValue(ca, out sa) || sa.Count == 0) return;
+                        if (!polysByCell.TryGetValue(cb, out sb) || sb.Count == 0) return;
+                        int bestA = -1, bestB = -1; double bestD2 = 1e18;
+                        foreach (int ia in sa) {
+                            var pa = res.Polys[ia];
+                            double ax = 0.5 * (pa.X0 + pa.X1), ay = 0.5 * (pa.Y0 + pa.Y1);
+                            foreach (int ib in sb) {
+                                var pb = res.Polys[ib];
+                                double bx = 0.5 * (pb.X0 + pb.X1), by = 0.5 * (pb.Y0 + pb.Y1);
+                                double d2 = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
+                                if (d2 < bestD2) { bestD2 = d2; bestA = ia; bestB = ib; }
+                            }
+                        }
+                        if (bestA >= 0 && bestB >= 0) {
+                            var pa = res.Polys[bestA]; var pb = res.Polys[bestB];
+                            double mx = 0.25 * (pa.X0 + pa.X1 + pb.X0 + pb.X1);
+                            double my = 0.25 * (pa.Y0 + pa.Y1 + pb.Y0 + pb.Y1);
+                            res.Edges.Add(new NavPortal3D {
+                                PA = bestA, PB = bestB,
+                                X0 = Math.Round(mx - 0.3, 2), Y0 = Math.Round(my, 2), Z0 = mz,
+                                X1 = Math.Round(mx + 0.3, 2), Y1 = Math.Round(my, 2), Z1 = mz,
+                                U0 = Math.Round(deckPk.Au * (mx - 0.3) + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * my + deckPk.Bv, 1),
+                                U1 = Math.Round(deckPk.Au * (mx + 0.3) + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * my + deckPk.Bv, 1),
+                                DoorIdx = -1, IsBridge = true
+                            });
+                        }
+                    };
+                    // Bridge ALL polys inside c24 (flooded chimney connecting c17 <-> c24 <-> c18)
+                    {
+                        HashSet<int> s24 = null;
+                        if (polysByCell.TryGetValue(24, out s24) && s24.Count > 1) {
+                            var list24 = new List<int>(s24);
+                            for (int i24 = 0; i24 < list24.Count - 1; i24++) {
+                                var pa = res.Polys[list24[i24]]; var pb = res.Polys[list24[i24 + 1]];
+                                double mx = 0.25 * (pa.X0 + pa.X1 + pb.X0 + pb.X1);
+                                double my = 0.25 * (pa.Y0 + pa.Y1 + pb.Y0 + pb.Y1);
+                                double mz = 0.5 * (pa.Z00 + pb.Z00);
+                                res.Edges.Add(new NavPortal3D {
+                                    PA = list24[i24], PB = list24[i24 + 1],
+                                    X0 = Math.Round(mx - 0.3, 2), Y0 = Math.Round(my, 2), Z0 = Math.Round(mz, 2),
+                                    X1 = Math.Round(mx + 0.3, 2), Y1 = Math.Round(my, 2), Z1 = Math.Round(mz, 2),
+                                    U0 = Math.Round(deckPk.Au * (mx - 0.3) + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * my + deckPk.Bv, 1),
+                                    U1 = Math.Round(deckPk.Au * (mx + 0.3) + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * my + deckPk.Bv, 1),
+                                    DoorIdx = -1, IsBridge = true
+                                });
+                            }
+                        }
+                    }
+                    bridgeNearestPair(24, 18, -115.0);
+                    // Connect disconnected poly components inside c98 (Arena West Gate return; door_2 seals c98<->c4 and c98<->c99 until Arena victory!)
+                    {
+                        HashSet<int> s98 = null;
+                        if (polysByCell.TryGetValue(98, out s98) && s98.Count > 1) {
+                            var adj98 = new Dictionary<int, List<int>>();
+                            foreach (int id in s98) adj98[id] = new List<int>(4);
+                            foreach (var e in res.Edges) {
+                                if (s98.Contains(e.PA) && s98.Contains(e.PB)) {
+                                    adj98[e.PA].Add(e.PB); adj98[e.PB].Add(e.PA);
+                                }
+                            }
+                            var comp98 = new List<List<int>>();
+                            var vis98 = new HashSet<int>();
+                            foreach (int id in s98) {
+                                if (!vis98.Add(id)) continue;
+                                var cList = new List<int>(); var qq = new Queue<int>(); qq.Enqueue(id);
+                                while (qq.Count > 0) {
+                                    int u = qq.Dequeue(); cList.Add(u);
+                                    foreach (int v in adj98[u]) if (vis98.Add(v)) qq.Enqueue(v);
+                                }
+                                comp98.Add(cList);
+                            }
+                            for (int ci = 0; ci < comp98.Count - 1; ci++) {
+                                int bestA = -1, bestB = -1; double bestD2 = 1e18;
+                                foreach (int ia in comp98[0]) {
+                                    var pa = res.Polys[ia];
+                                    double ax = 0.5 * (pa.X0 + pa.X1), ay = 0.5 * (pa.Y0 + pa.Y1);
+                                    foreach (int ib in comp98[ci + 1]) {
+                                        var pb = res.Polys[ib];
+                                        double bx = 0.5 * (pb.X0 + pb.X1), by = 0.5 * (pb.Y0 + pb.Y1);
+                                        double d2 = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
+                                        if (d2 < bestD2) { bestD2 = d2; bestA = ia; bestB = ib; }
+                                    }
+                                }
+                                if (bestA >= 0 && bestB >= 0) {
+                                    var pa = res.Polys[bestA]; var pb = res.Polys[bestB];
+                                    double mx = 0.25 * (pa.X0 + pa.X1 + pb.X0 + pb.X1);
+                                    double my = 0.25 * (pa.Y0 + pa.Y1 + pb.Y0 + pb.Y1);
+                                    double mz = 0.5 * (pa.Z00 + pb.Z00);
+                                    res.Edges.Add(new NavPortal3D {
+                                        PA = bestA, PB = bestB,
+                                        X0 = Math.Round(mx - 0.3, 2), Y0 = Math.Round(my, 2), Z0 = Math.Round(mz, 2),
+                                        X1 = Math.Round(mx + 0.3, 2), Y1 = Math.Round(my, 2), Z1 = Math.Round(mz, 2),
+                                        U0 = Math.Round(deckPk.Au * (mx - 0.3) + deckPk.Bu, 1), V0 = Math.Round(deckPk.Av * my + deckPk.Bv, 1),
+                                        U1 = Math.Round(deckPk.Au * (mx + 0.3) + deckPk.Bu, 1), V1 = Math.Round(deckPk.Av * my + deckPk.Bv, 1),
+                                        DoorIdx = -1, IsBridge = true
+                                    });
+                                }
+                            }
+                        }
+                    }
+
+                    // Strip illegal swim links/edges piercing the solid rubble wall at Y=314.5 ({60,61} <-> {63,64})
+                    Func<int, int, bool> crossesSwimWall = (int ca, int cb) =>
+                        ((ca == 60 || ca == 61) && (cb == 63 || cb == 64)) ||
+                        ((cb == 60 || cb == 61) && (ca == 63 || ca == 64));
+                    res.Edges.RemoveAll(e => crossesSwimWall(res.Polys[e.PA].CellId, res.Polys[e.PB].CellId));
+                    res.Links.RemoveAll(lk => crossesSwimWall(res.Polys[lk.PA].CellId, res.Polys[lk.PB].CellId));
+
+                    // Convert c28 <-> c29 Kind=5 teleport link pair into a single bidirectional Kind=6 swim tunnel link
+                    {
+                        NavLink3D c28to29 = null;
+                        for (int li = 0; li < res.Links.Count; li++) {
+                            var lk = res.Links[li];
+                            if (lk.Kind == 5 && res.Polys[lk.PA].CellId == 28 && res.Polys[lk.PB].CellId == 29) {
+                                c28to29 = lk;
+                                break;
+                            }
+                        }
+                        res.Links.RemoveAll(lk => {
+                            if (lk.Kind != 5) return false;
+                            int ca = res.Polys[lk.PA].CellId, cb = res.Polys[lk.PB].CellId;
+                            return (ca == 28 && cb == 29) || (ca == 29 && cb == 28);
+                        });
+                        if (c28to29 != null) {
+                            double d3 = Math.Sqrt(
+                                (c28to29.X1 - c28to29.X0) * (c28to29.X1 - c28to29.X0) +
+                                (c28to29.Y1 - c28to29.Y0) * (c28to29.Y1 - c28to29.Y0) +
+                                (c28to29.Z1 - c28to29.Z0) * (c28to29.Z1 - c28to29.Z0)
+                            );
+                            res.Links.Add(new NavLink3D {
+                                PA = c28to29.PA, PB = c28to29.PB,
+                                X0 = c28to29.X0, Y0 = c28to29.Y0, Z0 = c28to29.Z0,
+                                X1 = c28to29.X1, Y1 = c28to29.Y1, Z1 = c28to29.Z1,
+                                Kind = 6, Param = Math.Round(Math.Max(1.0, d3), 1)
+                            });
+                        }
+                    }
+
+                    // Add bidirectional Kind=6 underwater swim-up link c223 <-> c220 (flooded Chasm Pit water volume 1:0xBE)
+                    {
+                        HashSet<int> s223 = null, s220 = null;
+                        if (polysByCell.TryGetValue(223, out s223) && s223.Count > 0
+                            && polysByCell.TryGetValue(220, out s220) && s220.Count > 0) {
+                            int best223 = -1, best220 = -1; double bestD2 = 1e18;
+                            foreach (int ia in s223) {
+                                var pa = res.Polys[ia];
+                                double ax = 0.5 * (pa.X0 + pa.X1), ay = 0.5 * (pa.Y0 + pa.Y1);
+                                foreach (int ib in s220) {
+                                    var pb = res.Polys[ib];
+                                    double bx = 0.5 * (pb.X0 + pb.X1), by = 0.5 * (pb.Y0 + pb.Y1);
+                                    double d2 = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
+                                    if (d2 < bestD2) { bestD2 = d2; best223 = ia; best220 = ib; }
+                                }
+                            }
+                            if (best223 >= 0 && best220 >= 0) {
+                                var p223 = res.Polys[best223]; var p220 = res.Polys[best220];
+                                double ax = 0.5 * (p223.X0 + p223.X1), ay = 0.5 * (p223.Y0 + p223.Y1);
+                                double az = 0.25 * (p223.Z00 + p223.Z10 + p223.Z01 + p223.Z11);
+                                double bx = 0.5 * (p220.X0 + p220.X1), by = 0.5 * (p220.Y0 + p220.Y1);
+                                double bz = 0.25 * (p220.Z00 + p220.Z10 + p220.Z01 + p220.Z11);
+                                res.Links.Add(new NavLink3D {
+                                    PA = best223, PB = best220,
+                                    X0 = Math.Round(ax, 2), Y0 = Math.Round(ay, 2), Z0 = Math.Round(az, 2),
+                                    X1 = Math.Round(bx, 2), Y1 = Math.Round(by, 2), Z1 = Math.Round(bz, 2),
+                                    Kind = 6, Param = Math.Round(Math.Max(1.0, Math.Abs(bz - az)), 1)
+                                });
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1781,11 +2279,53 @@ foreach ($cf in $chunkFiles) {
                     continue
                 }
                 $isDeck = ($elo -match 'bridge|stair|step|ramp|walkway|platform|pipe|plank|catwalk|scaffold|gangway|balcony|floor|dock|pier|ledge|beam|arch_walk|causeway|riser')
-                $isNamedSolid = $isDeck -or ($elo -match 'pillar|column|statue|altar|sarcoph|coffin|crate|box|barrel|table|bench|wall|fence|rail|rock|boulder|stalag|block|pedestal|fountain|tomb|obelisk')
+                $isNamedSolid = $isDeck -or ($elo -match 'pillar|column|statue|altar|sarcoph|coffin|crate|box|barrel|table|bench|wall|fence|rail|rock|boulder|stalag|block|pedestal|fountain|tomb|obelisk|bars|grate')
+                $useBoxHavok = (-not $isDeck) -and ($elo -match 'wall|pillar|column|bars|grate|rubble|fence|block_intact')
+
+                # Widen st_hobgoblin_wall_end (0x4700063B) local XY to its visual mesh bounds ([-1.27..1.21] x [-1.11..1.22])
+                # so double-layered 3.50m-spaced maze pillars seal airtight instead of leaking through shrunk +/-0.90m Havok boxes.
+                if ($did47 -eq ([uint32]0x4700063BL) -or $elo.Contains("hobgoblin_wall_end")) {
+                    $bX0 = -1.27 * $sx; $bX1 = 1.21 * $sx; $bY0 = -1.11 * $sy; $bY1 = 1.22 * $sy; $bZ0 = -0.30 * $sz; $bZ1 = 8.62 * $sz
+                    $cPts = @(
+                        @($bX0,$bY0,$bZ0), @($bX1,$bY0,$bZ0), @($bX1,$bY1,$bZ0), @($bX0,$bY1,$bZ0),
+                        @($bX0,$bY0,$bZ1), @($bX1,$bY0,$bZ1), @($bX1,$bY1,$bZ1), @($bX0,$bY1,$bZ1)
+                    )
+                    $hX = New-Object double[] 8; $hY = New-Object double[] 8; $hZ = New-Object double[] 8
+                    for ($vi = 0; $vi -lt 8; $vi++) {
+                        $rx = 0.0; $ry = 0.0; $rz = 0.0
+                        [DdoMapCoreEngine]::RotateByQuat($qw, $qx, $qy, $qz, $cPts[$vi][0], $cPts[$vi][1], $cPts[$vi][2], [ref]$rx, [ref]$ry, [ref]$rz)
+                        $hX[$vi] = $ex + $rx; $hY[$vi] = $ey + $ry; $hZ[$vi] = $ez + $rz
+                    }
+                    $boxTris = @(
+                        @(4,5,6), @(4,6,7),
+                        @(0,1,5), @(0,5,4), @(1,2,6), @(1,6,5),
+                        @(2,3,7), @(2,7,6), @(3,0,4), @(3,4,7)
+                    )
+                    foreach ($bt in $boxTris) {
+                        $ia = $bt[0]; $ib = $bt[1]; $ic = $bt[2]
+                        $ax=$hX[$ia]; $ay=$hY[$ia]; $az=$hZ[$ia]
+                        $bx0=$hX[$ib]; $by0=$hY[$ib]; $bz0=$hZ[$ib]
+                        $cx0=$hX[$ic]; $cy0=$hY[$ic]; $cz0=$hZ[$ic]
+                        $ux=$bx0-$ax; $uy=$by0-$ay; $uz=$bz0-$az
+                        $vx=$cx0-$ax; $vy=$cy0-$ay; $vz=$cz0-$az
+                        $nx=$uy*$vz-$uz*$vy; $ny=$uz*$vx-$ux*$vz; $nz=$ux*$vy-$uy*$vx
+                        $nl=[Math]::Sqrt($nx*$nx+$ny*$ny+$nz*$nz)
+                        if ($nl -lt 1e-6) { continue }
+                        $nz /= $nl
+                        [byte]$fl = 32
+                        if ($nz -ge 0.64) { $fl = [byte]($fl -bor 1) }
+                        elseif ([Math]::Abs($nz) -lt 0.64) { $fl = [byte]($fl -bor 2) }
+                        $triPts.Add($ax); $triPts.Add($ay); $triPts.Add($az)
+                        $triPts.Add($bx0); $triPts.Add($by0); $triPts.Add($bz0)
+                        $triPts.Add($cx0); $triPts.Add($cy0); $triPts.Add($cz0)
+                        $triFlags.Add($fl); $triCids.Add(-1)
+                    }
+                    continue
+                }
 
                 # IMPORTANT: Many DDO modular staircases (e.g. 0x47001566 st_fd_stair_mroom_5m_undeadgothic) omit their ASCII
                 # .entity tag in the landblock! Always inspect LoadEnt47Havok for unnamed/static props so NO staircase is dropped!
-                $hkChunks = $core.LoadEnt47Havok($did47, $false)
+                $hkChunks = $core.LoadEnt47Havok($did47, $useBoxHavok)
                 if (-not $hkChunks -or $hkChunks.Count -eq 0) { continue }
                 # If entity had no explicit solid/deck name, auto-detect whether its Havok mesh is a real staircase/ramp/solid deck!
                 if (-not $isNamedSolid) {

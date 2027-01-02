@@ -191,7 +191,8 @@ public class DatLootDataBuilder {
         { "drow scimitar of the weapon master", "drow scimitar" },
         { "drow shortsword of the weapon master", "drow shortsword" },
         { "drow warhammer of the weapon master", "drow warhammer" },
-        { "duergar waraxe of the weapon master", "duergar waraxe" }
+        { "duergar waraxe of the weapon master", "duergar waraxe" },
+        { "keeper of the crimson covenant", "dull dagger" }
     };
 
     static string NormBase(string s) {

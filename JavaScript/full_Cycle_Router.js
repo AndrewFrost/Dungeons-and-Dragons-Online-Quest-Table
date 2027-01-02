@@ -948,28 +948,50 @@ function compute_Full_Cycle_Route(opts)
 			if(cb && cb.checked) { unowned_Packs.add(String(pack_Name)); }
 		});
 	}
+	const forced_Prereq_Keys = new Set();
+	for(let i = 0; i < table_Body_Array.length; i++)
+	{
+		const r = table_Body_Array[i];
+		const is_Done = r.completed === true || (typeof get_Completed_Difficulties_For_Row === "function" && get_Completed_Difficulties_For_Row(r).length > 0);
+		if(!is_Done && r.force_Include_This_Life === true && flag_First && typeof get_Effective_Flagging_Prereqs_For_Quest === "function")
+		{
+			const tier_Key = (r.adventure_Tier === "Heroic" ? "H::" : "E::");
+			const prs = get_Effective_Flagging_Prereqs_For_Quest(r.adventure_Name, opener_Bypass);
+			if(Array.isArray(prs))
+			{
+				for(let k = 0; k < prs.length; k++) { forced_Prereq_Keys.add(tier_Key + prs[k]); }
+			}
+		}
+	}
 	for(let i = 0; i < table_Body_Array.length; i++)
 	{
 		const r = table_Body_Array[i];
 		const cur_Eff_Lvl_Global = Math.max(1, Math.round(typeof get_Effective_Level === "function" ? get_Effective_Level(r) : 1));
 		const is_Done = r.completed === true || (typeof get_Completed_Difficulties_For_Row === "function" && get_Completed_Difficulties_For_Row(r).length > 0);
 		if(is_Done) { done_Names_Sim.add(r.adventure_Name); }
-		if(r.skip_This_Life === true) { continue; }
+		const is_Forced = r.force_Include_This_Life === true && !is_Done;
+		const is_Forced_Prereq = !is_Done && forced_Prereq_Keys.has((r.adventure_Tier === "Heroic" ? "H::" : "E::") + r.adventure_Name);
+		const min_Entry_Lvl = typeof get_Quest_Min_Entry_Level === "function" ? get_Quest_Min_Entry_Level(r) : 1;
+		if(!is_Forced && !is_Forced_Prereq && r.skip_This_Life === true) { continue; }
 		if(r.adventure_Type === "Adventure Area" || r.adventure_Type === "Non-Adventure" || r.adventure_Type === "Seasonal / Event") { continue; }
-		if(unowned_Packs.has(String(r.adventure_Pack || ""))) { continue; }
+		if(!is_Forced && !is_Forced_Prereq && unowned_Packs.has(String(r.adventure_Pack || ""))) { continue; }
 		if(skip_Done && is_Done) { continue; }
-		if(skip_Raids && r.adventure_Type === "Raid")
+		if(!is_Forced && !is_Forced_Prereq && skip_Raids && r.adventure_Type === "Raid")
 		{
 			const rl = typeof get_Raid_Lockout_Info === "function" ? get_Raid_Lockout_Info(r) : null;
 			if(rl && rl.on_Timer) { continue; }
 		}
-		if(skip_Ransack && typeof get_Quest_Ransack_Info === "function")
+		if(!is_Forced && !is_Forced_Prereq && skip_Ransack && typeof get_Quest_Ransack_Info === "function")
 		{
 			const rk = get_Quest_Ransack_Info(r);
 			if(rk && rk.is_Ransacked) { continue; }
 		}
-		if(target_Level <= 20 && r.adventure_Tier !== "Heroic") { continue; }
-		if(start_Level >= 20 && r.adventure_Tier === "Heroic") { continue; }
+		if(!is_Forced && !is_Forced_Prereq)
+		{
+			if(target_Level <= 20 && r.adventure_Tier !== "Heroic") { continue; }
+			if(start_Level >= 20 && r.adventure_Tier === "Heroic") { continue; }
+		}
+		else if(min_Entry_Lvl > target_Level) { continue; }
 		const info = r._cached_Hub_Info || (r._cached_Hub_Info = (typeof get_Location_Hub_Info === "function" ? get_Location_Hub_Info(r.location) : { hub: "Other", realm: "Other", overhead: 1 }));
 		const nodes = r._cached_Travel_Nodes || (r._cached_Travel_Nodes = (typeof get_Travel_Nodes_For_Location === "function" ? get_Travel_Nodes_For_Location(r.location) : []));
 		// Precompute invariant per-quest XP / Weight / Timing baselines once (avoids ~130,000 redundant evaluations in the simulation loop)
@@ -1010,7 +1032,10 @@ function compute_Full_Cycle_Route(opts)
 			door_Min: door_Min,
 			unpenalized_XP: unpenalized_XP,
 			unpenalized_W: unpenalized_W,
-			chain_Prereqs: chain_Prereqs
+			chain_Prereqs: chain_Prereqs,
+			is_Forced: is_Forced,
+			is_Forced_Prereq: is_Forced_Prereq,
+			min_Entry_Lvl: min_Entry_Lvl
 		});
 	}
 
@@ -1418,10 +1443,17 @@ function compute_Full_Cycle_Route(opts)
 		{
 			const p = pool[i];
 			const diff = lv - p.q_Lvl;
-			if(!p.is_Heroic && lv < 20) { continue; }
-			if(p.is_Heroic && lv >= 20 && diff > 4) { continue; }
-			if(p.is_Heroic && (diff < -2 || diff > 5)) { continue; }
-			if(!p.is_Heroic && (p.q_Lvl > lv + 4 || (lv < 28 && p.q_Lvl >= 30))) { continue; }
+			if(p.is_Forced || p.is_Forced_Prereq)
+			{
+				if(lv < p.min_Entry_Lvl) { continue; }
+			}
+			else
+			{
+				if(!p.is_Heroic && lv < 20) { continue; }
+				if(p.is_Heroic && lv >= 20 && diff > 4) { continue; }
+				if(p.is_Heroic && (diff < -2 || diff > 5)) { continue; }
+				if(!p.is_Heroic && (p.q_Lvl > lv + 4 || (lv < 28 && p.q_Lvl >= 30))) { continue; }
+			}
 			let ol_Mult = 1.0;
 			if(p.is_Heroic)
 			{
@@ -1487,17 +1519,22 @@ function compute_Full_Cycle_Route(opts)
 				gh_Farshift_Info: gh_Farshift_Info,
 				gh_Unlock_Credit_Min: gh_Unlock_Credit_Min,
 				ol_Mult: ol_Mult,
-				diff: diff
+				diff: diff,
+				is_Forced: p.is_Forced,
+				is_Forced_Prereq: p.is_Forced_Prereq,
+				min_Entry_Lvl: p.min_Entry_Lvl
 			});
 		}
 		level_Eval_Cache.set(lv, arr);
 		return arr;
 	};
 
-	const max_Cycle_Steps = 260;
+	const max_Cycle_Steps = 280;
 	let safety_Stalls = 0;
-	for(let iter = 0; iter < max_Cycle_Steps && sim_Level < target_Level && sim_XP < goal_XP; iter++)
+	for(let iter = 0; iter < max_Cycle_Steps; iter++)
 	{
+		const has_Pending_Forced_In_Cycle = pool.some(p => (p.is_Forced || p.is_Forced_Prereq) && !used_IDs.has(p.row_ID) && p.min_Entry_Lvl <= target_Level);
+		if((sim_Level >= target_Level || sim_XP >= goal_XP) && !has_Pending_Forced_In_Cycle) { break; }
 		const access_Cfg = typeof resolve_Effective_Travel_Access_Config === "function"
 			? resolve_Effective_Travel_Access_Config(raw_Access, sim_Level, char_Classes)
 			: raw_Access;
@@ -1526,12 +1563,13 @@ function compute_Full_Cycle_Route(opts)
 			|| gear_Swap_Set.has(sim_Level + 1);
 		const near_Bank_Cap = sim_XP >= (bank_Cap_XP - 4500);
 
-		const should_Take_Level_Now = can_Take_Level && (
+		const should_Take_Level_Now = can_Take_Level && sim_Level < target_Level && (
 			cands.length === 0
 			|| !cfg.allow_Level_Banking
 			|| near_Bank_Cap
 			|| (!has_Sweet_Spot_Now)
 			|| (cur_Has_Trainers && unlocks_Key_Milestone)
+			|| (sim_XP >= goal_XP && has_Pending_Forced_In_Cycle)
 		);
 
 		if(should_Take_Level_Now)
@@ -1687,7 +1725,7 @@ function compute_Full_Cycle_Route(opts)
 			for(let j = 0; j < h_Cands.length && j < 12; j++)
 			{
 				const cj = h_Cands[j];
-				if(j > 0 && cj.score_WT < Math.min((bw / Math.max(0.1, bt)) * 0.78, floor_WT)) { break; }
+				if(j > 0 && !cj.is_Forced && !cj.is_Forced_Prereq && cj.score_WT < Math.min((bw / Math.max(0.1, bt)) * 0.78, floor_WT)) { break; }
 				bw += cj.sim_Weight;
 				bt += cj.local_Time;
 				bcnt++;
@@ -1710,12 +1748,85 @@ function compute_Full_Cycle_Route(opts)
 		}
 		hub_Evals.sort((a, b) => b.final_Score - a.final_Score);
 		let win = hub_Evals[0];
-		if(!win.is_Same)
+		// Zero-detour grab: prioritize any eligible forced quest (or its prereq) right in our current hub!
+		const same_Hub_Forced = cands.filter(c => c.hub === sim_Hub && (c.is_Forced || c.is_Forced_Prereq));
+		if(same_Hub_Forced.length > 0)
 		{
-			const cur_Ev = hub_Evals.find(h => h.is_Same);
-			if(cur_Ev && cur_Ev.lead.score_WT >= floor_WT && cur_Ev.lead.score_WT >= win.batch_WT * 0.84)
+			same_Hub_Forced.sort((a, b) => (b.is_Forced_Prereq ? 1 : 0) - (a.is_Forced_Prereq ? 1 : 0) || b.score_WT - a.score_WT);
+			const fc = same_Hub_Forced[0];
+			win = {
+				hub_Name: fc.hub,
+				lead: fc,
+				transit: get_Transit_To(fc),
+				batch_Cnt: same_Hub_Forced.length,
+				batch_WT: fc.local_WT,
+				is_Same: true,
+				final_Score: Infinity
+			};
+		}
+		else if((sim_Level >= target_Level || sim_XP >= goal_XP) && has_Pending_Forced_In_Cycle)
+		{
+			const forced_Ready = cands.filter(c => c.is_Forced || c.is_Forced_Prereq);
+			if(forced_Ready.length > 0)
 			{
-				win = cur_Ev;
+				let best_F = null, best_F_Tr = null;
+				for(let fi = 0; fi < forced_Ready.length; fi++)
+				{
+					const fc = forced_Ready[fi];
+					const ft = get_Transit_To(fc);
+					if(!best_F || ft.minutes < best_F_Tr.minutes - 1e-6 || (Math.abs(ft.minutes - best_F_Tr.minutes) <= 1e-6 && fc.score_WT > best_F.score_WT))
+					{
+						best_F = fc; best_F_Tr = ft;
+					}
+				}
+				win = {
+					hub_Name: best_F.hub,
+					lead: best_F,
+					transit: best_F_Tr,
+					batch_Cnt: 1,
+					batch_WT: best_F.local_WT,
+					is_Same: best_F.hub === sim_Hub,
+					final_Score: Infinity
+				};
+			}
+			else
+			{
+				break;
+			}
+		}
+		else if(!win.is_Same)
+		{
+			// Also promote a pending forced quest if it sits in a 0-1 load hub once we hit its base level!
+			const ready_At_Lvl_Forced = cands.filter(c => (c.is_Forced || c.is_Forced_Prereq) && sim_Level >= Number(c.row.level || 1));
+			let cheap_Forced = null, cheap_Tr = null;
+			for(let fi = 0; fi < ready_At_Lvl_Forced.length; fi++)
+			{
+				const fc = ready_At_Lvl_Forced[fi];
+				const ft = get_Transit_To(fc);
+				if(ft.loads <= 1 && (!cheap_Forced || ft.minutes < cheap_Tr.minutes - 1e-6))
+				{
+					cheap_Forced = fc; cheap_Tr = ft;
+				}
+			}
+			if(cheap_Forced)
+			{
+				win = {
+					hub_Name: cheap_Forced.hub,
+					lead: cheap_Forced,
+					transit: cheap_Tr,
+					batch_Cnt: 1,
+					batch_WT: cheap_Forced.local_WT,
+					is_Same: cheap_Forced.hub === sim_Hub,
+					final_Score: Infinity
+				};
+			}
+			else
+			{
+				const cur_Ev = hub_Evals.find(h => h.is_Same);
+				if(cur_Ev && cur_Ev.lead.score_WT >= floor_WT && cur_Ev.lead.score_WT >= win.batch_WT * 0.84)
+				{
+					win = cur_Ev;
+				}
 			}
 		}
 
@@ -1826,7 +1937,11 @@ function compute_Full_Cycle_Route(opts)
 		sim_Named_Slots += loot_Est.named_Slots;
 		const cap_Now = get_Active_Inv_Cap();
 
-		const sweet_Tag = chosen.diff === ideal_Offset ? ("Ideal +" + ideal_Offset + " lvl") : ("at L" + sim_Level + " (Q L" + chosen.row.level + ")");
+		const sweet_Tag = chosen.is_Forced
+			? ("🎯 Forced Quest (fastest detour at L" + sim_Level + ")")
+			: (chosen.is_Forced_Prereq
+				? ("🎯 Prereq for Forced Quest (at L" + sim_Level + ")")
+				: (chosen.diff === ideal_Offset ? ("Ideal +" + ideal_Offset + " lvl") : ("at L" + sim_Level + " (Q L" + chosen.row.level + ")")));
 		let why = sweet_Tag + (win.is_Same ? " · Hub sweep" : (" · " + win.batch_Cnt + "q hub batch"));
 		if(chosen.gh_Farshift_Info && chosen.gh_Farshift_Info.used_Farshifter)
 		{
@@ -1863,6 +1978,7 @@ function compute_Full_Cycle_Route(opts)
 			inv_Used: Math.round(sim_Junk_Slots + sim_Named_Slots),
 			inv_Free: cap_Now.free_Slots,
 			eff_WT: Number((chosen.sim_Weight / Math.max(0.1, step_Time)).toFixed(2)),
+			is_Forced_Quest: Boolean(chosen.is_Forced),
 			why: why
 		};
 		quest_Steps.push(q_Step_Obj);

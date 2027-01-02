@@ -2494,6 +2494,7 @@ function toggle_Row_Skip_This_Life(row_Index, forced_Val = null, suppress_Toast 
 	const row = table_Body_Array[row_Index];
 	if(!row) { return; }
 	const prev_Val = row.skip_This_Life === true;
+	const prev_Forced = row.force_Include_This_Life === true;
 	const next_Val = (forced_Val === null || forced_Val === undefined) ? !prev_Val : Boolean(forced_Val);
 	if(next_Val === prev_Val) { return; }
 	const row_ID = get_Row_ID(row);
@@ -2502,18 +2503,72 @@ function toggle_Row_Skip_This_Life(row_Index, forced_Val = null, suppress_Toast 
 		const cur_Idx = get_Current_Row_Index_By_ID(row_ID);
 		if(cur_Idx === -1) { return; }
 		table_Body_Array[cur_Idx].skip_This_Life = prev_Val;
+		table_Body_Array[cur_Idx].force_Include_This_Life = prev_Forced;
 		if(typeof refresh_Completed_Cell_UI === "function") { refresh_Completed_Cell_UI(cur_Idx); }
 		filter_Table_Rows();
 		const pl_Modal = document.getElementById("planners_Modal");
 		if(pl_Modal && pl_Modal.style.display !== "none" && typeof render_Hub_Map_Tab === "function") { render_Hub_Map_Tab(); }
 	});
 	row.skip_This_Life = next_Val;
+	if(next_Val) { row.force_Include_This_Life = false; }
 	if(typeof refresh_Completed_Cell_UI === "function") { refresh_Completed_Cell_UI(row_Index); }
 	filter_Table_Rows();
 	mark_State_Dirty();
 	if(!suppress_Toast && typeof show_Toast_Message === "function")
 	{
 		show_Toast_Message((next_Val ? "Skipped this life: " : "Restored to this life: ") + row.adventure_Name + " (Ctrl+Z to undo)");
+	}
+	const pl_Modal = document.getElementById("planners_Modal");
+	if(pl_Modal && pl_Modal.style.display !== "none")
+	{
+		if(typeof render_Hub_Map_Tab === "function") { render_Hub_Map_Tab(); }
+		if(typeof render_Hub_Proximity_Tab === "function")
+		{
+			const prox_P = document.getElementById("pl_Panel_proximity");
+			if(prox_P && prox_P.style.display !== "none") { render_Hub_Proximity_Tab(); }
+		}
+	}
+}
+
+function toggle_Row_Force_Include_This_Life(row_Index, forced_Val = null, suppress_Toast = false)
+{
+	const row = table_Body_Array[row_Index];
+	if(!row) { return; }
+	const prev_Val = row.force_Include_This_Life === true;
+	const prev_Skipped = row.skip_This_Life === true;
+	const next_Val = (forced_Val === null || forced_Val === undefined) ? !prev_Val : Boolean(forced_Val);
+	if(next_Val === prev_Val) { return; }
+	const row_ID = get_Row_ID(row);
+	push_Undo_Action((next_Val ? "Force add to route: " : "Remove forced quest: ") + row.adventure_Name, function()
+	{
+		const cur_Idx = get_Current_Row_Index_By_ID(row_ID);
+		if(cur_Idx === -1) { return; }
+		table_Body_Array[cur_Idx].force_Include_This_Life = prev_Val;
+		table_Body_Array[cur_Idx].skip_This_Life = prev_Skipped;
+		if(typeof refresh_Completed_Cell_UI === "function") { refresh_Completed_Cell_UI(cur_Idx); }
+		filter_Table_Rows();
+		if(typeof last_Generated_Optimal_Route !== "undefined" && last_Generated_Optimal_Route && typeof generate_And_Render_Optimal_Route === "function")
+		{
+			generate_And_Render_Optimal_Route();
+		}
+		const pl_Modal = document.getElementById("planners_Modal");
+		if(pl_Modal && pl_Modal.style.display !== "none" && typeof render_Hub_Map_Tab === "function") { render_Hub_Map_Tab(); }
+	});
+	row.force_Include_This_Life = next_Val;
+	if(next_Val) { row.skip_This_Life = false; }
+	if(typeof refresh_Completed_Cell_UI === "function") { refresh_Completed_Cell_UI(row_Index); }
+	filter_Table_Rows();
+	if(typeof last_Generated_Optimal_Route !== "undefined" && last_Generated_Optimal_Route && typeof generate_And_Render_Optimal_Route === "function")
+	{
+		generate_And_Render_Optimal_Route();
+	}
+	mark_State_Dirty();
+	if(!suppress_Toast && typeof show_Toast_Message === "function")
+	{
+		const min_L = typeof get_Quest_Min_Entry_Level === "function" ? get_Quest_Min_Entry_Level(row) : Math.max(1, Number(row.level || 1) - 3);
+		show_Toast_Message(next_Val
+			? ("🎯 Force-added to route: " + row.adventure_Name + " (routes at fastest detour at L" + min_L + "+ · Ctrl+Z to undo)")
+			: ("Removed forced quest: " + row.adventure_Name + " (Ctrl+Z to undo)"));
 	}
 	const pl_Modal = document.getElementById("planners_Modal");
 	if(pl_Modal && pl_Modal.style.display !== "none")
@@ -7825,6 +7880,7 @@ function execute_New_Life_Reset()
 			row.completed = false;
 			row.completed_Difficulties = [];
 			row.skip_This_Life = false;
+			row.force_Include_This_Life = false;
 			if(row.adventure_Type === "Adventure Area")
 			{
 				row.wilderness_Time_Tracked = false;

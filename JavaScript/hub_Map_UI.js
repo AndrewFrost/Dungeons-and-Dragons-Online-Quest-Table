@@ -1201,7 +1201,7 @@ function apply_Hub_Map_Pin_Filter_Preset(preset, is_Quest_Mode = false)
 	if(is_Quest_Mode)
 	{
 		if(!hub_Map_Pin_Filters.quest_Node_Types) { hub_Map_Pin_Filters.quest_Node_Types = {}; }
-		const core_Quest = new Set(["entrance", "exit_door", "objective", "optional", "portal", "door", "key", "crest", "lever", "puzzle"]);
+		const core_Quest = new Set(["entrance", "exit_door", "objective", "optional", "portal", "door", "key", "crest", "lever", "puzzle", "chest"]);
 		for(let i = 0; i < QUEST_MAP_LEGEND_ITEMS.length; i++)
 		{
 			const qk = QUEST_MAP_LEGEND_ITEMS[i].key;
@@ -4916,6 +4916,8 @@ function build_Hub_Map_Quest_Entries(hub_Name)
 		const is_Raid_Locked = Boolean(raid_Lock && raid_Lock.locked);
 		const agg_Completed = shared_Chain_Def ? all_Matches.every(m => Boolean(m.row.completed)) : Boolean(r.completed);
 		const agg_Skipped = shared_Chain_Def ? all_Matches.every(m => m.row.skip_This_Life === true) : (r.skip_This_Life === true);
+		const agg_Forced = shared_Chain_Def ? all_Matches.some(m => m.row.force_Include_This_Life === true) : (r.force_Include_This_Life === true);
+		const min_Entry_Lvl = typeof get_Quest_Min_Entry_Level === "function" ? get_Quest_Min_Entry_Level(r) : 1;
 		const agg_Visible = shared_Chain_Def ? all_Matches.some(m => m.visible) : match.visible;
 		const agg_WT = shared_Chain_Def
 			? Math.max.apply(null, all_Matches.map(m => Number(m.row.total_Weight_Over_Time || 0)))
@@ -4973,6 +4975,8 @@ function build_Hub_Map_Quest_Entries(hub_Name)
 			visible: agg_Visible,
 			completed: agg_Completed,
 			skip_This_Life: agg_Skipped,
+			force_Include_This_Life: agg_Forced,
+			min_Entry_Lvl: min_Entry_Lvl,
 			wt: agg_WT,
 			xp: agg_XP,
 			time: agg_Time,
@@ -5035,7 +5039,12 @@ function build_Hub_Map_Quest_Entries(hub_Name)
 			reasons.push("W/T < 1.00");
 		}
 		// Note: Extreme Challenge is NEVER auto-marked as Skip — it gets a separate difficulty warning badge!
-		if(reasons.length > 0)
+		if(e.force_Include_This_Life && !e.completed)
+		{
+			e.status = "recommended";
+			e.skip_Reason = "";
+		}
+		else if(reasons.length > 0)
 		{
 			e.status = "skip";
 			e.skip_Reason = reasons.join(" · ");
@@ -5376,6 +5385,80 @@ function build_Hub_Map_Sweep_Sequence(hub_Name, entries, start_Pt, route_Mode, m
 	const by_Name = new Map(entries.map(e => [e.name.toLowerCase(), e]));
 	const scope_Val = (document.getElementById("hm_Hub_Route_Scope_Select") || {}).value || "until_exit";
 
+	const eff_Lvl_For_Forced = (typeof get_Effective_Level === "function") ? Math.max(1, Math.round(get_Effective_Level())) : 1;
+	const has_Exp_Lvl_For_Forced = (typeof has_Explicit_Level_Or_Character === "function") ? has_Explicit_Level_Or_Character() : true;
+	const is_Forced_Enterable = (e) => Boolean(e && e.force_Include_This_Life && !e.completed && (!has_Exp_Lvl_For_Forced || eff_Lvl_For_Forced >= Number(e.min_Entry_Lvl || 1)));
+
+	const splice_Missing_Forced_Quests = (seq_Arr) =>
+	{
+		const seq = Array.isArray(seq_Arr) ? seq_Arr.slice() : [];
+		const in_Seq_Names = new Set(seq.map(x => x.name.toLowerCase()));
+		const forced_Missing = entries.filter(e => is_Forced_Enterable(e) && !in_Seq_Names.has(e.name.toLowerCase()));
+		if(forced_Missing.length === 0) { return seq; }
+		const eff_Mob = mob_Cfg || ((travel_Map_State && travel_Map_State.mobility) ? travel_Map_State.mobility : DDO_MOBILITY_DEFAULTS);
+		const origin = start_Pt || (seq.length > 0 ? seq[0] : forced_Missing[0]);
+		const origin_Is_Q = Boolean(start_Pt && start_Pt.is_Quest);
+		const to_Insert = [];
+		const seen_Ins = new Set();
+		const push_With_Prereqs = (item) =>
+		{
+			const k = item.name.toLowerCase();
+			if(in_Seq_Names.has(k) || seen_Ins.has(k)) { return; }
+			if(typeof get_Effective_Flagging_Prereqs_For_Quest === "function")
+			{
+				const prs = get_Effective_Flagging_Prereqs_For_Quest(item.name, false);
+				if(Array.isArray(prs))
+				{
+					for(let p = 0; p < prs.length; p++)
+					{
+						const pr_E = by_Name.get(String(prs[p] || "").toLowerCase());
+						if(pr_E && !pr_E.completed) { push_With_Prereqs(pr_E); }
+					}
+				}
+			}
+			seen_Ins.add(k);
+			to_Insert.push(item);
+		};
+		for(let i = 0; i < forced_Missing.length; i++) { push_With_Prereqs(forced_Missing[i]); }
+		for(let ti = 0; ti < to_Insert.length; ti++)
+		{
+			const q = to_Insert[ti];
+			let min_Pos = 0;
+			if(typeof get_Effective_Flagging_Prereqs_For_Quest === "function")
+			{
+				const prs = get_Effective_Flagging_Prereqs_For_Quest(q.name, false);
+				if(Array.isArray(prs))
+				{
+					for(let p = 0; p < prs.length; p++)
+					{
+						const p_LC = String(prs[p] || "").toLowerCase();
+						const idx_P = seq.findIndex(s => s.name.toLowerCase() === p_LC);
+						if(idx_P >= 0 && idx_P + 1 > min_Pos) { min_Pos = idx_P + 1; }
+					}
+				}
+			}
+			let best_Pos = seq.length;
+			let best_Delta = Infinity;
+			for(let pos = min_Pos; pos <= seq.length; pos++)
+			{
+				const p_Prev = (pos === 0) ? origin : seq[pos - 1];
+				const prev_Is_Q = (pos === 0) ? origin_Is_Q : true;
+				const t_In = compute_Hub_Optimal_Leg(hub_Name, p_Prev, q, eff_Mob, mid_TP_Options, prev_Is_Q).seconds;
+				let delta = t_In;
+				if(pos < seq.length)
+				{
+					const t_Out = compute_Hub_Optimal_Leg(hub_Name, q, seq[pos], eff_Mob, mid_TP_Options, true).seconds;
+					const t_Skip = compute_Hub_Optimal_Leg(hub_Name, p_Prev, seq[pos], eff_Mob, mid_TP_Options, prev_Is_Q).seconds;
+					delta = Math.max(0, (t_In + t_Out) - t_Skip);
+				}
+				if(delta < best_Delta) { best_Delta = delta; best_Pos = pos; }
+			}
+			seq.splice(best_Pos, 0, q);
+			in_Seq_Names.add(q.name.toLowerCase());
+		}
+		return seq;
+	};
+
 	const apply_Hub_Scope_Slice = (seq_Arr) =>
 	{
 		if(scope_Val === "next_5") { return seq_Arr.slice(0, 5); }
@@ -5432,7 +5515,7 @@ function build_Hub_Map_Sweep_Sequence(hub_Name, entries, start_Pt, route_Mode, m
 			shared_E.global_Route_Step = Number(first_Q.step_Num || 0);
 			seq.push(shared_E);
 		}
-		const sliced = apply_Hub_Scope_Slice(seq);
+		const sliced = apply_Hub_Scope_Slice(splice_Missing_Forced_Quests(seq));
 		const base_Lbl = p_Info.unified ? p_Info.unified.label : "Route";
 		const span_Info = p_Info.selected_Pass ? get_Hub_Pass_Global_Step_Span(p_Info.selected_Pass) : { label: "" };
 		const scope_Tag = scope_Val === "next_5" ? " · Next 5" : (scope_Val === "next_10" ? " · Next 10" : "");
@@ -5470,7 +5553,7 @@ function build_Hub_Map_Sweep_Sequence(hub_Name, entries, start_Pt, route_Mode, m
 				seq.push(e);
 			}
 		}
-		const sliced = apply_Hub_Scope_Slice(seq);
+		const sliced = apply_Hub_Scope_Slice(splice_Missing_Forced_Quests(seq));
 		return sliced.length > 0 ? { label: "Guide: " + g.name, steps: sliced, pass_Info: null, selected_Pass: null, total_Route_Steps: g.steps.length, is_Global_Numbered: true } : null;
 	};
 
@@ -5492,18 +5575,73 @@ function build_Hub_Map_Sweep_Sequence(hub_Name, entries, start_Pt, route_Mode, m
 				seq.push(e);
 			}
 		}
-		const sliced = apply_Hub_Scope_Slice(seq);
+		const sliced = apply_Hub_Scope_Slice(splice_Missing_Forced_Quests(seq));
 		return sliced.length > 0 ? { label: "Suggested Optimal Route", steps: sliced, pass_Info: null, selected_Pass: null, total_Route_Steps: last_Generated_Optimal_Route.steps.length, is_Global_Numbered: true } : null;
 	};
 
 	const build_WT_Sweep = () =>
 	{
-		// Include ALL non-skipped incomplete quests in the hub (no artificial 10-quest cap!), order with 2-Opt shortest road tour, and prune any far-corner outlier whose marginal W/T (including road detour) drops below the Skip Rule floor!
+		// Include ALL non-skipped incomplete quests in the hub (no artificial 10-quest cap!),
+		// ALWAYS pull in enterable forced quests + their incomplete in-hub flagging prerequisites,
+		// block quests whose required in-hub prerequisite is skipped this life,
+		// order with precedence-aware 2-Opt, and prune low marginal W/T outliers!
 		const vis_Only = Boolean((document.getElementById("hm_Visible_Only_Cb") || {}).checked);
-		let pool = entries.filter(e => !e.completed && !e.skip_This_Life && e.status !== "skip" && (!vis_Only || e.visible));
+		const is_Below_Min_Entry = (e) => Boolean(e && e.force_Include_This_Life && !e.completed && has_Exp_Lvl_For_Forced && eff_Lvl_For_Forced < Number(e.min_Entry_Lvl || 1));
+		let pool = entries.filter(e => !e.completed && !is_Below_Min_Entry(e) && ((e.skip_This_Life !== true && e.status !== "skip" && (!vis_Only || e.visible)) || is_Forced_Enterable(e)));
 		if(pool.length === 0)
 		{
-			pool = entries.filter(e => !e.completed && !e.skip_This_Life && e.status !== "skip");
+			pool = entries.filter(e => !e.completed && !is_Below_Min_Entry(e) && ((e.skip_This_Life !== true && e.status !== "skip") || is_Forced_Enterable(e)));
+		}
+		// Flag awaiting min-entry-level forced quests cleanly
+		for(let i = 0; i < entries.length; i++)
+		{
+			const e = entries[i];
+			if(is_Below_Min_Entry(e))
+			{
+				e.not_Routed_Reason = "🎯 Forced Quest — awaiting Min Level L" + e.min_Entry_Lvl + " (currently L" + eff_Lvl_For_Forced + ")";
+			}
+		}
+		// Resolve in-hub flagging prerequisites for pool entries
+		const required_Prereq_Names = new Set();
+		if(typeof get_Effective_Flagging_Prereqs_For_Quest === "function")
+		{
+			const pool_Names = new Set(pool.map(e => e.name.toLowerCase()));
+			let changed = true;
+			while(changed)
+			{
+				changed = false;
+				const cur_Pool = pool.slice();
+				for(let i = cur_Pool.length - 1; i >= 0; i--)
+				{
+					const e = cur_Pool[i];
+					const prs = get_Effective_Flagging_Prereqs_For_Quest(e.name, false);
+					if(!Array.isArray(prs) || prs.length === 0) { continue; }
+					let blocked_By_Skip = "";
+					for(let p = 0; p < prs.length; p++)
+					{
+						const pr_E = by_Name.get(String(prs[p] || "").toLowerCase());
+						if(!pr_E || pr_E.completed) { continue; }
+						if(pr_E.skip_This_Life && !is_Forced_Enterable(e))
+						{
+							blocked_By_Skip = pr_E.name;
+							break;
+						}
+						if(!pool_Names.has(pr_E.name.toLowerCase()))
+						{
+							pool.push(pr_E);
+							pool_Names.add(pr_E.name.toLowerCase());
+							changed = true;
+						}
+						required_Prereq_Names.add(pr_E.name.toLowerCase());
+					}
+					if(blocked_By_Skip)
+					{
+						e.not_Routed_Reason = "Requires skipped prerequisite: " + blocked_By_Skip;
+						pool = pool.filter(x => x !== e);
+						pool_Names.delete(e.name.toLowerCase());
+					}
+				}
+			}
 		}
 		if(pool.length === 0)
 		{
@@ -5531,6 +5669,16 @@ function build_Hub_Map_Sweep_Sequence(hub_Name, entries, start_Pt, route_Mode, m
 			while(pruned && seq.length >= 3)
 			{
 				pruned = false;
+				// Recompute which quests are currently needed as prereqs by anything still in seq
+				const protected_Prereqs = new Set();
+				if(typeof get_Effective_Flagging_Prereqs_For_Quest === "function")
+				{
+					for(let si = 0; si < seq.length; si++)
+					{
+						const prs = get_Effective_Flagging_Prereqs_For_Quest(seq[si].name, false);
+						if(Array.isArray(prs)) { for(let k = 0; k < prs.length; k++) { protected_Prereqs.add(String(prs[k] || "").toLowerCase()); } }
+					}
+				}
 				let worst_Idx = -1;
 				let worst_Marg = Infinity;
 				let worst_Detour_Sec = 0;
@@ -5538,6 +5686,8 @@ function build_Hub_Map_Sweep_Sequence(hub_Name, entries, start_Pt, route_Mode, m
 				{
 					const q = seq[i];
 					if(q.wishlist_Items && q.wishlist_Items.length > 0) { continue; }
+					if(is_Forced_Enterable(q)) { continue; }
+					if(protected_Prereqs.has(q.name.toLowerCase())) { continue; }
 					const p_Prev = (i === 0) ? origin : seq[i - 1];
 					const prev_Is_Q = (i === 0) ? origin_Is_Q : true;
 					const t_In = compute_Hub_Optimal_Leg(hub_Name, p_Prev, q, eff_Mob, mid_TP_Options, prev_Is_Q).seconds;
@@ -6565,7 +6715,9 @@ function render_Hub_Map_Tab()
 						: (" · Inside " + st.containing_Area + " (+" + indoor_Sec + "s load+walk)"))
 					: "";
 				const npc_Warp_Tag = st.enter_Via_NPC ? (" <span class = \"hm_NPC_Warp_Tag\" title = \"Talk to " + escape_HTML_Attribute(st.enter_Via_NPC.name) + " to pick up &amp; teleport straight inside (no door walk!)\">⚡" + escape_HTML_Attribute(st.enter_Via_NPC.name.split(",")[0]) + "</span>") : "";
-				leg_Summary_Parts.push("<button type = \"button\" class = \"hm_Route_Step_Chip\" onclick = \"select_Hub_Map_Quest_Pin(" + idx_In_All + ")\" oncontextmenu = \"open_Hub_Map_Quest_Context_Menu(event, " + idx_In_All + ")\" onmouseenter = \"set_Hub_Map_Route_Focus(" + focus_Legs_Chip + ")\" onmouseleave = \"clear_Hub_Map_Route_Focus()\" title = \"" + escape_HTML_Attribute(global_Hint) + "Road leg: " + Math.round(leg.meters) + "m (~" + Math.round(leg_Total_Sec) + "s" + vert_Note + indoor_Hint + npc_Warp_Hint + ") · W/T: " + st.wt.toFixed(2) + " · Right-click to Skip This Life\"><span class = \"hm_Step_Num\">" + disp_Num + "</span> " + escape_HTML_Attribute(st.name) + npc_Warp_Tag + jump_Badge + drop_Badge + " <span class = \"hm_Step_Dist\">(" + Math.round(leg.meters) + "m)</span></button>");
+				const forced_Cls = st.force_Include_This_Life ? " is_Forced_Quest" : "";
+				const forced_Tag = st.force_Include_This_Life ? " <span title = \"Forced quest — routed regardless of weight\">🎯</span>" : "";
+				leg_Summary_Parts.push("<button type = \"button\" class = \"hm_Route_Step_Chip" + forced_Cls + "\" onclick = \"select_Hub_Map_Quest_Pin(" + idx_In_All + ")\" oncontextmenu = \"open_Hub_Map_Quest_Context_Menu(event, " + idx_In_All + ")\" onmouseenter = \"set_Hub_Map_Route_Focus(" + focus_Legs_Chip + ")\" onmouseleave = \"clear_Hub_Map_Route_Focus()\" title = \"" + escape_HTML_Attribute(global_Hint) + "Road leg: " + Math.round(leg.meters) + "m (~" + Math.round(leg_Total_Sec) + "s" + vert_Note + indoor_Hint + npc_Warp_Hint + ") · W/T: " + st.wt.toFixed(2) + " · Right-click to Skip This Life\"><span class = \"hm_Step_Num\">" + disp_Num + "</span> " + forced_Tag + escape_HTML_Attribute(st.name) + npc_Warp_Tag + jump_Badge + drop_Badge + " <span class = \"hm_Step_Dist\">(" + Math.round(leg.meters) + "m)</span></button>");
 			}
 
 			if(leg.points && leg.points.length >= 2)
@@ -6573,32 +6725,108 @@ function render_Hub_Map_Tab()
 				const orig_Is_Portal = (i === 0 && !cur_From_Quest) || Boolean(leg.used_TP);
 				const orig_R = orig_Is_Portal ? 8.6 : (cur_Pt && cur_Pt.is_Quest_Giver_Stop ? 9.5 : 11.1);
 				const dest_R = (is_QG_Stop || st.enter_Via_NPC) ? 9.5 : 11.1;
-				route_Leg_Layers.push({ idx: i, points: leg.points, origin_R: orig_R, dest_R: dest_R });
+				const segs = (Array.isArray(leg.segments) && leg.segments.length > 0)
+					? leg.segments
+					: [{ kind: "walk", points: leg.points, dz_M: 0 }];
+				route_Leg_Layers.push({ idx: i, points: leg.points, segments: segs, origin_R: orig_R, dest_R: dest_R });
 			}
 			cur_Pt = st;
 			cur_From_Quest = !is_QG_Stop;
 		}
 
-		// Apply transit-map Parallel Two-Lane Offset across overlapping/out-and-back sweep legs (scaled to hub canvas)!
-		const offset_Polys = apply_Parallel_Lane_Offsets_To_Legs(route_Leg_Layers.map(r => r.points), 2.8 * sf_Hub.map_Base);
+		// Apply transit-map Parallel Two-Lane Offset across overlapping/out-and-back WALK segments only
+		// (drop/jump/teleport endpoints stay pinned right on their takeoff ledges & landing pads!)
+		const walk_Flat_Polys = [];
+		const walk_Back_Refs = [];
+		for(let ri = 0; ri < route_Leg_Layers.length; ri++)
+		{
+			const segs = route_Leg_Layers[ri].segments;
+			for(let si = 0; si < segs.length; si++)
+			{
+				if(segs[si].kind === "walk" && Array.isArray(segs[si].points) && segs[si].points.length >= 2)
+				{
+					walk_Flat_Polys.push(segs[si].points);
+					walk_Back_Refs.push({ ri: ri, si: si });
+				}
+			}
+		}
+		const offset_Walk_Polys = apply_Parallel_Lane_Offsets_To_Legs(walk_Flat_Polys, 2.8 * sf_Hub.map_Base);
+		const seg_Offset_Map = new Map();
+		for(let wi = 0; wi < walk_Back_Refs.length; wi++)
+		{
+			const ref = walk_Back_Refs[wi];
+			seg_Offset_Map.set(ref.ri + "|" + ref.si, offset_Walk_Polys[wi] || walk_Flat_Polys[wi]);
+		}
+
 		const rendered_Leg_Groups = [];
 		for(let ri = 0; ri < route_Leg_Layers.length; ri++)
 		{
-			const leg_Idx = route_Leg_Layers[ri].idx;
-			const pts_Off = offset_Polys[ri] || route_Leg_Layers[ri].points;
+			const rl = route_Leg_Layers[ri];
+			const leg_Idx = rl.idx;
 			const tier_Cls = leg_Idx === 0 ? "is_Primary_Leg" : (leg_Idx === 1 ? "is_Second_Leg" : "is_Later_Leg");
 			const leg_Color = leg_Idx === 0 ? "#38bdf8" : (leg_Idx === 1 ? "#30b0e6" : "#2699cc");
-			const pts_Str = pts_Off.map(p => p.u.toFixed(1) + "," + p.v.toFixed(1)).join(" ");
-			const mid_Chev = render_Route_Mid_Flow_Chevrons_SVG(pts_Off, leg_Color, true, true, tier_Cls, {
-				origin_R: route_Leg_Layers[ri].origin_R,
-				dest_R: route_Leg_Layers[ri].dest_R,
-				zoom_Scale: hub_Map_Zoom_State.scale
-			});
+			const inner_Parts = [];
+			const last_Seg_Idx = rl.segments.length - 1;
+			for(let si = 0; si < rl.segments.length; si++)
+			{
+				const seg = rl.segments[si];
+				if(!Array.isArray(seg.points) || seg.points.length < 2) { continue; }
+				if(seg.kind === "walk")
+				{
+					const pts_Off = seg_Offset_Map.get(ri + "|" + si) || seg.points;
+					const pts_Str = pts_Off.map(p => p.u.toFixed(1) + "," + p.v.toFixed(1)).join(" ");
+					const mid_Chev = render_Route_Mid_Flow_Chevrons_SVG(pts_Off, leg_Color, true, true, tier_Cls, {
+						origin_R: si === 0 ? rl.origin_R : 2.5,
+						dest_R: si === last_Seg_Idx ? rl.dest_R : 2.5,
+						zoom_Scale: hub_Map_Zoom_State.scale
+					});
+					inner_Parts.push("<polyline class = \"hm_Route_Halo " + tier_Cls + "\" points = \"" + pts_Str + "\"/>");
+					inner_Parts.push("<polyline class = \"hm_Route_Line " + tier_Cls + "\" points = \"" + pts_Str + "\"/>");
+					if(mid_Chev) { inner_Parts.push(mid_Chev); }
+				}
+				else if(seg.kind === "drop")
+				{
+					const a = seg.points[0], b = seg.points[seg.points.length - 1];
+					const mx = ((a.u + b.u) * 0.5).toFixed(1), my = ((a.v + b.v) * 0.5).toFixed(1);
+					const drop_Str = a.u.toFixed(1) + "," + a.v.toFixed(1) + " " + b.u.toFixed(1) + "," + b.v.toFixed(1);
+					const tip = seg.dz_M > 0 ? ("Walk to ledge, drop ~" + Math.round(seg.dz_M) + "m, continue walking") : "Walk to ledge, drop down, continue walking";
+					inner_Parts.push("<g class = \"hm_Route_Drop_Seg\"><title>" + escape_HTML_Attribute(tip) + "</title>"
+						+ "<polyline class = \"hm_Route_Drop_Halo\" points = \"" + drop_Str + "\"/>"
+						+ "<polyline class = \"hm_Route_Drop_Line\" points = \"" + drop_Str + "\"/>"
+						+ "<circle class = \"hm_Drop_Endpoint_Takeoff\" cx = \"" + a.u.toFixed(1) + "\" cy = \"" + a.v.toFixed(1) + "\" r = \"2.8\"/>"
+						+ "<circle class = \"hm_Drop_Endpoint_Land\" cx = \"" + b.u.toFixed(1) + "\" cy = \"" + b.v.toFixed(1) + "\" r = \"3.2\"/>"
+						+ "<text class = \"hm_Route_Vert_Badge is_Drop\" x = \"" + mx + "\" y = \"" + (Number(my) - 3.5).toFixed(1) + "\" text-anchor = \"middle\">⬇" + (seg.dz_M >= 5 ? (Math.round(seg.dz_M) + "m") : "") + "</text>"
+						+ "</g>");
+				}
+				else if(seg.kind === "teleport")
+				{
+					const a = seg.points[0], b = seg.points[seg.points.length - 1];
+					const mx = ((a.u + b.u) * 0.5).toFixed(1), my = ((a.v + b.v) * 0.5).toFixed(1);
+					const lift_Str = a.u.toFixed(1) + "," + a.v.toFixed(1) + " " + b.u.toFixed(1) + "," + b.v.toFixed(1);
+					inner_Parts.push("<g class = \"hm_Route_Lift_Seg\"><title>Take in-hub lift / elevator transition</title>"
+						+ "<polyline class = \"hm_Route_Lift_Halo\" points = \"" + lift_Str + "\"/>"
+						+ "<polyline class = \"hm_Route_Lift_Line\" points = \"" + lift_Str + "\"/>"
+						+ "<circle class = \"hm_Lift_Endpoint\" cx = \"" + a.u.toFixed(1) + "\" cy = \"" + a.v.toFixed(1) + "\" r = \"2.8\"/>"
+						+ "<circle class = \"hm_Lift_Endpoint\" cx = \"" + b.u.toFixed(1) + "\" cy = \"" + b.v.toFixed(1) + "\" r = \"2.8\"/>"
+						+ "<text class = \"hm_Route_Vert_Badge is_Lift\" x = \"" + mx + "\" y = \"" + (Number(my) - 3.5).toFixed(1) + "\" text-anchor = \"middle\">⇕ Lift</text>"
+						+ "</g>");
+				}
+				else if(seg.kind === "jump")
+				{
+					const a = seg.points[0], b = seg.points[seg.points.length - 1];
+					const mx = ((a.u + b.u) * 0.5).toFixed(1), my = ((a.v + b.v) * 0.5).toFixed(1);
+					const jmp_Str = a.u.toFixed(1) + "," + a.v.toFixed(1) + " " + b.u.toFixed(1) + "," + b.v.toFixed(1);
+					const tip = seg.dz_M > 0 ? ("Jump / climb ~" + seg.dz_M.toFixed(1) + "m") : "Jump / climb ledge";
+					inner_Parts.push("<g class = \"hm_Route_Jump_Seg\"><title>" + escape_HTML_Attribute(tip) + "</title>"
+						+ "<polyline class = \"hm_Route_Drop_Halo\" points = \"" + jmp_Str + "\"/>"
+						+ "<polyline class = \"hm_Route_Jump_Line\" points = \"" + jmp_Str + "\"/>"
+						+ "<text class = \"hm_Route_Vert_Badge is_Jump\" x = \"" + mx + "\" y = \"" + (Number(my) - 3.5).toFixed(1) + "\" text-anchor = \"middle\">⬆</text>"
+						+ "</g>");
+				}
+			}
 			rendered_Leg_Groups.push(
 				"<g class = \"hm_Route_Leg_Group " + tier_Cls + "\" data-leg-idx = \"" + leg_Idx + "\" oncontextmenu = \"open_Hub_Map_Route_Leg_Context_Menu(event, " + leg_Idx + ")\" onmouseenter = \"set_Hub_Map_Route_Focus([" + leg_Idx + "])\" onmouseleave = \"clear_Hub_Map_Route_Focus()\">"
-				+ "<polyline class = \"hm_Route_Halo " + tier_Cls + "\" points = \"" + pts_Str + "\"/>"
-				+ "<polyline class = \"hm_Route_Line " + tier_Cls + "\" points = \"" + pts_Str + "\"/>"
-				+ (mid_Chev || "")
+				+ inner_Parts.join("")
 				+ "</g>"
 			);
 		}
@@ -6980,6 +7208,10 @@ function render_Hub_Map_Tab()
 			: (e.route_Step > 0 ? ("; set_Hub_Map_Route_Focus([" + (e.route_Step - 1) + "," + e.route_Step + "])") : "");
 		const focus_Leave_Attr = e.route_Step > 0 ? "; clear_Hub_Map_Route_Focus()" : "";
 		let g_Html = "<g class = \"" + cls + (use_Px_Quest ? " is_Pixel_Quest" : "") + "\" style = \"transform-origin: " + dq.u.toFixed(1) + "px " + dq.v.toFixed(1) + "px;\" data-quest-name = \"" + escape_HTML_Attribute(e.name) + "\" onclick = \"select_Hub_Map_Quest_Pin(" + idx_In_All + ")\" oncontextmenu = \"open_Hub_Map_Quest_Context_Menu(event, " + idx_In_All + ")\" onmouseenter = \"show_Hub_Map_Quest_Tooltip(event, " + idx_In_All + ")" + focus_Enter_Attr + "\" onmousemove = \"move_Hub_Map_Tooltip(event)\" onmouseleave = \"hide_Hub_Map_Tooltip()" + focus_Leave_Attr + "\">";
+		if(e.force_Include_This_Life && !e.completed)
+		{
+			g_Html += "<circle class = \"hm_Pin_Forced_Ring\" cx = \"" + dq.u.toFixed(1) + "\" cy = \"" + dq.v.toFixed(1) + "\" r = \"" + (r_Pin + 3.6).toFixed(1) + "\"/>";
+		}
 		if(e.live_LFM)
 		{
 			g_Html += "<circle class = \"hm_LFM_Ring\" cx = \"" + dq.u.toFixed(1) + "\" cy = \"" + dq.v.toFixed(1) + "\" r = \"" + (r_Pin + 4.5).toFixed(1) + "\"/>";
@@ -7713,6 +7945,19 @@ function render_Hub_Map_Selected_Pin_Bar(scroll_Into_View = false)
 	render_Hoisted_Live_Table_Rows_Into_Bar(e.name, sub_HTML, all_Matches, acts_HTML, scroll_Into_View);
 }
 
+function toggle_Force_Include_From_Hub_Map(entry_Index)
+{
+	const e = hub_Map_Last_Rendered_Entries[entry_Index];
+	if(!e) { return; }
+	const cur_Idx = typeof get_Current_Row_Index_By_ID === "function" ? get_Current_Row_Index_By_ID(e.row_ID) : e.row_Index;
+	if(cur_Idx === -1) { return; }
+	if(typeof toggle_Row_Force_Include_This_Life === "function")
+	{
+		toggle_Row_Force_Include_This_Life(cur_Idx);
+	}
+	close_Hub_Map_Context_Menu();
+}
+
 function toggle_Skip_This_Life_From_Hub_Map(entry_Index)
 {
 	const e = hub_Map_Last_Rendered_Entries[entry_Index];
@@ -8190,6 +8435,7 @@ function open_Hub_Map_Quest_Context_Menu(ev, entry_Index)
 		+ go_Map_HTML
 		+ containing_Map_HTML
 		+ "<button type = \"button\" class = \"hm_Ctx_Item is_Accent\" onclick = \"hoist_Hub_Quest_Table_Rows(" + entry_Index + "); close_Hub_Map_Context_Menu();\">📋 Hoist Live Table Row(s) Below Map</button>"
+		+ "<button type = \"button\" class = \"hm_Ctx_Item" + (e.force_Include_This_Life ? " is_Accent" : "") + "\" onclick = \"toggle_Force_Include_From_Hub_Map(" + entry_Index + ")\">" + (e.force_Include_This_Life ? "↩ Remove Forced Quest from Route" : "🎯 Force Add Quest to Route (Complete regardless of weight)") + "</button>"
 		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"toggle_Skip_This_Life_From_Hub_Map(" + entry_Index + ")\">" + (e.skip_This_Life ? "↩ Unskip This Life (Add back to route)" : "⏭ Skip This Life (Remove from route)") + "</button>"
 		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"toggle_Completed_From_Hub_Map(" + entry_Index + "); close_Hub_Map_Context_Menu();\">" + (e.completed ? "↩ Mark Incomplete" : "✓ Mark Completed") + "</button>"
 		+ "<button type = \"button\" class = \"hm_Ctx_Item\" onclick = \"start_Hub_Map_Sweep_From_Quest(" + entry_Index + "); close_Hub_Map_Context_Menu();\">🚀 Start Hub Route From Here</button>"
@@ -8924,6 +9170,7 @@ function show_Hub_Map_Quest_Tooltip(ev, entry_Index)
 		+ "<div class = \"hm_Tip_Sub\">" + escape_HTML_Attribute(e.row.adventure_Tier) + " L" + e.row.level + " · " + kind_Lbl + " " + (status_Map[e.status] || "") + global_Step_Pill + cd_Pill + q_Map_Pill + (!e.visible ? " <span class = \"hm_Tip_Pill is_Filtered\">Filtered Out</span>" : "") + "</div>"
 		+ shared_Chain_HTML
 		+ "<div class = \"hm_Tip_Row\"><strong>W/T:</strong> " + e.wt.toFixed(2) + " · <strong>Exp:</strong> " + Math.round(e.xp).toLocaleString() + " · <strong>Time:</strong> " + e.time.toFixed(1) + "m · <strong>Favor:</strong> " + e.favor + "</div>"
+		+ (e.force_Include_This_Life && !e.completed ? ("<div class = \"hm_Tip_Row\" style = \"color:#f9a8d4;\"><strong>🎯 Forced Quest:</strong> Routed at fastest detour at L" + Number(e.min_Entry_Lvl || 1) + "+ regardless of weight</div>") : "")
 		+ containing_HTML
 		+ bestow_HTML
 		+ (e.wishlist_Items.length > 0 ? ("<div class = \"hm_Tip_Row\" style = \"color:#fde047;\"><strong>★ Wishlisted Items:</strong> " + escape_HTML_Attribute(e.wishlist_Items.join(", ")) + "</div>") : "")

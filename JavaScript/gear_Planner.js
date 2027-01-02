@@ -75,6 +75,11 @@ let gear_Planner_State = {
 	owned_Packs_Only: true,
 	exclude_Raids: true,
 	prefer_Obtained: true,
+	include_Legacy: false,
+	legacy_Owned_Only: false,
+	legacy_Browser_Open: false,
+	legacy_Browser_Query: "",
+	legacy_Browser_Slot: "all",
 	target_Set: "",
 	locked_Slots: {}, // { [slot_Key]: item_Key }
 	use_Rotation_Weights: false,
@@ -96,6 +101,8 @@ const _GP_SLOT_STRIDE = _GP_NUM_STATS * _GP_NUM_CH;
 let _gp_Catalog_Cache = null;
 let _gp_Catalog_By_Key = null;
 let _gp_Catalog_TT_Ready = false;
+let _gp_Catalog_Legacy_Ready = false;
+let _gp_Legacy_Loading = false;
 
 function parse_Gear_Item_Bonus_Channel(eff_Str)
 {
@@ -124,7 +131,7 @@ function parse_Gear_Item_Bonus_Channel(eff_Str)
 	return "enhancement";
 }
 
-function resolve_Gear_Planner_Slot_Type(tt_Rec, item_Type_Fallback)
+function resolve_Gear_Planner_Slot_Type(tt_Rec, item_Type_Fallback, dp_Rec = null)
 {
 	const s = String((tt_Rec && tt_Rec.s) || "").trim();
 	const t = String((tt_Rec && tt_Rec.t) || item_Type_Fallback || "").trim();
@@ -140,6 +147,17 @@ function resolve_Gear_Planner_Slot_Type(tt_Rec, item_Type_Fallback)
 	if(s === "Hand" || t === "Gloves")       { return { slot_Group: "Gloves", armor_Sub: "" }; }
 	if(s === "Feet" || t === "Boots")        { return { slot_Group: "Boots", armor_Sub: "" }; }
 	if(s === "Wrist" || t === "Bracers")     { return { slot_Group: "Bracers", armor_Sub: "" }; }
+	if(dp_Rec && dp_Rec.slot)
+	{
+		if(dp_Rec.slot === "Armor")
+		{
+			const a_Map = { Cloth: "Clothing", Light: "Light Armor", Medium: "Medium Armor", Heavy: "Heavy Armor", Docent: "Docent" };
+			const a_Sub = (dp_Rec.a && a_Map[String(dp_Rec.a.aType || "")]) || "Clothing";
+			return { slot_Group: "Armor", armor_Sub: a_Sub };
+		}
+		const dp_Slot_Map = { Head: "Helm", Eye: "Goggles", Neck: "Necklace", Trinket: "Trinket", Cloak: "Cloak", Waist: "Belt", Finger: "Ring", Hand: "Gloves", Feet: "Boots", Wrist: "Bracers" };
+		if(dp_Slot_Map[dp_Rec.slot]) { return { slot_Group: dp_Slot_Map[dp_Rec.slot], armor_Sub: "" }; }
+	}
 	return null;
 }
 
@@ -177,26 +195,29 @@ function _get_Active_Set_Tier_Stats(set_Id_Or_Name, piece_Count)
 function build_Gear_Planner_Catalog()
 {
 	const tt_Ready = (typeof ITEM_TOOLTIPS !== "undefined" && Boolean(ITEM_TOOLTIPS));
-	if(_gp_Catalog_Cache && _gp_Catalog_TT_Ready === tt_Ready) { return _gp_Catalog_Cache; }
+	const legacy_Ready = (typeof DAT_LEGACY_ITEM_PROFILES !== "undefined" && Boolean(DAT_LEGACY_ITEM_PROFILES));
+	if(_gp_Catalog_Cache && _gp_Catalog_TT_Ready === tt_Ready && _gp_Catalog_Legacy_Ready === legacy_Ready) { return _gp_Catalog_Cache; }
 	const list = [];
 	const by_Key = new Map();
 	const tt_Map = tt_Ready ? ITEM_TOOLTIPS : {};
 	const prof_Map = (typeof DAT_ITEM_PROFILES !== "undefined" && DAT_ITEM_PROFILES) ? DAT_ITEM_PROFILES : {};
 	if(typeof ITEMS_BY_ID === "undefined" || !(ITEMS_BY_ID instanceof Map)) { return list; }
 
-	ITEMS_BY_ID.forEach((reg, item_Key) =>
+	const ingest_Item = (item_Key, reg, dp, is_Legacy_Source) =>
 	{
-		const tt = tt_Map[item_Key];
-		const dp = prof_Map[item_Key] || null;
+		if(by_Key.has(item_Key)) { return; }
+		const tt = tt_Map[item_Key] || null;
 		const meta = (typeof get_Dat_Item_Meta === "function") ? get_Dat_Item_Meta(item_Key) : null;
 		const eff_Src = (tt && Array.isArray(tt.e) && tt.e.length > 0) ? tt.e : (dp && Array.isArray(dp.eff) ? dp.eff : []);
 		if(!eff_Src || eff_Src.length === 0)
 		{
-			if(!dp || (!Array.isArray(dp.st) || dp.st.length === 0) && (!Array.isArray(dp.sets) || dp.sets.length === 0)) { return; }
+			if(!dp || ((!Array.isArray(dp.st) || dp.st.length === 0) && (!Array.isArray(dp.sets) || dp.sets.length === 0))) { return; }
 		}
-		const slot_Info = resolve_Gear_Planner_Slot_Type(tt || (dp ? { s: dp.slot, t: (dp.w && dp.w.wt) || dp.slot } : null), reg.type);
+		const slot_Info = resolve_Gear_Planner_Slot_Type(tt, reg ? reg.type : "", dp);
 		if(!slot_Info) { return; }
-		const ml = Math.max(1, Number((dp && dp.ml) || reg.ml || 1));
+		const ml = Math.max(1, Number((dp && dp.ml) || (reg && reg.ml) || 1));
+		const item_Name = (reg && reg.name) || (dp && dp.name) || item_Key.replace(/^Item:/, "").replace(/_/g, " ");
+		const item_Link = (reg && reg.link) || ("https://ddowiki.com/page/" + encodeURIComponent(item_Name.replace(/\s+/g, "_")));
 
 		const bonuses = []; // [{ stat, stat_Idx, channel, ch_Slot, val }]
 		const seen_Stat_Ch = new Set();
@@ -204,7 +225,7 @@ function build_Gear_Planner_Catalog()
 		const set_Ids = [];
 		let aug_Count = 0;
 
-		// Prefer authoritative .dat Item_SetBonus_1/2 IDs first
+		// Prefer authoritative Item_SetBonus_1/2 IDs first
 		if(dp && Array.isArray(dp.sets))
 		{
 			for(let si = 0; si < dp.sets.length; si++)
@@ -255,7 +276,7 @@ function build_Gear_Planner_Catalog()
 			}
 		}
 
-		// Supplement any structured stat tuples decoded straight from .dat that tooltip regex missed
+		// Supplement any structured stat tuples decoded straight from game data that tooltip regex missed
 		if(dp && Array.isArray(dp.st))
 		{
 			for(let ti = 0; ti < dp.st.length; ti++)
@@ -288,32 +309,36 @@ function build_Gear_Planner_Catalog()
 
 		// Resolve source quest metadata
 		const sources = [];
-		let is_Raid_Only = true;
+		let is_Raid_Only = is_Legacy_Source ? Boolean(dp && dp.raid) : true;
 		const packs = new Set();
-		const r_IDs = Array.isArray(reg.row_IDs) ? reg.row_IDs : [];
-		for(let r = 0; r < r_IDs.length; r++)
+		const r_IDs = (reg && Array.isArray(reg.row_IDs)) ? reg.row_IDs : [];
+		if(!is_Legacy_Source)
 		{
-			const idx = typeof get_Current_Row_Index_By_ID === "function" ? get_Current_Row_Index_By_ID(r_IDs[r]) : -1;
-			if(idx < 0 || !table_Body_Array[idx]) { continue; }
-			const row = table_Body_Array[idx];
-			if(row.adventure_Type !== "Raid") { is_Raid_Only = false; }
-			if(row.adventure_Pack) { packs.add(String(row.adventure_Pack)); }
-			sources.push({
-				row_ID: r_IDs[r],
-				name: row.adventure_Name,
-				tier: row.adventure_Tier,
-				level: row.level,
-				pack: row.adventure_Pack || "Free to Play",
-				is_Raid: row.adventure_Type === "Raid",
-				wt: Number(row.total_Weight_Over_Time || 0)
-			});
+			for(let r = 0; r < r_IDs.length; r++)
+			{
+				const idx = typeof get_Current_Row_Index_By_ID === "function" ? get_Current_Row_Index_By_ID(r_IDs[r]) : -1;
+				if(idx < 0 || !table_Body_Array[idx]) { continue; }
+				const row = table_Body_Array[idx];
+				if(row.adventure_Type !== "Raid") { is_Raid_Only = false; }
+				if(row.adventure_Pack) { packs.add(String(row.adventure_Pack)); }
+				sources.push({
+					row_ID: r_IDs[r],
+					name: row.adventure_Name,
+					tier: row.adventure_Tier,
+					level: row.level,
+					pack: row.adventure_Pack || "Free to Play",
+					is_Raid: row.adventure_Type === "Raid",
+					wt: Number(row.total_Weight_Over_Time || 0)
+				});
+			}
+			if(sources.length === 0) { is_Raid_Only = Boolean(dp && dp.raid); }
 		}
-		if(sources.length === 0) { is_Raid_Only = false; }
+		if(dp && dp.pack && packs.size === 0) { packs.add(String(dp.pack)); }
 
 		const rec_Obj = {
 			key: item_Key,
-			name: reg.name,
-			link: reg.link,
+			name: item_Name,
+			link: item_Link,
 			ml: ml,
 			slot_Group: slot_Info.slot_Group,
 			armor_Sub: slot_Info.armor_Sub,
@@ -328,14 +353,48 @@ function build_Gear_Planner_Catalog()
 			aug_Count: aug_Count,
 			sources: sources,
 			packs: Array.from(packs),
-			is_Raid_Only: is_Raid_Only
+			is_Raid_Only: is_Raid_Only,
+			is_Legacy: Boolean(is_Legacy_Source || (dp && dp.legacy)),
+			ml_Est: Boolean(dp && dp.mlEst),
+			ml_Src: (dp && dp.mlSrc) || "",
+			ml_Note: (dp && dp.mlNote) || "",
+			no_ML: Boolean(dp && dp.noMl),
+			drop_Src: (dp && dp.drop) || "",
+			upd: (dp && dp.upd) || "",
+			pool: (dp && dp.pool) || "",
+			pack: (dp && dp.pack) || ""
 		};
 		list.push(rec_Obj);
 		by_Key.set(item_Key, rec_Obj);
+	};
+
+	ITEMS_BY_ID.forEach((reg, item_Key) =>
+	{
+		ingest_Item(item_Key, reg, prof_Map[item_Key] || null, false);
 	});
+	// Include expanded active multi-weapon/shield pool items from DAT_ITEM_PROFILES
+	const prof_Keys = Object.keys(prof_Map);
+	for(let i = 0; i < prof_Keys.length; i++)
+	{
+		const pk = prof_Keys[i];
+		if(!by_Key.has(pk)) { ingest_Item(pk, null, prof_Map[pk], false); }
+	}
+	// Include lazy-loaded retired & classic bank gear when loaded
+	if(legacy_Ready)
+	{
+		const leg_Map = DAT_LEGACY_ITEM_PROFILES;
+		const leg_Keys = Object.keys(leg_Map);
+		for(let i = 0; i < leg_Keys.length; i++)
+		{
+			const lk = leg_Keys[i];
+			if(!by_Key.has(lk)) { ingest_Item(lk, null, leg_Map[lk], true); }
+		}
+	}
+
 	_gp_Catalog_Cache = list;
 	_gp_Catalog_By_Key = by_Key;
 	_gp_Catalog_TT_Ready = tt_Ready;
+	_gp_Catalog_Legacy_Ready = legacy_Ready;
 	return list;
 }
 
@@ -472,7 +531,8 @@ function evaluate_Gear_Loadout(slot_Items, selected_Stats, stat_Def_Map, prefer_
 		ml_Quality += it.ml * 0.08;
 		if(it.is_Minor_Artifact) { artifact_Count++; }
 		const reg = ITEMS_BY_ID.get(it.key);
-		if(prefer_Obtained && reg && reg.obtained) { obtained_Bonus += 4.5; }
+		const is_Leg_Owned = it.is_Legacy && typeof is_Legacy_Item_Owned === "function" && is_Legacy_Item_Owned(it.key);
+		if(prefer_Obtained && ((reg && reg.obtained) || is_Leg_Owned)) { obtained_Bonus += 4.5; }
 		for(let b = 0; b < it.bonuses.length; b++)
 		{
 			const bn = it.bonuses[b];
@@ -582,8 +642,8 @@ function solve_Optimal_Gear_Loadout()
 {
 	const catalog = build_Gear_Planner_Catalog();
 	const unowned_Packs = gear_Planner_State.owned_Packs_Only ? get_Unowned_Packs_Set_For_Gear_Planner() : new Set();
-	const min_ML = Math.max(1, Math.min(34, Number(gear_Planner_State.min_ML || 1)));
-	const max_ML = Math.max(min_ML, Math.min(34, Number(gear_Planner_State.max_ML || 34)));
+	const min_ML = Math.max(1, Math.min(36, Number(gear_Planner_State.min_ML || 1)));
+	const max_ML = Math.max(min_ML, Math.min(36, Number(gear_Planner_State.max_ML || 36)));
 	const sel_Stats = gear_Planner_State.selected_Stats;
 	const stat_Def_Map = GEAR_PLANNER_STAT_DEF_MAP;
 	const prefer_Obt = Boolean(gear_Planner_State.prefer_Obtained);
@@ -623,9 +683,11 @@ function solve_Optimal_Gear_Loadout()
 	{
 		const it = catalog[i];
 		if(it.ml < min_ML || it.ml > max_ML) { continue; }
-		if(gear_Planner_State.exclude_Raids && it.is_Raid_Only) { continue; }
+		if(it.is_Legacy && !gear_Planner_State.include_Legacy) { continue; }
+		if(it.is_Legacy && gear_Planner_State.legacy_Owned_Only && !(typeof is_Legacy_Item_Owned === "function" && is_Legacy_Item_Owned(it.key))) { continue; }
+		if(!it.is_Legacy && gear_Planner_State.exclude_Raids && it.is_Raid_Only) { continue; }
 		if(it.slot_Group === "Armor" && gear_Planner_State.armor_Filter !== "any" && it.armor_Sub !== gear_Planner_State.armor_Filter) { continue; }
-		if(gear_Planner_State.owned_Packs_Only && it.packs.length > 0 && it.packs.every(pk => unowned_Packs.has(pk))) { continue; }
+		if(!it.is_Legacy && gear_Planner_State.owned_Packs_Only && it.packs.length > 0 && it.packs.every(pk => unowned_Packs.has(pk))) { continue; }
 		if(!pool_By_Group.has(it.slot_Group)) { pool_By_Group.set(it.slot_Group, []); }
 		pool_By_Group.get(it.slot_Group).push(it);
 		for(let s = 0; s < it.sets.length; s++)
@@ -889,6 +951,8 @@ function get_Gear_Planner_State_For_Save()
 		owned_Packs_Only: Boolean(gear_Planner_State.owned_Packs_Only),
 		exclude_Raids: Boolean(gear_Planner_State.exclude_Raids),
 		prefer_Obtained: Boolean(gear_Planner_State.prefer_Obtained),
+		include_Legacy: Boolean(gear_Planner_State.include_Legacy),
+		legacy_Owned_Only: Boolean(gear_Planner_State.legacy_Owned_Only),
 		target_Set: String(gear_Planner_State.target_Set || ""),
 		locked_Slots: Object.assign({}, gear_Planner_State.locked_Slots || {}),
 		use_Rotation_Weights: Boolean(gear_Planner_State.use_Rotation_Weights)
@@ -898,14 +962,16 @@ function get_Gear_Planner_State_For_Save()
 function restore_Gear_Planner_State_From_Save(saved)
 {
 	if(!saved || typeof saved !== "object") { return; }
-	if(Number.isFinite(Number(saved.min_ML))) { gear_Planner_State.min_ML = Math.max(1, Math.min(34, Number(saved.min_ML))); }
-	if(Number.isFinite(Number(saved.max_ML))) { gear_Planner_State.max_ML = Math.max(gear_Planner_State.min_ML, Math.min(34, Number(saved.max_ML))); }
+	if(Number.isFinite(Number(saved.min_ML))) { gear_Planner_State.min_ML = Math.max(1, Math.min(36, Number(saved.min_ML))); }
+	if(Number.isFinite(Number(saved.max_ML))) { gear_Planner_State.max_ML = Math.max(gear_Planner_State.min_ML, Math.min(36, Number(saved.max_ML))); }
 	if(saved.role && GEAR_PLANNER_ROLE_PRESETS[saved.role]) { gear_Planner_State.role = saved.role; }
 	if(saved.armor_Filter) { gear_Planner_State.armor_Filter = String(saved.armor_Filter); }
 	if(Array.isArray(saved.selected_Stats)) { gear_Planner_State.selected_Stats = new Set(saved.selected_Stats.map(String)); }
 	if(saved.owned_Packs_Only !== undefined) { gear_Planner_State.owned_Packs_Only = Boolean(saved.owned_Packs_Only); }
 	if(saved.exclude_Raids !== undefined) { gear_Planner_State.exclude_Raids = Boolean(saved.exclude_Raids); }
 	if(saved.prefer_Obtained !== undefined) { gear_Planner_State.prefer_Obtained = Boolean(saved.prefer_Obtained); }
+	if(saved.include_Legacy !== undefined) { gear_Planner_State.include_Legacy = Boolean(saved.include_Legacy); }
+	if(saved.legacy_Owned_Only !== undefined) { gear_Planner_State.legacy_Owned_Only = Boolean(saved.legacy_Owned_Only); }
 	if(saved.target_Set !== undefined) { gear_Planner_State.target_Set = String(saved.target_Set || ""); }
 	if(saved.locked_Slots && typeof saved.locked_Slots === "object") { gear_Planner_State.locked_Slots = Object.assign({}, saved.locked_Slots); }
 	if(saved.use_Rotation_Weights !== undefined) { gear_Planner_State.use_Rotation_Weights = Boolean(saved.use_Rotation_Weights); }
@@ -948,8 +1014,8 @@ function on_Gear_Planner_Control_Changed()
 	const own_El = document.getElementById("gp_Owned_Packs_Cb");
 	const rad_El = document.getElementById("gp_Exclude_Raids_Cb");
 	const obt_El = document.getElementById("gp_Prefer_Obtained_Cb");
-	if(min_El) { gear_Planner_State.min_ML = Math.max(1, Math.min(34, Number(min_El.value || 1))); }
-	if(max_El) { gear_Planner_State.max_ML = Math.max(gear_Planner_State.min_ML, Math.min(34, Number(max_El.value || 34))); }
+	if(min_El) { gear_Planner_State.min_ML = Math.max(1, Math.min(36, Number(min_El.value || 1))); }
+	if(max_El) { gear_Planner_State.max_ML = Math.max(gear_Planner_State.min_ML, Math.min(36, Number(max_El.value || 36))); }
 	if(arm_El) { gear_Planner_State.armor_Filter = arm_El.value || "any"; }
 	if(set_El) { gear_Planner_State.target_Set = set_El.value || ""; }
 	if(own_El) { gear_Planner_State.owned_Packs_Only = Boolean(own_El.checked); }
@@ -974,6 +1040,129 @@ function clear_Gear_Planner_Slot_Locks()
 	render_Gear_Planner_Tab();
 }
 
+function toggle_Gear_Planner_Legacy_Items(is_On)
+{
+	gear_Planner_State.include_Legacy = Boolean(is_On);
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	if(gear_Planner_State.include_Legacy && typeof DAT_LEGACY_ITEM_PROFILES === "undefined" && typeof ensure_Lazy_Script_Group === "function")
+	{
+		if(!_gp_Legacy_Loading)
+		{
+			_gp_Legacy_Loading = true;
+			ensure_Lazy_Script_Group("legacy_items").then(function()
+			{
+				_gp_Legacy_Loading = false;
+				_gp_Catalog_Cache = null;
+				render_Gear_Planner_Tab();
+			}).catch(function(err)
+			{
+				_gp_Legacy_Loading = false;
+				console.warn("Failed to load legacy items:", err);
+				if(typeof show_Toast_Message === "function") { show_Toast_Message("Could not load Legacy / Bank Gear data."); }
+			});
+		}
+		return;
+	}
+	_gp_Catalog_Cache = null;
+	render_Gear_Planner_Tab();
+}
+
+function toggle_Gear_Planner_Legacy_Owned_Only(is_On)
+{
+	gear_Planner_State.legacy_Owned_Only = Boolean(is_On);
+	if(typeof mark_State_Dirty === "function") { mark_State_Dirty(); }
+	render_Gear_Planner_Tab();
+}
+
+function toggle_Gear_Planner_Legacy_Browser()
+{
+	gear_Planner_State.legacy_Browser_Open = !gear_Planner_State.legacy_Browser_Open;
+	render_Gear_Planner_Tab();
+}
+
+function on_Gear_Planner_Legacy_Browser_Filter(field, val)
+{
+	if(field === "query") { gear_Planner_State.legacy_Browser_Query = String(val || ""); }
+	else if(field === "slot") { gear_Planner_State.legacy_Browser_Slot = String(val || "all"); }
+	render_Gear_Planner_Tab();
+}
+
+function _build_Legacy_Bank_Browser_HTML(min_ML, max_ML)
+{
+	if(!gear_Planner_State.include_Legacy || typeof DAT_LEGACY_ITEM_PROFILES === "undefined" || !DAT_LEGACY_ITEM_PROFILES) { return ""; }
+	const owned_Cnt = (typeof owned_Legacy_Item_Keys !== "undefined" && owned_Legacy_Item_Keys) ? owned_Legacy_Item_Keys.size : 0;
+	const leg_Keys = Object.keys(DAT_LEGACY_ITEM_PROFILES);
+	const is_Open = Boolean(gear_Planner_State.legacy_Browser_Open);
+	let html = "<div class = \"gp_Advisor_Card\" style = \"margin-top:8px;\">"
+		+ "<div class = \"gp_Advisor_Title\" style = \"display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; cursor:pointer;\" onclick = \"toggle_Gear_Planner_Legacy_Browser()\">"
+		+ "<span>🏦 Legacy &amp; Bank Gear Browser <span class = \"pl_Sub_Hint\">(" + leg_Keys.length.toLocaleString() + " retired/classic items · " + owned_Cnt + " marked in bank)</span></span>"
+		+ "<span class = \"inline_Small_Button\">" + (is_Open ? "Hide ▲" : "Browse ▼") + "</span>"
+		+ "</div>";
+	if(!is_Open) { return html + "</div>"; }
+
+	const q_Low = String(gear_Planner_State.legacy_Browser_Query || "").trim().toLowerCase();
+	const slot_F = String(gear_Planner_State.legacy_Browser_Slot || "all");
+	const owned_Only = Boolean(gear_Planner_State.legacy_Owned_Only);
+	const hits = [];
+	for(let i = 0; i < leg_Keys.length; i++)
+	{
+		const lk = leg_Keys[i];
+		const dp = DAT_LEGACY_ITEM_PROFILES[lk];
+		if(!dp) { continue; }
+		const ml = Number(dp.ml || 1);
+		if(ml < min_ML || ml > max_ML) { continue; }
+		const is_Own = typeof is_Legacy_Item_Owned === "function" && is_Legacy_Item_Owned(lk);
+		if(owned_Only && !is_Own) { continue; }
+		if(slot_F !== "all" && String(dp.slot || "") !== slot_F) { continue; }
+		const nm = String(dp.name || lk.replace(/^Item:/, "").replace(/_/g, " "));
+		if(q_Low)
+		{
+			const hay = (nm + " " + (dp.drop || "") + " " + (dp.pack || "") + " " + (dp.pool || "") + " " + (Array.isArray(dp.eff) ? dp.eff.join(" ") : "")).toLowerCase();
+			if(hay.indexOf(q_Low) < 0) { continue; }
+		}
+		hits.push({ key: lk, dp: dp, name: nm, ml: ml, is_Own: is_Own });
+	}
+	hits.sort((a, b) => (b.is_Own ? 1 : 0) - (a.is_Own ? 1 : 0) || b.ml - a.ml || a.name.localeCompare(b.name));
+
+	const slots = ["all", "Weapon", "Shield", "Armor", "Head", "Eye", "Neck", "Trinket", "Cloak", "Waist", "Finger", "Hand", "Feet", "Wrist", "Rune Arm", "Quiver"];
+	const slot_Opts = slots.map(sl => "<option value = \"" + sl + "\"" + (slot_F === sl ? " selected" : "") + ">" + (sl === "all" ? "All Slots" : sl) + "</option>").join("");
+
+	html += "<div class = \"option_Row\" style = \"gap:6px; flex-wrap:wrap; margin:6px 0;\">"
+		+ "<input type = \"text\" class = \"filter_Text_Input\" style = \"width:240px;\" placeholder = \"Search name, effect, drop source, pack…\" value = \"" + escape_HTML_Attribute(gear_Planner_State.legacy_Browser_Query || "") + "\" onchange = \"on_Gear_Planner_Legacy_Browser_Filter('query', this.value)\">"
+		+ "<select onchange = \"on_Gear_Planner_Legacy_Browser_Filter('slot', this.value)\">" + slot_Opts + "</select>"
+		+ "<span class = \"pl_Sub_Hint\">Showing " + Math.min(60, hits.length) + " of " + hits.length.toLocaleString() + " matches in ML " + min_ML + "–" + max_ML + (owned_Only ? " (Owned in Bank only)" : "") + "</span>"
+		+ "</div>";
+
+	if(hits.length === 0)
+	{
+		html += "<div class = \"pl_Sub_Hint\" style = \"padding:8px 0;\">No legacy items match the current ML range and filter.</div></div>";
+		return html;
+	}
+	html += "<div class = \"history_Table_Wrap\" style = \"max-height:260px; overflow-y:auto;\"><table class = \"history_Table\">"
+		+ "<thead><tr><th>Item</th><th>Slot</th><th>ML</th><th>Key Effects</th><th>Original Source</th><th>Bank</th></tr></thead><tbody>";
+	for(let i = 0; i < Math.min(60, hits.length); i++)
+	{
+		const h = hits[i];
+		const dp = h.dp;
+		const safe_K = escape_HTML_Attribute(h.key).replace(/'/g, "\\'");
+		const ml_Txt = dp.noMl ? "ML 1*" : (dp.mlEst ? ("~ML " + h.ml) : ("ML " + h.ml));
+		const ml_Tip = dp.mlNote ? (" title = \"" + escape_HTML_Attribute(dp.mlNote) + "\"") : "";
+		const eff_Str = (Array.isArray(dp.eff) ? dp.eff.slice(0, 3).join(" · ") : "");
+		const src_Str = [dp.drop, dp.pack, dp.upd].filter(Boolean).slice(0, 2).join(" · ") || "Classic / Retired";
+		const btn_Txt = h.is_Own ? "🏦 In Bank" : "+ In Bank";
+		html += "<tr>"
+			+ "<td><a href = \"" + escape_HTML_Attribute(dp.compUrl || "#") + "\" onclick = \"return handle_Item_Name_Click(event, '" + safe_K + "', '');\"><strong>" + escape_HTML_Attribute(h.name) + "</strong></a>" + (dp.pool ? (" <span class = \"gp_Pool_Badge\">" + escape_HTML_Attribute(dp.pool) + "</span>") : "") + "</td>"
+			+ "<td>" + escape_HTML_Attribute(dp.slot || "") + "</td>"
+			+ "<td style = \"text-align:center;\"" + ml_Tip + ">" + escape_HTML_Attribute(ml_Txt) + "</td>"
+			+ "<td class = \"gp_Eff_Preview\">" + escape_HTML_Attribute(eff_Str) + "</td>"
+			+ "<td class = \"pl_Sub_Hint\">" + escape_HTML_Attribute(src_Str) + "</td>"
+			+ "<td style = \"white-space:nowrap;\"><button type = \"button\" class = \"inline_Small_Button" + (h.is_Own ? " primary_Action_Btn" : "") + "\" onclick = \"if(typeof set_Legacy_Item_Owned === 'function'){set_Legacy_Item_Owned('" + safe_K + "', " + (!h.is_Own) + ");}\">" + btn_Txt + "</button></td>"
+			+ "</tr>";
+	}
+	html += "</tbody></table></div></div>";
+	return html;
+}
+
 function wishlist_All_Missing_Gear_Planner_Items()
 {
 	const res = gear_Planner_State.last_Result;
@@ -982,7 +1171,7 @@ function wishlist_All_Missing_Gear_Planner_Items()
 	for(let i = 0; i < res.slot_Items.length; i++)
 	{
 		const it = res.slot_Items[i];
-		if(!it) { continue; }
+		if(!it || it.is_Legacy) { continue; }
 		const reg = ITEMS_BY_ID.get(it.key);
 		if(reg && reg.obtained) { continue; }
 		if(typeof is_Item_Wishlisted === "function" && !is_Item_Wishlisted(it.key) && typeof toggle_Item_Wishlist === "function")
@@ -1006,7 +1195,7 @@ function filter_Table_To_Gear_Planner_Quests()
 	for(let i = 0; i < res.slot_Items.length; i++)
 	{
 		const it = res.slot_Items[i];
-		if(!it) { continue; }
+		if(!it || it.is_Legacy) { continue; }
 		const reg = ITEMS_BY_ID.get(it.key);
 		if(reg && reg.obtained) { continue; }
 		if(Array.isArray(it.sources) && it.sources.length > 0)
@@ -1039,6 +1228,16 @@ function render_Gear_Planner_Tab()
 {
 	const host = document.getElementById("pl_Panel_gear_planner");
 	if(!host) { return; }
+	if(gear_Planner_State.include_Legacy && typeof DAT_LEGACY_ITEM_PROFILES === "undefined" && !_gp_Legacy_Loading && typeof ensure_Lazy_Script_Group === "function")
+	{
+		_gp_Legacy_Loading = true;
+		ensure_Lazy_Script_Group("legacy_items").then(function()
+		{
+			_gp_Legacy_Loading = false;
+			_gp_Catalog_Cache = null;
+			render_Gear_Planner_Tab();
+		}).catch(function() { _gp_Legacy_Loading = false; });
+	}
 	const res = solve_Optimal_Gear_Loadout();
 	const ev = res.eval;
 	const stat_Def_Map = GEAR_PLANNER_STAT_DEF_MAP;
@@ -1162,16 +1361,26 @@ function render_Gear_Planner_Tab()
 			continue;
 		}
 		const reg = ITEMS_BY_ID.get(it.key);
-		const is_Obt = Boolean(reg && reg.obtained);
-		const is_WL = typeof is_Item_Wishlisted === "function" && is_Item_Wishlisted(it.key);
-		if(is_Obt) { obtained_Count++; } else { missing_Count++; }
+		const is_Leg_Owned = it.is_Legacy && typeof is_Legacy_Item_Owned === "function" && is_Legacy_Item_Owned(it.key);
+		const is_Obt = Boolean((reg && reg.obtained) || is_Leg_Owned);
+		const is_WL = !it.is_Legacy && typeof is_Item_Wishlisted === "function" && is_Item_Wishlisted(it.key);
+		if(is_Obt) { obtained_Count++; } else if(!it.is_Legacy) { missing_Count++; }
 
 		const eff_Tip = it.effects.join("\n");
 		const key_Effs = it.effects.filter(e => !/Augment Slot$/i.test(e) && !/^Set:/i.test(e)).slice(0, 4).join(" · ");
 		const set_Tag = it.sets.length > 0 ? (" <span class = \"gp_Inline_Set\">[" + escape_HTML_Attribute(it.sets[0]) + "]</span>") : "";
-		const src_Txt = it.sources.length > 0
-			? it.sources.slice(0, 2).map(q => escape_HTML_Attribute(q.name) + " <span class = \"pl_Sub_Hint\">(" + escape_HTML_Attribute(q.pack) + (q.is_Raid ? " · Raid" : "") + ")</span>").join("<br>")
-			: "<span class = \"pl_Sub_Hint\">Wilderness / Crafting / Event</span>";
+		const leg_Badge = it.is_Legacy ? " <span class = \"gp_Legacy_Badge\">Legacy</span>" : (it.pool ? (" <span class = \"gp_Pool_Badge\">" + escape_HTML_Attribute(it.pool) + "</span>") : "");
+		const leg_Src_Line = it.drop_Src
+			? (escape_HTML_Attribute(it.drop_Src) + (it.pack ? (" · " + escape_HTML_Attribute(it.pack)) : ""))
+			: ("Legacy / Bank Gear (Unobtainable)" + (it.is_Raid_Only ? " · Classic Raid" : "") + (it.pool ? (" · " + escape_HTML_Attribute(it.pool) + " Pool") : ""));
+		const src_Txt = it.is_Legacy
+			? ("<span class = \"pl_Sub_Hint\">" + leg_Src_Line + (it.upd ? (" · " + escape_HTML_Attribute(it.upd)) : "") + "</span>")
+			: (it.sources.length > 0
+				? it.sources.slice(0, 2).map(q => escape_HTML_Attribute(q.name) + " <span class = \"pl_Sub_Hint\">(" + escape_HTML_Attribute(q.pack) + (q.is_Raid ? " · Raid" : "") + ")</span>").join("<br>")
+				: "<span class = \"pl_Sub_Hint\">Wilderness / Crafting / Event</span>");
+
+		const ml_Cell_Txt = it.no_ML ? "ML 1*" : (it.ml_Est ? ("~ML " + it.ml) : ("ML " + it.ml));
+		const ml_Cell_Tip = it.ml_Note ? (" title = \"" + escape_HTML_Attribute(it.ml_Note) + "\"") : "";
 
 		const swap_Opts = "<option value = \"\">Auto (" + escape_HTML_Attribute(it.name) + ")</option>"
 			+ cands.slice(0, 20).map(c =>
@@ -1211,14 +1420,16 @@ function render_Gear_Planner_Tab()
 				farm_HTML = "<div class = \"gp_Farm_Est\" title = \"Expected farm time in " + escape_HTML_Attribute(best_Q) + " using chest drop rates\">⏱ " + (best_P * 100).toFixed(1) + "%/run · ~" + exp_Runs + " runs (~" + Math.round(best_Min) + "m)</div>";
 			}
 		}
-		const act_HTML = is_Obt
-			? "<span class = \"gp_Status_Done\">✔ Owned</span>"
-			: ("<button type = \"button\" class = \"inline_Small_Button" + (is_WL ? " primary_Action_Btn" : "") + "\" onclick = \"toggle_Item_Wishlist('" + safe_IK + "'); render_Gear_Planner_Tab();\" title = \"Pin/unpin this item on your Wishlist to boost its drop quest's Weight/Time\">" + (is_WL ? "★ Wishlisted" : "☆ Wishlist") + "</button>" + farm_HTML);
+		const act_HTML = it.is_Legacy
+			? ("<button type = \"button\" class = \"inline_Small_Button" + (is_Leg_Owned ? " primary_Action_Btn" : "") + "\" onclick = \"if(typeof set_Legacy_Item_Owned === 'function'){set_Legacy_Item_Owned('" + safe_IK + "', " + (!is_Leg_Owned) + ");}\" title = \"Toggle whether you own this retired/classic item in your bank\">" + (is_Leg_Owned ? "🏦 In Bank" : "+ In Bank") + "</button>")
+			: (is_Obt
+				? "<span class = \"gp_Status_Done\">✔ Owned</span>"
+				: ("<button type = \"button\" class = \"inline_Small_Button" + (is_WL ? " primary_Action_Btn" : "") + "\" onclick = \"toggle_Item_Wishlist('" + safe_IK + "'); render_Gear_Planner_Tab();\" title = \"Pin/unpin this item on your Wishlist to boost its drop quest's Weight/Time\">" + (is_WL ? "★ Wishlisted" : "☆ Wishlist") + "</button>" + farm_HTML));
 
 		rows_HTML += "<tr class = \"" + (is_Locked ? "gp_Row_Locked" : "") + "\">"
 			+ "<td><strong>" + escape_HTML_Attribute(sl.label) + "</strong>" + (is_Locked ? " 🔒" : "") + "</td>"
-			+ "<td title = \"" + escape_HTML_Attribute(eff_Tip) + "\"><a href = \"" + escape_HTML_Attribute(it.link || "#") + "\" onclick = \"return handle_Item_Name_Click(event, '" + safe_IK + "', '');\"><strong>" + escape_HTML_Attribute(it.name) + "</strong></a>" + set_Tag + "<div class = \"gp_Eff_Preview\">" + escape_HTML_Attribute(key_Effs) + (it.aug_Count > 0 ? (" · +" + it.aug_Count + " Aug") : "") + "</div></td>"
-			+ "<td style = \"text-align:center;\">ML " + it.ml + "</td>"
+			+ "<td title = \"" + escape_HTML_Attribute(eff_Tip) + "\"><a href = \"" + escape_HTML_Attribute(it.link || "#") + "\" onclick = \"return handle_Item_Name_Click(event, '" + safe_IK + "', '');\"><strong>" + escape_HTML_Attribute(it.name) + "</strong></a>" + leg_Badge + set_Tag + "<div class = \"gp_Eff_Preview\">" + escape_HTML_Attribute(key_Effs) + (it.aug_Count > 0 ? (" · +" + it.aug_Count + " Aug") : "") + "</div></td>"
+			+ "<td style = \"text-align:center;\"" + ml_Cell_Tip + ">" + escape_HTML_Attribute(ml_Cell_Txt) + "</td>"
 			+ "<td>" + src_Txt + "</td>"
 			+ "<td><select class = \"gp_Slot_Swap_Sel\" onchange = \"lock_Gear_Planner_Slot_Item('" + safe_Slot + "', this.value)\" title = \"Lock a specific item into this slot and re-optimize the other 11 slots around it\">" + swap_Opts + "</select></td>"
 			+ "<td style = \"white-space:nowrap;\">" + act_HTML + "</td>"
@@ -1366,9 +1577,9 @@ function render_Gear_Planner_Tab()
 		+ "<div class = \"option_Row\" style = \"gap:5px; flex-wrap:wrap; margin-bottom:6px;\">"
 		+ "<span class = \"option_Label_Short\">ML Presets:</span>" + ml_Btns
 		+ "<span class = \"option_Inline_Hint\">ML:</span>"
-		+ "<input type = \"number\" id = \"gp_Min_ML_Input\" class = \"filter_Number_Input\" style = \"width:46px;\" value = \"" + gear_Planner_State.min_ML + "\" min = \"1\" max = \"34\" onchange = \"on_Gear_Planner_Control_Changed()\">"
+		+ "<input type = \"number\" id = \"gp_Min_ML_Input\" class = \"filter_Number_Input\" style = \"width:46px;\" value = \"" + gear_Planner_State.min_ML + "\" min = \"1\" max = \"36\" onchange = \"on_Gear_Planner_Control_Changed()\">"
 		+ "<span>–</span>"
-		+ "<input type = \"number\" id = \"gp_Max_ML_Input\" class = \"filter_Number_Input\" style = \"width:46px;\" value = \"" + gear_Planner_State.max_ML + "\" min = \"1\" max = \"34\" onchange = \"on_Gear_Planner_Control_Changed()\">"
+		+ "<input type = \"number\" id = \"gp_Max_ML_Input\" class = \"filter_Number_Input\" style = \"width:46px;\" value = \"" + gear_Planner_State.max_ML + "\" min = \"1\" max = \"36\" onchange = \"on_Gear_Planner_Control_Changed()\">"
 		+ "</div>"
 		+ "<div class = \"option_Row\" style = \"gap:6px; flex-wrap:wrap; margin-bottom:6px;\">"
 		+ "<span class = \"option_Label_Short\">Build Role:</span>" + role_Btns
@@ -1387,6 +1598,8 @@ function render_Gear_Planner_Tab()
 		+ "<label class = \"inline_Check_Label\"><input type = \"checkbox\" id = \"gp_Owned_Packs_Cb\"" + (gear_Planner_State.owned_Packs_Only ? " checked" : "") + " onchange = \"on_Gear_Planner_Control_Changed()\"> Owned Packs Only</label>"
 		+ "<label class = \"inline_Check_Label\"><input type = \"checkbox\" id = \"gp_Exclude_Raids_Cb\"" + (gear_Planner_State.exclude_Raids ? " checked" : "") + " onchange = \"on_Gear_Planner_Control_Changed()\"> Exclude Raid Drops</label>"
 		+ "<label class = \"inline_Check_Label\"><input type = \"checkbox\" id = \"gp_Prefer_Obtained_Cb\"" + (gear_Planner_State.prefer_Obtained ? " checked" : "") + " onchange = \"on_Gear_Planner_Control_Changed()\"> Prefer Already-Owned Gear</label>"
+		+ "<label class = \"inline_Check_Label\" title = \"Include retired &amp; classic bank gear (unobtainable in modern chests; never added to quest drop weights)\"><input type = \"checkbox\" id = \"gp_Include_Legacy_Cb\"" + (gear_Planner_State.include_Legacy ? " checked" : "") + " onchange = \"toggle_Gear_Planner_Legacy_Items(this.checked)\"> Show Legacy / Bank Gear</label>"
+		+ (gear_Planner_State.include_Legacy ? ("<label class = \"inline_Check_Label\" title = \"When showing legacy gear, only consider items marked Owned in Bank\"><input type = \"checkbox\" id = \"gp_Legacy_Owned_Only_Cb\"" + (gear_Planner_State.legacy_Owned_Only ? " checked" : "") + " onchange = \"toggle_Gear_Planner_Legacy_Owned_Only(this.checked)\"> Owned Legacy Only</label>") : "")
 		+ "<label class = \"inline_Check_Label\" title = \"Replace static stat weights with exact marginal ∂DPS/∂Stat weights computed by Rotation Optimizer V2 against your target quest\"><input type = \"checkbox\"" + (gear_Planner_State.use_Rotation_Weights ? " checked" : "") + " onchange = \"toggle_Gear_Planner_Rotation_Weights(this.checked)\"> Live Rotation DPS Weights</label>"
 		+ rot_W_Badge
 		+ (lock_Cnt > 0 ? ("<button type = \"button\" class = \"inline_Small_Button\" onclick = \"clear_Gear_Planner_Slot_Locks()\">🔓 Clear " + lock_Cnt + " Lock(s)</button>") : "")
@@ -1416,5 +1629,6 @@ function render_Gear_Planner_Tab()
 		+ "<th>Slot</th><th>Recommended Named Item (hover for full stats)</th><th>ML</th><th>Drop Quest(s) &amp; Pack</th><th>Swap / Lock</th><th>Wishlist</th>"
 		+ "</tr></thead><tbody>" + rows_HTML + "</tbody></table>"
 		+ "</div>"
+		+ _build_Legacy_Bank_Browser_HTML(Math.max(1, Number(gear_Planner_State.min_ML || 1)), Math.max(1, Number(gear_Planner_State.max_ML || 36)))
 		+ adv_HTML;
 }

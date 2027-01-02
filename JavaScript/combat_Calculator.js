@@ -92,7 +92,8 @@ let combat_Calc_State = Object.assign({
 	preset: "melee_thf",
 	selected_Row_ID: "",
 	scale_Level: 10,
-	active_Subtab: "sim"
+	active_Subtab: "sim",
+	include_Legacy: false
 }, JSON.parse(JSON.stringify(COMBAT_CALC_PRESETS.melee_thf)));
 
 function load_Combat_Calc_State_From_Storage()
@@ -136,7 +137,8 @@ function apply_Combat_Calc_Preset(preset_Key)
 	const prev_Row = combat_Calc_State.selected_Row_ID;
 	const prev_Lvl = combat_Calc_State.scale_Level;
 	const prev_Sub = combat_Calc_State.active_Subtab || "sim";
-	combat_Calc_State = Object.assign({ preset: preset_Key, selected_Row_ID: prev_Row, scale_Level: prev_Lvl, active_Subtab: prev_Sub }, JSON.parse(JSON.stringify(p)));
+	const prev_Leg = Boolean(combat_Calc_State.include_Legacy);
+	combat_Calc_State = Object.assign({ preset: preset_Key, selected_Row_ID: prev_Row, scale_Level: prev_Lvl, active_Subtab: prev_Sub, include_Legacy: prev_Leg }, JSON.parse(JSON.stringify(p)));
 	save_Combat_Calc_State_To_Storage();
 	render_Combat_Calculator_Tab();
 }
@@ -170,27 +172,101 @@ function on_Combat_Calc_Base_Weapon_Changed(weapon_Name)
 
 let _cc_Named_Weapon_Opts_Cache = "";
 let _cc_Named_Weapon_Map_Cache = null;
+let _cc_Named_Weapon_Cache_Key = "";
+let _cc_Legacy_Loading = false;
 
 function _ensure_Named_Weapon_Index()
 {
-	if(_cc_Named_Weapon_Map_Cache) { return _cc_Named_Weapon_Map_Cache; }
+	const inc_Leg = Boolean(combat_Calc_State && combat_Calc_State.include_Legacy);
+	const leg_Loaded = (typeof DAT_LEGACY_ITEM_PROFILES !== "undefined" && Boolean(DAT_LEGACY_ITEM_PROFILES));
+	const cache_Key = (inc_Leg ? "1" : "0") + "|" + (leg_Loaded ? "1" : "0");
+	if(_cc_Named_Weapon_Map_Cache && _cc_Named_Weapon_Cache_Key === cache_Key) { return _cc_Named_Weapon_Map_Cache; }
 	const map = new Map();
-	if(typeof DAT_ITEM_PROFILES !== "undefined" && DAT_ITEM_PROFILES && typeof ITEMS_BY_ID !== "undefined" && ITEMS_BY_ID instanceof Map)
+	const seen_Keys = new Set();
+	const labels = [];
+
+	const add_Weapon = (key, name, dp, suffix_Tag) =>
 	{
-		const opts = [];
-		ITEMS_BY_ID.forEach((reg, key) =>
+		if(!dp || !dp.w || !dp.w.dice || dp.w.wt === "Shield" || seen_Keys.has(key)) { return; }
+		seen_Keys.add(key);
+		const ml = Number(dp.ml || 0);
+		const ml_Txt = ml > 0 ? (dp.noMl ? "ML 1* " : (dp.mlEst ? ("~ML " + ml + " ") : ("ML " + ml + " "))) : "";
+		const lbl = name + " (" + ml_Txt + dp.w.wt + (suffix_Tag ? (" · " + suffix_Tag) : "") + ")";
+		const entry = { key: key, name: name, ml: ml > 0 ? ml : 1, w: dp.w, legacy: Boolean(dp.legacy), pool: dp.pool || "" };
+		map.set(lbl.toLowerCase(), entry);
+		const name_Key = String(name).toLowerCase();
+		if(!map.has(name_Key)) { map.set(name_Key, entry); }
+		labels.push(lbl);
+	};
+
+	if(typeof DAT_ITEM_PROFILES !== "undefined" && DAT_ITEM_PROFILES)
+	{
+		if(typeof ITEMS_BY_ID !== "undefined" && ITEMS_BY_ID instanceof Map)
 		{
-			const dp = DAT_ITEM_PROFILES[key];
-			if(!dp || !dp.w || !dp.w.dice || dp.w.wt === "Shield") { return; }
-			const lbl = reg.name + " (ML " + (dp.ml || reg.ml || 1) + " " + dp.w.wt + ")";
-			map.set(lbl.toLowerCase(), { key: key, name: reg.name, ml: Number(dp.ml || reg.ml || 1), w: dp.w });
-			map.set(String(reg.name).toLowerCase(), { key: key, name: reg.name, ml: Number(dp.ml || reg.ml || 1), w: dp.w });
-			opts.push("<option value = \"" + escape_HTML_Attribute(lbl) + "\">");
-		});
-		_cc_Named_Weapon_Opts_Cache = opts.join("");
+			ITEMS_BY_ID.forEach((reg, key) =>
+			{
+				const dp = DAT_ITEM_PROFILES[key];
+				if(!dp) { return; }
+				add_Weapon(key, reg.name, dp, "");
+			});
+		}
+		// Expand all active multi-weapon pools (Reliquary, Fallen Age, Duergarcraft, Alchemical)
+		const p_Keys = Object.keys(DAT_ITEM_PROFILES);
+		for(let i = 0; i < p_Keys.length; i++)
+		{
+			const pk = p_Keys[i];
+			const dp = DAT_ITEM_PROFILES[pk];
+			if(!dp || seen_Keys.has(pk)) { continue; }
+			const nm = dp.name || pk.replace(/^Item:/, "").replace(/_/g, " ");
+			add_Weapon(pk, nm, dp, dp.pool || "");
+		}
 	}
+	if(inc_Leg && leg_Loaded)
+	{
+		const l_Keys = Object.keys(DAT_LEGACY_ITEM_PROFILES);
+		for(let i = 0; i < l_Keys.length; i++)
+		{
+			const lk = l_Keys[i];
+			const dp = DAT_LEGACY_ITEM_PROFILES[lk];
+			if(!dp || seen_Keys.has(lk)) { continue; }
+			const nm = dp.name || lk.replace(/^Item:/, "").replace(/_/g, " ");
+			const tag = dp.pool ? (dp.pool + " · Legacy") : "Legacy";
+			add_Weapon(lk, nm, dp, tag);
+		}
+	}
+
+	labels.sort((a, b) => a.localeCompare(b));
+	_cc_Named_Weapon_Opts_Cache = labels.map(lbl => "<option value = \"" + escape_HTML_Attribute(lbl) + "\">").join("");
 	_cc_Named_Weapon_Map_Cache = map;
+	_cc_Named_Weapon_Cache_Key = cache_Key;
 	return map;
+}
+
+function toggle_Combat_Calc_Legacy_Weapons(is_On)
+{
+	combat_Calc_State.include_Legacy = Boolean(is_On);
+	save_Combat_Calc_State_To_Storage();
+	if(combat_Calc_State.include_Legacy && typeof DAT_LEGACY_ITEM_PROFILES === "undefined" && typeof ensure_Lazy_Script_Group === "function")
+	{
+		if(!_cc_Legacy_Loading)
+		{
+			_cc_Legacy_Loading = true;
+			ensure_Lazy_Script_Group("legacy_items").then(function()
+			{
+				_cc_Legacy_Loading = false;
+				_cc_Named_Weapon_Map_Cache = null;
+				render_Combat_Calculator_Tab();
+			}).catch(function(err)
+			{
+				_cc_Legacy_Loading = false;
+				console.warn("Failed to load legacy weapons:", err);
+				if(typeof show_Toast_Message === "function") { show_Toast_Message("Could not load Legacy / Bank Weapons data."); }
+			});
+		}
+		return;
+	}
+	_cc_Named_Weapon_Map_Cache = null;
+	render_Combat_Calculator_Tab();
 }
 
 function _get_Named_Weapon_Datalist_HTML()
@@ -223,13 +299,14 @@ function apply_Named_Weapon_To_Combat_Calc(raw_Label)
 	else if(wt_Lo.includes("quarterstaff")) { combat_Calc_State.weapon_Style = "thf_staff"; }
 	else if(wt_Lo.includes("handwraps")) { combat_Calc_State.weapon_Style = "unarmed"; }
 	else { combat_Calc_State.weapon_Style = "swf"; }
-	// Apply .dat DR bypasses (Material + DamageFlags)
+	// Apply DR bypasses (Material + DamageFlags) using Title Case matching COMBAT_CALC_BYPASS_LIST
 	const bp = new Set(Array.isArray(combat_Calc_State.bypasses) ? combat_Calc_State.bypasses : []);
-	const mat_Lo = String(w.mat || "").toLowerCase();
-	if(["silver", "cold iron", "adamantine", "byeshk", "mithral"].includes(mat_Lo)) { bp.add(mat_Lo === "mithral" ? "silver" : mat_Lo); }
+	const mat_Map = { silver: "Silver", mithral: "Silver", "cold iron": "Cold Iron", adamantine: "Adamantine", byeshk: "Byeshk" };
+	const mat_Title = mat_Map[String(w.mat || "").toLowerCase()];
+	if(mat_Title) { bp.add(mat_Title); }
 	if(Array.isArray(w.flags))
 	{
-		const fMap = { slash: "slashing", pierce: "piercing", bludgeon: "bludgeoning", magic: "magic", good: "good", evil: "evil", lawful: "lawful", chaotic: "chaotic", silver: "silver", adamantine: "adamantine", "cold iron": "cold iron", byeshk: "byeshk" };
+		const fMap = { slash: "Slashing", pierce: "Piercing", bludgeon: "Bludgeoning", magic: "Magic", good: "Good", evil: "Evil", lawful: "Lawful", chaotic: "Chaotic", silver: "Silver", adamantine: "Adamantine", "cold iron": "Cold Iron", byeshk: "Byeshk" };
 		for(let i = 0; i < w.flags.length; i++)
 		{
 			const k = fMap[String(w.flags[i] || "").toLowerCase()];
@@ -948,6 +1025,16 @@ function render_Combat_Calculator_Tab()
 
 	// Build Weapon Attack Speed (APM) Auto-Calculator bar + .dat Named Weapon lookup for physical mode
 	let weapon_Speed_Bar_Html = "";
+	if(active_Sub === "sim" && c.mode === "physical" && c.include_Legacy && typeof DAT_LEGACY_ITEM_PROFILES === "undefined" && !_cc_Legacy_Loading && typeof ensure_Lazy_Script_Group === "function")
+	{
+		_cc_Legacy_Loading = true;
+		ensure_Lazy_Script_Group("legacy_items").then(function()
+		{
+			_cc_Legacy_Loading = false;
+			_cc_Named_Weapon_Map_Cache = null;
+			render_Combat_Calculator_Tab();
+		}).catch(function() { _cc_Legacy_Loading = false; });
+	}
 	if(active_Sub === "sim" && c.mode === "physical" && typeof DDO_WEAPON_ATTACK_PROFILES !== "undefined")
 	{
 		const style_Opts = Object.keys(DDO_WEAPON_ATTACK_PROFILES)
@@ -992,6 +1079,7 @@ function render_Combat_Calculator_Tab()
 			+   (is_TWF_W ? ("<label class = \"inline_Check_Label\"><input type = \"checkbox\"" + (c.ptwf ? " checked" : "") + " onchange = \"on_Combat_Calc_Weapon_Speed_Changed('ptwf', this.checked, true)\"> PTWF (65% OH DS)</label>") : "")
 			+   "<label title = \"Pick any verified named weapon to apply its exact dice, [W], crit profile &amp; DR bypasses\">Named Weapon: <input list = \"cc_Named_Weapons_List\" style = \"width:165px;\" placeholder = \"Search named weapon…\" onchange = \"apply_Named_Weapon_To_Combat_Calc(this.value)\"></label>"
 			+   "<datalist id = \"cc_Named_Weapons_List\">" + _get_Named_Weapon_Datalist_HTML() + "</datalist>"
+			+   "<label class = \"inline_Check_Label\" title = \"Include retired &amp; classic bank weapons (e.g., pre-revamp TOEE, classic raid weapons)\"><input type = \"checkbox\" id = \"cc_Include_Legacy_Cb\"" + (c.include_Legacy ? " checked" : "") + " onchange = \"toggle_Combat_Calc_Legacy_Weapons(this.checked)\"> Legacy / Bank Weapons</label>"
 			+   apm_Badge
 			+ "</div></div>";
 	}

@@ -283,6 +283,7 @@ public class OutdoorRenderSpec {
     public double[][] ExtraSeedsWorld;
     public uint[] AllowedLandblocks; // optional packed (reg<<16)|(bx<<8)|by list to prevent outlier boxes from scanning unrelated areas!
     public int NavCellPxOverride = 0; // optional exact NavGrid cellSize override (in SVG px)
+    public double MaxDeckAboveTerrain = 45.0; // max height above terrain (and allows chasm decks >60m when terrain Z is void)
     public double[] ExcludedWorldBox; // optional [minX, maxX, minY, maxY] world-meter enclosure sealed off from NavGrid & playable flood-fill (e.g. embedded Public Camp inside a Wilderness)
 }
 
@@ -816,6 +817,7 @@ public class DdoMapCoreEngine : IDisposable {
             lo.Contains("lightray") || lo.Contains("lightband") || lo.Contains("windowglow") || lo.Contains("glow") ||
             lo.Contains("dec_ls_") || lo.Contains("ls_generic") || lo.Contains("frill_killer") || lo.Contains("depthcarve") || lo.Contains("depth_plane") ||
             lo.Contains("mv_dayfile") || lo.Contains("spawn") || lo.Contains("portal_fx") ||
+            lo.Contains("dvl_landmark_pipe") ||
             (lo.Contains("light") && !lo.Contains("lighthouse") && !lo.Contains("lantern") && !lo.Contains("street")))
             return true;
         return false;
@@ -2277,15 +2279,17 @@ public class DdoMapCoreEngine : IDisposable {
             lo.Contains("ship") || lo.Contains("boat") || lo.Contains("galleon") || lo.Contains("door_") ||
             lo.Contains("event_festival_") || lo.Contains("seagull"))
             return "ignore";
-        if (lo.Contains("stair") || lo.Contains("ramp") || lo.Contains("steps")) return "stair";
+        if (lo.Contains("stair") || lo.Contains("ramp") || lo.Contains("steps") || lo.Contains("step_") || lo.Contains("_step")) return "stair";
         if (lo.Contains("bridge") || lo.Contains("pier") || lo.Contains("dock") || lo.Contains("catwalk") ||
             lo.Contains("walkway") || lo.Contains("overpass") || lo.Contains("wharf") || lo.Contains("jetty") ||
-            lo.Contains("boardwalk") || lo.Contains("causeway") || lo.Contains("aqueduct")) return "bridge";
+            lo.Contains("boardwalk") || lo.Contains("causeway") || lo.Contains("aqueduct") ||
+            lo.Contains("pipe")) return "bridge";
         if (lo.Contains("platform") || lo.Contains("plaza") || lo.Contains("deck") || lo.Contains("terrace") ||
             lo.Contains("road") || lo.Contains("street") || lo.Contains("sidewalk") || lo.Contains("cobble") ||
             lo.Contains("paving") || lo.Contains("courtyard") || lo.Contains("riser") || lo.Contains("balcony") ||
-            lo.Contains("landing") || lo.Contains("overlook")) return "platform";
-        if (lo.Contains("buttress") || lo.Contains("butress") || lo.Contains("spire")) return "walk_under";
+            lo.Contains("landing") || lo.Contains("overlook") || lo.Contains("floor_metal") || lo.Contains("floor_")) return "platform";
+        if (lo.Contains("buttress") || lo.Contains("butress") || lo.Contains("spire") ||
+            lo.Contains("_column_") || lo.Contains("mpillar") || lo.Contains("pillar_base") || lo.Contains("_rail_")) return "walk_under";
         return "solid";
     }
 
@@ -2560,16 +2564,20 @@ public class DdoMapCoreEngine : IDisposable {
         for (int bx = bx0; bx <= bx1; bx++) for (int by = by0; by <= by1; by++) {
             var b21 = cdat.ReadDid(cFs, entBase | ((uint)bx << 8) | (uint)by);
             if (b21 == null || b21.Length < 48) continue;
-            for (int i = 0; i <= b21.Length - 48; i++) {
-                if (!(b21[i+3] == 0x01 && (b21[i+2] & 0xF0) == regHi && b21[i+7] == 0x47)) continue;
+            var entOffs = new List<int>();
+            for (int si = 0; si <= b21.Length - 48; si++) {
+                if (b21[si+3] == 0x01 && (b21[si+2] & 0xF0) == regHi && b21[si+7] == 0x47) { entOffs.Add(si); si += 39; }
+            }
+            for (int oi = 0; oi < entOffs.Count; oi++) {
+                int i = entOffs[oi];
+                int entLim = (oi + 1 < entOffs.Count) ? entOffs[oi + 1] : Math.Min(b21.Length, i + 260);
                 uint did47 = BitConverter.ToUInt32(b21, i + 4);
-                if (!GameLogic.ByDid.ContainsKey(did47)) { i += 40; continue; }
+                if (!GameLogic.ByDid.ContainsKey(did47)) continue;
                 float ex = BitConverter.ToSingle(b21, i + 8), ey = BitConverter.ToSingle(b21, i + 12), ez = BitConverter.ToSingle(b21, i + 16);
                 double qw = BitConverter.ToSingle(b21, i + 20), qx = BitConverter.ToSingle(b21, i + 24), qy = BitConverter.ToSingle(b21, i + 28), qz = BitConverter.ToSingle(b21, i + 32);
-                bool singleSkyBlk = (isSky && bx0 == bx1 && by0 == by1);
-                if (float.IsNaN(ex) || (!singleSkyBlk && (ex < -30 || ex > 190 || ey < -30 || ey > 190)) || (singleSkyBlk && (Math.Abs(ex) > 2500 || Math.Abs(ey) > 2500)) || ez < spec.MinEntityZ || ez > spec.MaxEntityZ) { i += 40; continue; }
-                string ename = ""; int nameEnd = Math.Min(b21.Length, i + 120);
-                int lim = Math.Min(b21.Length - 7, i + 260);
+                if (float.IsNaN(ex) || (!isSky && (ex < -30 || ex > 190 || ey < -30 || ey > 190)) || (isSky && (Math.Abs(ex) > 2500 || Math.Abs(ey) > 2500)) || ez < spec.MinEntityZ || ez > spec.MaxEntityZ) continue;
+                string ename = ""; int nameEnd = Math.Min(entLim, i + 120);
+                int lim = Math.Min(entLim - 7, i + 260);
                 for (int p = i + 36; p < lim; p++) {
                     if (b21[p]=='.' && b21[p+1]=='e' && b21[p+2]=='n' && b21[p+3]=='t' && b21[p+4]=='i' && b21[p+5]=='t' && b21[p+6]=='y') {
                         int s = p; while (s > i + 36 && b21[s-1] >= 32 && b21[s-1] < 127) s--;
@@ -2581,6 +2589,36 @@ public class DdoMapCoreEngine : IDisposable {
                 double ql = Math.Sqrt(qw*qw + qx*qx + qy*qy + qz*qz);
                 if (ql > 1e-5) { qw /= ql; qx /= ql; qy /= ql; qz /= ql; } else { qw = 1; qx = qy = qz = 0; }
                 double wx = bx * 160.0 + ex, wy = by * 160.0 + ey;
+                // Detect inline lava-physics-plane markers (e.g. The Cogs scaled 0x470023BD lava lakes, which omit .entity!)
+                string entAscii = (entLim > i + 36) ? Encoding.ASCII.GetString(b21, i + 36, entLim - (i + 36)) : "";
+                if (entAscii.IndexOf("lava-physics-plane", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    entAscii.IndexOf("lava_physics", StringComparison.OrdinalIgnoreCase) >= 0) {
+                    double lpx = 1, lpy = 1, lpz = 1;
+                    TryExtractEntityScale(b21, i + 36, entLim, out lpx, out lpy, out lpz);
+                    double hw = 7.5 * lpx, hl = 7.5 * lpy, topZ = ez + 0.2 * lpz, vh = Math.Max(4.0, 0.4 * lpz);
+                    if (did47 != 0x470023BDu) {
+                        var hcs = LoadEnt47Havok(did47, true);
+                        if (hcs.Count > 0) {
+                            double mnX=1e9, mxX=-1e9, mnY=1e9, mxY=-1e9, mxZ=-1e9, mnZ=1e9;
+                            foreach (var hc in hcs) {
+                                var vs = hc.Item1;
+                                for (int k = 0; k < vs.Length; k += 3) {
+                                    if (vs[k] < mnX) mnX = vs[k]; if (vs[k] > mxX) mxX = vs[k];
+                                    if (vs[k+1] < mnY) mnY = vs[k+1]; if (vs[k+1] > mxY) mxY = vs[k+1];
+                                    if (vs[k+2] < mnZ) mnZ = vs[k+2]; if (vs[k+2] > mxZ) mxZ = vs[k+2];
+                                }
+                            }
+                            if (mxX > mnX && mxY > mnY) {
+                                hw = (mxX - mnX) * 0.5 * lpx;
+                                hl = (mxY - mnY) * 0.5 * lpy;
+                                topZ = ez + mxZ * lpz;
+                                vh = Math.Max(4.0, (mxZ - mnZ) * lpz);
+                            }
+                        }
+                    }
+                    lavaVols.Add(new double[] { wx, wy, topZ, qw, qx, qy, qz, hw, hl, vh });
+                    continue;
+                }
                 string elo = ename.ToLowerInvariant();
                 if (elo.Contains("ocean_surf") || elo.Contains("water_surface") || elo.Contains("water_plane") || elo.Contains("water_level")) surfHintZs.Add(ez);
                 else if (elo.Contains("lifeboat") || elo.Contains("steamboat") || elo.Contains("rowboat") || elo.Contains("_boat_") || elo.Contains("boat_tied")) boatHintZs.Add(ez);
@@ -2590,23 +2628,23 @@ public class DdoMapCoreEngine : IDisposable {
                     var wm = Regex.Match(elo, @"(\d+)x(\d+)y_?(\d+)z");
                     if (wm.Success) { vw = double.Parse(wm.Groups[1].Value); vl = double.Parse(wm.Groups[2].Value); vh = double.Parse(wm.Groups[3].Value); }
                     waterVols.Add(new double[] { wx, wy, ez, qw, qx, qy, qz, vw * 0.5 * sx, vl * 0.5 * sy, vh * sz });
-                    i += 40; continue;
+                    continue;
                 }
                 if (elo.Contains("lava_volume")) {
                     double vw = 15, vl = 15, vh = 5;
                     var wm = Regex.Match(elo, @"(\d+)x(\d+)y_?(\d+)z");
                     if (wm.Success) { vw = double.Parse(wm.Groups[1].Value); vl = double.Parse(wm.Groups[2].Value); vh = double.Parse(wm.Groups[3].Value); }
                     lavaVols.Add(new double[] { wx, wy, ez, qw, qx, qy, qz, vw * 0.5 * sx, vl * 0.5 * sy, vh * sz });
-                    i += 40; continue;
+                    continue;
                 }
-                if (did47 == 0x470003E6u || did47 == 0x47005733u) { i += 40; continue; }
-                if (ename.Length > 0 && ShouldSkipVisualEntity(ename)) { i += 40; continue; }
-                if (ename.Length == 0 && (did47 >= 0x47002B80u && did47 <= 0x47002C80u)) { i += 40; continue; }
+                if (did47 == 0x470003E6u || did47 == 0x47005733u) continue;
+                if (ename.Length > 0 && ShouldSkipVisualEntity(ename)) continue;
+                if (elo.Contains("sharn_cogs_platform") && (sx >= 3.0 || sy >= 3.0) && ez > 165.0) continue;
+                if (ename.Length == 0 && (did47 >= 0x47002B80u && did47 <= 0x47002C80u)) continue;
                 if (wx < entMinX) entMinX = wx; if (wx > entMaxX) entMaxX = wx;
                 if (wy < entMinY) entMinY = wy; if (wy > entMaxY) entMaxY = wy;
                 if (ez < entMinZ) entMinZ = ez; if (ez > entMaxZ) entMaxZ = ez;
                 placedVisual.Add(Tuple.Create(did47, new double[] { wx, wy, ez, qw, qx, qy, qz }, new double[] { sx, sy, sz }, ename));
-                i += 40;
             }
         }
         // Auto-detect coastal WaterZ from ocean_surf / boat / dock entities (0m offset for surf/boats, -1.4m for piers/docks!)
@@ -2637,10 +2675,17 @@ public class DdoMapCoreEngine : IDisposable {
             }
             if (isSky && entMaxX > entMinX) {
                 bool singleSkyBlk2 = (bx0 == bx1 && by0 == by1);
-                frameMinX = singleSkyBlk2 ? (entMinX - 24.0) : Math.Max(wBxMin, entMinX - 24.0);
-                frameMaxX = singleSkyBlk2 ? (entMaxX + 24.0) : Math.Min(wBxMax, entMaxX + 24.0);
-                frameMinY = singleSkyBlk2 ? (entMinY - 24.0) : Math.Max(wByMin, entMinY - 24.0);
-                frameMaxY = singleSkyBlk2 ? (entMaxY + 24.0) : Math.Min(wByMax, entMaxY + 24.0);
+                double skyMinX = entMinX, skyMaxX = entMaxX, skyMinY = entMinY, skyMaxY = entMaxY;
+                if (zonePins.Count > 0) {
+                    if (pMinX < skyMinX) skyMinX = pMinX;
+                    if (pMaxX > skyMaxX) skyMaxX = pMaxX;
+                    if (pMinY < skyMinY) skyMinY = pMinY;
+                    if (pMaxY > skyMaxY) skyMaxY = pMaxY;
+                }
+                frameMinX = singleSkyBlk2 ? (skyMinX - 28.0) : Math.Max(wBxMin, skyMinX - 28.0);
+                frameMaxX = singleSkyBlk2 ? (skyMaxX + 28.0) : Math.Min(wBxMax, skyMaxX + 28.0);
+                frameMinY = singleSkyBlk2 ? (skyMinY - 28.0) : Math.Max(wByMin, skyMinY - 28.0);
+                frameMaxY = singleSkyBlk2 ? (skyMaxY + 28.0) : Math.Min(wByMax, skyMaxY + 28.0);
             } else if (zonePins.Count >= 3 && (pMaxX - pMinX) > 40.0) {
                 double pad = Math.Max(65.0, Math.Min(160.0, Math.Max(pMaxX - pMinX, pMaxY - pMinY) * 0.14));
                 frameMinX = Math.Max(wBxMin, pMinX - pad);
@@ -2786,7 +2831,7 @@ public class DdoMapCoreEngine : IDisposable {
                     }
                     if (localLavaZ < -1e8 && lavaVols.Count > 0) {
                         foreach (var lv in lavaVols) {
-                            if (z >= lv[2] + 0.25 || z < lv[2] - lv[9] - 3.5) continue;
+                            if (z > lv[2] + 0.5 || z < lv[2] - 25.0) continue;
                             double ldx, ldy, ldz;
                             RotateByQuat(lv[3], -lv[4], -lv[5], -lv[6], mx - lv[0], my - lv[1], 0.0, out ldx, out ldy, out ldz);
                             if (Math.Abs(ldx) <= lv[7] + 0.5 && Math.Abs(ldy) <= lv[8] + 0.5) {
@@ -2794,7 +2839,7 @@ public class DdoMapCoreEngine : IDisposable {
                             }
                         }
                     }
-                    if (localLavaZ > -1e8) {
+                    if (localLavaZ > -1e8 && localLavaZ >= localWaterZ) {
                         double depth = Math.Max(0.35, Math.Min(6.0, localLavaZ - z));
                         double n1 = Math.Sin(mx * 0.13 + Math.Cos(my * 0.11) * 2.1) * Math.Cos(my * 0.14 - Math.Sin(mx * 0.09) * 1.9);
                         double n2 = Math.Sin(mx * 0.31 - my * 0.27 + n1 * 1.6) * Math.Cos(mx * 0.23 + my * 0.34);
@@ -2994,6 +3039,7 @@ public class DdoMapCoreEngine : IDisposable {
         bool[,] wallBlock = new bool[rows, cols];
         bool[,] physBlock = new bool[rows, cols];
         double[,] zDeck = new double[rows, cols];
+        double[,] zDeckHi = new double[rows, cols];
         double effMaxWalkZ = double.IsNaN(spec.MaxWalkZ) ? spec.MaxEntityZ : spec.MaxWalkZ;
 
         for (int gy = 0; gy < rows; gy++) {
@@ -3001,6 +3047,7 @@ public class DdoMapCoreEngine : IDisposable {
             for (int gx = 0; gx < cols; gx++) {
                 double mx = ax * ((gx + 0.5) * uPerCell) + bxC;
                 zDeck[gy, gx] = -9999;
+                zDeckHi[gy, gx] = -9999;
                 waterZGrid[gy, gx] = -9999;
                 if (spec.ExcludedWorldBox != null && spec.ExcludedWorldBox.Length == 4 &&
                     mx >= spec.ExcludedWorldBox[0] && mx <= spec.ExcludedWorldBox[1] &&
@@ -3034,10 +3081,10 @@ public class DdoMapCoreEngine : IDisposable {
                     if (spec.LavaRad <= 0 || dl <= spec.LavaRad) isLava[gy, gx] = true;
                 } else if (lavaVols.Count > 0 && z > VOID_Z) {
                     foreach (var lv in lavaVols) {
-                        if (z >= lv[2] + 0.25 || z < lv[2] - lv[9] - 3.5) continue;
+                        if (z > lv[2] + 0.5 || z < lv[2] - 25.0) continue;
                         double ldx, ldy, ldz;
                         RotateByQuat(lv[3], -lv[4], -lv[5], -lv[6], mx - lv[0], my - lv[1], 0.0, out ldx, out ldy, out ldz);
-                        if (Math.Abs(ldx) <= lv[7] + 0.5 && Math.Abs(ldy) <= lv[8] + 0.5) { isLava[gy, gx] = true; break; }
+                        if (Math.Abs(ldx) <= lv[7] + 0.5 && Math.Abs(ldy) <= lv[8] + 0.5 && lv[2] >= waterZGrid[gy, gx]) { isLava[gy, gx] = true; break; }
                     }
                 }
             }
@@ -3101,6 +3148,8 @@ public class DdoMapCoreEngine : IDisposable {
                                     double t = (double)s / nS;
                                     int gx = (int)((au + (bu - au)*t) / uPerCell), gy = (int)((av + (bv - av)*t) / vPerCell);
                                     if (gx < 0 || gx >= cols || gy < 0 || gy >= rows) continue;
+                                    double zCell = (hasDeck[gy, gx] && zDeck[gy, gx] > zFloor[gy, gx]) ? zDeck[gy, gx] : zFloor[gy, gx];
+                                    if (zCell <= VOID_Z || triMaxZ < zCell + 0.40 || triMinZ > zCell + 1.80) continue;
                                     if (role == "phys") physBlock[gy, gx] = true; else wallBlock[gy, gx] = true;
                                 }
                             }
@@ -3114,15 +3163,29 @@ public class DdoMapCoreEngine : IDisposable {
                         double area = (u1 - u0)*(v2 - v0) - (u2 - u0)*(v1 - v0);
                         if (Math.Abs(area) < 0.04) continue;
                         double invA = 1.0 / area;
+                        double[,] sOffs = (pass == 0 && (role == "bridge" || role == "stair" || role == "platform"))
+                            ? new double[,] { { 0, 0 }, { -0.35, 0 }, { 0.35, 0 }, { 0, -0.35 }, { 0, 0.35 } }
+                            : new double[,] { { 0, 0 } };
+                        int sCnt = sOffs.GetLength(0);
                         for (int gy = by0G; gy <= by1G; gy++) {
-                            double cy = (gy + 0.5) * vPerCell;
+                            double cyBase = (gy + 0.5) * vPerCell;
                             for (int gx = bx0G; gx <= bx1G; gx++) {
-                                double cx = (gx + 0.5) * uPerCell;
-                                double w0 = ((u1-cx)*(v2-cy) - (u2-cx)*(v1-cy)) * invA;
-                                double w1 = ((u2-cx)*(v0-cy) - (u0-cx)*(v2-cy)) * invA;
-                                double w2 = 1.0 - w0 - w1;
-                                if (w0 < -1e-3 || w1 < -1e-3 || w2 < -1e-3) continue;
-                                double zp = w0*z0 + w1*z1 + w2*z2;
+                                double cxBase = (gx + 0.5) * uPerCell;
+                                bool hitTri = false;
+                                double zp = 0;
+                                for (int si = 0; si < sCnt; si++) {
+                                    double cx = cxBase + sOffs[si, 0] * uPerCell;
+                                    double cy = cyBase + sOffs[si, 1] * vPerCell;
+                                    double w0 = ((u1-cx)*(v2-cy) - (u2-cx)*(v1-cy)) * invA;
+                                    double w1 = ((u2-cx)*(v0-cy) - (u0-cx)*(v2-cy)) * invA;
+                                    double w2 = 1.0 - w0 - w1;
+                                    if (w0 >= -1e-3 && w1 >= -1e-3 && w2 >= -1e-3) {
+                                        zp = w0*z0 + w1*z1 + w2*z2;
+                                        hitTri = true;
+                                        break;
+                                    }
+                                }
+                                if (!hitTri) continue;
                                 if (pass == 0) {
                                     if (isSky) {
                                         if (zp >= spec.MinEntityZ && zp <= effMaxWalkZ) {
@@ -3132,10 +3195,11 @@ public class DdoMapCoreEngine : IDisposable {
                                             if (zp > zFloor[gy, gx]) zFloor[gy, gx] = zp;
                                         }
                                     } else if (role == "bridge" || role == "stair" || role == "platform") {
-                                        if (zFloor[gy, gx] > VOID_Z && zp >= zFloor[gy, gx] - 0.6 && zp <= zFloor[gy, gx] + 45.0) {
+                                        if (zp >= spec.MinEntityZ && zp <= effMaxWalkZ && (zFloor[gy, gx] <= VOID_Z ? (spec.MaxDeckAboveTerrain > 60.0) : (zp >= zFloor[gy, gx] - 0.6 && zp <= zFloor[gy, gx] + spec.MaxDeckAboveTerrain))) {
                                             hasDeck[gy, gx] = true;
                                             if (role == "stair" || absNz < 0.90) hasStair[gy, gx] = true;
                                             double cur = zDeck[gy, gx]; UpdateWalkableDeckZ(ref cur, zp); zDeck[gy, gx] = cur;
+                                            if (zp > zDeckHi[gy, gx]) zDeckHi[gy, gx] = zp;
                                         }
                                     }
                                 }
@@ -3147,22 +3211,43 @@ public class DdoMapCoreEngine : IDisposable {
         }
 
         double[,] zEff = new double[rows, cols];
+        double[,] zTop = new double[rows, cols];
         bool[,] passable = new bool[rows, cols];
         double minWalkZ = 1e9, maxWalkZ = -1e9;
         for (int gy = 0; gy < rows; gy++) for (int gx = 0; gx < cols; gx++) {
+            zTop[gy, gx] = -9999;
             if (isSky) {
                 if (hasDeck[gy, gx] && !physBlock[gy, gx]) { zEff[gy, gx] = zDeck[gy, gx]; passable[gy, gx] = true; }
                 else zEff[gy, gx] = -9999;
             } else {
-                if (zFloor[gy, gx] < VOID_Z || physBlock[gy, gx]) { zEff[gy, gx] = zFloor[gy, gx]; continue; }
-                if (hasDeck[gy, gx] && !wallBlock[gy, gx]) { zEff[gy, gx] = zDeck[gy, gx]; passable[gy, gx] = true; }
+                double slopeLim = (spec.MaxDeckAboveTerrain > 60.0) ? 1.35 : 1.15;
+                bool groundWalk = (zFloor[gy, gx] > VOID_Z && !wallBlock[gy, gx] && !physBlock[gy, gx] && slopeArr[gy, gx] < slopeLim);
+                bool groundWater = (zFloor[gy, gx] > VOID_Z && isWater[gy, gx] && !isLava[gy, gx] && !physBlock[gy, gx]);
+                double groundZ = (groundWater && waterZGrid[gy, gx] > VOID_Z) ? waterZGrid[gy, gx] : zFloor[gy, gx];
+                if (physBlock[gy, gx]) { zEff[gy, gx] = zFloor[gy, gx]; continue; }
+                if (hasDeck[gy, gx]) {
+                    if ((groundWalk || groundWater) && !isLava[gy, gx] && zDeck[gy, gx] > groundZ + 3.0) {
+                        zEff[gy, gx] = groundZ;
+                        zTop[gy, gx] = (zDeckHi[gy, gx] > zDeck[gy, gx] + 0.5) ? zDeckHi[gy, gx] : zDeck[gy, gx];
+                        passable[gy, gx] = true;
+                    } else {
+                        zEff[gy, gx] = zDeck[gy, gx];
+                        if (zDeckHi[gy, gx] > zDeck[gy, gx] + 3.0) zTop[gy, gx] = zDeckHi[gy, gx];
+                        passable[gy, gx] = true;
+                    }
+                }
+                else if (zFloor[gy, gx] < VOID_Z) { zEff[gy, gx] = zFloor[gy, gx]; continue; }
                 else if (isWater[gy, gx]) { zEff[gy, gx] = (waterZGrid[gy, gx] > VOID_Z) ? waterZGrid[gy, gx] : zFloor[gy, gx]; passable[gy, gx] = true; }
-                else if (!wallBlock[gy, gx] && slopeArr[gy, gx] < 1.15) { zEff[gy, gx] = zFloor[gy, gx]; passable[gy, gx] = true; }
+                else if (!wallBlock[gy, gx] && slopeArr[gy, gx] < slopeLim) { zEff[gy, gx] = zFloor[gy, gx]; passable[gy, gx] = true; }
                 else zEff[gy, gx] = zFloor[gy, gx];
             }
             if (passable[gy, gx] && zEff[gy, gx] > VOID_Z) {
                 if (zEff[gy, gx] < minWalkZ) minWalkZ = zEff[gy, gx];
                 if (zEff[gy, gx] > maxWalkZ) maxWalkZ = zEff[gy, gx];
+            }
+            if (passable[gy, gx] && zTop[gy, gx] > VOID_Z) {
+                if (zTop[gy, gx] < minWalkZ) minWalkZ = zTop[gy, gx];
+                if (zTop[gy, gx] > maxWalkZ) maxWalkZ = zTop[gy, gx];
             }
         }
 
@@ -3204,8 +3289,15 @@ public class DdoMapCoreEngine : IDisposable {
             for (int k = 0; k < 8; k++) {
                 int nx = cx + d8[k, 0], ny = cy + d8[k, 1];
                 if (nx < 0 || nx >= cols || ny < 0 || ny >= rows || playMask[ny, nx] || !passable[ny, nx]) continue;
-                double dz = Math.Abs(zEff[ny, nx] - zEff[cy, cx]);
-                double allow = (isSky || hasStair[cy, cx] || hasStair[ny, nx] || hasDeck[cy, cx] || hasDeck[ny, nx]) ? 5.2 : 3.4;
+                double dz = 1e9;
+                double c0 = zEff[cy, cx], c1 = zTop[cy, cx], n0 = zEff[ny, nx], n1 = zTop[ny, nx];
+                if (c0 > VOID_Z && n0 > VOID_Z) { double d = Math.Abs(n0 - c0); if (d < dz) dz = d; }
+                if (c0 > VOID_Z && n1 > VOID_Z) { double d = Math.Abs(n1 - c0); if (d < dz) dz = d; }
+                if (c1 > VOID_Z && n0 > VOID_Z) { double d = Math.Abs(n0 - c1); if (d < dz) dz = d; }
+                if (c1 > VOID_Z && n1 > VOID_Z) { double d = Math.Abs(n1 - c1); if (d < dz) dz = d; }
+                if (dz > 1e8) dz = Math.Abs(n0 - c0);
+                double cellM = Math.Abs(ax) * uPerCell;
+                double allow = (isSky || hasStair[cy, cx] || hasStair[ny, nx] || hasDeck[cy, cx] || hasDeck[ny, nx]) ? Math.Max(5.2, Math.Min(10.5, cellM * 1.25)) : Math.Max(3.4, Math.Min(6.0, cellM * 0.65));
                 if (dz <= allow) { playMask[ny, nx] = true; qPlay.Enqueue(ny * cols + nx); }
             }
         }
@@ -3289,21 +3381,32 @@ public class DdoMapCoreEngine : IDisposable {
             ZBase = Math.Round(zBase, 2), ZStep = Math.Round(zStep, 3), MinZ = Math.Round(minWalkZ, 1), MaxZ = Math.Round(maxWalkZ, 1),
             PxPerM = Math.Round(pxPerM, 3), WalkableCells = nWalkable
         };
+        bool anyZTop = false;
+        var zTopTemp = new List<string>(rows);
         for (int gy = 0; gy < rows; gy++) {
             var gr = new StringBuilder(cols);
             var zr = new StringBuilder(cols);
+            var ztr = new StringBuilder(cols);
             for (int gx = 0; gx < cols; gx++) {
                 bool ok = (nWalkable > 20) ? playMask[gy, gx] : passable[gy, gx];
-                if (!ok) { gr.Append('.'); zr.Append('.'); }
+                if (!ok) { gr.Append('.'); zr.Append('.'); ztr.Append('.'); }
                 else {
-                    char ch = (isLava[gy, gx] && !hasDeck[gy, gx]) ? 'l' : ((isWater[gy, gx] && !hasDeck[gy, gx]) ? 'w' : (hasStair[gy, gx] ? 'r' : (hasDeck[gy, gx] ? 'u' : 'o')));
+                    char ch = (isLava[gy, gx] && !hasDeck[gy, gx]) ? 'l' : ((isWater[gy, gx] && !hasDeck[gy, gx]) ? 'w' : (hasStair[gy, gx] ? 's' : (hasDeck[gy, gx] ? 'u' : 'o')));
                     gr.Append(ch);
                     zr.Append(EncodeZ(zEff[gy, gx], zBase, zStep));
+                    if (zTop[gy, gx] > VOID_Z) {
+                        ztr.Append(EncodeZ(zTop[gy, gx], zBase, zStep));
+                        anyZTop = true;
+                    } else {
+                        ztr.Append('.');
+                    }
                 }
             }
             res.GridRows.Add(gr.ToString());
             res.ZRows.Add(zr.ToString());
+            zTopTemp.Add(ztr.ToString());
         }
+        if (anyZTop) res.ZTopRows.AddRange(zTopTemp);
         var seenOutPin = new HashSet<string>();
         foreach (var p in zonePins) {
             if (string.IsNullOrEmpty(p.LabelText)) continue;

@@ -518,6 +518,44 @@ let row_ID_To_Index_Map = new Map();
 let table_Row_Elements = [];
 let BASE_ROWS_BY_ID = new Map();
 let ITEMS_BY_ID = new Map();
+let owned_Legacy_Item_Keys = new Set();
+
+function is_Legacy_Item_Owned(item_Key)
+{
+	return Boolean(item_Key && owned_Legacy_Item_Keys.has(item_Key));
+}
+
+function set_Legacy_Item_Owned(item_Key, is_Owned)
+{
+	if(!item_Key) { return; }
+	const prev = owned_Legacy_Item_Keys.has(item_Key);
+	const next = Boolean(is_Owned);
+	if(prev === next) { return; }
+	const apply_Legacy_Owned = (val) =>
+	{
+		if(val) { owned_Legacy_Item_Keys.add(item_Key); }
+		else { owned_Legacy_Item_Keys.delete(item_Key); }
+		mark_State_Dirty();
+		if(typeof _gp_Catalog_Cache !== "undefined") { _gp_Catalog_Cache = null; }
+		if(typeof render_Gear_Planner_Tab === "function")
+		{
+			const gp_Host = typeof document !== "undefined" ? document.getElementById("pl_Panel_gear_planner") : null;
+			if(gp_Host && gp_Host.innerHTML) { render_Gear_Planner_Tab(); }
+		}
+		if(typeof render_Item_Inspector_Modal === "function" && typeof _item_Inspector_Active_Key !== "undefined" && _item_Inspector_Active_Key === item_Key)
+		{
+			render_Item_Inspector_Modal();
+		}
+	};
+	if(typeof push_Undo_Action === "function")
+	{
+		push_Undo_Action((next ? "Mark legacy item owned in bank: " : "Remove legacy item from bank: ") + item_Key, function()
+		{
+			apply_Legacy_Owned(prev);
+		});
+	}
+	apply_Legacy_Owned(next);
+}
 let patron_Extra_Favor_Weights = new Map();
 let recent_Completions = [];
 let custom_Filter_Presets = {};
@@ -909,6 +947,11 @@ function compute_Row_Override(row, base)
 		diff.skip_This_Life = true;
 		has_Change = true;
 	}
+	if(Boolean(row.force_Include_This_Life) === true)
+	{
+		diff.force_Include_This_Life = true;
+		has_Change = true;
+	}
 	if(row.hub_Door_Time !== undefined && row.hub_Door_Time !== null && Number.isFinite(Number(row.hub_Door_Time)))
 	{
 		const def_Door = Number((base.travel_Time && base.travel_Time.Default) || 0);
@@ -1036,6 +1079,10 @@ function apply_Row_Override(row, ov)
 	if(ov.skip_This_Life !== undefined)
 	{
 		row.skip_This_Life = Boolean(ov.skip_This_Life);
+	}
+	if(ov.force_Include_This_Life !== undefined)
+	{
+		row.force_Include_This_Life = Boolean(ov.force_Include_This_Life);
 	}
 	if(ov.hub_Door_Time !== undefined && Number.isFinite(Number(ov.hub_Door_Time)))
 	{
@@ -1253,6 +1300,7 @@ function build_Current_User_State_Payload()
 		planners: typeof claimed_Sagas_This_Life !== "undefined" ? {
 			claimed_Sagas: claimed_Sagas_This_Life || {},
 			wishlisted_Items: Array.isArray(wishlisted_Item_Keys) ? wishlisted_Item_Keys.slice() : [],
+			owned_Legacy_Items: Array.from(owned_Legacy_Item_Keys),
 			raid_Timer_Bypasses: typeof raid_Timer_Bypasses !== "undefined" ? Object.assign({}, raid_Timer_Bypasses) : {},
 			past_Lives: typeof get_Past_Lives_State_For_Save === "function" ? get_Past_Lives_State_For_Save() : null,
 			proximity: typeof get_Proximity_Settings_For_Save === "function" ? get_Proximity_Settings_For_Save() : null,
@@ -1739,6 +1787,9 @@ function apply_User_State_To_App(state)
 		wishlisted_Item_Keys = Array.isArray(user_State.planners.wishlisted_Items)
 			? user_State.planners.wishlisted_Items.slice()
 			: [];
+		owned_Legacy_Item_Keys = Array.isArray(user_State.planners.owned_Legacy_Items)
+			? new Set(user_State.planners.owned_Legacy_Items.filter(Boolean))
+			: new Set();
 		if(typeof raid_Timer_Bypasses !== "undefined")
 		{
 			raid_Timer_Bypasses = (user_State.planners.raid_Timer_Bypasses && typeof user_State.planners.raid_Timer_Bypasses === "object")

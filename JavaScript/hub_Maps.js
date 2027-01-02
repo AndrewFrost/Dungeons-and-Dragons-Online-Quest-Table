@@ -344,7 +344,7 @@ function get_Parsed_Hub_NavGrid(hub_Name)
 			if(tp.bidirectional !== false) { add_TP_Link(fb, fa, cost_M, tp.label); }
 		}
 	}
-	const parsed = { cs: cs, cols: cols, rows: rows, total: total, cells: cells, is_Terrace: is_Terrace, step_M: step_M, has_3D: has_3D, z0: z0, z1: z1, teleport_Links: teleport_Links, teleport_Edge_Cost: teleport_Edge_Cost };
+	const parsed = { cs: cs, cols: cols, rows: rows, total: total, cells: cells, is_Terrace: is_Terrace, step_M: step_M, has_3D: has_3D, zStep: Number(ng.zStep || 0), z0: z0, z1: z1, teleport_Links: teleport_Links, teleport_Edge_Cost: teleport_Edge_Cost };
 	_hub_NavGrid_Parsed_Cache.set(hub_Name, parsed);
 	return parsed;
 }
@@ -638,6 +638,9 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 		}
 
 		// 2. 8-connected horizontal moves on same Z + Feather Fall drop-downs + 3D Jump/Ledge-Grab climbs
+		const z_Quant = (ng && Number(ng.zStep) > 1.5) ? Number(ng.zStep) : 0;
+		const z_Tol = Math.min(2.2, z_Quant * 0.5);
+		const diag_Max_DZ = Math.max(3.5, Math.min(4.5, z_Quant * 1.15));
 		for(let d = 0; d < 8; d++)
 		{
 			const dx = DIRS[d][0], dy = DIRS[d][1], mult = DIRS[d][2];
@@ -651,14 +654,26 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 
 			// Same-Z horizontal step (with true 3D directional dz slope / Jump / Ledge-Grab / Feather-Fall physics!)
 			let same_Z_OK = navGrid_Can_Walk(cv, z, jump_Prof, nv_Terr);
+			let diag_Squeeze_Pen = 0;
 			if(same_Z_OK && dx !== 0 && dy !== 0)
 			{
 				const f1 = gy * cols + nx, f2 = ny * cols + gx;
-				if(!navGrid_Can_Walk(cells[f1], z, jump_Prof, is_Terrace[f1]) && !navGrid_Can_Walk(cells[f2], z, jump_Prof, is_Terrace[f2])) { same_Z_OK = false; }
+				if(!navGrid_Can_Walk(cells[f1], z, jump_Prof, is_Terrace[f1]) && !navGrid_Can_Walk(cells[f2], z, jump_Prof, is_Terrace[f2]))
+				{
+					const zv_Diag = (has_3D && z === 1 && z1_Arr && z1_Arr[n_Flat] > -500) ? z1_Arr[n_Flat] : (has_3D ? z0_Arr[n_Flat] : -9999);
+					if(step_M >= 5.0 && has_3D && zu_M > -500 && zv_Diag > -500 && Math.abs(zv_Diag - zu_M) <= diag_Max_DZ)
+					{
+						diag_Squeeze_Pen = 2.0;
+					}
+					else
+					{
+						same_Z_OK = false;
+					}
+				}
 			}
 			if(same_Z_OK)
 			{
-				let vert_Extra = (z === 1 && cu === 7 && (cv === 4 || cv === 5)) ? 1.5 : 0;
+				let vert_Extra = ((z === 1 && cu === 7 && (cv === 4 || cv === 5)) ? 1.5 : 0) + diag_Squeeze_Pen;
 				let blocked_3D = false;
 				if(has_3D && zu_M > -500)
 				{
@@ -672,20 +687,26 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 							const on_Stair_Edge = (cu === 6 || cv === 6);
 							const both_Stair = (cu === 6 && cv === 6);
 							const on_Bridge = (z === 1 && (cu === 5 || cv === 5));
-							const max_Stair_DZ = both_Stair ? 6.5 : (on_Stair_Edge ? 5.5 : 4.5);
-							const slope = dz / Math.max(1.0, horiz_M);
+							const on_Deck_Edge = (cu === 5 || cv === 5 || cu === 4 || cv === 4);
+							const max_Stair_DZ = both_Stair
+								? Math.max(6.5, horiz_M * 1.15 + z_Quant * 0.5)
+								: (on_Stair_Edge
+									? Math.max(5.5, horiz_M * 1.0 + z_Quant * 0.5)
+									: (on_Deck_Edge ? Math.max(4.5, horiz_M * 0.95 + z_Quant * 0.5) : 4.5));
+							const eff_DZ = Math.max(0, dz - z_Tol);
+							const eff_Slope = eff_DZ / Math.max(1.0, horiz_M);
 							// Flat-landing physics: steep sloped rock cliffs ('r', code=2) CANNOT be ledge-grabbed or jump-chained!
 							const dest_Is_Steep_Slope = (z === 0 && cv === 2);
 							const src_Is_Steep_Slope = (z === 0 && cu === 2);
-							if(((on_Stair_Edge || on_Bridge) && dz <= max_Stair_DZ) || (!dest_Is_Steep_Slope && slope <= 0.85) || (dest_Is_Steep_Slope && slope <= 0.90) || dz <= 1.25)
+							if(((on_Stair_Edge || on_Bridge || (on_Deck_Edge && z_Quant >= 2.0)) && dz <= max_Stair_DZ) || (!dest_Is_Steep_Slope && eff_Slope <= 0.85) || (dest_Is_Steep_Slope && eff_Slope <= 0.90) || dz <= 1.25)
 							{
 								vert_Extra += dz * 0.35; // gentle uphill grade or continuous ramp/stair
 							}
-							else if(!dest_Is_Steep_Slope && dz <= direct_Jump_M)
+							else if(!dest_Is_Steep_Slope && eff_DZ <= direct_Jump_M)
 							{
 								vert_Extra += TERRACE_JUMP_M; // Direct Jump onto flat ground/ledge (never onto slippery cliff slope!)
 							}
-							else if(!dest_Is_Steep_Slope && !src_Is_Steep_Slope && dz <= ledge_Grab_M)
+							else if(!dest_Is_Steep_Slope && !src_Is_Steep_Slope && eff_DZ <= ledge_Grab_M)
 							{
 								vert_Extra += ROOF_JUMP_M; // Flat-ledge mantle climb (requires flat horizontal ledge!)
 							}
@@ -724,8 +745,9 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 				if(has_3D && zu_M > -500 && z0_Arr[n_Flat] > -500)
 				{
 					const dz_Drop = z0_Arr[n_Flat] - zu_M;
+					const eff_DZ_Drop = Math.max(0, dz_Drop - z_Tol);
 					const on_Stair_Edge = (cu === 6 || cv === 6);
-					const max_St_DZ = (cu === 6 && cv === 6) ? 6.5 : 5.5;
+					const max_St_DZ = (cu === 6 && cv === 6) ? Math.max(6.5, horiz_M * 1.15 + z_Tol) : Math.max(5.5, horiz_M * 1.0 + z_Tol);
 					if(dz_Drop <= 1.35 && dz_Drop >= -2.6)
 					{
 						drop_Extra = Math.max(0.3, Math.max(0, dz_Drop) * 0.35);
@@ -734,8 +756,8 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 					{
 						drop_Extra = dz_Drop * 0.35;
 					}
-					else if(dz_Drop > ledge_Grab_M) { allow_Drop = false; }
-					else if(dz_Drop > direct_Jump_M) { drop_Extra = ROOF_JUMP_M; }
+					else if(eff_DZ_Drop > ledge_Grab_M) { allow_Drop = false; }
+					else if(eff_DZ_Drop > direct_Jump_M) { drop_Extra = ROOF_JUMP_M; }
 					else if(dz_Drop > 1.35) { drop_Extra = TERRACE_JUMP_M; }
 					else if(dz_Drop < -2.6)
 					{
@@ -764,12 +786,13 @@ function get_Hub_NavGrid_Dijkstra_Field(hub_Name, ng, start_Id, jump_Prof)
 				if(has_3D && zu_M > -500 && z1_Arr && z1_Arr[n_Flat] > -500)
 				{
 					const dz_Up = z1_Arr[n_Flat] - zu_M;
+					const eff_DZ_Up = Math.max(0, dz_Up - z_Tol);
 					const on_Stair_Edge = (cu === 6 || cv === 6);
-					const max_St_DZ = (cu === 6 && cv === 6) ? 6.5 : 5.5;
+					const max_St_DZ = (cu === 6 && cv === 6) ? Math.max(6.5, horiz_M * 1.15 + z_Tol) : Math.max(5.5, horiz_M * 1.0 + z_Tol);
 					if(dz_Up <= 1.35 && dz_Up >= -2.6) { can_Climb = true; climb_Cost = 0.4; }
 					else if(on_Stair_Edge && dz_Up > 0 && dz_Up <= max_St_DZ) { can_Climb = true; climb_Cost = dz_Up * 0.35; }
-					else if(dz_Up > 0 && dz_Up <= direct_Jump_M) { can_Climb = true; climb_Cost = TERRACE_JUMP_M; }
-					else if(dz_Up > 0 && dz_Up <= ledge_Grab_M) { can_Climb = true; climb_Cost = ROOF_JUMP_M; }
+					else if(dz_Up > 0 && eff_DZ_Up <= direct_Jump_M) { can_Climb = true; climb_Cost = TERRACE_JUMP_M; }
+					else if(dz_Up > 0 && eff_DZ_Up <= ledge_Grab_M) { can_Climb = true; climb_Cost = ROOF_JUMP_M; }
 					else if(dz_Up < -2.6)
 					{
 						can_Climb = true;
@@ -957,6 +980,9 @@ function compute_Hub_NavGrid_AStar_Meters(hub_Name, hub, ng, pt_A, pt_B, mob_Cfg
 			for(let ti = 0; ti < tp_List.length; ti++) { relax(tp_List[ti].to_Flat, tp_List[ti].to_Flat, du + tp_List[ti].cost_M); }
 		}
 
+		const z_Q = (ng && Number(ng.zStep) > 1.5) ? Number(ng.zStep) : 0;
+		const z_Tol = Math.min(2.2, z_Q * 0.5);
+		const diag_Max_DZ = Math.max(3.5, Math.min(4.5, z_Q * 1.15));
 		for(let d = 0; d < 8; d++)
 		{
 			const dx = DIRS[d][0], dy = DIRS[d][1], mult = DIRS[d][2];
@@ -968,14 +994,26 @@ function compute_Hub_NavGrid_AStar_Meters(hub_Name, hub, ng, pt_A, pt_B, mob_Cfg
 			const nv_Terr = is_Terrace[n_Flat];
 			const horiz_M = step_M * mult;
 			let same_Z_OK = navGrid_Can_Walk(cv, z, jump_Prof, nv_Terr);
+			let diag_Squeeze_Pen = 0;
 			if(same_Z_OK && dx !== 0 && dy !== 0)
 			{
 				const f1 = gy * cols + nx, f2 = ny * cols + gx;
-				if(!navGrid_Can_Walk(cells[f1], z, jump_Prof, is_Terrace[f1]) && !navGrid_Can_Walk(cells[f2], z, jump_Prof, is_Terrace[f2])) { same_Z_OK = false; }
+				if(!navGrid_Can_Walk(cells[f1], z, jump_Prof, is_Terrace[f1]) && !navGrid_Can_Walk(cells[f2], z, jump_Prof, is_Terrace[f2]))
+				{
+					const zv_Diag = (has_3D && z === 1 && z1_Arr && z1_Arr[n_Flat] > -500) ? z1_Arr[n_Flat] : (has_3D ? z0_Arr[n_Flat] : -9999);
+					if(step_M >= 5.0 && has_3D && zu_M > -500 && zv_Diag > -500 && Math.abs(zv_Diag - zu_M) <= diag_Max_DZ)
+					{
+						diag_Squeeze_Pen = 2.0;
+					}
+					else
+					{
+						same_Z_OK = false;
+					}
+				}
 			}
 			if(same_Z_OK)
 			{
-				let vert_Extra = (z === 1 && cu === 7 && (cv === 4 || cv === 5)) ? 1.5 : 0;
+				let vert_Extra = ((z === 1 && cu === 7 && (cv === 4 || cv === 5)) ? 1.5 : 0) + diag_Squeeze_Pen;
 				let blocked_3D = false;
 				if(has_3D && zu_M > -500)
 				{
@@ -986,11 +1024,14 @@ function compute_Hub_NavGrid_AStar_Meters(hub_Name, hub, ng, pt_A, pt_B, mob_Cfg
 						if(dz > 0.40)
 						{
 							const on_St = (cu === 6 || cv === 6);
-							const slope = dz / Math.max(1.0, horiz_M);
+							const on_Dk = (cu === 5 || cv === 5 || cu === 4 || cv === 4);
+							const max_SDZ = on_St ? Math.max(6.5, horiz_M * 1.1 + z_Q * 0.5) : (on_Dk ? Math.max(4.5, horiz_M * 0.95 + z_Q * 0.5) : 6.5);
+							const eff_DZ = Math.max(0, dz - z_Tol);
+							const eff_Slope = eff_DZ / Math.max(1.0, horiz_M);
 							const d_Slp = (z === 0 && cv === 2), s_Slp = (z === 0 && cu === 2);
-							if(((on_St || (z === 1 && (cu === 5 || cv === 5))) && dz <= 6.5) || (!d_Slp && slope <= 0.85) || (d_Slp && slope <= 0.90) || dz <= 1.25) { vert_Extra += dz * 0.35; }
-							else if(!d_Slp && dz <= direct_Jump_M) { vert_Extra += 2.5; }
-							else if(!d_Slp && !s_Slp && dz <= ledge_Grab_M) { vert_Extra += 4.5; }
+							if(((on_St || (z === 1 && (cu === 5 || cv === 5)) || (on_Dk && z_Q >= 2.0)) && dz <= max_SDZ) || (!d_Slp && eff_Slope <= 0.85) || (d_Slp && eff_Slope <= 0.90) || dz <= 1.25) { vert_Extra += dz * 0.35; }
+							else if(!d_Slp && eff_DZ <= direct_Jump_M) { vert_Extra += 2.5; }
+							else if(!d_Slp && !s_Slp && eff_DZ <= ledge_Grab_M) { vert_Extra += 4.5; }
 							else { blocked_3D = true; }
 						}
 						else if(dz < -2.6 && cu !== 6 && cv !== 6)
@@ -1009,13 +1050,64 @@ function compute_Hub_NavGrid_AStar_Meters(hub_Name, hub, ng, pt_A, pt_B, mob_Cfg
 			}
 			if(z === 1 && (cu === 4 || cu === 5 || cu === 6 || cu === 7) && (cv === 1 || cv === 2 || cv === 3 || cv === 5 || cv === 6))
 			{
-				const wv0 = navGrid_Cell_Search_Weight(cv, 0, 0, jump_Prof);
-				relax(n_Flat, n_Flat, du + horiz_M * ((1.0 + wv0) * 0.5) + DROP_PENALTY_M);
+				let allow_Drop = true;
+				let drop_Extra = DROP_PENALTY_M;
+				if(has_3D && zu_M > -500 && z0_Arr[n_Flat] > -500)
+				{
+					const dz_Drop = z0_Arr[n_Flat] - zu_M;
+					const eff_DZ_Drop = Math.max(0, dz_Drop - z_Tol);
+					const on_St = (cu === 6 || cv === 6);
+					const max_St_DZ = (cu === 6 && cv === 6) ? Math.max(6.5, horiz_M * 1.15 + z_Tol) : Math.max(5.5, horiz_M * 1.0 + z_Tol);
+					if(dz_Drop <= 1.35 && dz_Drop >= -2.6) { drop_Extra = Math.max(0.3, Math.max(0, dz_Drop) * 0.35); }
+					else if(on_St && dz_Drop > 0 && dz_Drop <= max_St_DZ) { drop_Extra = dz_Drop * 0.35; }
+					else if(eff_DZ_Drop > ledge_Grab_M) { allow_Drop = false; }
+					else if(eff_DZ_Drop > direct_Jump_M) { drop_Extra = 4.5; }
+					else if(dz_Drop > 1.35) { drop_Extra = 2.5; }
+					else if(dz_Drop < -2.6)
+					{
+						const drop_Sec = (typeof compute_Vertical_Drop_Sec === "function") ? compute_Vertical_Drop_Sec(-dz_Drop, is_Mounted_Prof, has_FF_Prof) : Math.sqrt((2.0 * (-dz_Drop)) / 27.5);
+						const ref_MPS = is_Mounted_Prof ? 12.6 : 9.2;
+						drop_Extra = Math.max(DROP_PENALTY_M, Math.max(0, drop_Sec - horiz_M / ref_MPS) * ref_MPS);
+					}
+				}
+				if(allow_Drop)
+				{
+					const wv0 = navGrid_Cell_Search_Weight(cv, 0, 0, jump_Prof);
+					relax(n_Flat, n_Flat, du + horiz_M * ((1.0 + wv0) * 0.5) + drop_Extra);
+				}
 			}
 			if(z === 0 && (cu === 1 || cu === 2 || cu === 5 || cu === 6) && (cv === 7 || (has_3D && (cv === 4 || cv === 5 || cv === 6))))
 			{
-				const wv1 = navGrid_Cell_Search_Weight(cv, 1, nv_Terr, jump_Prof);
-				relax(total + n_Flat, n_Flat, du + horiz_M * ((wu + wv1) * 0.5) + 2.5);
+				let can_Climb = false;
+				let climb_Cost = 4.5;
+				if(has_3D && zu_M > -500 && z1_Arr && z1_Arr[n_Flat] > -500)
+				{
+					const dz_Up = z1_Arr[n_Flat] - zu_M;
+					const eff_DZ_Up = Math.max(0, dz_Up - z_Tol);
+					const on_St = (cu === 6 || cv === 6);
+					const max_St_DZ = (cu === 6 && cv === 6) ? Math.max(6.5, horiz_M * 1.15 + z_Tol) : Math.max(5.5, horiz_M * 1.0 + z_Tol);
+					if(dz_Up <= 1.35 && dz_Up >= -2.6) { can_Climb = true; climb_Cost = 0.4; }
+					else if(on_St && dz_Up > 0 && dz_Up <= max_St_DZ) { can_Climb = true; climb_Cost = dz_Up * 0.35; }
+					else if(dz_Up > 0 && eff_DZ_Up <= direct_Jump_M) { can_Climb = true; climb_Cost = 2.5; }
+					else if(dz_Up > 0 && eff_DZ_Up <= ledge_Grab_M) { can_Climb = true; climb_Cost = 4.5; }
+					else if(dz_Up < -2.6)
+					{
+						can_Climb = true;
+						const drop_Sec = (typeof compute_Vertical_Drop_Sec === "function") ? compute_Vertical_Drop_Sec(-dz_Up, is_Mounted_Prof, has_FF_Prof) : Math.sqrt((2.0 * (-dz_Up)) / 27.5);
+						const ref_MPS = is_Mounted_Prof ? 12.6 : 9.2;
+						climb_Cost = Math.max(DROP_PENALTY_M, Math.max(0, drop_Sec - horiz_M / ref_MPS) * ref_MPS);
+					}
+				}
+				else if(cv === 7)
+				{
+					can_Climb = nv_Terr ? Boolean(jump_Prof && jump_Prof.can_Jump_Terrace) : Boolean(jump_Prof && jump_Prof.can_Vault_Low_Roof);
+					climb_Cost = nv_Terr ? 2.5 : 4.5;
+				}
+				if(can_Climb)
+				{
+					const wv1 = navGrid_Cell_Search_Weight(cv, 1, nv_Terr, jump_Prof);
+					relax(total + n_Flat, n_Flat, du + horiz_M * ((wu + wv1) * 0.5) + climb_Cost);
+				}
 			}
 		}
 	}
@@ -1064,6 +1156,7 @@ function navGrid_Has_SameZ_LOS(ng, x0, y0, x1, y1, z, allow_Water, jump_Prof, al
 	const sy = dy > 0 ? 1 : (dy < 0 ? -1 : 0);
 	const step_M = ng.step_M || 3.0;
 	let prev_F = gy * cols + gx;
+	let prev_C = cells[prev_F];
 	let prev_Z = has_3D ? ((z_Arr[prev_F] > -500) ? z_Arr[prev_F] : ng.z0[prev_F]) : -9999;
 
 	const check_Cell = (cx, cy) =>
@@ -1080,10 +1173,11 @@ function navGrid_Has_SameZ_LOS(ng, x0, y0, x1, y1, z, allow_Water, jump_Prof, al
 			if(prev_Z > -500 && cz > -500)
 			{
 				const dz = cz - prev_Z;
-				if(dz > 5.0 || (c !== 6 && dz > 1.35 && (dz / step_M) > 0.80)) { return false; }
+				if(dz > 5.0 || (c !== 6 && dz > 1.35 && (dz / step_M) > 0.80) || dz < -6.5 || (c !== 6 && prev_C !== 6 && dz < -2.6)) { return false; }
 			}
 			if(cz > -500) { prev_Z = cz; }
 			prev_F = f;
+			prev_C = c;
 		}
 		return true;
 	};
@@ -1202,50 +1296,42 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 	}
 	raw.reverse();
 
-	const smoothed_Cells = [];
-	let seg_Start = 0;
-	let has_Drop = false;
-	let drop_Count = 0;
-	let has_Jump = false;
-	let jump_Count = 0;
-	while(seg_Start < raw.length)
+	const cs = ng.cs;
+	const cell_Z_M = (node) =>
 	{
-		const seg_Z = raw[seg_Start].z;
-		let seg_End = seg_Start;
-		while(seg_End + 1 < raw.length && raw[seg_End + 1].z === seg_Z)
+		if(!ng.has_3D || !ng.z0) { return -9999; }
+		const ff = node.gy * cols + node.gx;
+		return (node.z === 1 && ng.z1 && ng.z1[ff] > -500) ? ng.z1[ff] : ng.z0[ff];
+	};
+	const raw_Idx_To_Pt = (idx) =>
+	{
+		if(idx === 0) { return disp_A; }
+		if(idx === raw.length - 1) { return disp_B; }
+		return { u: (raw[idx].gx + 0.5) * cs, v: (raw[idx].gy + 0.5) * cs, z: raw[idx].z };
+	};
+	const smooth_Walk_Indices = (idx_Start, idx_End, seg_Z) =>
+	{
+		const out_Idx = [idx_Start];
+		let i = idx_Start;
+		while(i < idx_End)
 		{
-			const step_DX = Math.abs(raw[seg_End + 1].gx - raw[seg_End].gx);
-			const step_DY = Math.abs(raw[seg_End + 1].gy - raw[seg_End].gy);
-			if(step_DX > 1 || step_DY > 1) { break; }
-			seg_End++;
-		}
-
-		let i = seg_Start;
-		if(smoothed_Cells.length === 0 || smoothed_Cells[smoothed_Cells.length - 1] !== raw[i])
-		{
-			smoothed_Cells.push(raw[i]);
-		}
-		while(i < seg_End)
-		{
-			// Galloping forward + binary-search string-pulling: O(L log L) instead of O(L^3)!
 			let farthest = i + 1;
-			if(seg_End > i + 1 && navGrid_Has_SameZ_LOS(ng, raw[i].gx, raw[i].gy, raw[seg_End].gx, raw[seg_End].gy, seg_Z, uses_Water, jump_Prof, uses_Lava))
+			if(idx_End > i + 1 && navGrid_Has_SameZ_LOS(ng, raw[i].gx, raw[i].gy, raw[idx_End].gx, raw[idx_End].gy, seg_Z, uses_Water, jump_Prof, uses_Lava))
 			{
-				farthest = seg_End;
+				farthest = idx_End;
 			}
-			else if(seg_End > i + 2)
+			else if(idx_End > i + 2)
 			{
 				let lo = i + 1;
 				let step = 1;
-				let hi = Math.min(seg_End - 1, lo + step);
-				while(hi < seg_End && navGrid_Has_SameZ_LOS(ng, raw[i].gx, raw[i].gy, raw[hi].gx, raw[hi].gy, seg_Z, uses_Water, jump_Prof, uses_Lava))
+				let hi = Math.min(idx_End - 1, lo + step);
+				while(hi < idx_End && navGrid_Has_SameZ_LOS(ng, raw[i].gx, raw[i].gy, raw[hi].gx, raw[hi].gy, seg_Z, uses_Water, jump_Prof, uses_Lava))
 				{
 					lo = hi;
 					step <<= 1;
-					hi = Math.min(seg_End, i + 1 + step);
+					hi = Math.min(idx_End, i + 1 + step);
 				}
-				// Binary search in (lo, hi) for exact last visible waypoint
-				let r_Hi = Math.min(seg_End - 1, hi - 1);
+				let r_Hi = Math.min(idx_End - 1, hi - 1);
 				while(lo < r_Hi)
 				{
 					const mid = (lo + r_Hi + 1) >> 1;
@@ -1260,54 +1346,98 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 				}
 				farthest = lo;
 			}
-			smoothed_Cells.push(raw[farthest]);
+			out_Idx.push(farthest);
 			i = farthest;
 		}
+		return out_Idx;
+	};
 
-		if(seg_End + 1 < raw.length)
+	let has_Drop = false;
+	let drop_Count = 0;
+	let has_Jump = false;
+	let jump_Count = 0;
+	const segments = [];
+	const pts = [];
+	const push_Flat_Pt = (pt) =>
+	{
+		if(pts.length === 0 || pts[pts.length - 1].u !== pt.u || pts[pts.length - 1].v !== pt.v)
 		{
-			if(seg_Z === 1 && raw[seg_End + 1].z === 0 && raw[seg_End].c !== 6)
+			pts.push(pt);
+		}
+	};
+
+	// Classify each raw step k -> k+1 as "walk" | "drop" | "jump" | "teleport"
+	const step_Kinds = [];
+	const step_DZs = [];
+	for(let k = 0; k < raw.length - 1; k++)
+	{
+		const a = raw[k], b = raw[k + 1];
+		const dx = Math.abs(b.gx - a.gx), dy = Math.abs(b.gy - a.gy);
+		const za = cell_Z_M(a), zb = cell_Z_M(b);
+		const dz = (za > -500 && zb > -500) ? (zb - za) : 0;
+		let kind = "walk";
+		if(dx > 1 || dy > 1)
+		{
+			kind = "teleport";
+		}
+		else if((a.z === 1 && b.z === 0 && a.c !== 6 && b.c !== 6 && (!ng.has_3D || dz < -2.6)) || (ng.has_3D && dz < -6.5) || (ng.has_3D && a.c !== 6 && b.c !== 6 && dz < -2.8))
+		{
+			kind = "drop";
+			has_Drop = true;
+			drop_Count++;
+		}
+		else if((a.z === 0 && b.z === 1 && a.c !== 6 && b.c === 7) || (ng.has_3D && a.c !== 6 && b.c !== 6 && dz > 1.6 && (dz / Math.max(1.0, ng.step_M)) > 0.85))
+		{
+			kind = "jump";
+			has_Jump = true;
+			jump_Count++;
+		}
+		step_Kinds.push(kind);
+		step_DZs.push(dz);
+	}
+
+	// Partition raw steps into clean alternating walk / drop / jump / teleport segments preserving exact ledge takeoff & landing!
+	if(step_Kinds.length === 0)
+	{
+		pts.push(disp_A);
+		if(disp_A.u !== disp_B.u || disp_A.v !== disp_B.v) { pts.push(disp_B); }
+		segments.push({ kind: "walk", points: pts.slice(), dz_M: 0 });
+	}
+	else
+	{
+		let sk = 0;
+		while(sk < step_Kinds.length)
+		{
+			const kind = step_Kinds[sk];
+			if(kind === "walk")
 			{
-				has_Drop = true;
-				drop_Count++;
+				const run_Z = raw[sk].z;
+				let se = sk;
+				while(se + 1 < step_Kinds.length && step_Kinds[se + 1] === "walk" && raw[se + 1].z === run_Z) { se++; }
+				const smoothed_Idx = smooth_Walk_Indices(sk, se + 1, run_Z);
+				const seg_Pts = smoothed_Idx.map(raw_Idx_To_Pt);
+				for(let pi = 0; pi < seg_Pts.length; pi++) { push_Flat_Pt(seg_Pts[pi]); }
+				segments.push({ kind: "walk", points: seg_Pts, dz_M: 0 });
+				sk = se + 1;
 			}
-			else if(seg_Z === 0 && raw[seg_End + 1].z === 1 && raw[seg_End].c !== 6 && raw[seg_End + 1].c === 7)
+			else
 			{
-				has_Jump = true;
-				jump_Count++;
+				let se = sk;
+				let total_DZ = step_DZs[sk];
+				while(se + 1 < step_Kinds.length && step_Kinds[se + 1] === kind)
+				{
+					se++;
+					total_DZ += step_DZs[se];
+				}
+				const pt_From = raw_Idx_To_Pt(sk);
+				const pt_To = raw_Idx_To_Pt(se + 1);
+				push_Flat_Pt(pt_From);
+				push_Flat_Pt(pt_To);
+				segments.push({ kind: kind, points: [pt_From, pt_To], dz_M: Math.round(Math.abs(total_DZ) * 10) / 10 });
+				sk = se + 1;
 			}
 		}
-		seg_Start = seg_End + 1;
 	}
-	if(ng.has_3D && ng.z0 && raw.length >= 2)
-	{
-		for(let k = 0; k < raw.length - 1; k++)
-		{
-			const a = raw[k], b = raw[k + 1];
-			if(a.c === 6 || b.c === 6) { continue; }
-			const fa = a.gy * cols + a.gx, fb = b.gy * cols + b.gx;
-			const za = (a.z === 1 && ng.z1 && ng.z1[fa] > -500) ? ng.z1[fa] : ng.z0[fa];
-			const zb = (b.z === 1 && ng.z1 && ng.z1[fb] > -500) ? ng.z1[fb] : ng.z0[fb];
-			if(za > -500 && zb > -500)
-			{
-				const dz = zb - za;
-				if(dz < -2.8) { has_Drop = true; drop_Count++; }
-				else if(dz > 1.6 && (dz / Math.max(1.0, ng.step_M)) > 0.85) { has_Jump = true; jump_Count++; }
-			}
-		}
-	}
-
-	const pts = [disp_A];
-	const cs = ng.cs;
-	for(let k = 1; k < smoothed_Cells.length - 1; k++)
-	{
-		pts.push({
-			u: (smoothed_Cells[k].gx + 0.5) * cs,
-			v: (smoothed_Cells[k].gy + 0.5) * cs,
-			z: smoothed_Cells[k].z
-		});
-	}
-	pts.push(disp_B);
 
 	let phys_M = drop_Count * Number(jump_Prof.drop_Penalty_M || 1.2) + jump_Count * 3.0;
 	for(let k = 0; k < pts.length - 1; k++)
@@ -1338,6 +1468,7 @@ function compute_Hub_NavGrid_Route(hub_Name, hub, ng, pt_A, pt_B, disp_A, disp_B
 	}
 	return {
 		points: pts,
+		segments: segments,
 		meters: Math.round(phys_M * 10) / 10,
 		has_Drop: has_Drop,
 		has_Jump: has_Jump,
@@ -3043,6 +3174,7 @@ function compute_Hub_Optimal_Leg(hub_Name, pt_A, pt_B, mob_Cfg, mid_TP_Options =
 					saved_Sec: diff_Sec,
 					meters: post_Route.meters,
 					points: post_Route.points,
+					segments: post_Route.segments || null,
 					has_Drop: Boolean(post_Route.has_Drop),
 					has_Jump: Boolean(post_Route.has_Jump),
 					tp_From: disp_A,
@@ -3065,6 +3197,7 @@ function compute_Hub_Optimal_Leg(hub_Name, pt_A, pt_B, mob_Cfg, mid_TP_Options =
 		saved_Sec: 0,
 		meters: walk_Route.meters,
 		points: walk_Route.points,
+		segments: walk_Route.segments || null,
 		has_Drop: Boolean(walk_Route.has_Drop),
 		has_Jump: Boolean(walk_Route.has_Jump),
 		mode: walk_Sim.mode,
@@ -3323,7 +3456,7 @@ const DDO_WORLD_ATLAS_PHYSICAL_EDGES = [
 	{ a: "Lordsmarch Plaza", b: "Harbor",         kind: "gate" },
 	{ a: "Lordsmarch Plaza", b: "The Twelve",     kind: "gate" },
 	{ a: "The Twelve", b: "Tower of the Twelve",  kind: "gate" },
-	{ a: "The Twelve", b: "Vale of Twilight",     kind: "planar" },
+	{ a: "The Twelve", b: "Vale of Twilight",     kind: "road" },
 	// Both main planar paths into Shavarath (Amrath)
 	{ a: "Tower of the Twelve", b: "Shavarath (Amrath)", kind: "planar", curve: -38 },
 	{ a: "Gatekeeper's Grove",  b: "Shavarath (Amrath)", kind: "planar" },
@@ -3770,7 +3903,7 @@ const DDO_WORLD_ATLAS_NETWORKS = [
 			{ a: "The Feywild",         b: "Harbor",             one_Way: true,  mode: "teleport" },
 			{ a: "Vale of Twilight",    b: "The Twelve",         one_Way: true,  mode: "teleport" },
 			{ a: "Marketplace",         b: "Sands of Menechtarun", one_Way: false, mode: "npc_airship" },
-			{ a: "Harbor",              b: "Sharn",              one_Way: false, mode: "npc_airship" },
+			{ a: "Harbor",              b: "Sharn",              one_Way: true,  mode: "npc_airship" },
 			{ a: "House Deneith",       b: "Searing Heights",    one_Way: false, mode: "teleport" },
 			{ a: "House Deneith",       b: "Three-Barrel Cove",  one_Way: false, mode: "sea" },
 			{ a: "House Deneith",       b: "Ataraxia's Haven",   one_Way: true,  mode: "sea" },
@@ -3782,7 +3915,7 @@ const DDO_WORLD_ATLAS_NETWORKS = [
 		],
 		members: [
 			{ id: "Gatekeeper's Grove",  one_Way: false, note: "2-way Codex War & Gatekeeper teleports ↔ Harbor (Mogar Drim), Cannith (Belmont), Twelve (Genna/Norogorn), Wheloon, Myth Drannor & Gravenhollow; 1-way → Eveningstar; 1-way inbound from Eveningstar Cavern" },
-			{ id: "Harbor",              one_Way: false, note: "2-way Codex War ↔ Grove (Mogar Drim), ↔ Ataraxia's Haven (Nadine Shipton) & ↔ Sharn Clifftop (Alban Dranmore); 1-way arrivals from HoH Upper Floor (incl. Smuggler's Rest), Borderlands Portal of Return & Feywild (Aqal)" },
+			{ id: "Harbor",              one_Way: false, note: "2-way Codex War ↔ Grove (Mogar Drim) & ↔ Ataraxia's Haven (Nadine Shipton); 1-way NPC Airship → Sharn Clifftop (Alban Dranmore); 1-way arrivals from HoH Upper Floor (incl. Smuggler's Rest), Borderlands Portal of Return & Feywild (Aqal)" },
 			{ id: "Korthos",             one_Way: false, note: "2-way ↔ Keep on the Borderlands (Kregan the Gatekeeper ↔ Borderlands Portal of Return)" },
 			{ id: "Keep on the Borderlands", one_Way: false, note: "Portal of Return: 2-way ↔ Korthos Village, 1-way → Stormreach Harbor, plus boarding-only exit → Guild Airship" },
 			{ id: "The Feywild",         one_Way: false, note: "Aqal the Wanderer (Wynwood Hall): 1-way → Stormreach Harbor & boarding-only exit → Guild Airship" },
@@ -3793,7 +3926,7 @@ const DDO_WORLD_ATLAS_NETWORKS = [
 			{ id: "Vale of Twilight",    one_Way: false, note: "1-way Farshifter return from Meridia → The Twelve (Bazbeaux)" },
 			{ id: "Marketplace",         one_Way: false, note: "2-way NPC Airship passage ↔ Zawabi's Refuge (Kupper-Nickel / Sailor Quilli)" },
 			{ id: "Sands of Menechtarun",one_Way: false, note: "2-way NPC Airship passage from Zawabi's Refuge ↔ Marketplace (Sailor Quilli / Kupper-Nickel; primary overland Caravan is via House Phiarlan)" },
-			{ id: "Sharn",               one_Way: false, note: "2-way NPC Airship ↔ Stormreach Harbor (Captain Alban Dranmore in Clifftop)" },
+			{ id: "Sharn",               one_Way: true,  note: "1-way arrival from Stormreach Harbor via Clifftop elevator (Captain Alban Dranmore); return to Harbor via Sharn Cliffside Docks, Airship, or Teleport" },
 			{ id: "House Deneith",       one_Way: false, note: "2-way teleport ↔ Searing Heights (Vyra d'Deneith, returns at Marketplace gate) & 2-way sea ↔ Three-Barrel Cove (Evi Joss ↔ 3BC Port Agent); 1-way Port Agent → Ataraxia's Haven" },
 			{ id: "Searing Heights",     one_Way: false, note: "2-way teleport ↔ House Deneith via Vyra d'Deneith (lands at Deneith's Marketplace gate)" },
 			{ id: "House Kundarak",      one_Way: false, note: "1-way Port Agent → Barrel's Bottom (Mevrin Undertow; primary 2-way link is Ataraxia's Haven)" },
