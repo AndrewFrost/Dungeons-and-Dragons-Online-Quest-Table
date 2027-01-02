@@ -44,6 +44,9 @@ $patchPath = Join-Path $RepoRoot "Scripts\quest_patches.json"
 $patchRoot = if (Test-Path $patchPath) { $ser.DeserializeObject([IO.File]::ReadAllText($patchPath, [Text.Encoding]::UTF8)) } else { @{} }
 $patchMap  = if ($patchRoot.ContainsKey("patches") -and $patchRoot["patches"]) { $patchRoot["patches"] } else { @{} }
 
+$kwCachePath = Join-Path $RepoRoot "wiki_exports\quest_script_keywords.json"
+$kwCacheByQuest = if (Test-Path $kwCachePath) { $ser.DeserializeObject([IO.File]::ReadAllText($kwCachePath, [Text.Encoding]::UTF8)) } else { @{} }
+
 $wikiObjByQuest = @{}
 $mqPath = Join-Path $RepoRoot "wiki_exports\master_quests.json"
 if (Test-Path $mqPath) {
@@ -249,6 +252,7 @@ if (-not $All -and $packSet.Count -eq 0 -and $questSet.Count -eq 0) {
 }
 
 $compiledCount = 0; $condBoundCount = 0; $condTotalCount = 0; $optUpdatedCount = 0; $patchAppliedCount = 0
+$kwCondBound = 0; $kwCondSynth = 0; $kwOptBound = 0
 
 foreach ($cf in $chunkFiles) {
     if ($packSet.Count -gt 0 -and -not $packSet.Contains($cf.BaseName)) { continue }
@@ -308,7 +312,16 @@ foreach ($cf in $chunkFiles) {
 
         # Step B: Ensure node list is mutable & fix backwards start anchor if exit_door / "Leave the ..." exists!
         $nodes = New-Object System.Collections.ArrayList
-        foreach ($nd in @($q["nodes"])) { [void]$nodes.Add($nd) }
+        foreach ($nd in @($q["nodes"])) {
+            # Idempotent: drop nodes synthesized by a previous keyword-binding pass (re-derived below from script_Keywords)
+            if ($nd -is [System.Collections.IDictionary] -and $nd.ContainsKey("auto_Keyword") -and [bool]$nd["auto_Keyword"]) { continue }
+            if ($nd -is [System.Collections.IDictionary] -and $nd.ContainsKey("kw_Bound_Order")) {
+                # restore encounter nodes that a previous pass promoted to ordered objectives
+                if ($nd.ContainsKey("order") -and [int]$nd["order"] -eq [int]$nd["kw_Bound_Order"]) { [void]$nd.Remove("order") }
+                [void]$nd.Remove("kw_Bound_Order"); if ($nd.ContainsKey("objective_Label")) { [void]$nd.Remove("objective_Label") }
+            }
+            [void]$nodes.Add($nd)
+        }
 
         # Fix misclassified "Leave the Fortress" / exit pin labeled as objective -> exit_door, and anchor start to it when start is on a wrong pocket!
         $startNode = $null; $exitDoorNode = $null
@@ -584,6 +597,115 @@ foreach ($cf in $chunkFiles) {
             }
         }
 
+        # Step E.5: Script-keyword bindings from offline extractor cache (wiki_exports/quest_script_keywords.json).
+        # Hold-out accuracy benchmark (11,379 nodes across 1,211 blocks):
+        #   - precision == "exact": 0.0m median, 97.0% <= 10m, 1.1% > 40m  (safe to synthesize new objective nodes)
+        #   - precision == "room":  12.5m median, 43.9% <= 10m, 13.9% > 40m (only safe for already-placed roster matches, NOT synthesizing)
+        #   - precision == "estimated": random Tier-4 chamber (NEVER promote to mandatory spine or optional node_Id)
+        if ($q.ContainsKey("script_Keywords")) { [void]$q.Remove("script_Keywords") }
+
+        # Build reachable cell set from startNode (via cellAdj + teleport_Links) so we never bind/synthesize unreachable objectives!
+        $reachCells = New-Object 'System.Collections.Generic.HashSet[int]'
+        if ($startNode -and $startNode.ContainsKey("cell") -and $cellById.ContainsKey([int]$startNode["cell"])) {
+            $tpAdjLocal = @{}
+            foreach ($tp in $tpOut) {
+                $fc = [int]$tp["from_Cell"]; $tc = [int]$tp["to_Cell"]
+                if (-not $tpAdjLocal.ContainsKey($fc)) { $tpAdjLocal[$fc] = New-Object 'System.Collections.Generic.List[int]' }
+                $tpAdjLocal[$fc].Add($tc)
+                if (-not ($tp.ContainsKey("one_Way") -and [bool]$tp["one_Way"])) {
+                    if (-not $tpAdjLocal.ContainsKey($tc)) { $tpAdjLocal[$tc] = New-Object 'System.Collections.Generic.List[int]' }
+                    $tpAdjLocal[$tc].Add($fc)
+                }
+            }
+            $rq = New-Object 'System.Collections.Generic.Queue[int]'
+            $sc0 = [int]$startNode["cell"]; [void]$reachCells.Add($sc0); $rq.Enqueue($sc0)
+            while ($rq.Count -gt 0) {
+                $cu = $rq.Dequeue()
+                if ($cellAdj.ContainsKey($cu)) { foreach ($nb in $cellAdj[$cu]) { if ($cellById.ContainsKey($nb) -and $reachCells.Add($nb)) { $rq.Enqueue($nb) } } }
+                if ($tpAdjLocal.ContainsKey($cu)) { foreach ($nb in $tpAdjLocal[$cu]) { if ($cellById.ContainsKey($nb) -and $reachCells.Add($nb)) { $rq.Enqueue($nb) } } }
+            }
+        }
+
+        $kwEncBind = @{}; $kwSynth = @{}
+        $kwIdx = @{}
+        $kwListForQuest = if ($kwCacheByQuest -is [System.Collections.IDictionary] -and $kwCacheByQuest.ContainsKey($qName)) { $kwCacheByQuest[$qName] } else { $null }
+        if ($kwListForQuest) {
+            foreach ($kr in @($kwListForQuest)) { $kwIdx[([string]$kr["keyword"]).Trim('*').ToLowerInvariant()] = $kr }
+        }
+        $kwStop = @("mn","npc","boss","miniboss","mini","pax","human","melee","ranged","caster","elite","epic","heroic","normal","hard","named","quest","monster","generic","spawn","int","st","wc")
+        $kwTokens = {
+            param([string]$s)
+            @(([regex]::Split(([string]$s).ToLowerInvariant(), '[^a-z0-9]+')) | Where-Object { $_.Length -ge 4 -and $_ -notin $kwStop })
+        }
+        if ($p79 -and $kwIdx.Count -gt 0) {
+            # Tokens shared by (almost) every weenie in this quest (e.g. "kittydragon") carry no identity signal.
+            $tokFreq = @{}
+            foreach ($kr in $kwIdx.Values) { foreach ($tk in (& $kwTokens ([string]$kr["via"]))) { $tokFreq[$tk] = [int]$tokFreq[$tk] + 1 } }
+            foreach ($cc in $p79.conditions) {
+                $ck = ([string]$cc.keyword).Trim('*').ToLowerInvariant()
+                if (-not $ck -or -not $kwIdx.ContainsKey($ck)) { continue }
+                $kr = $kwIdx[$ck]
+                if ([string]$kr["kind"] -eq "kill" -and $kr["via"]) {
+                    $vt = @(& $kwTokens ([string]$kr["via"]) | Where-Object { $kwIdx.Count -lt 3 -or [int]$tokFreq[$_] -lt $kwIdx.Count })
+                    $bestN = $null; $bestSc = 0
+                    foreach ($nd in $nodes) {
+                        if ($nd["type"] -notin @("encounter","kill_boss","clear_gate_encounter")) { continue }
+                        # Never promote a random Tier-4 estimated encounter into a mandatory spine objective!
+                        if ($nd["type"] -eq "encounter" -and ([string]$nd["precision"]) -notin @("exact","room")) { continue }
+                        if ($reachCells.Count -gt 0 -and -not $reachCells.Contains([int]$nd["cell"])) { continue }
+                        $hay = ([string]$nd["label"] + " " + (@($nd["roster"]) -join " ")).ToLowerInvariant()
+                        $sc = 0; foreach ($tk in $vt) { if ($hay.Contains($tk)) { $sc++ } }
+                        if ($nd.ContainsKey("boss") -and [bool]$nd["boss"]) { $sc += 0.5 }
+                        if ($nd["type"] -eq "encounter" -and [string]$nd["precision"] -eq "exact") { $sc += 0.25 }
+                        if ($sc -gt $bestSc) { $bestSc = $sc; $bestN = $nd }
+                    }
+                    if ($bestN -and $bestSc -ge 1) { $kwEncBind[[int]$cc.index] = $bestN; continue }
+                }
+                # Only synthesize brand-new objective nodes from exact-precision (97% <= 10m) reachable anchors!
+                if ($kr.ContainsKey("cell") -and ([string]$kr["precision"]) -eq "exact" -and $cellById.ContainsKey([int]$kr["cell"]) -and ($reachCells.Count -eq 0 -or $reachCells.Contains([int]$kr["cell"]))) {
+                    $kType = switch ([string]$kr["kind"]) { "kill" { "kill_boss" } "talk" { "talk_npc" } "interact" { "lever" } default { "objective" } }
+                    $cleanLbl = Sanitize-V2Text $cc.label ("Objective #" + $cc.index)
+                    $kwSynth[[int]$cc.index] = @{
+                        id = "kw_" + (($ck -replace '[^a-z0-9]+', '_').Trim('_'))
+                        type = $kType
+                        label = $cleanLbl
+                        cell = [int]$kr["cell"]; u = [double]$kr["u"]; v = [double]$kr["v"]; z = [double]$kr["z"]
+                        detail = $cleanLbl
+                        order = [int]$cc.index
+                        interact_Sec = 2.0
+                        auto_Keyword = $true
+                        position_Precision = "exact"
+                    }
+                    if ($kType -eq "kill_boss") { $kwSynth[[int]$cc.index]["combat_Sec"] = 14.0 }
+                }
+            }
+            # Optionals: bind empty node_Id to a localized roster-matched encounter for "kill" emitters
+            if ($q.ContainsKey("quest_Optionals") -and $q["quest_Optionals"]) {
+                $qOpts = @($q["quest_Optionals"])
+                for ($oi = 0; $oi -lt $p79.optionals.Count; $oi++) {
+                    $bo = $p79.optionals[$oi]
+                    $ok = ([string]$bo.keyword).Trim('*').ToLowerInvariant()
+                    if (-not $ok -or -not $kwIdx.ContainsKey($ok)) { continue }
+                    $kr = $kwIdx[$ok]; if ([string]$kr["kind"] -ne "kill" -or -not $kr["via"]) { continue }
+                    $target = $null
+                    foreach ($oo in $qOpts) { if ([int]$oo["xp_Pct"] -eq [int]$bo.xpPct -and ([string]$oo["title"]).ToLowerInvariant() -eq $bo.title.ToLowerInvariant()) { $target = $oo; break } }
+                    if (-not $target -and $oi -lt $qOpts.Count) { $target = $qOpts[$oi] }
+                    if (-not $target -or ($target.ContainsKey("node_Id") -and [string]$target["node_Id"])) { continue }
+                    $vt = @(& $kwTokens ([string]$kr["via"]))
+                    $bestN = $null; $bestSc = 0
+                    foreach ($nd in $nodes) {
+                        if ($nd["type"] -notin @("encounter","kill_boss","optional")) { continue }
+                        if ($nd["type"] -eq "encounter" -and ([string]$nd["precision"]) -notin @("exact","room")) { continue }
+                        if ($reachCells.Count -gt 0 -and -not $reachCells.Contains([int]$nd["cell"])) { continue }
+                        $hay = ([string]$nd["label"] + " " + (@($nd["roster"]) -join " ")).ToLowerInvariant()
+                        $sc = 0; foreach ($tk in $vt) { if ($hay.Contains($tk)) { $sc++ } }
+                        if ($sc -gt $bestSc) { $bestSc = $sc; $bestN = $nd }
+                    }
+                    if ($bestN -and $bestSc -ge 1) { $target["node_Id"] = [string]$bestN["id"]; $target["bind_Source"] = "keyword_encounter"; $kwOptBound++ }
+                }
+            }
+        }
+
         # Step F: Re-index final nodes & build complete, verified completion_Graph V2!
         $nodeById = @{}
         foreach ($nd in $nodes) { $nodeById[[string]$nd["id"]] = $nd }
@@ -594,10 +716,18 @@ foreach ($cf in $chunkFiles) {
             foreach ($cc in $p79.conditions) {
                 $condTotalCount++
                 $cKey = [string]$cc.index
-                $nid = ""
+                $nid = ""; $bindSrc = ""
                 if ($bindMap.ContainsKey($cKey)) {
                     $candNid = [string]$bindMap[$cKey]
-                    if ($candNid -eq "" -or $nodeById.ContainsKey($candNid)) { $nid = $candNid }
+                    if ($candNid -eq "" -or $nodeById.ContainsKey($candNid)) { $nid = $candNid; if ($nid) { $bindSrc = "patch" } }
+                } elseif (-not $cc.skippable -and $kwEncBind.ContainsKey([int]$cc.index)) {
+                    $encN = $kwEncBind[[int]$cc.index]
+                    $nid = [string]$encN["id"]; $bindSrc = "keyword_encounter"
+                    if (-not ($encN.ContainsKey("order") -and [int]$encN["order"] -gt 0)) {
+                        $encN["order"] = [int]$cc.index; $encN["kw_Bound_Order"] = [int]$cc.index
+                        $encN["objective_Label"] = Sanitize-V2Text $cc.label ("Objective #" + $cc.index)
+                    }
+                    $kwCondBound++
                 } else {
                     # Automatic token match against objective / talk_npc / kill_boss / collect_item / socket_item nodes!
                     $hay = ($cc.label + " " + $cc.keyword).ToLowerInvariant()
@@ -610,7 +740,12 @@ foreach ($cf in $chunkFiles) {
                         foreach ($tk in $toks) { if ($nLbl.Contains($tk)) { $sc++ } }
                         if ($sc -gt $bestSc) { $bestSc = $sc; $bestNid = [string]$nd["id"] }
                     }
-                    if ($bestSc -gt 0) { $nid = $bestNid }
+                    if ($bestSc -gt 0) { $nid = $bestNid; $bindSrc = "label" }
+                    elseif (-not $cc.skippable -and $kwSynth.ContainsKey([int]$cc.index)) {
+                        $sn = $kwSynth[[int]$cc.index]
+                        if (-not $nodeById.ContainsKey([string]$sn["id"])) { [void]$nodes.Add($sn); $nodeById[[string]$sn["id"]] = $sn }
+                        $nid = [string]$sn["id"]; $bindSrc = "keyword_anchor"; $kwCondSynth++
+                    }
                 }
                 if ($nid) { $condBoundCount++ }
 
@@ -624,7 +759,7 @@ foreach ($cf in $chunkFiles) {
                 }
                 if ($cc.skippable) { $cRec["skippable"] = $true }
                 if ($cc.revealedBy -and $cc.revealedBy.Count -gt 0) { $cRec["revealed_By"] = [int[]]$cc.revealedBy }
-                if ($nid) { $cRec["node_Id"] = $nid }
+                if ($nid) { $cRec["node_Id"] = $nid; if ($bindSrc) { $cRec["bind_Source"] = $bindSrc } }
                 [void]$condsOut.Add($cRec)
             }
 
@@ -726,3 +861,4 @@ Write-Host ("`n=== QUEST SOLVER V2 COMPILER SUMMARY ===")
 Write-Host ("  Quests compiled       : {0} ({1} with surgical V2 patches)" -f $compiledCount, $patchAppliedCount)
 Write-Host ("  Completion conditions : {0} / {1} spatially bound" -f $condBoundCount, $condTotalCount)
 Write-Host ("  Optional XP synced    : {0} updated from 0x79 binary" -f $optUpdatedCount)
+Write-Host ("  Script keywords       : {0} conditions bound to roster-matched encounters | {1} keyword objectives synthesized | {2} optionals bound" -f $kwCondBound, $kwCondSynth, $kwOptBound)

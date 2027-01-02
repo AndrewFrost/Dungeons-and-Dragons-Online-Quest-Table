@@ -193,12 +193,35 @@ public class BlockExtractV2 {
     public int DaOrange;
     public int DaRed;
     public bool DaDisabled;
+    // Room-assignment nudges + Section-3 script-keyword export
+    public int ControllerHubCount;
+    public Dictionary<ulong, List<ulong>> Adj;
+    public Dictionary<ulong, string> NodeNames = new Dictionary<ulong, string>();
 }
 
 public delegate bool SkipBagDel(byte[] b, ref int p, int depth);
 public delegate List<KeyValuePair<string, string>> DecodeBagDel(byte[] b, int off, FileStream locFs);
+public delegate List<KeyValuePair<string, string>> FlattenBagDel(byte[] b, int start, HashSet<string> filter, FileStream fs);
+
+// 2026-12-31: Section-3 script-graph keyword emitters (DungeonEvent_ScriptedEventKeyword inside Entity_InstanceScriptTable),
+// resolved to the nearest physically-localized linked node (lever / relay / monster generator / NPC).
+public class ScriptKwV1 {
+    public ulong Key;
+    public string Keyword;
+    public string Via = "";      // weenie name of the nearest named physical neighbour (e.g. mn_mephit_..._fire.wc)
+    public string Kind = "";     // kill | interact | talk | script
+    public int Hops = -1;
+    public bool HasPos;
+    public double X, Y, Z;
+    public string Precision = "";
+    public List<string> Targets = new List<string>();
+}
 
 public static class QuestPlacementExtractorV8 {
+    // Distinct-partner threshold for blocking non-generator 0x04 script-controller hubs during BFS anchoring.
+    // Validated via hold-out A/B over 11,379 exact-linked nodes across 1,211 landblocks (2026-12-31):
+    // HubThreshold=8 cut median error 6.1m->5.5m & mean 15.6m->14.9m while centroid outperformed all cluster/medoid alternatives.
+    public const int HubThreshold = 8;
     static readonly Regex RxLink = new Regex(@"^Link \[([^\]]+)\] to \[([^\]]+)\]", RegexOptions.Compiled);
     static readonly Regex RxLeak = new Regex(@"(?i)\.dat\b|EnvCell|Havok|DBPC|Quest_LengthMins|Randomize\s*=\s*0|Puzzle_Randomize|FloorPuzzle_|rot overrides|Auto-Linkless|Scripts/|Scripts\\|\.ps1\b|0x(?:70|78|79|80|41|47|25|23|28|34|0E|1000)[0-9a-f]{4,6}|client_(?:gamelogic|general|cell|map|surface|highres|mesh|local_English)|\[(?:e|en|n|m|f|p|pl|mn|fn|nf|vnf|mp|fp|np)\]", RegexOptions.Compiled);
     static readonly Regex RxDid70 = new Regex(@"0x70[0-9A-Fa-f]{6}", RegexOptions.Compiled);
@@ -1061,6 +1084,8 @@ public static class QuestPlacementExtractorV8 {
             if (m.Success) {
                 string la = m.Groups[1].Value.Trim();
                 string lb = m.Groups[2].Value.Trim();
+                if (!res.NodeNames.ContainsKey(dk)) res.NodeNames[dk] = la;   // child / spawned weenie
+                if (!res.NodeNames.ContainsKey(sk)) res.NodeNames[sk] = lb;   // parent / generator
                 if (dT == 1 && ent01Map.ContainsKey(dI) && string.IsNullOrEmpty(ent01Map[dI].LinkLabel)) ent01Map[dI].LinkLabel = la;
                 if (sT == 1 && ent01Map.ContainsKey(sI) && string.IsNullOrEmpty(ent01Map[sI].LinkLabel)) ent01Map[sI].LinkLabel = lb;
 
@@ -1130,6 +1155,7 @@ public static class QuestPlacementExtractorV8 {
             string lName = ReadPrecedingLinkName(blk, mp, minStart);
             processLink(lr.Item3, lr.Item4, lr.Item5, lr.Item6, lr.Item7, lName);
         }
+        res.Adj = adjAll;
         foreach (uint gk in genDirectDids04.Keys) all04Keys.Add(gk);
         foreach (uint mk in sec3MobCand04) all04Keys.Add(mk);
         foreach (uint ek in encMap04.Keys) all04Keys.Add(ek);
@@ -1182,6 +1208,17 @@ public static class QuestPlacementExtractorV8 {
             }
         }
 
+        // Non-combat script-controller hubs (LeverMasters, quest-start/finish relays, DMText fan-outs):
+        // A 0x04 node wired to >= HubThreshold distinct partners that is not itself a mob generator is an abstract
+        // controller; BFS must not route through it or unrelated objects inherit the same faraway anchor.
+        foreach (var akv in adjAll) {
+            ulong hk = akv.Key;
+            if ((hk >> 32) != 4UL || globalHubNodes.Contains(hk)) continue;
+            uint hInst = (uint)hk;
+            if (genToMobs04.ContainsKey(hInst) || mnGen04.ContainsKey(hInst) || genLabels04.ContainsKey(hInst) || sec3IsGen04.Contains(hInst)) continue;
+            if (akv.Value.Distinct().Count() >= HubThreshold) { globalHubNodes.Add(hk); res.ControllerHubCount++; }
+        }
+
         Func<string, int> rolePrio = (r) => {
             if (r == "patrol") return 1;
             if (r == "trigger") return 2;
@@ -1189,10 +1226,61 @@ public static class QuestPlacementExtractorV8 {
             if (r == "trap" || r == "chest" || r == "shrine") return 4;
             return 5;
         };
+        var bracket01Pos = new Dictionary<uint, PosAnchorV2>();
+
+        // Tier-2/3 link-graph estimator (BFS <= 3 hops to 0x01 statics / exact 0x04 / bracketed 0x01)
+        Func<ulong, PosAnchorV2> bfsEstimate = (k4) => {
+            var vis = new HashSet<ulong> { k4 };
+            var q = new Queue<Tuple<ulong, int>>();
+            q.Enqueue(Tuple.Create(k4, 0));
+            var found01 = new List<Tuple<Static01EntV2, int>>();
+            var foundExact04 = new List<Tuple<PosAnchorV2, int>>();
+            var foundBracket01 = new List<Tuple<PosAnchorV2, int>>();
+            while (q.Count > 0) {
+                var cur = q.Dequeue();
+                if (cur.Item2 >= 3) continue;
+                List<ulong> nbs; if (!adjAll.TryGetValue(cur.Item1, out nbs)) continue;
+                foreach (ulong nb in nbs) {
+                    if (!vis.Add(nb)) continue;
+                    if (globalHubNodes.Contains(nb)) continue;
+                    if ((nb >> 32) == 1UL) {
+                        Static01EntV2 e1;
+                        PosAnchorV2 b1;
+                        if (ent01Map.TryGetValue((uint)nb, out e1)) found01.Add(Tuple.Create(e1, cur.Item2 + 1));
+                        else if (cur.Item2 < 2 && bracket01Pos.TryGetValue((uint)nb, out b1)) foundBracket01.Add(Tuple.Create(b1, cur.Item2 + 1));
+                    } else {
+                        PosAnchorV2 ex04;
+                        if (res.NodePos.TryGetValue(nb, out ex04) && ex04.Precision == "exact") foundExact04.Add(Tuple.Create(ex04, cur.Item2 + 1));
+                        q.Enqueue(Tuple.Create(nb, cur.Item2 + 1));
+                    }
+                }
+            }
+            if (found01.Count > 0) {
+                int minH = found01.Min(x => x.Item2);
+                var bestAtHop = found01.Where(x => x.Item2 == minH).OrderBy(x => rolePrio(x.Item1.Role)).ToList();
+                int bestR = rolePrio(bestAtHop[0].Item1.Role);
+                var chosen = bestAtHop.Where(x => rolePrio(x.Item1.Role) == bestR).Take(4).ToList();
+                string precLbl = (minH >= 4) ? "bracket" : (((minH == 1 && bestR <= 2) || (minH == 2 && bestR == 1)) ? "exact" : "room");
+                if (minH >= 4) res.DeepBfsAnchorCount++;
+                return new PosAnchorV2 { X = chosen.Average(x => (double)x.Item1.X), Y = chosen.Average(x => (double)x.Item1.Y), Z = chosen.Average(x => (double)x.Item1.Z), Precision = precLbl };
+            }
+            if (foundExact04.Count > 0) {
+                int minH = foundExact04.Min(x => x.Item2);
+                var chosen = foundExact04.Where(x => x.Item2 == minH).Take(4).ToList();
+                string precLbl = (minH >= 4) ? "bracket" : ((minH == 1) ? "exact" : "room");
+                if (minH >= 4) res.DeepBfsAnchorCount++;
+                return new PosAnchorV2 { X = chosen.Average(x => x.Item1.X), Y = chosen.Average(x => x.Item1.Y), Z = chosen.Average(x => x.Item1.Z), Precision = precLbl };
+            }
+            if (foundBracket01.Count > 0) {
+                int minH = foundBracket01.Min(x => x.Item2);
+                var chosen = foundBracket01.Where(x => x.Item2 == minH).Take(3).ToList();
+                return new PosAnchorV2 { X = chosen.Average(x => x.Item1.X), Y = chosen.Average(x => x.Item1.Y), Z = chosen.Average(x => x.Item1.Z), Precision = "bracket" };
+            }
+            return null;
+        };
 
         // Pass 4A: Direct 0x01/0x04 exact patrol/trigger/MapNote (Tier 1), BFS <= 3 hops (Tier 2 room), & BFS 4..6 hops + missing-0x01 |dID|<=2 (Tier 3 bracket)!
         var sortedEnt01Ids = ent01Map.Keys.OrderBy(x => x).ToList();
-        var bracket01Pos = new Dictionary<uint, PosAnchorV2>();
         if (sortedEnt01Ids.Count > 0) {
             foreach (ulong ak in adjAll.Keys) {
                 if ((ak >> 32) != 1UL) continue;
@@ -1230,67 +1318,9 @@ public static class QuestPlacementExtractorV8 {
                     continue;
                 }
             }
-            var vis = new HashSet<ulong> { k4 };
-            var q = new Queue<Tuple<ulong, int>>();
-            q.Enqueue(Tuple.Create(k4, 0));
-            var found01 = new List<Tuple<Static01EntV2, int>>();
-            var foundExact04 = new List<Tuple<PosAnchorV2, int>>();
-            var foundBracket01 = new List<Tuple<PosAnchorV2, int>>();
-            while (q.Count > 0) {
-                var cur = q.Dequeue();
-                if (cur.Item2 >= 3) continue;
-                List<ulong> nbs; if (!adjAll.TryGetValue(cur.Item1, out nbs)) continue;
-                foreach (ulong nb in nbs) {
-                    if (!vis.Add(nb)) continue;
-                    if (globalHubNodes.Contains(nb)) continue;
-                    if ((nb >> 32) == 1UL) {
-                        Static01EntV2 e1;
-                        PosAnchorV2 b1;
-                        if (ent01Map.TryGetValue((uint)nb, out e1)) found01.Add(Tuple.Create(e1, cur.Item2 + 1));
-                        else if (cur.Item2 < 2 && bracket01Pos.TryGetValue((uint)nb, out b1)) foundBracket01.Add(Tuple.Create(b1, cur.Item2 + 1));
-                    } else {
-                        PosAnchorV2 ex04;
-                        if (res.NodePos.TryGetValue(nb, out ex04) && ex04.Precision == "exact") foundExact04.Add(Tuple.Create(ex04, cur.Item2 + 1));
-                        q.Enqueue(Tuple.Create(nb, cur.Item2 + 1));
-                    }
-                }
-            }
-            if (found01.Count > 0) {
-                int minH = found01.Min(x => x.Item2);
-                var bestAtHop = found01.Where(x => x.Item2 == minH).OrderBy(x => rolePrio(x.Item1.Role)).ToList();
-                int bestR = rolePrio(bestAtHop[0].Item1.Role);
-                var chosen = bestAtHop.Where(x => rolePrio(x.Item1.Role) == bestR).Take(4).ToList();
-                string precLbl = (minH >= 4) ? "bracket" : (((minH == 1 && bestR <= 2) || (minH == 2 && bestR == 1)) ? "exact" : "room");
-                if (minH >= 4) res.DeepBfsAnchorCount++;
-                res.NodePos[k4] = new PosAnchorV2 {
-                    X = chosen.Average(x => (double)x.Item1.X),
-                    Y = chosen.Average(x => (double)x.Item1.Y),
-                    Z = chosen.Average(x => (double)x.Item1.Z),
-                    Precision = precLbl
-                };
-            } else if (foundExact04.Count > 0) {
-                int minH = foundExact04.Min(x => x.Item2);
-                var chosen = foundExact04.Where(x => x.Item2 == minH).Take(4).ToList();
-                string precLbl = (minH >= 4) ? "bracket" : ((minH == 1) ? "exact" : "room");
-                if (minH >= 4) res.DeepBfsAnchorCount++;
-                res.NodePos[k4] = new PosAnchorV2 {
-                    X = chosen.Average(x => x.Item1.X),
-                    Y = chosen.Average(x => x.Item1.Y),
-                    Z = chosen.Average(x => x.Item1.Z),
-                    Precision = precLbl
-                };
-            } else if (foundBracket01.Count > 0) {
-                int minH = foundBracket01.Min(x => x.Item2);
-                var chosen = foundBracket01.Where(x => x.Item2 == minH).Take(3).ToList();
-                res.NodePos[k4] = new PosAnchorV2 {
-                    X = chosen.Average(x => x.Item1.X),
-                    Y = chosen.Average(x => x.Item1.Y),
-                    Z = chosen.Average(x => x.Item1.Z),
-                    Precision = "bracket"
-                };
-            }
+            var estN = bfsEstimate(k4);
+            if (estN != null) res.NodePos[k4] = estN;
         }
-
         // Pass 4A.5: Same-Generator Sibling Propagation (siblings inside the same generator inherit its valid local anchor!)
         foreach (var gkv in genToMobs04) {
             uint gid = gkv.Key;
@@ -1848,6 +1878,91 @@ public static class QuestPlacementExtractorV8 {
     }
 
     // V6 Multi-Block Quest Merger with Automatic Local vs. World (bx*160, by*160) Alignment + Header BlockLinks Cross-Seam Stitching!
+    public static List<ScriptKwV1> ScriptKeywords(byte[] blk, BlockExtractV2 ext, int reg, int bx, int by, SkipBagDel skip, FlattenBagDel flatten) {
+        var outL = new List<ScriptKwV1>();
+        if (blk == null || ext == null || skip == null || flatten == null) return outL;
+        uint sig24 = (((uint)reg & 0xF) << 20) | (((uint)bx & 0xFF) << 12) | (((uint)by & 0xFF) << 4);
+        uint hi01 = 0x01000000u | sig24, hi04 = 0x04000000u | sig24;
+        int sec3 = -1;
+        for (int i = 4; i <= blk.Length - 24; i++) {
+            uint m = BitConverter.ToUInt32(blk, i);
+            if (m == 0x040FFFF0u) { sec3 = i + 24; i += 20; }
+            else if (m == 0x04000000u) {
+                uint sH = BitConverter.ToUInt32(blk, i + 8), dH = BitConverter.ToUInt32(blk, i + 16);
+                if ((sH == hi01 || sH == hi04) && (dH == hi01 || dH == hi04)) { sec3 = i + 24; i += 23; }
+            }
+        }
+        if (sec3 < 0) return outL;
+        var filt = new HashSet<string> { "DungeonEvent_ScriptedEventKeyword", "DungeonEvent_SourceKeyword", "LinkTarget_Name" };
+        var adj = ext.Adj ?? new Dictionary<ulong, List<ulong>>();
+        Func<ulong, bool> isControllerName = (k) => { string n; return ext.NodeNames.TryGetValue(k, out n) && (n.IndexOf("Generator", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("LeverMaster", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("DMText", StringComparison.OrdinalIgnoreCase) >= 0); };
+        Func<string, string> kindOf = (n) => {
+            if (string.IsNullOrEmpty(n)) return "script";
+            string lo = n.ToLowerInvariant();
+            if (lo.StartsWith("mn_")) return "kill";
+            if (lo.StartsWith("npc_")) return "talk";
+            return "interact";
+        };
+        int q = sec3;
+        while (q <= blk.Length - 12) {
+            uint inst = BitConverter.ToUInt32(blk, q), h = BitConverter.ToUInt32(blk, q + 4);
+            if ((h == hi01 || h == hi04) && inst > 0 && inst <= 0x100000) {
+                int be = q + 8; bool ok = false;
+                try { ok = skip(blk, ref be, 0); } catch { ok = false; }
+                if (ok && be > q + 10) {
+                    List<KeyValuePair<string, string>> leaves = null;
+                    try { leaves = flatten(blk, q + 8, filt, null); } catch { leaves = null; }
+                    if (leaves != null) {
+                        var kws = leaves.Where(l => l.Key != "LinkTarget_Name").Select(l => l.Value.Trim('"')).Where(s => s.Length >= 2).Distinct().ToList();
+                        var tgts = leaves.Where(l => l.Key == "LinkTarget_Name").Select(l => l.Value.Trim('"')).Distinct().Take(12).ToList();
+                        ulong key = ((ulong)(h >> 24) << 32) | inst;
+                        foreach (string kw in kws) {
+                            var rec = new ScriptKwV1 { Key = key, Keyword = kw, Targets = tgts };
+                            // BFS over Section-2 links: nearest localized node; never route THROUGH controller hubs (>= 6 partners)
+                            var vis = new HashSet<ulong> { key };
+                            var frontier = new List<ulong> { key };
+                            string nearestName = "";
+                            PosAnchorV2 p0;
+                            PosAnchorV2 weakSelf = null;
+                            if (ext.NodePos.TryGetValue(key, out p0)) {
+                                if (p0.Precision == "exact" || p0.Precision == "room") { rec.HasPos = true; rec.X = p0.X; rec.Y = p0.Y; rec.Z = p0.Z; rec.Precision = p0.Precision; rec.Hops = 0; }
+                                else weakSelf = p0;   // ID-bracket guess: only used if no better-localized linked node exists
+                            }
+                            for (int hop = 1; hop <= 4 && frontier.Count > 0; hop++) {
+                                var next = new List<ulong>();
+                                PosAnchorV2 bestP = null; ulong bestK = 0; int bestScore = int.MaxValue;
+                                foreach (ulong f in frontier) {
+                                    List<ulong> nbs; if (!adj.TryGetValue(f, out nbs)) continue;
+                                    if (f != key && nbs.Distinct().Count() >= 6) continue;
+                                    foreach (ulong nb in nbs) {
+                                        if (!vis.Add(nb)) continue;
+                                        next.Add(nb);
+                                        string nm; bool named = ext.NodeNames.TryGetValue(nb, out nm) && !isControllerName(nb);
+                                        if (named && nearestName.Length == 0) nearestName = nm;
+                                        PosAnchorV2 pa;
+                                        if (!rec.HasPos && ext.NodePos.TryGetValue(nb, out pa)) {
+                                            int sc = (pa.Precision == "exact" ? 0 : (pa.Precision == "room" ? 1 : 2)) + (named ? 0 : 3);
+                                            if (sc < bestScore) { bestScore = sc; bestP = pa; bestK = nb; }
+                                        }
+                                    }
+                                }
+                                if (!rec.HasPos && bestP != null && (bestP.Precision == "exact" || bestP.Precision == "room" || weakSelf == null)) { rec.HasPos = true; rec.X = bestP.X; rec.Y = bestP.Y; rec.Z = bestP.Z; rec.Precision = bestP.Precision; rec.Hops = hop; }
+                                if (rec.HasPos && nearestName.Length > 0) break;
+                                frontier = next;
+                            }
+                            if (!rec.HasPos && weakSelf != null) { rec.HasPos = true; rec.X = weakSelf.X; rec.Y = weakSelf.Y; rec.Z = weakSelf.Z; rec.Precision = weakSelf.Precision; rec.Hops = 0; }
+                            rec.Via = nearestName; rec.Kind = kindOf(nearestName);
+                            outL.Add(rec);
+                        }
+                    }
+                    q = be; continue;
+                }
+            }
+            q++;
+        }
+        return outL;
+    }
+
     public static BlockExtractV2 MergeBlocksForQuest(List<BlockExtractV2> blockExts, double gMinX, double gMaxX, double gMinY, double gMaxY) {
         var merged = new BlockExtractV2();
         if (blockExts == null || blockExts.Count == 0) return merged;
@@ -2009,9 +2124,22 @@ $statEpicOnly = 0; $statHeroicOnly = 0; $statHardPlus = 0; $statElitePlus = 0; $
 $statClassicLinks = 0; $statSec1Patrol04 = 0; $statSec1Combat01 = 0; $statCrossSeam = 0; $statNoReaper = 0; $statMapNoteAnchors = 0; $statTeleportAnchors = 0; $statBlockLinkBridged = 0; $statMultiBlockQuests = 0; $statSecondaryBlocksScanned = 0; $statDirect70 = 0
 $statSec3Behav = 0; $statEncMap = 0; $statCustomDaQuests = 0; $statDaDisabledQuests = 0
 $statEncPins = 0; $statLeverPinsAdded = 0; $statLeverGatesWired = 0; $statEncGatesWired = 0; $statQuestsWithGates = 0
+$statControllerHubs = 0; $statTier4PoolExtended = 0; $statKwQuests = 0; $statKwTotal = 0; $statKwAnchored = 0
+
+# Offline compiler cache for Section-3 script keywords (kept out of public client JS chunks to avoid +730 KB bloat & raw internal IDs)
+$kwCachePath = Join-Path $RepoRoot "wiki_exports\quest_script_keywords.json"
+$kwCacheOut = @{}
+if ($PackFilter -and (Test-Path $kwCachePath)) {
+    $prevKw = $ser.DeserializeObject([IO.File]::ReadAllText($kwCachePath, [Text.Encoding]::UTF8))
+    if ($prevKw -is [System.Collections.IDictionary]) {
+        foreach ($pk in $prevKw.Keys) { $kwCacheOut[[string]$pk] = $prevKw[$pk] }
+    }
+}
 
 $skipBagFn = [System.Delegate]::CreateDelegate([SkipBagDel], $core.Eng, "SkipPropertyBagBody")
 $decodeBagFn = [System.Delegate]::CreateDelegate([DecodeBagDel], $core.Eng, "DecodePropertyBag")
+$flattenFn = [System.Delegate]::CreateDelegate([FlattenBagDel], $core.Eng, "FlattenPropertyBag")
+$blockKwCache = @{}
 $readDid70Fn = [System.Func[uint32,string[]]]{
     param([uint32]$d70)
     $d79 = ([uint32](($d70 -band 0x00FFFFFF) -bor 0x79000000))
@@ -2121,6 +2249,7 @@ foreach ($cf in $chunkFiles) {
         if ($blkDids.Count -gt 1) { $statMultiBlockQuests++; $statSecondaryBlocksScanned += ($blkDids.Count - 1) }
 
         $blockExts = New-Object 'System.Collections.Generic.List[BlockExtractV2]'
+        $questKwBlocks = New-Object System.Collections.ArrayList
         foreach ($bd in $blkDids) {
             $cacheKey = "${reg}:${bd}"
             $bExt = $null
@@ -2172,10 +2301,16 @@ foreach ($cf in $chunkFiles) {
                     $statStoryPhaseNpcs += $bExt.StoryPhaseNpcCount
                     $statDebugLeversFiltered += $bExt.DebugLeversFilteredCount
                     $statPersistOpenGates += $bExt.PersistOpenGateCount
+                    $statControllerHubs += $bExt.ControllerHubCount
                 }
                 $blockExtractCache[$cacheKey] = $bExt
+                if ($bExt -and $blk) {
+                    $kwL = [QuestPlacementExtractorV8]::ScriptKeywords($blk, $bExt, $effReg, $bx, $by, $skipBagFn, $flattenFn)
+                    $blockKwCache[$cacheKey] = [pscustomobject]@{ bx = $bx; by = $by; kws = $kwL }
+                }
             }
             if ($bExt) { $blockExts.Add($bExt) }
+            if ($blockKwCache.ContainsKey($cacheKey)) { [void]$questKwBlocks.Add($blockKwCache[$cacheKey]) }
         }
         if ($blockExts.Count -eq 0) { $statNoBlock++; continue }
         $ext = [QuestPlacementExtractorV8]::MergeBlocksForQuest($blockExts, $gMinX, $gMaxX, $gMinY, $gMaxY)
@@ -2385,6 +2520,14 @@ foreach ($cf in $chunkFiles) {
         $unlocClusters = @($ext.Mobs | Where-Object { -not $_.HasPos } | Group-Object ClusterId | Sort-Object { [int]$_.Name })
         $nCl = $unlocClusters.Count
         if ($nCl -gt 0) {
+            # Nudge A (2026-12-31): when the start cell's reachable component is too small (mis-anchored start, pocketed or
+            # teleport-linked geometry), extend the chamber pool with the remaining cells so Tier-4 clusters never all
+            # collapse onto one or two cells (the old "22 pins on one spot" failure).
+            if ($chamberCells.Count -lt $nCl) {
+                $extraCells = @($cellList | Where-Object { -not $bfsDist.ContainsKey($_.id) -and $_.nbrs.Count -ge 2 } | ForEach-Object { $_.id })
+                if ($extraCells.Count -eq 0) { $extraCells = @($cellList | Where-Object { -not $bfsDist.ContainsKey($_.id) } | ForEach-Object { $_.id }) }
+                if ($extraCells.Count -gt 0) { $chamberCells = @($chamberCells) + $extraCells; $statTier4PoolExtended++ }
+            }
             $occPts = New-Object System.Collections.ArrayList
             foreach ($mbOcc in $ext.Mobs) {
                 if ($mbOcc.HasPos) { [void]$occPts.Add(@($mbOcc.X, $mbOcc.Y, $mbOcc.Z)) }
@@ -2736,6 +2879,34 @@ foreach ($cf in $chunkFiles) {
             $statEnriched++
             $chunkDirty = $true
         }
+
+        # Export Section-3 script-graph keyword emitters to offline cache (wiki_exports/quest_script_keywords.json) so
+        # compile_quest_solver_v2.ps1 can bind 0x79 conditions automatically without shipping raw internal IDs in client JS.
+        if ($q.ContainsKey("script_Keywords")) { [void]$q.Remove("script_Keywords"); $chunkDirty = $true }
+        $kwOut = New-Object System.Collections.ArrayList
+        $kwSeen = @{}
+        foreach ($kb in $questKwBlocks) {
+            foreach ($kr in $kb.kws) {
+                $kwKey = $kr.Keyword.ToLowerInvariant()
+                if ($kwSeen.ContainsKey($kwKey)) { continue }
+                $rec = [ordered]@{ keyword = $kr.Keyword; emitter = ('{0}:0x{1:X}' -f ($kr.Key -shr 32), ($kr.Key -band [uint64]4294967295)); kind = $kr.Kind }
+                if ($kr.Via) { $rec["via"] = ($kr.Via -replace '\.wc$', '') }
+                if ($kr.HasPos) {
+                    # Same local-vs-world block offset ambiguity as MergeBlocksForQuest: keep whichever snaps closer to geometry.
+                    $snA = & $snapWorldToMap $kr.X $kr.Y $kr.Z
+                    $snB = & $snapWorldToMap ($kr.X + $kb.bx * 160.0) ($kr.Y + $kb.by * 160.0) $kr.Z
+                    $sn = if ($snB.dist -lt $snA.dist) { $snB } else { $snA }
+                    if ($sn.dist -le 45.0) {
+                        $rec["cell"] = [int]$sn.cell; $rec["u"] = $sn.u; $rec["v"] = $sn.v; $rec["z"] = $sn.z
+                        $rec["precision"] = $kr.Precision; $rec["hops"] = $kr.Hops
+                        $statKwAnchored++
+                    }
+                }
+                [void]$kwOut.Add($rec); $kwSeen[$kwKey] = $true; $statKwTotal++
+            }
+        }
+        if ($kwOut.Count -gt 0) { $kwCacheOut[$qName] = $kwOut.ToArray(); $statKwQuests++ }
+        elseif ($kwCacheOut.ContainsKey($qName)) { [void]$kwCacheOut.Remove($qName) }
     }
 
     if ($chunkDirty -and -not $DryRun) {
@@ -2743,6 +2914,12 @@ foreach ($cf in $chunkFiles) {
         $outTxt = "/* On-demand 3D Quest Map Pack Chunk: $($cf.BaseName) */`r`nif(typeof __ddoRegisterQuestMapChunk === `"function`") { __ddoRegisterQuestMapChunk(`"$($cf.BaseName)`", $jsonOut); }`r`n"
         [IO.File]::WriteAllText($cf.FullName, $outTxt, $utf8NoBom)
     }
+}
+
+if (-not $DryRun) {
+    $kwDir = Split-Path -Parent $kwCachePath
+    if (-not (Test-Path $kwDir)) { [void](New-Item -ItemType Directory -Force -Path $kwDir) }
+    [IO.File]::WriteAllText($kwCachePath, $ser.Serialize($kwCacheOut), $utf8NoBom)
 }
 
 $core.Dispose()
@@ -2762,3 +2939,5 @@ Write-Host ("    --> Anchored / Bracketed Subtotal     : {0,6} ({1,4:F1}%)" -f $
 Write-Host ("    Tier 4 (Estimated Room Clusters)      : {0,6} ({1,4:F1}%)" -f $statEst, $(if($statTotalMobs -gt 0){100.0*$statEst/$statTotalMobs}else{0}))
 Write-Host ("  Encounter pack pins added: {0} (+ {1} wired gate-lever pins)" -f $statEncPins, $statLeverPinsAdded)
 Write-Host ("  Mechanical gates wired  : {0} lever->door + {1} encounter->door across {2} quests" -f $statLeverGatesWired, $statEncGatesWired, $statQuestsWithGates)
+Write-Host ("  Room-assignment nudges  : controller hubs blocked={0} | Tier-4 pools extended={1}" -f $statControllerHubs, $statTier4PoolExtended)
+Write-Host ("  Script keywords cache   : {0} keywords across {1} quests ({2} anchored) -> wiki_exports/quest_script_keywords.json" -f $statKwTotal, $statKwQuests, $statKwAnchored)

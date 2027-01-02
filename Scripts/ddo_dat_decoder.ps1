@@ -10,10 +10,12 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File Scripts\ddo_dat_decoder.ps1 -Mode Pins -Query "Harbor"
 #   powershell -NoProfile -ExecutionPolicy Bypass -File Scripts\ddo_dat_decoder.ps1 -Mode Dungeon -Did 0x80211367
 #   powershell -NoProfile -ExecutionPolicy Bypass -File Scripts\ddo_dat_decoder.ps1 -Mode Strings56 -Query "Cooldown"
+#   powershell -NoProfile -ExecutionPolicy Bypass -File Scripts\ddo_dat_decoder.ps1 -Mode Scripts -Did 0x80210295 [-Query "crystal"]
+#       (lists Section-3 instance script graphs: ScriptedEventKeyword / LinkTarget_Name / DestinationDID / RunScript per 0x01/0x04 node)
 #   . Scripts\ddo_dat_decoder.ps1 -LibraryOnly   # Dot-source to reuse [DdoDatEngine] in other scripts!
 
 param(
-    [ValidateSet("Audit", "Inspect", "Search", "Registry", "Pins", "Dungeon", "Strings56")]
+    [ValidateSet("Audit", "Inspect", "Search", "Registry", "Pins", "Dungeon", "Strings56", "Scripts")]
     [string]$Mode = "Audit",
     [string]$Did = "",
     [string]$Query = "",
@@ -262,6 +264,7 @@ public class DdoMapPin {
 }
 
 public class DdoDatEngine {
+    public const int MaxBagDepth = 2048; // guards only against runaway recursion on garbage; real data peaks well below this
     public string DdoDir;
     public DdoDatArchive GameLogic;
     public DdoDatArchive General;
@@ -451,7 +454,9 @@ public class DdoDatEngine {
     }
 
     public bool SkipTypedValue(byte[] b, ref int p, uint dt, int depth) {
-        if (depth > 16 || p > b.Length) return false;
+        // Each nested bag costs 2 depth units (SkipPropertyBagBody -> SkipTypedValue). Entity_InstanceScriptTable
+        // script graphs (LeverMaster/event tables) nest ~12 bag/array levels, so the old limit of 16 rejected them; long sequential\n        // chains (e.g. Delirium / Killing Time ending sequences) nest one level per step and exceed 96, hence MaxBagDepth.
+        if (depth > MaxBagDepth || p > b.Length) return false;
         switch (dt) {
             case 0: return true;
             case 1: case 21: p += 1; return p <= b.Length;
@@ -603,6 +608,54 @@ public class DdoDatEngine {
         return res;
     }
 
+    // Depth-unlimited leaf walk of a property bag (incl. nested bags/arrays such as Entity_InstanceScriptTable
+    // script graphs). Returns every scalar leaf as (PropertyName, FormattedValue) in document order, so callers can
+    // pick out e.g. DungeonEvent_ScriptedEventKeyword / LinkTarget_Name / DungeonEvent_DestinationDID that
+    // DecodePropertyBag truncates to "{...}" below depth 8. If nameFilter is non-null, only those names are returned.
+    public List<KeyValuePair<string, string>> FlattenPropertyBag(byte[] b, int startPos, HashSet<string> nameFilter = null, FileStream engFs = null) {
+        var res = new List<KeyValuePair<string, string>>();
+        int p = startPos;
+        FlattenBagInto(b, ref p, res, nameFilter, engFs, 0);
+        return res;
+    }
+
+    bool FlattenBagInto(byte[] b, ref int p, List<KeyValuePair<string, string>> res, HashSet<string> nameFilter, FileStream engFs, int depth) {
+        if (depth > MaxBagDepth || p + 2 > b.Length) return false;
+        p++;
+        int cnt = ReadCount(b, ref p);
+        if (cnt < 0 || cnt > 20000) return false;
+        for (int i = 0; i < cnt; i++) {
+            if (p + 8 > b.Length) return false;
+            uint k1 = BitConverter.ToUInt32(b, p); p += 8;
+            DdoPropSchema def; if (!Schema.TryGetValue(k1, out def)) return false;
+            if (!FlattenValueInto(b, ref p, def, res, nameFilter, engFs, depth + 1)) return false;
+        }
+        return true;
+    }
+
+    bool FlattenValueInto(byte[] b, ref int p, DdoPropSchema def, List<KeyValuePair<string, string>> res, HashSet<string> nameFilter, FileStream engFs, int depth) {
+        if (depth > MaxBagDepth) return false;
+        if (def.DataType == 17) return FlattenBagInto(b, ref p, res, nameFilter, engFs, depth + 1);
+        if (def.DataType == 16) {
+            if (p + 4 > b.Length) return false;
+            int c = BitConverter.ToInt32(b, p); p += 4;
+            if (c < 0 || c > 20000) return false;
+            for (int i = 0; i < c; i++) {
+                if (p + 4 > b.Length) return false;
+                uint ep = BitConverter.ToUInt32(b, p); p += 4;
+                DdoPropSchema ed; if (!Schema.TryGetValue(ep, out ed)) return false;
+                if (!FlattenValueInto(b, ref p, ed, res, nameFilter, engFs, depth + 1)) return false;
+            }
+            return true;
+        }
+        if (nameFilter != null && !nameFilter.Contains(def.Name)) return SkipTypedValue(b, ref p, def.DataType, depth);
+        int start = p;
+        if (!SkipTypedValue(b, ref p, def.DataType, depth)) return false;
+        int q = start;
+        res.Add(new KeyValuePair<string, string>(def.Name, ReadAndFormatValue(b, ref q, def, engFs, 0)));
+        return true;
+    }
+
     public Dictionary<string, uint> ReadRegistry28(uint regDid) {
         byte[] b = General.ReadDidOnce(regDid);
         var outMap = new Dictionary<string, uint>();
@@ -749,7 +802,7 @@ if (-not $DdoDir -or -not (Test-Path (Join-Path $DdoDir "client_gamelogic.dat"))
     throw "Could not find DDO client_gamelogic.dat. Pass -DdoDir '<path>'."
 }
 
-$engine = [DdoDatEngine]::Open($DdoDir, ($Mode -eq "Dungeon"))
+$engine = [DdoDatEngine]::Open($DdoDir, ($Mode -eq "Dungeon" -or $Mode -eq "Scripts"))
 
 switch ($Mode) {
     "Audit" {
@@ -927,5 +980,54 @@ switch ($Mode) {
             Write-Host ("  [{0,4}] {1}" -f $i, $clean)
             if (++$n -ge $Limit) { break }
         }
+    }
+    "Scripts" {
+        if (-not $Did) { throw "Pass -Did 0x80210295 (any 0x8021..0x8024 dungeon/landblock)" }
+        $didVal = [Convert]::ToUInt32($Did.Replace("0x", "").Replace("0X", ""), 16)
+        $reg = (($didVal -shr 16) -band 0xF)
+        if ($reg -lt 1 -or $reg -gt 4 -or $null -eq $engine.Cells[$reg - 1]) { throw "Invalid 0x802x region for $Did" }
+        $b = $engine.Cells[$reg - 1].ReadDidOnce($didVal)
+        if ($null -eq $b) { throw "Block not found: $Did" }
+        $bx = ($didVal -shr 8) -band 0xFF; $by = $didVal -band 0xFF
+        $sig24 = (($reg -band 0xF) -shl 20) -bor ($bx -shl 12) -bor ($by -shl 4)
+        $hi01 = [uint32](0x01000000 -bor $sig24); $hi04 = [uint32](0x04000000 -bor $sig24)
+        # Section 3 starts after the last Section-2 link record (modern 0x040FFFF0 or classic 0x04000000 marker)
+        $sec3 = -1
+        for ($i = 4; $i -le $b.Length - 24; $i++) {
+            $m = [BitConverter]::ToUInt32($b, $i)
+            if ($m -eq 0x040FFFF0) { $sec3 = $i + 24; $i += 20 }
+            elseif ($m -eq 0x04000000) {
+                $sH = [BitConverter]::ToUInt32($b, $i + 8); $dH = [BitConverter]::ToUInt32($b, $i + 16)
+                if (($sH -eq $hi01 -or $sH -eq $hi04) -and ($dH -eq $hi01 -or $dH -eq $hi04)) { $sec3 = $i + 24; $i += 23 }
+            }
+        }
+        if ($sec3 -lt 0) { throw "No Section-2 links found in $Did" }
+        $want = New-Object 'System.Collections.Generic.HashSet[string]'
+        foreach ($wn in 'DungeonEvent_ScriptedEventKeyword', 'DungeonEvent_SourceKeyword', 'LinkTarget_Name', 'DungeonEvent_DestinationDID', 'DungeonEvent_ID', 'RunScript_ID') { [void]$want.Add($wn) }
+        $efs = [IO.File]::Open($engine.LocalEnglish.ArchivePath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+        try {
+            Write-Host ("=== Section-3 instance script graphs for 0x{0:X8} (sec3 @0x{1:X}, filter='{2}') ===" -f $didVal, $sec3, $Query)
+            $q = $sec3; $n = 0; $recs = 0
+            while ($q -le $b.Length - 12) {
+                $inst = [BitConverter]::ToUInt32($b, $q); $h = [BitConverter]::ToUInt32($b, $q + 4)
+                if (($h -eq $hi01 -or $h -eq $hi04) -and $inst -gt 0 -and $inst -le 0x100000) {
+                    $be = $q + 8
+                    if ($engine.SkipPropertyBagBody($b, [ref]$be, 0) -and $be -gt $q + 10) {
+                        $recs++
+                        $leaves = $engine.FlattenPropertyBag($b, $q + 8, $want, $efs)
+                        $interesting = @($leaves | Where-Object { $_.Key -ne 'DungeonEvent_DestinationDID' -or $_.Value -ne '0x00000000' })
+                        $hasKw = @($leaves | Where-Object { $_.Key -like 'DungeonEvent_*Keyword' }).Count -gt 0
+                        $line = ($interesting | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ' ; '
+                        if ($interesting.Count -gt 0 -and (-not $Query -or $line.IndexOf($Query, [StringComparison]::OrdinalIgnoreCase) -ge 0)) {
+                            Write-Host ("  {0}:0x{1:X}{2} {3}" -f ($h -shr 24), $inst, $(if ($hasKw) { ' [KW]' } else { '' }), $line)
+                            if (++$n -ge $Limit) { break }
+                        }
+                        $q = $be; continue
+                    }
+                }
+                $q++
+            }
+            Write-Host ("Shown {0} node(s) with script leaves ({1} Section-3 records walked)." -f $n, $recs)
+        } finally { $efs.Dispose() }
     }
 }
